@@ -147,8 +147,19 @@ defmodule RuneMcp.ServerTest do
   never reaching `load-failed` — see the `:test_resolve_delay_ms` note
   above for how that's genuinely inducible in a test).
 
-  `RuneMcp.Server.unload(pid, load_id)` — `:ok` or
-  `{:error, :unknown_load_id}`.
+  `RuneMcp.Server.unload(pid, load_id)` — `:ok`, `{:error, :unknown_load_id}`
+  (no session at all owns this `load_id`), or `{:error, :not_ready}`
+  (a session owns it, but isn't in `ready` — already `unloading`, or
+  still `resolving`). The latter is a real bug this suite's own
+  adversarial review found, not a case designed in from the start:
+  `load-session.machine.rune`'s `unload-requested` edge only exists
+  `ready → unloading` — there is no `resolving → unloading` edge — so an
+  unguarded `unload` call reaching a still-`resolving` session isn't
+  just untested, it's a transition the machine never actually defines.
+  Un-guarded, it silently dropped a pending caller's reply (double
+  `unload`) or crashed the session process outright (`unload` during
+  `resolving`, no matching `handle_cast` clause). Fixed by refusing
+  cleanly with `{:error, :not_ready}` instead of ever reaching either.
 
   `RuneMcp.Server.list_loads(pid)` — `[%{load_id: string, state: atom}]`,
   the `list_loads` tool `req/mcp-wrapper.md`'s Tool surface section added
@@ -573,6 +584,58 @@ defmodule RuneMcp.ServerTest do
       assert :ok = Task.await(unload_task, 1000)
       assert RuneMcp.Server.list_loads(pid) == []
     end
+
+    test "a second unload call while the first is still in flight is refused, never drops the first caller's reply",
+         %{base_opts: opts} do
+      # regression test for a real bug this suite's own adversarial
+      # review found: the first implementation had no guard on unload at
+      # all, so a second call while status was already :unloading
+      # unconditionally overwrote unload_from — silently dropping the
+      # first caller's GenServer.reply target and hanging it forever.
+      opts = Keyword.put(opts, :test_unload_delay_ms, 300)
+      {:ok, pid} = RuneMcp.Server.start_link(opts)
+      entry = Path.join(@fixtures_path, "clean-deps/entry.machine.rune")
+      :ok = RuneMcp.Server.load(pid, "double-unload", entry)
+
+      first_task = Task.async(fn -> RuneMcp.Server.unload(pid, "double-unload") end)
+      Process.sleep(50)
+
+      assert {:error, :not_ready} = RuneMcp.Server.unload(pid, "double-unload")
+
+      # the FIRST caller must still complete cleanly — this is the actual
+      # bug: without the fix, first_task hangs forever instead of ever
+      # receiving :ok
+      assert :ok = Task.await(first_task, 1000)
+      assert RuneMcp.Server.list_loads(pid) == []
+    end
+
+    test "unload against a still-resolving load_id is refused, not accepted into a transition the FSM never defines",
+         %{base_opts: opts} do
+      # regression test for the other half of the same review finding:
+      # load-session.machine.rune's unload-requested edge only exists
+      # ready -> unloading, never resolving -> unloading. Un-guarded,
+      # this crashed the session process outright (no matching
+      # handle_cast clause for a session still in {:resolving, state}).
+      opts = Keyword.put(opts, :test_resolve_delay_ms, 300)
+      {:ok, pid} = RuneMcp.Server.start_link(opts)
+      entry = Path.join(@fixtures_path, "clean-deps/entry.machine.rune")
+
+      load_task = Task.async(fn -> RuneMcp.Server.load(pid, "unload-while-resolving", entry) end)
+      Process.sleep(50)
+
+      assert [%{load_id: "unload-while-resolving", state: :resolving}] =
+               RuneMcp.Server.list_loads(pid)
+
+      assert {:error, :not_ready} = RuneMcp.Server.unload(pid, "unload-while-resolving")
+
+      # the in-flight load must still complete normally — refusing the
+      # premature unload must not have crashed or otherwise disturbed the
+      # session still genuinely resolving underneath it
+      assert :ok = Task.await(load_task, 1000)
+
+      assert [%{load_id: "unload-while-resolving", state: :ready}] =
+               RuneMcp.Server.list_loads(pid)
+    end
   end
 
   # ---------------------------------------------------------------------
@@ -729,6 +792,33 @@ defmodule RuneMcp.ServerTest do
       # own schedule — unaffected by its sibling's crash
       assert :ok = Task.await(innocent_task, 1000)
       assert [%{load_id: "innocent2", state: :ready}] = RuneMcp.Server.list_loads(pid)
+    end
+  end
+
+  # ---------------------------------------------------------------------
+  # server termination — a gap an adversarial review found: sessions are
+  # unlinked from the server (deliberately, so a session's own crash
+  # never propagates to the server — see the crash handling section
+  # above), but that same choice means the server's own termination
+  # doesn't automatically take its sessions down with it either
+  # ---------------------------------------------------------------------
+
+  describe "server termination" do
+    test "live sessions are terminated, not orphaned, when the server itself stops", %{
+      base_opts: opts
+    } do
+      {:ok, pid} = RuneMcp.Server.start_link(opts)
+      entry = Path.join(@fixtures_path, "clean-deps/entry.machine.rune")
+      :ok = RuneMcp.Server.load(pid, "orphan-check", entry)
+
+      session_pid = RuneMcp.Server.whereis_session(pid, "orphan-check")
+      refute is_nil(session_pid)
+      assert Process.alive?(session_pid)
+
+      GenServer.stop(pid)
+
+      assert wait_until(fn -> not Process.alive?(session_pid) end),
+             "session process outlived the server that owned it — orphaned"
     end
   end
 
