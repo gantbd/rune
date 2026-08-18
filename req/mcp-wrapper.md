@@ -1,8 +1,11 @@
 # MCP Wrapper — Requirements
 
-Status: DRAFT, first pass. Follows the same reqs → specs → machines → tests
-→ code discipline `axon/req/REQUIREMENTS.md` established — this document is
-the requirements stage only; nothing here is a spec yet.
+Status: Requirements settled; spec in progress
+(`rune/fsm/mcp-server.machine.rune` + `rune/fsm/load-session.machine.rune`,
+both compile clean and have been through one adversarial review round —
+rigor/architecture/security lenses, fixes applied). Follows the same reqs
+→ specs → machines → tests → code discipline `axon/req/REQUIREMENTS.md`
+established.
 
 ## Context
 
@@ -17,17 +20,16 @@ layer itself, as a distinct, independently-testable thing, doesn't exist
 yet. This document's job is to settle what that query layer plus its MCP
 exposure actually need to do, before any spec or code gets written.
 
-## Blocking dependency
+## Blocking dependency — resolved
 
-**This wrapper is blocked from shipping.** Query vocabulary scope
-(below) settled on all four vocabularies as one atomic surface, with
-narrative/semantic search requiring citations to become structured data
-first (not done — see `## Open Questions` history, prior session). The
-explicit decision, when offered "ship three vocabularies now, add
-narrative search later" vs. "hold for the full four": **hold**. No spec
-or code for this wrapper starts until citation-structuring lands
-elsewhere. Task #5 stays pending on that external prerequisite; it is
-not actionable work right now.
+Query vocabulary scope (below) settled on all four vocabularies as one
+atomic surface, with narrative/semantic search requiring citations to
+become structured data first. That prerequisite is now implemented in
+full — see `rune/req/citation-structuring.md`'s own "Implementation
+record": `scry` enforces the new `(citation "KEY" (rationale "...")?)`
+grammar, and all 59 real grounding runes across `rune/sme/` and
+`axon/sme/` are migrated and re-verified. The hold is lifted; spec work
+for this wrapper is unblocked and underway.
 
 ## Component Requirements
 
@@ -41,10 +43,9 @@ not incrementally:
   the `ref_resolve` query already implemented as a CLI tool)
 - full-text / semantic search over narrative-tier content
 
-The fourth item is the blocker: narrative-tier search needs citations
-structured as data rather than free text, and that work isn't done. See
-`## Blocking dependency` above — this isn't "ship without it," it's a
-hold on the whole wrapper.
+The fourth item needed citations structured as data rather than free
+text before it could be implemented — see `## Blocking dependency`
+above, now resolved.
 
 ### State model — concurrency
 
@@ -86,6 +87,13 @@ with a vocabulary-selector parameter. E.g. `query_dependencies`,
 blocked, see above). Self-documenting to an agent via each tool's own
 MCP schema/description; no string parameter for an agent to get wrong.
 
+Plus `list_loads`: returns every `load_id` currently in the registry
+together with its own state (resolving/ready/unloading). Closes a real
+gap the architecture-lens review found — a caller that loses track of a
+`load_id` (crashed client, lost state) previously had no way to
+rediscover or reclaim it. Cheap to add: the load registry this requires
+already exists for routing purposes, this just exposes a read over it.
+
 ### Transport — HTTP, not stdio
 
 Exposed over MCP's Streamable HTTP transport, not stdio. Follows
@@ -95,6 +103,22 @@ named loads" surviving independently of any single caller. An
 Elixir/OTP process supervised under a `Registry` and reached over HTTP
 matches the actual shape — long-lived, addressable by multiple clients,
 loads outlive any one request.
+
+**Two distinct implementation phases, not one — surfaced only once the
+test suite existed and had to say plainly what it did and didn't cover.**
+Everything spec'd (`mcp-server.machine.rune`, `load-session.machine.rune`)
+and tested (`rune/src/elixir/test/rune_mcp/server_test.exs`, 27
+scenarios) so far is the **core process/registry layer** — a plain
+Elixir API (`RuneMcp.Server.load/3`, `.query_dependencies/2`, …), driven
+directly in tests via `:sys.get_state/1` and function calls, the same
+way `axon/test/axon/boot_test.exs` drives `Axon.Boot` directly rather
+than through axon's own eventual HTTP API. This transport requirement —
+actual MCP protocol framing (JSON-RPC method names, tool-call schemas,
+Streamable HTTP request/response shapes) — is a **separate, not-yet-
+designed layer** that sits on top of the core process once it exists.
+Nothing spec'd or tested to date exercises MCP protocol framing at all.
+Tracked as its own task, not assumed to be included in "implement
+`RuneMcp.Server`."
 
 ### Hosting / language — Elixir (BEAM)
 
@@ -121,26 +145,87 @@ in Elixir.
 
 ### Trust boundary
 
-Configured namespace map only — the wrapper resolves `(ref NS:name)`
-targets solely through namespace→directory bindings it was explicitly
-configured with (the same `--namespace NS=DIR` mechanism `ref_resolve`
-and `rune_loader` already take as CLI args). An unconfigured namespace
-is refused, not searched for or guessed at. Fail-closed by construction,
-not by an added check.
+Two layers, kept distinct on purpose — one governs which *files* a load
+can reach, the other governs which *clients* can reach this server at
+all:
+
+- **File access**: configured namespace map only — the wrapper resolves
+  `(ref NS:name)` targets solely through namespace→directory bindings it
+  was explicitly configured with (the same `--namespace NS=DIR`
+  mechanism `ref_resolve` and `rune_loader` already take as CLI args).
+  An unconfigured namespace is refused, not searched for or guessed at.
+  Fail-closed by construction, not by an added check.
+- **Caller access**: loopback-only bind (127.0.0.1), no application-layer
+  credential, for v1. The real threat model today is a single operator's
+  local workspace — every intended caller (an agent working axon,
+  dendrite, or engram) already runs as a subprocess on the same trusted
+  machine, so the OS's own process/network boundary is the actual
+  security boundary. This is a deliberate scope decision, not an
+  oversight: real per-caller auth is deferred, not designed away — the
+  intended direction is SPIFFE/SPIRE workload identity (see Open
+  Questions below), not a bespoke token scheme, once the driving case
+  (a master axon supervising multiple per-directory axon instances)
+  is actually being built. It must be designed for real before this server is
+  ever bound beyond loopback.
+
+### Crash handling
+
+A `load-session` process that terminates unexpectedly (not through its
+own `unloading`→`unloaded` or `resolving`→`load-failed` edges) is not
+auto-restarted. `mcp-server`'s own registry detects the death,
+deregisters the `load_id`, and frees it for reuse — the client must
+issue a fresh `load` call. Decided over auto-restart-with-same-inputs
+because a `load-session` holds no state that isn't fully reconstructible
+from the entry rune and namespace map a fresh `load` call supplies again
+— there's nothing unique to silently recover, so auto-restart would be
+real complexity (a new restart strategy, a new failure mode if the
+restart itself fails) spent on a benefit a client can already get by
+calling a tool it already knows how to call. Matches OTP's own "let it
+crash" idiom directly. See `rune/fsm/mcp-server.machine.rune`'s `ready`
+state for where this is spec'd — crash detection/cleanup lives there,
+not in `load-session.machine.rune`, because a crashed process cannot
+transition itself anywhere; recognizing and reacting to the crash is
+inherently the supervisor's own concern.
+
+**A crash reaching a session while a `load` call for that exact
+`load_id` is still outstanding** — the session dies mid-`resolving`,
+before `rune_loader`'s own delegated outcome was ever known — is a
+distinct case from the above, surfaced only once the test suite tried to
+genuinely induce it (`rune/src/elixir/test/rune_mcp/server_test.exs`'s
+`:test_resolve_delay_ms` seam) and found neither spec answered what the
+blocked caller gets back. Decided: `{:error, :crashed}`, a top-level
+variant distinct from `{:error, {:load_failed, cause}}` — the session
+never reached `load-failed`, so it never produced a real
+`rune_loader`-reported `%{unresolved:, cycles:}` cause, and reporting one
+anyway would fabricate it. Reflected in `mcp-server.machine.rune`'s
+`ready` state.
 
 ## Open Questions
 
-- What does citation-structuring (the prerequisite for narrative/semantic
-  search) actually involve, and who/what is doing it? Not scoped in this
-  session at all — it was identified as a dependency, not investigated
-  as its own piece of work. This is now the single gating item for task
-  #5 and deserves its own requirements pass rather than staying an
-  offhand reference.
+- Per-caller authentication/authorization beyond the loopback-only bind
+  — direction identified, full design still open. Precedent: SPIFFE/SPIRE
+  (confirmed current — both CNCF *Graduated* since August 2022, actively
+  maintained, real production adoption at GitHub, Netflix, Pinterest,
+  Square, Uber; https://www.cncf.io/projects/spiffe/,
+  https://www.cncf.io/projects/spire/), not a bespoke token scheme.
+  Concrete driving case, not just an abstract "someday network-exposed"
+  hedge: axon's own emerging topology of a master axon supervising
+  multiple per-directory axon instances gives each sub-instance (and the
+  master) a natural SPIFFE workload identity, attested via SPIRE rather
+  than invented — the same shape this wrapper's own multiple-concurrent-
+  named-loads design already assumes callers are distinguishable
+  processes, not one trusted blob. Still open: how SPIRE Agent/Server
+  gets deployed alongside a local-first, single-operator tool without
+  reintroducing the operational weight loopback-only was chosen to avoid
+  for v1 — full integration design deferred until the master-axon
+  topology itself is being built, not before.
 - Dendrite's single `.rune` file has no `(ref …)` clauses yet — when (if
   ever) dendrite starts referencing `rune/sme/*` or other cross-project
   runes, does it need to happen before this wrapper's structural-lookup
   vocabulary can be considered validated against all three named target
-  projects, or is axon's existing ref usage sufficient coverage?
-- The dangling `runes/sme/ensemble.sme.rune` reference found in
-  dendrite's docs during this pass — worth fixing directly (not blocked
-  on anything), separate small task, not yet queued.
+  projects? Resolved by reasoning, not left open: the resolution
+  mechanism itself is validated once, generically, by
+  `rune-loader`'s own test suite (collision/diamond/shared-alias
+  fixtures) — which project first exercises it in production doesn't
+  gate that mechanism's correctness. Dendrite not yet using refs is a
+  fact about dendrite, not a gap in this wrapper's own validation.
