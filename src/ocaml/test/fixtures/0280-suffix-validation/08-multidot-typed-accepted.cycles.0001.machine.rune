@@ -1,0 +1,27 @@
+(machine multidot_typed_accepted
+  (rosetta
+    (intent "filename has multiple inner dots; rightmost dot-segment before .rune is the suffix per ADR-0280")
+    (values testing typed-suffix multidot)
+    (outcomes "scry accepts when the rightmost typed suffix matches the parsed head")
+    (who "the suffix-gate test")
+    (what "the multi-dot filename case — cycles emit names like 0001.machine.rune")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "cycle archaeology (ADR-0277) future-writes .machine.rune names with numeric prefixes — the gate must parse the rightmost segment, not the leftmost")
+    (how "String.split_on_char on . then List.rev to take the segment before rune")
+    (extent "one fixture")
+    (examples "this fixture"))
+  (initial idle)
+  (state idle
+    (rosetta
+      (intent "the only state")
+      (values resting)
+      (outcomes "the machine stays idle")
+      (who "the machine")
+      (what "the single state")
+      (when "always")
+      (where "in the machine")
+      (why "a one-state FSM is the minimum valid shape")
+      (how "by existing")
+      (extent "one state")
+      (examples "this idle state"))))

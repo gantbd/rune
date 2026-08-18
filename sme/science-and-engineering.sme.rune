@@ -1,0 +1,18 @@
+(sme science-and-engineering
+  (rosetta
+    (intent "Science and Engineering — empirical methods for system development")
+    (values evidence-based-decision-making falsifiability reproducibility)
+    (outcomes "each design decision cites the experiment or data that motivated it, and the hypothesis behind it was stated in a form a specific, describable result would have falsified"))
+  (practices
+    "Apply scientific method to engineering"
+    "Document hypotheses and tests"
+    "Hypothesis-driven development"
+    "Controlled experiments"
+    "A/B testing")
+  (foundations
+    "Popper-1934 — The Logic of Scientific Discovery"
+    "Kuhn-1962 — The Structure of Scientific Revolutions")
+  (standards
+    "ISO/IEC/IEEE 15288:2015 — System life cycle processes")
+  (tools
+    "Experiment tracking platforms"))

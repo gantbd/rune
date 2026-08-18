@@ -1,0 +1,22 @@
+(sme ensemble
+  (rosetta
+    (intent "Adversarial ensemble — compose multiple genuinely independent perspectives to review a solution, and take their disagreement as signal")
+    (values adversarial-convergence productiveness contradiction-resolution)
+    (outcomes "an ensemble's members are chosen because their concerns don't share a common root (per a concern taxonomy), so their agreement is independent corroboration rather than an echo; membership is composed per the specific gap being reviewed, not fixed in advance"))
+  (practices
+    "Define ensemble composition per the specific gap/decision under review, not a fixed default panel"
+    "Form cross-functional review panels"
+    "Document contrarian viewpoints as first-class artifacts, not discarded dissent")
+  (foundations
+    "Page-2007 — The Difference: How the Power of Diversity Creates Better Groups"
+    "Sunstein-2002 — The Law of Group Polarization"
+    "Hastie-Penrod-Pennington-1983 — Inside the Jury")
+  (standards
+    "ISO/IEC 23894:2023 — AI risk management framework")
+  (methods
+    "Red team / Blue team exercises"
+    "Pre-mortem analysis"
+    "Devil's advocate facilitation")
+  (tools
+    "Journals for contrarian notes"
+    "Ensemble deliberation platforms"))

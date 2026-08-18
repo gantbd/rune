@@ -1,0 +1,25 @@
+(sme observability
+  (rosetta
+    (intent "Observability — instrument a system so its internal state can be understood from its outputs, without attaching a debugger")
+    (values debuggability incident-response root-cause-attribution)
+    (outcomes "given the traces/metrics/logs a system emits, an operator can attribute a specific failure to a specific cause without adding new instrumentation after the fact"))
+  (practices
+    "Add telemetry at key decision points, not just at service boundaries"
+    "Correlate traces across service/process boundaries via a shared trace context"
+    "Collect the three pillars together: tracing, metrics, logs")
+  (foundations
+    "Sigelman-et-al-2010 — Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google technical report)"
+    "Newman-2015 — Building Microservices")
+  (standards
+    "CNCF OpenTelemetry Specification"
+    "W3C Trace Context"
+    "Prometheus metric data model")
+  (three-pillars
+    "Tracing — request flow across process/service boundaries"
+    "Metrics — quantitative aggregates (RED: requests/errors/duration; USE: utilization/saturation/errors)"
+    "Logs — timestamped discrete events")
+  (tools
+    "OpenTelemetry SDKs"
+    "Jaeger/Zipkin"
+    "Prometheus"
+    "Grafana"))

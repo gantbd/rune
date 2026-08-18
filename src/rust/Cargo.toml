@@ -1,0 +1,14 @@
+# Rust workspace for the rune tool family (per ADR-0037).
+#
+# Tool crates moved out of `pies/src/rust/tool/` so the shared DSL and
+# toolchain live together under `runes/src/`.
+
+[workspace]
+resolver = "2"
+members = [
+    "shared",
+    "smith",
+    "forge",
+    "ley",
+    "term",
+]

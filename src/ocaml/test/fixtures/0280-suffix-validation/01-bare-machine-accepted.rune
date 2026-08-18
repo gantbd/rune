@@ -1,0 +1,27 @@
+(machine bare_machine_accepted
+  (rosetta
+    (intent "bare .rune with (machine …) — must be accepted during the transition window per ADR-0280")
+    (values testing transition-window)
+    (outcomes "scry accepts the bare suffix")
+    (who "the suffix-gate test")
+    (what "the bare-rune-with-machine-body case")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "the transition window honors the existing bare-rune corpus")
+    (how "by skipping the head-vs-suffix check when the path has no typed suffix")
+    (extent "one fixture")
+    (examples "this fixture"))
+  (initial idle)
+  (state idle
+    (rosetta
+      (intent "the only state")
+      (values resting)
+      (outcomes "the machine stays idle")
+      (who "the machine")
+      (what "the single state")
+      (when "always")
+      (where "in the machine")
+      (why "a one-state FSM is the minimum valid shape")
+      (how "by existing")
+      (extent "one state")
+      (examples "this idle state"))))

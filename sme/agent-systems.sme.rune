@@ -1,0 +1,16 @@
+(sme agent-systems
+  (rosetta
+    (intent "Agent systems — actor model and distributed agents")
+    (values actor-model no-shared-mutable-state supervision-trees)
+    (outcomes "when one actor crashes, a reviewer can point to the supervisor restart policy that contains the failure to its subtree; sibling actors keep processing messages and no shared mutable state exists for the crash to corrupt"))
+  (practices
+    "Apply Actor Model for concurrent computation"
+    "Use supervision trees for error recovery")
+  (foundations
+    "Hewitt-Bishop-Steiger-1973 — A Universal Modular ACTOR Formalism for Artificial Intelligence"
+    "Agha-1986 — Actors: A Model of Concurrent Computation in Distributed Systems")
+  (standards
+    "IEEE Std 1471-2000 — Recommended practice for architectural description")
+  (tools
+    "Actix — Actor framework for Rust"
+    "Tokio — Asynchronous runtime"))

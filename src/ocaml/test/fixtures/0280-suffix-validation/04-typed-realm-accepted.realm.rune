@@ -1,0 +1,29 @@
+(realm typed_realm_accepted
+  (rosetta
+    (intent ".realm.rune with (realm …) — suffix matches head; scry accepts per ADR-0280")
+    (values testing typed-suffix)
+    (outcomes "scry accepts when filename suffix matches parsed head")
+    (who "the suffix-gate test")
+    (what "the realm-suffix happy path")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "the realm form's filename-gate positive case")
+    (how "filename suffix realm equals parsed head realm")
+    (extent "one fixture")
+    (examples "this fixture"))
+
+  (epistemic-tier maybe)
+
+  (resource typed_realm_accepted
+    (rosetta
+      (intent "the realm root")
+      (values least-privilege)
+      (outcomes "the root resource is present")
+      (who "the realm")
+      (what "the root resource")
+      (when "always")
+      (where "the top of the belongs-to tree")
+      (why "every resource belongs to the realm")
+      (how "by carrying no belongs-to")
+      (extent "the whole realm")
+      (examples "this root"))))

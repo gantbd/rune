@@ -1,0 +1,197 @@
+(machine stakeholder-cube
+  (rosetta
+    (intent "run a bounded stakeholder-cube classification loop across the common interest and power positions")
+    (values explicit-structure stakeholder-classification)
+    (outcomes "a stakeholder can be moved through the named cube positions")
+    (who "an operator or agent classifying stakeholders")
+    (what "a stakeholder-cube classification FSM")
+    (when "when a stakeholder needs explicit movement among classification buckets")
+    (where "the runes FSM corpus")
+    (why "classification changes should be made visible rather than implicit")
+    (how "start at neutral, classify into the high-power high-interest position, then reclassify through the remaining positions")
+    (extent "one bounded classification cycle")
+    (examples "walking a stakeholder through classification changes" "teaching the stakeholder cube"))
+  (initial neutral)
+
+  (state neutral
+    (rosetta
+      (intent "hold the workflow at an unclassified or neutral position")
+      (values stakeholder-classification)
+      (outcomes "no specific stakeholder cube position is yet active")
+      (who "the analyst beginning classification")
+      (what "the neutral state")
+      (when "at the start of the workflow")
+      (where "the initial state of the FSM")
+      (why "classification begins before a stakeholder has been placed")
+      (how "remain here until the classify edge is taken")
+      (extent "the initial state only")
+      (examples "opening a new stakeholder classification" "starting from an uncategorized position")))
+
+  (state high-power-high-interest
+    (rosetta
+      (intent "hold the workflow at the high-power high-interest position")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder is classified as high-power and high-interest")
+      (who "the analyst managing a closely watched stakeholder")
+      (what "the high-power-high-interest state")
+      (when "after initial classification from neutral")
+      (where "one of the cube positions")
+      (why "some stakeholders require explicit close management")
+      (how "arrive here from neutral and reclassify onward as needed")
+      (extent "one classification bucket in the loop")
+      (examples "placing a highly influential engaged stakeholder" "managing a close stakeholder")))
+
+  (state high-power-low-interest
+    (rosetta
+      (intent "hold the workflow at the high-power low-interest position")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder is classified as high-power and low-interest")
+      (who "the analyst keeping a powerful stakeholder satisfied")
+      (what "the high-power-low-interest state")
+      (when "after reclassification from the closely managed position")
+      (where "one of the cube positions")
+      (why "some powerful stakeholders need satisfaction more than close engagement")
+      (how "arrive here by reclassification and reclassify onward as needed")
+      (extent "one classification bucket in the loop")
+      (examples "placing a powerful but less engaged stakeholder" "shifting to a keep-satisfied stance")))
+
+  (state low-power-high-interest
+    (rosetta
+      (intent "hold the workflow at the low-power high-interest position")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder is classified as low-power and high-interest")
+      (who "the analyst keeping an interested stakeholder informed")
+      (what "the low-power-high-interest state")
+      (when "after reclassification from the keep-satisfied position")
+      (where "one of the cube positions")
+      (why "some interested stakeholders need information more than control")
+      (how "arrive here by reclassification and reclassify onward as needed")
+      (extent "one classification bucket in the loop")
+      (examples "placing a curious but low-power stakeholder" "shifting to an informed stance")))
+
+  (state low-power-low-interest
+    (rosetta
+      (intent "hold the workflow at the low-power low-interest position")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder is classified as low-power and low-interest")
+      (who "the analyst monitoring a low-touch stakeholder")
+      (what "the low-power-low-interest state")
+      (when "after reclassification from the informed position")
+      (where "one of the cube positions")
+      (why "some stakeholders mainly require monitoring")
+      (how "arrive here by reclassification and optionally return to neutral")
+      (extent "one classification bucket in the loop")
+      (examples "placing a low-touch stakeholder" "shifting to a monitor stance")))
+
+  (edge
+    (from neutral)
+    (to high-power-high-interest)
+    (emit classify)
+    (rosetta
+      (intent "classify a neutral stakeholder into the high-power high-interest position")
+      (values explicit-structure)
+      (outcomes "the stakeholder is explicitly placed in the most engaged position")
+      (who "the analyst making the initial classification")
+      (what "the neutral-to-high-power-high-interest transition")
+      (when "when a stakeholder is first classified")
+      (where "between the initial state and the first cube position")
+      (why "initial classification should be explicit")
+      (how "emit classify and enter high-power-high-interest")
+      (extent "one initial classification edge")
+      (examples "placing a high-touch stakeholder" "starting the stakeholder cube classification")))
+
+  (edge
+    (from high-power-high-interest)
+    (to high-power-low-interest)
+    (emit reclassify)
+    (rosetta
+      (intent "reclassify a stakeholder from close management to keep satisfied")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder moves into a different cube position")
+      (who "the analyst revising the classification")
+      (what "the high-power-high-interest-to-high-power-low-interest transition")
+      (when "when interest drops while power remains high")
+      (where "between neighboring stakeholder cube positions")
+      (why "classification revisions should be explicit")
+      (how "emit reclassify and enter high-power-low-interest")
+      (extent "one reclassification edge")
+      (examples "reducing engagement intensity while retaining power awareness" "moving to keep-satisfied")))
+
+  (edge
+    (from high-power-low-interest)
+    (to low-power-high-interest)
+    (emit reclassify)
+    (rosetta
+      (intent "reclassify a stakeholder from keep satisfied to keep informed")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder moves into a different cube position")
+      (who "the analyst revising the classification")
+      (what "the high-power-low-interest-to-low-power-high-interest transition")
+      (when "when power drops and interest rises")
+      (where "between neighboring stakeholder cube positions")
+      (why "classification revisions should be explicit")
+      (how "emit reclassify and enter low-power-high-interest")
+      (extent "one reclassification edge")
+      (examples "moving from powerful-but-quiet to curious-but-low-power" "shifting to keep-informed")))
+
+  (edge
+    (from low-power-high-interest)
+    (to low-power-low-interest)
+    (emit reclassify)
+    (rosetta
+      (intent "reclassify a stakeholder from keep informed to monitor")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder moves into a lower-touch cube position")
+      (who "the analyst revising the classification")
+      (what "the low-power-high-interest-to-low-power-low-interest transition")
+      (when "when stakeholder interest drops while power remains low")
+      (where "between neighboring stakeholder cube positions")
+      (why "classification revisions should be explicit")
+      (how "emit reclassify and enter low-power-low-interest")
+      (extent "one reclassification edge")
+      (examples "shifting from informed to monitor" "reducing engagement intensity")))
+
+  (edge
+    (from low-power-low-interest)
+    (to neutral)
+    (emit reclassify)
+    (rosetta
+      (intent "reclassify a low-touch stakeholder back to neutral")
+      (values stakeholder-classification)
+      (outcomes "the stakeholder returns to an unplaced or reset state")
+      (who "the analyst clearing or restarting the classification")
+      (what "the low-power-low-interest-to-neutral transition")
+      (when "when the current classification should be cleared or restarted")
+      (where "between the final cube position and the neutral state")
+      (why "the workflow should allow explicit reset")
+      (how "emit reclassify and enter neutral")
+      (extent "one reset edge")
+      (examples "resetting a stale classification" "reopening the stakeholder assessment")))
+
+  (signal classify
+    (rosetta
+      (intent "signal that an initial stakeholder classification was made")
+      (values explicit-structure)
+      (outcomes "observers know a neutral stakeholder was placed into the cube")
+      (who "the analyst and any observer")
+      (what "the initial classification signal")
+      (when "as the workflow leaves neutral")
+      (where "emitted on the initial classification edge")
+      (why "observers should know when classification begins")
+      (how "raised by the neutral-to-high-power-high-interest transition")
+      (extent "one event per initial classification")
+      (examples "starting the stakeholder cube" "recording the first placement")))
+
+  (signal reclassify
+    (rosetta
+      (intent "signal that a stakeholder was moved from one cube position to another")
+      (values stakeholder-classification)
+      (outcomes "observers know the classification changed")
+      (who "the analyst and any observer")
+      (what "the reclassification signal")
+      (when "as the workflow moves among the cube positions or resets")
+      (where "emitted on the reclassification edges")
+      (why "observers should know when stakeholder placement changes")
+      (how "raised by the reclassify-emitting transitions")
+      (extent "one event per reclassification")
+      (examples "changing a stakeholder's classification" "resetting the placement"))))

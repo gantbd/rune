@@ -1,0 +1,12 @@
+[package]
+name = "shared"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Shared library across the smith / forge / ley CLI tools (sexp parser, IR reader, error formatting, workspace manifest reader)."
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+lexpr = "0.2"

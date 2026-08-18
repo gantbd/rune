@@ -1,0 +1,343 @@
+(machine convergence
+  (rosetta
+    (intent "run a bounded convergence workflow from ensemble formation through finalization")
+    (values explicit-structure consensus-seeking)
+    (outcomes "perspectives are presented, tensions named, resolutions proposed, and a convergence result finalized")
+    (who "an operator or agent orchestrating multi-perspective convergence")
+    (what "a convergence workflow FSM")
+    (when "when multiple perspectives need a structured path toward resolution")
+    (where "the runes FSM corpus")
+    (why "convergence work benefits from an explicit path rather than informal discussion drift")
+    (how "form the ensemble, present perspectives, identify tensions, generate candidates, vote, converge, and finalize")
+    (extent "one bounded convergence pass")
+    (examples "running an adversarial review toward resolution" "facilitating a structured consensus pass"))
+  (initial formation)
+
+  (state formation
+    (rosetta
+      (intent "hold the workflow at ensemble formation")
+      (values explicit-structure)
+      (outcomes "the participating perspectives are gathered")
+      (who "the conductor assembling the convergence group")
+      (what "the formation state")
+      (when "at the start of the convergence workflow")
+      (where "the first stage of the FSM")
+      (why "structured convergence begins by assembling the participants")
+      (how "remain here until the begin edge is taken")
+      (extent "the initial state only")
+      (examples "forming the review set" "assembling the convergence participants")))
+
+  (state perspective-presentation
+    (rosetta
+      (intent "hold the workflow at perspective presentation")
+      (values explicit-structure)
+      (outcomes "the gathered perspectives are presented explicitly")
+      (who "the participants presenting their views")
+      (what "the perspective-presentation state")
+      (when "after formation and before tension identification")
+      (where "the second stage of the FSM")
+      (why "convergence depends on explicit articulation of perspectives")
+      (how "remain here until the present edge is taken")
+      (extent "the presentation stage")
+      (examples "presenting competing views" "surfacing the active perspectives")))
+
+  (state tension-identification
+    (rosetta
+      (intent "hold the workflow at tension identification")
+      (values consensus-seeking)
+      (outcomes "conflicts and unresolved tensions are named")
+      (who "the participants and conductor identifying friction points")
+      (what "the tension-identification state")
+      (when "after perspectives are presented")
+      (where "the third stage of the FSM")
+      (why "resolution requires tensions to be named explicitly")
+      (how "remain here until the analyze edge is taken")
+      (extent "the tension-mapping stage")
+      (examples "naming disagreements" "surfacing the key unresolved tensions")))
+
+  (state resolution-candidate-generation
+    (rosetta
+      (intent "hold the workflow at resolution candidate generation")
+      (values consensus-seeking)
+      (outcomes "candidate resolutions are generated from the named tensions")
+      (who "the participants proposing possible resolutions")
+      (what "the candidate-generation state")
+      (when "after tensions are identified and before voting")
+      (where "the fourth stage of the FSM")
+      (why "structured convergence should propose explicit candidates rather than skip to closure")
+      (how "remain here until the propose edge is taken")
+      (extent "the proposal stage")
+      (examples "drafting possible resolutions" "generating candidate reconciliations")))
+
+  (state resolution-voting
+    (rosetta
+      (intent "hold the workflow at voting over candidates")
+      (values consensus-seeking)
+      (outcomes "candidate resolutions are compared and selected")
+      (who "the participants choosing among candidate resolutions")
+      (what "the resolution-voting state")
+      (when "after candidates are generated and before convergence")
+      (where "the fifth stage of the FSM")
+      (why "candidate resolution work benefits from an explicit selection step")
+      (how "remain here until the vote edge is taken")
+      (extent "the selection stage")
+      (examples "voting on proposals" "selecting the favored resolution")))
+
+  (state convergence
+    (rosetta
+      (intent "hold the workflow at reached convergence")
+      (values consensus-seeking)
+      (outcomes "a converged result has been reached and can be finalized")
+      (who "the participants and conductor recognizing convergence")
+      (what "the convergence state")
+      (when "after candidate selection and before finalization")
+      (where "the sixth stage of the FSM")
+      (why "convergence should be named explicitly before closure")
+      (how "remain here until the converge edge is taken onward")
+      (extent "the pre-finalization convergence state")
+      (examples "recognizing a shared resolution" "holding the converged result before finalization")))
+
+  (state finalization
+    (rosetta
+      (intent "hold the workflow at finalization")
+      (values explicit-structure)
+      (outcomes "the converged result is prepared for closure")
+      (who "the conductor finalizing the converged result")
+      (what "the finalization state")
+      (when "after convergence and before completion")
+      (where "the seventh stage of the FSM")
+      (why "structured workflows should explicitly finalize what was agreed")
+      (how "remain here until the finalize edge is taken")
+      (extent "the finalization stage")
+      (examples "writing the closing resolution" "capturing the final converged output")))
+
+  (state completion
+    (rosetta
+      (intent "hold the workflow at completed convergence")
+      (values consensus-seeking)
+      (outcomes "the convergence pass is closed")
+      (who "the conductor or observer closing the workflow")
+      (what "the completed terminal state")
+      (when "after finalization finishes")
+      (where "the final state of the FSM")
+      (why "the workflow should have a named end state")
+      (how "arrive here from finalization by taking the finalize edge")
+      (extent "the terminal state of the convergence pass")
+      (examples "closing the convergence process" "recording the final converged result")))
+
+  (edge
+    (from formation)
+    (to perspective-presentation)
+    (emit begin)
+    (rosetta
+      (intent "advance from formation to perspective presentation")
+      (values explicit-structure)
+      (outcomes "the assembled group moves into explicit presentation")
+      (who "the conductor beginning the active convergence work")
+      (what "the formation-to-presentation transition")
+      (when "once the ensemble has been assembled")
+      (where "between the first and second stages of the FSM")
+      (why "presentations follow assembly")
+      (how "emit begin and enter perspective-presentation")
+      (extent "one forward transition out of formation")
+      (examples "starting the presentation round" "moving from assembly to articulated views")))
+
+  (edge
+    (from perspective-presentation)
+    (to tension-identification)
+    (emit present)
+    (rosetta
+      (intent "advance from presentation to tension identification")
+      (values consensus-seeking)
+      (outcomes "presented views move into explicit tension mapping")
+      (who "the participants and conductor recognizing enough has been presented to compare")
+      (what "the presentation-to-tension transition")
+      (when "once the active perspectives have been articulated")
+      (where "between the second and third stages of the FSM")
+      (why "tension identification depends on prior presentation")
+      (how "emit present and enter tension-identification")
+      (extent "one forward transition into tension mapping")
+      (examples "moving from statements to disagreements" "starting the tension analysis")))
+
+  (edge
+    (from tension-identification)
+    (to resolution-candidate-generation)
+    (emit analyze)
+    (rosetta
+      (intent "advance from tension identification to candidate generation")
+      (values consensus-seeking)
+      (outcomes "named tensions move into explicit proposal work")
+      (who "the participants deciding the tension map is sufficient to propose resolutions")
+      (what "the tension-to-candidate transition")
+      (when "once the critical tensions have been identified")
+      (where "between the third and fourth stages of the FSM")
+      (why "proposal work should follow explicit tension analysis")
+      (how "emit analyze and enter resolution-candidate-generation")
+      (extent "one forward transition into candidate generation")
+      (examples "moving from conflict mapping to proposed resolutions" "starting the proposal phase")))
+
+  (edge
+    (from resolution-candidate-generation)
+    (to resolution-voting)
+    (emit propose)
+    (rosetta
+      (intent "advance from candidate generation to selection")
+      (values consensus-seeking)
+      (outcomes "generated candidates move into explicit choice")
+      (who "the participants deciding the candidate set is ready to compare")
+      (what "the candidate-to-voting transition")
+      (when "once sufficient resolution candidates have been proposed")
+      (where "between the fourth and fifth stages of the FSM")
+      (why "candidate work should lead to an explicit selection step")
+      (how "emit propose and enter resolution-voting")
+      (extent "one forward transition into voting")
+      (examples "moving from proposals to selection" "starting the vote on candidates")))
+
+  (edge
+    (from resolution-voting)
+    (to convergence)
+    (emit vote)
+    (rosetta
+      (intent "advance from voting to convergence")
+      (values consensus-seeking)
+      (outcomes "the selected result becomes the converged position")
+      (who "the participants recognizing a chosen outcome")
+      (what "the voting-to-convergence transition")
+      (when "once selection among candidates has occurred")
+      (where "between the fifth and sixth stages of the FSM")
+      (why "a chosen result should be marked explicitly as convergence")
+      (how "emit vote and enter convergence")
+      (extent "one forward transition into convergence")
+      (examples "moving from vote tally to shared result" "declaring convergence after selection")))
+
+  (edge
+    (from convergence)
+    (to finalization)
+    (emit converge)
+    (rosetta
+      (intent "advance from convergence to finalization")
+      (values explicit-structure)
+      (outcomes "the converged result moves into closing preparation")
+      (who "the conductor deciding the converged result should be finalized")
+      (what "the convergence-to-finalization transition")
+      (when "once a shared result has been reached")
+      (where "between the sixth and seventh stages of the FSM")
+      (why "closure should follow explicit convergence")
+      (how "emit converge and enter finalization")
+      (extent "one forward transition into finalization")
+      (examples "moving from agreement to closure" "preparing the final record")))
+
+  (edge
+    (from finalization)
+    (to completion)
+    (emit finalize)
+    (rosetta
+      (intent "advance from finalization to completed convergence")
+      (values explicit-structure)
+      (outcomes "the convergence workflow closes")
+      (who "the conductor or observer closing the pass")
+      (what "the finalization-to-completion transition")
+      (when "once final output is ready to close")
+      (where "between the last active state and the terminal state")
+      (why "the workflow should end explicitly after finalization")
+      (how "emit finalize and enter completion")
+      (extent "one terminal transition")
+      (examples "closing the convergence process" "recording the completed consensus pass")))
+
+  (signal begin
+    (rosetta
+      (intent "signal that ensemble formation completed and presentation began")
+      (values explicit-structure)
+      (outcomes "observers know convergence work has actively started")
+      (who "the conductor and any observer of the workflow")
+      (what "the begin signal")
+      (when "as the workflow leaves formation")
+      (where "emitted on the first transition")
+      (why "observers should know when the active process begins")
+      (how "raised by the formation-to-presentation edge")
+      (extent "one event per convergence pass")
+      (examples "starting the presentation round" "opening the active convergence work")))
+
+  (signal present
+    (rosetta
+      (intent "signal that perspective presentation completed and tension identification began")
+      (values consensus-seeking)
+      (outcomes "observers know the workflow moved from articulation to comparison")
+      (who "the participants and any observer")
+      (what "the present signal")
+      (when "as the workflow leaves perspective presentation")
+      (where "emitted on the presentation-to-tension edge")
+      (why "observers should know when explicit tension mapping begins")
+      (how "raised by the presentation-to-tension transition")
+      (extent "one event per completed presentation stage")
+      (examples "moving from views to tensions" "starting the disagreement analysis")))
+
+  (signal analyze
+    (rosetta
+      (intent "signal that tension analysis completed and candidate generation began")
+      (values consensus-seeking)
+      (outcomes "observers know the workflow moved into proposal work")
+      (who "the participants and any observer")
+      (what "the analyze signal")
+      (when "as the workflow leaves tension identification")
+      (where "emitted on the tension-to-candidate edge")
+      (why "observers should know when the process has turned from tension mapping to solution generation")
+      (how "raised by the analyze-emitting transition")
+      (extent "one event per completed tension stage")
+      (examples "starting resolution proposals" "moving from disagreement to candidate generation")))
+
+  (signal propose
+    (rosetta
+      (intent "signal that candidate generation completed and selection began")
+      (values consensus-seeking)
+      (outcomes "observers know the workflow moved into candidate choice")
+      (who "the participants and any observer")
+      (what "the propose signal")
+      (when "as the workflow leaves candidate generation")
+      (where "emitted on the candidate-to-voting edge")
+      (why "observers should know when generated options are being selected among")
+      (how "raised by the candidate-to-voting transition")
+      (extent "one event per completed proposal stage")
+      (examples "starting voting on resolution candidates" "moving from options to selection")))
+
+  (signal vote
+    (rosetta
+      (intent "signal that candidate selection completed and convergence was reached")
+      (values consensus-seeking)
+      (outcomes "observers know a chosen result exists")
+      (who "the participants and any observer")
+      (what "the vote signal")
+      (when "as the workflow leaves resolution-voting")
+      (where "emitted on the voting-to-convergence edge")
+      (why "observers should know when selection produced a converged result")
+      (how "raised by the voting-to-convergence transition")
+      (extent "one event per completed selection stage")
+      (examples "recording the chosen result" "marking the onset of convergence")))
+
+  (signal converge
+    (rosetta
+      (intent "signal that convergence completed and finalization began")
+      (values explicit-structure)
+      (outcomes "observers know the shared result moved into closure")
+      (who "the conductor and any observer")
+      (what "the converge signal")
+      (when "as the workflow leaves convergence")
+      (where "emitted on the convergence-to-finalization edge")
+      (why "observers should know when agreement is being formalized")
+      (how "raised by the convergence-to-finalization transition")
+      (extent "one event per completed convergence stage")
+      (examples "moving from agreement to closeout" "starting final documentation")))
+
+  (signal finalize
+    (rosetta
+      (intent "signal that finalization completed and the workflow closed")
+      (values explicit-structure)
+      (outcomes "observers know the convergence pass has ended")
+      (who "the conductor and any observer")
+      (what "the finalize signal")
+      (when "as the workflow leaves finalization")
+      (where "emitted on the terminal edge")
+      (why "observers should know when the pass is formally complete")
+      (how "raised by the finalization-to-completion transition")
+      (extent "one event per completed convergence pass")
+      (examples "closing the consensus process" "recording the finished convergence workflow"))))

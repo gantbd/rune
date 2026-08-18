@@ -1,0 +1,15 @@
+# Compiled files
+*.beam
+*.o
+*.so
+
+# Generated code
+generated/
+src-gen/
+_build/
+target/
+
+# IDE
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,24 @@
+(sme folding
+  (rosetta
+    (intent "Folding — compose SME processes onto FSM transitions")
+    (values monadic-bind context-aware-folding consistency)
+    (outcomes "given an FSM stage and its context, a reviewer can name the specific rule (e.g. 'data handling → fold in security') that triggered each SME added to that stage, and re-running the fold on the same FSM+context produces the same SME set"))
+  (practices
+    "Load base FSM with default ensemble"
+    "Fold in domain SMEs when context matches (security, network, etc)")
+  (foundations
+    "Moggi-1991 — Notions of Computation and Monads"
+    "Meijer-Fokkinga-Paterson-1991 — Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire (catamorphisms/generalized fold)")
+  (standards
+    "IEEE Std 1471-2000 — Architectural description"
+    "ISO/IEC 15288:2015 — System life cycle processes")
+  (methods
+    "Monadic bind composition"
+    "Context-aware SME folding"
+    "Consistency validation via model checking")
+  (patterns
+    "red stage → default QA ensemble + security SME if data handling"
+    "green stage → default QA ensemble + network SME if external calls")
+  (tools
+    "Scry — Machine Rune compiler"
+    "FSM folding validators"))

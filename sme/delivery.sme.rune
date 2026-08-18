@@ -1,0 +1,19 @@
+(sme delivery
+  (rosetta
+    (intent "Delivery — deployment and release management")
+    (values deploy-readiness rollback-capability zero-downtime)
+    (outcomes "given a release, a reviewer can confirm it passed every automated pipeline gate and has a tested rollback path, without asking the release engineer"))
+  (practices
+    "Implement deployment pipelines with automated testing"
+    "Enable blue-green deployments and canary releases")
+  (foundations
+    "Kim-et-al-2016 — The DevOps Handbook"
+    "Fowler-2006 — Continuous Integration"
+    "Newman-2015 — Building Microservices")
+  (standards
+    "ISO/IEC 20000-1:2018 — IT service management (release and deployment management practice)"
+    "ITIL v4 — Service delivery and deployment")
+  (tools
+    "CI/CD pipelines (GitHub Actions, GitLab CI)"
+    "Helm/Kubernetes for deployments"
+    "Feature flags and rollout controllers"))

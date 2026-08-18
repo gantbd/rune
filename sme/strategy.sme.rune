@@ -1,0 +1,19 @@
+(sme strategy
+  (rosetta
+    (intent "Strategy — long-term direction and planning")
+    (values vision-driven alignment long-term-thinking)
+    (outcomes "a stated strategic choice names the alternative it foreclosed, and near-term roadmap milestones can be checked against that choice for contradiction"))
+  (practices
+    "Define vision and goals"
+    "Create strategic roadmap")
+  (foundations
+    "Porter-1980 — Competitive Strategy"
+    "Burgelman-Christensen-Wheelwright-2004 — Strategic Management of Technology and Innovation")
+  (standards
+    "ISO 56002:2019 — Innovation management system — Guidance")
+  (methods
+    "SWOT analysis"
+    "PESTEL analysis"
+    "Balanced Scorecard")
+  (tools
+    "Strategic planning software"))

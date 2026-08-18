@@ -1,0 +1,19 @@
+(sme prototyping
+  (rosetta
+    (intent "Prototyping — rapid exploration of design space")
+    (values experimentability iteration-speed discovery)
+    (outcomes "the prototype answered a specific stated question (e.g. 'will users understand X?') and was discarded rather than hardened into production code"))
+  (practices
+    "Build to learn, not to ship"
+    "Create disposable prototypes")
+  (foundations
+    "Buxton-2007 — Sketching User Experiences: Getting the Design Right and the Right Design"
+    "Dorst-2006 — Design Problems and Design Paradoxes")
+  (standards
+    "ISO 9241-210:2019 — Human-centred design for interactive systems")
+  (types
+    "Horizontal prototype (broad but shallow)"
+    "Vertical prototype (deep but narrow)")
+  (tools
+    "Figma"
+    "Code sandboxes"))

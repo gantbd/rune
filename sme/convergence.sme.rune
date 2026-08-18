@@ -1,0 +1,20 @@
+(sme convergence
+  (rosetta
+    (intent "Convergence — reach consensus from adversarial SME perspectives")
+    (values productive-tensions solution-candidates consensus)
+    (outcomes "a documented tension between two perspectives is either resolved with a stated tradeoff rationale, or explicitly left open as unresolved — not silently dropped"))
+  (practices
+    "Identify productive tensions between perspectives"
+    "Synthesize convergent solutions via tradeoff analysis"
+    "Document unresolved tensions as such, rather than forcing an artificial resolution")
+  (foundations
+    "Habermas-1981 — The Theory of Communicative Action"
+    "Rawls-1993 — Political Liberalism (overlapping consensus)"
+    "Lakatos-1976 — Proofs and Refutations (dialectical progress)"
+    "Arrow-1951 — Social Choice and Individual Values")
+  (standards
+    "IEEE 7000-2021 — Standard Model Process for Addressing Ethical Concerns during System Design")
+  (methods
+    "First-principles reasoning"
+    "Tradeoff analysis"
+    "Structured voting/preference-aggregation, aware of Arrow's impossibility result"))

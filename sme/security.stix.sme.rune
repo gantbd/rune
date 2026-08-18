@@ -1,0 +1,19 @@
+(sme security-stix
+  (rosetta
+    (intent "STIX/TAXII and MITRE ATT&CK — threat intelligence for security analysis")
+    (values threat-intelligence attack-tactics techniques)
+    (outcomes "an incident report cites specific ATT&CK technique IDs, not just tactic names, and its indicators validate as well-formed STIX 2.1 objects a TAXII 2.1 server can ingest without transformation"))
+  (practices
+    "Map security events to MITRE ATT&CK techniques"
+    "Use STIX 2.1 for threat indicator exchange")
+  (foundations
+    "Strom-et-al-2018 — MITRE ATT&CK: Design and Philosophy"
+    "OASIS-2021 — STIX Version 2.1 (Structured Threat Information Expression)")
+  (standards
+    "STIX 2.1 Specification (OASIS)"
+    "TAXII 2.1 Protocol (OASIS)"
+    "MITRE ATT&CK Framework")
+  (frameworks
+    "MITRE ATT&CK"
+    "STIX 2.1"
+    "TAXII — Cyber Threat Intelligence Protocol"))

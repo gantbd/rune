@@ -1,0 +1,30 @@
+(world typed_world_accepted
+  (rosetta
+    (intent ".world.rune with (world …) — suffix matches head; scry accepts per ADR-0280")
+    (values testing typed-suffix)
+    (outcomes "scry accepts when filename suffix matches parsed head")
+    (who "the suffix-gate test")
+    (what "the world-suffix happy path")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "the world form's filename-gate positive case")
+    (how "filename suffix world equals parsed head world")
+    (extent "one fixture")
+    (examples "this fixture"))
+
+  (laws
+    (growth-rate       0.5)
+    (decay-rate        0.1)
+    (diffusivity       0.01)
+    (gravity           0.0)
+    (activation-energy 0.0))
+
+  (continent
+    (grid (width 4) (height 4))
+    (quadrants
+      (basin (k 0.1 0.1 0.1 0.1)))
+    (seed        (structure 0.02 0.02 0.02 0.02))
+    (temperature 1.0))
+
+  (lexicon
+    (action scout (sense (demand 0.0 0.0 0.0 0.0)))))

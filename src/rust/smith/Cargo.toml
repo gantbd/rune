@@ -1,0 +1,22 @@
+[package]
+name = "smith"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Schema compiler driver + LSP server (per ADR-0035, refined by ADR-0037). Reads typed sexp IR from the OCaml `scry` FSM validator; emits multi-target codegen for Rust enums, Gleam types, Erlang transition tables, and the Gleam boundary module."
+
+[[bin]]
+name = "smith"
+path = "src/main.rs"
+
+[dependencies]
+shared = { path = "../shared" }
+clap = { version = "4", features = ["derive", "env"] }
+serde_json = "1"
+# AST-to-AST Rust lowering (ADR-0182): build a Rust AST with quote!, validate it
+# is real Rust by parsing with syn, format with prettyplease — correct by
+# construction, not string templating.
+proc-macro2 = "1"
+quote = "1"
+syn = { version = "2", features = ["full", "parsing"] }
+prettyplease = "0.2"

@@ -1,0 +1,20 @@
+(sme sre
+  (rosetta
+    (intent "SRE — Site Reliability Engineering")
+    (values error-budgets slis-slos-slas reliability-targets)
+    (outcomes "given a service's SLIs and current error-budget balance, an SRE can determine whether the service is within its SLO and whether a release should be gated, without consulting the service owner"))
+  (practices
+    "Implement SLOs and error budgets"
+    "Automate toil reduction")
+  (foundations
+    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems"
+    "Beyer-Murphy-Rensin-Kawahara-Thorne-2018 — The Site Reliability Workbook: Practical Ways to Implement SRE")
+  (standards
+    "ISO/IEC 20000-1:2018 — IT service management")
+  (metrics
+    "SLI — Service Level Indicator"
+    "SLO — Service Level Objective"
+    "SLA — Service Level Agreement")
+  (tools
+    "Prometheus for metrics"
+    "Error budget calculators"))

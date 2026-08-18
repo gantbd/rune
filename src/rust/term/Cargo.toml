@@ -1,0 +1,12 @@
+[package]
+name = "pies-term"
+version = "0.1.0"
+edition = "2021"
+description = "PTY backend for the cockpit's embedded terminal (ADR-0170) — an Elixir port program."
+
+[[bin]]
+name = "pies-term"
+path = "src/main.rs"
+
+[dependencies]
+portable-pty = "0.8"

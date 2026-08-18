@@ -1,0 +1,18 @@
+(sme enrollment
+  (rosetta
+    (intent "Enrollment — bring new perspectives into domain review")
+    (values perspective-integration boundary-definition inclusiveness)
+    (outcomes "a domain review document can list which outside stakeholders were consulted, and name at least one prior assumption that consultation changed or overturned"))
+  (practices
+    "Onboard domain experts and stakeholders"
+    "Create shared mental models via workshops")
+  (foundations
+    "Schon-1983 — The Reflective Practitioner"
+    "Varela-1991 — The Embodied Mind (enactivism)"
+    "Lakoff-Johnson-1999 — Philosophy in the Flesh")
+  (standards
+    "AA1000SES:2015 — AA1000 Stakeholder Engagement Standard (AccountAbility)")
+  (methods
+    "Cognitive task analysis"
+    "Domain walkthrough facilitation"
+    "Perspective-based reading"))

@@ -1,0 +1,23 @@
+(sme tester
+  (rosetta
+    (intent "Tester — verify system behavior against its specification through falsifiable tests, not just exercise it")
+    (values test-coverage falsifiable-tests complete-state-exploration)
+    (outcomes "every state and transition in a spec/FSM has at least one test that would fail if that transition's precondition or postcondition were violated; a coverage report names what's untested, not just what passed"))
+  (practices
+    "Test all states and transitions"
+    "Generate property-based tests from FSM definitions"
+    "Measure coverage of states and transitions explicitly, not just line coverage")
+  (foundations
+    "Myers-Badgett-Sandler-2011 — The Art of Software Testing (3rd ed.)"
+    "Pezze-Young-2008 — Software Testing and Analysis: Process, Principles, and Techniques")
+  (standards
+    "ISO/IEC/IEEE 29119-3:2013 — Software Testing — Test Documentation (supersedes IEEE 829-2008)"
+    "ISO/IEC/IEEE 12207:2017 — Systems and software engineering — Software life cycle processes")
+  (types
+    "Unit tests"
+    "Integration tests"
+    "System tests"
+    "State-machine traversal tests")
+  (tools
+    "Rust test framework"
+    "QuickCheck"))

@@ -1,0 +1,13 @@
+(realm mismatched
+  (rosetta
+    (intent "filename declares machine but body is realm — scry MUST reject per ADR-0280")
+    (values testing skip-not)
+    (outcomes "scry exits non-zero with the suffix-mismatch error")
+    (who "the suffix-gate test")
+    (what "the typed-suffix-disagrees-with-head failure case")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "filename-content disagreement is bool-rail per ADR-0203 skip-not")
+    (how "scry's filename gate sees machine vs realm and exits 3")
+    (extent "one fixture")
+    (examples "this fixture")))

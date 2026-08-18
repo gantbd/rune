@@ -1,0 +1,22 @@
+(sme gap-analysis
+  (rosetta
+    (intent "Gap analysis — enumerate a domain's expected coverage, identify what's missing against it, and resolve the gaps found")
+    (values domain-coverage gap-identification completeness resolution-strategies)
+    (outcomes "a named coverage gap is either closed with a specific added item, or explicitly deferred with a reason — not left as a vague 'needs more coverage' note"))
+  (practices
+    "Enumerate the domain's expected vocabulary/coverage before checking against it"
+    "Compare current coverage against domain standards"
+    "Document gaps as actionable items, not just observations")
+  (foundations
+    "Zave-1997 — Classification of Research Efforts in Requirements Engineering (ACM Computing Surveys, 29(4))")
+  (standards
+    "ISO/IEC/IEEE 24765:2017 — Systems and software engineering vocabulary"
+    "ISO/IEC 15288:2015 — System life cycle processes")
+  (methods
+    "Coverage analysis / enumeration matrix"
+    "Gap identification matrix"
+    "Root-cause gap analysis"
+    "Remediation planning")
+  (tools
+    "Requirements traceability matrices"
+    "Gap analysis / coverage-reporting templates"))

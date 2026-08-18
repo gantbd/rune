@@ -1,0 +1,19 @@
+(sme ui-iced
+  (rosetta
+    (intent "UI with Iced — Elm-inspired GUI for Rust")
+    (values simplicity functional-architecture message-passing)
+    (outcomes "a GUI's state transitions are driven only by its update function processing messages, so the full application state at any point can be reconstructed by replaying the message log"))
+  (practices
+    "Apply Elm architecture to Rust"
+    "Use Elm-style message handling")
+  (foundations
+    "Ramón Jiménez-2019 — Iced (Rust GUI library, software project, not an academic paper), inspired by The Elm Architecture"
+    "Czaplicki-Chong-2013 — Asynchronous Functional Reactive Programming for GUIs (PLDI), the paper underlying Elm's architecture that Iced borrows")
+  (standards
+    "Rust API Guidelines (rust-lang.github.io/api-guidelines) — official Rust project conventions for library design")
+  (principles
+    "Unidirectional data flow"
+    "Message-based updates")
+  (tools
+    "Iced framework"
+    "Rust GUI crates"))

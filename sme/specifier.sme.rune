@@ -1,0 +1,21 @@
+(sme specifier
+  (rosetta
+    (intent "Specifier — articulate requirements and specifications")
+    (values clarity precision completeness traceability)
+    (outcomes "each requirement is stated in a testable form a reviewer can write a pass/fail check for, and is traceable to a specific stakeholder need rather than merely restated in more formal language"))
+  (practices
+    "Use formal specification languages"
+    "Create traceability matrices")
+  (foundations
+    "Zave-1997 — Classification of Research Efforts in Requirements Engineering"
+    "Kotonya-Sommerville-1998 — Requirements Engineering: Processes and Techniques")
+  (standards
+    "IEEE Std 830-1998 — Recommended practice for software requirements specifications"
+    "ISO/IEC 25010:2011 — Systems and software quality models")
+  (methods
+    "Use cases"
+    "User stories"
+    "Formal specification")
+  (tools
+    "Jira/Confluence"
+    "SpecIF"))

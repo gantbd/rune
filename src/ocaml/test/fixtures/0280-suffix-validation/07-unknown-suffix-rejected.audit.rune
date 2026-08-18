@@ -1,0 +1,27 @@
+(machine unknown_suffix_rejected
+  (rosetta
+    (intent ".audit.rune is an unrecognized typed suffix — scry MUST reject per ADR-0280 skip-not")
+    (values testing skip-not earned-only)
+    (outcomes "scry exits non-zero pointing at the unrecognized suffix")
+    (who "the suffix-gate test")
+    (what "the unknown-suffix rejection case")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "earned-only per ADR-0264 — new shapes earn their suffix when the first ADR lands; until then unknown suffixes refuse to be silently accepted")
+    (how "scry's filename gate sees audit not in the recognized set and exits 3")
+    (extent "one fixture")
+    (examples "this fixture"))
+  (initial idle)
+  (state idle
+    (rosetta
+      (intent "the only state")
+      (values resting)
+      (outcomes "the machine stays idle")
+      (who "the machine")
+      (what "the single state")
+      (when "always")
+      (where "in the machine")
+      (why "a one-state FSM is the minimum valid shape")
+      (how "by existing")
+      (extent "one state")
+      (examples "this idle state"))))

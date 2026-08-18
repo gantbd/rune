@@ -1,0 +1,18 @@
+(sme quality-delivery
+  (rosetta
+    (intent "Quality + Delivery — shippable quality through error budgets")
+    (values shippable-quality fast-feedback)
+    (outcomes "given a release candidate, a reviewer can check the current error-budget balance and the CI quality-gate results to determine whether shipping is permitted, without asking the team"))
+  (practices
+    "Shift-left quality testing"
+    "Error budgets enable velocity without compromising stability"
+    "Test automation in CI/CD"
+    "Quality gates")
+  (foundations
+    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems (error budgets, SLOs)"
+    "ISO/IEC/IEEE 12207:2017 — Software life cycle processes")
+  (standards
+    "ISO/IEC 25010:2011 — Systems and software quality models")
+  (metrics
+    "Error budget burn rate"
+    "SLO compliance"))

@@ -1,0 +1,247 @@
+; scry filename shape-suffix gate tests (ADR-0280).
+;
+; The test stanza wires run_0280_suffix_tests.sh into `dune runtest`. The
+; script invokes the built scry binary against the fixtures alongside it
+; and asserts accept/reject per ADR-0280's gate.
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_0280_suffix_tests.sh
+  ../scry.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_0280_suffix_tests.sh}")))
+
+; t6_prover PT-2 factorization verification tests (ADR-0380
+; ENG-2-PT-2 + ADR-0376 §"Proposed ENG-2 prototyping sequencing" PT-2
+; verbatim).
+;
+; The test stanza wires run_t6_prover_factorization_tests.sh into
+; `dune runtest`. The script invokes the built t6_prover binary and
+; asserts the PT-2 SUBSTANTIVE contract:
+;
+;   - PT-2 BLUF header names Mac Lane CWM §III.4 verification verbatim
+;     per ADR-0263 §3 cite-the-deciding-discipline
+;   - both known V1 lens-rune instances NOW report :grounded
+;     (promoted from V1's blanket :hold_quantum per ADR-0288 V1 →
+;     :bool earn-condition path)
+;   - aggregate verdict line names PT-2 tier honestly per ADR-0283
+;     §1.b R2 (N of N :grounded + 0 refuted/hold_quantum/mu + PT-4
+;     N=3 promotion path verbatim)
+;   - no spurious :refuted at known happy path (substrate-floor
+;     regression check)
+;   - no spurious :hold_quantum at known instances (PT-2 promotion
+;     check; Hold_quantum reserved for unknown-lens-id PT-3 path)
+;   - no Belnap :both per [[feedback_bool_rail_no_skip]] (universal-
+;     property structurally exclusive)
+;   - no Curry-Howard folklore-trap per ADR-0287 §3 + ADR-0376 §HQ
+;
+; The V1 SKELETON test (run_t6_prover_smoke_tests.sh) is RETIRED at
+; this cycle — V1's :hold_quantum contract is superseded by PT-2's
+; :grounded contract per ADR-0264 earned-only earn-condition fulfilled.
+; PT-3 BEAM↔OCaml integration earns new test invariants when it lands.
+
+(rule
+ (alias runtest)
+ (deps
+  run_t6_prover_factorization_tests.sh
+  ../t6_prover.exe)
+ (action
+  (bash "T6_PROVER=%{dep:../t6_prover.exe} bash %{dep:run_t6_prover_factorization_tests.sh}")))
+
+; t6_prover PT-3 JSON wire-format tests (sketch ADR-0384 ENG-2-PT-3 +
+; ADR-0376 §"Proposed ENG-2 prototyping sequencing" PT-3 verbatim).
+;
+; The test stanza wires run_t6_prover_json_format_tests.sh into
+; `dune runtest`. The script invokes the built t6_prover binary with
+; --format=json and asserts the substrate-floor PT-3 wire-format
+; contract:
+;
+;   - NDJSON output (one JSON object per line) per per-instance + 1
+;     aggregate; ADR-0290 BLUF substrate-floor line discipline
+;   - Closed-world verdict atoms ONLY (grounded / hold_quantum /
+;     refused / mu) per ADR-0287 Belnap 4-valued + ADR-0203 skip-not +
+;     ADR-0314 §A b1 atom-DoS defense
+;   - Per-instance lines carry lens_rune_id + tier required fields
+;   - Aggregate line carries Mac Lane CWM §III.4 anchor + PT-4 N=3
+;     promotion path verbatim (ADR-0263 §3 cite-the-deciding-discipline)
+;   - Substrate-floor regression: both known V1 lens-rune instances
+;     emit :grounded (PT-2 substantive mechanism preserved at PT-3
+;     wire format)
+;   - Unknown --format value refused with non-zero exit (ADR-0203
+;     skip-not + closed-world flag discipline)
+;   - Unknown flag refused with non-zero exit (ADR-0203 skip-not)
+;   - --format=text remains backward-compatible at PT-3 (PT-2 contract
+;     preserved per ADR-0264 earned-only)
+;   - No folklore markers (Curry-Howard / Kleene / Belnap Both) per
+;     ADR-0287 §3 + ADR-0376 §HQ + [[feedback_bool_rail_no_skip]]
+;
+; PT-3 V1 = Path A (external-process fork/exec) per ADR-0376 §ENG-2-PT-3
+; lowest-complexity substrate-floor first; Path B (NIF) + Path C (Port)
+; earn upgrade when Path A IPC overhead observed per ADR-0264 earned-
+; only.
+
+(rule
+ (alias runtest)
+ (deps
+  run_t6_prover_json_format_tests.sh
+  ../t6_prover.exe)
+ (action
+  (bash "T6_PROVER=%{dep:../t6_prover.exe} bash %{dep:run_t6_prover_json_format_tests.sh}")))
+
+; preservation_prover PT-2 counit-law verification tests (sketch ADR-0395
+; ENG-3-PT-2 + ADR-0391 §"Proposed ENG-3 prototyping sequencing" PT-2
+; verbatim + ADR-0380 ENG-2-PT-2 PARALLEL PRECEDENT at T6 grain).
+;
+; The test stanza wires run_preservation_prover_counit_law_tests.sh into
+; `dune runtest`. The script invokes the built preservation_prover binary
+; and asserts the substrate-floor PT-2 SUBSTANTIVE contract:
+;
+;   - PT-2 BLUF header names Awodey 2010 §6 cofree-comonad counit law
+;     verification verbatim per ADR-0263 §3 cite-the-deciding-discipline
+;   - both known V1 lens-rune instances NOW report :grounded (promoted
+;     from PT-1 SKELETON's blanket :hold_quantum per ADR-0288 V1 → :bool
+;     earn-condition path)
+;   - aggregate verdict line names PT-2 tier honestly per ADR-0283
+;     §1.b R2 (N of N :grounded + 0 refuted/hold_quantum/mu + Awodey
+;     2010 §6 + ADR-0361 cites + PT-4 N=3 promotion path verbatim)
+;   - no spurious :refuted at known happy path (substrate-floor
+;     regression check)
+;   - no spurious :hold_quantum at known instances (PT-2 promotion
+;     check; Hold_quantum reserved for unknown-lens-id PT-3 path)
+;   - no Belnap :both per [[feedback_bool_rail_no_skip]] + ADR-0361
+;     §Substrate-floor-refusal (universal-invariant structurally
+;     exclusive at engram-identity layer — DISTINCT from ENG-4
+;     distinguishability where Belnap Both IS diagnostic)
+;   - Awodey 2010 §6 named verbatim per ADR-0263 §3
+;   - no Curry-Howard reference per ADR-0287 §3 + ADR-0382 Layer 2
+;     refusal (Layer 1 OCaml HM + GADT IS Curry-Howard appropriate
+;     but the prover does NOT name Curry-Howard in emission — Awodey
+;     2010 §6 IS the deciding discipline)
+;   - ADR-0361 substrate-identity-chain anchor named
+;   - closed-world Lens_rune.known set discipline preserved at N=2
+;   - PT-4 N=3 :bool promotion path verbatim per ADR-0288
+;
+; The V1 SKELETON test (run_preservation_prover_smoke_tests.sh) is
+; RETIRED at this cycle — V1 SKELETON :hold_quantum contract superseded
+; by PT-2 :grounded contract per ADR-0264 earned-only earn-condition
+; fulfilled (mirrors ENG-2-PT-2 ADR-0380 retirement of V1 SKELETON test
+; at T6 grain). PT-3 BEAM↔OCaml integration earns new JSON wire-format
+; test invariants when it lands (mirroring ENG-2-PT-3 ADR-0384 precedent
+; at preservation grain).
+
+(rule
+ (alias runtest)
+ (deps
+  run_preservation_prover_counit_law_tests.sh
+  ../preservation_prover.exe)
+ (action
+  (bash "PRESERVATION_PROVER=%{dep:../preservation_prover.exe} bash %{dep:run_preservation_prover_counit_law_tests.sh}")))
+
+; preservation_prover PT-3 JSON wire-format tests (sketch ADR-0397
+; Tensordb ENG-3-PT-3 + ADR-0391 §"Proposed ENG-3 prototyping sequencing"
+; PT-3 verbatim + ADR-0384 ENG-2-PT-3 PARALLEL PRECEDENT at T6 grain).
+;
+; The test stanza wires run_preservation_prover_json_format_tests.sh into
+; `dune runtest`. The script invokes the built preservation_prover binary
+; with --format=json and asserts the substrate-floor PT-3 wire-format
+; contract:
+;
+;   - NDJSON output (one JSON object per line); ADR-0290 BLUF substrate-
+;     floor line discipline
+;   - Closed-world verdict atoms ONLY (grounded / hold_quantum / refused
+;     / mu) per ADR-0287 Belnap 4-valued + ADR-0203 skip-not + ADR-0314
+;     §A b1 atom-DoS defense
+;   - Per-instance lines carry lens_rune_id + tier required fields
+;   - Aggregate line carries Awodey 2010 §6 cofree-comonad counit law
+;     anchor verbatim + ADR-0361 substrate-identity-chain preservation
+;     invariant cite + PT-4 N=3 promotion path verbatim (ADR-0263 §3
+;     cite-the-deciding-discipline)
+;   - Substrate-floor regression: both N=2 known V1 lens-rune instances
+;     emit :grounded (PT-2 substantive Awodey 2010 §6 mechanism preserved
+;     at PT-3 wire format per ADR-0395)
+;   - Unknown --format value refused with non-zero exit (ADR-0203 skip-
+;     not + closed-world flag discipline)
+;   - Unknown flag refused with non-zero exit (ADR-0203 skip-not)
+;   - --format=text remains backward-compatible at PT-3 (PT-2 contract
+;     preserved per ADR-0264 earned-only + ADR-0395)
+;   - No folklore markers (Curry-Howard at Layer 2 per ADR-0382 / Kleene
+;     / Belnap Both at preservation per ADR-0361 §Substrate-floor-refusal)
+;
+; PT-3 V1 = Path A (external-process fork/exec) per sketch ADR-0397 +
+; ADR-0384 ENG-2-PT-3 PARALLEL PRECEDENT lowest-complexity substrate-
+; floor first; Path B (NIF) + Path C (Port) earn upgrade when Path A
+; IPC overhead observed per ADR-0264 earned-only.
+
+(rule
+ (alias runtest)
+ (deps
+  run_preservation_prover_json_format_tests.sh
+  ../preservation_prover.exe)
+ (action
+  (bash "PRESERVATION_PROVER=%{dep:../preservation_prover.exe} bash %{dep:run_preservation_prover_json_format_tests.sh}")))
+
+; distinguishability_prover PT-2 Cover-Thomas 1991 §2 mutual information
+; tests (sketch ADR-0428 Tensordb ENG-4-PT-2 + ADR-0410 §"Proposed ENG-4
+; prototyping sequencing" PT-2 verbatim + ADR-0395 ENG-3-PT-2 PARALLEL
+; PRECEDENT at preservation grain).
+;
+; The test stanza wires run_distinguishability_prover_mutual_information_tests.sh
+; into `dune runtest`. The script invokes the built distinguishability_prover
+; binary and asserts the substrate-floor PT-2 SUBSTANTIVE contract:
+;
+;   - PT-2 BLUF header names Cover-Thomas 1991 §2 mutual information
+;     independence discriminator verbatim per ADR-0263 §3 cite-the-
+;     deciding-discipline
+;   - wedge-107 MARGINAL lens (mass-energy-marginal-projection-v1 per
+;     ADR-0359) NOW reports :both with :marginal_joint_dependent_belnap_both_diagnostic
+;     diagnostic_reason — Belnap Both DIAGNOSTIC FIRST OPERATIONAL per
+;     ADR-0287 §3 + ADR-0360 §"marginal admits both readings at wedge-107"
+;     LOAD-BEARING substrate-floor structure (promoted from V1 SKELETON
+;     :hold_quantum per ADR-0288 V1 → :bool earn-condition path)
+;   - wedge-107 JOINT lens (weapon-vs-forge-joint-projection-v1 per
+;     ADR-0360) NOW reports :grounded with :marginal_joint_independent
+;     diagnostic_reason (Cover-Thomas 1991 §2 Theorem 2.4.1: I(X;Y) ≈ 0
+;     verifies independence)
+;   - aggregate verdict line names PT-2 tier honestly per ADR-0283 §1.b R2
+;     (1 :grounded + 0 :refuted + 1 :both DIAGNOSTIC + 0 :hold_quantum +
+;     0 :mu + Cover-Thomas 1991 §2 + ADR-0360 cites + PT-4 N=3 :bool
+;     promotion path verbatim per ADR-0288)
+;   - no spurious :refuted at PT-2 happy path (substrate-floor regression
+;     check)
+;   - no spurious :hold_quantum at known instances (PT-2 promotion check)
+;   - Belnap Both ADMITTED at distinguishability per ADR-0287 §3 + ADR-0360
+;     + ADR-0410 LOAD-BEARING substrate-floor structure asymmetry —
+;     DISTINCT from ENG-3 preservation kill-on-sight per ADR-0361
+;   - Cover-Thomas 1991 §2 named verbatim per ADR-0263 §3
+;   - ADR-0360 substrate-floor anchor named
+;   - no Curry-Howard folklore-trap reference at emission per ADR-0287 §3
+;     + ADR-0382 Layer 2 refusal
+;   - closed-world Lens_rune.known set discipline preserved at N=2
+;   - mi_value substrate-floor observability per ADR-0290 BLUF
+;   - V2 diagnostic_reason atom set extension (5-variant; 4 V2 + 1 V1
+;     preserved) observable at emission per ADR-0314 §A b1
+;
+; Sibling to run_preservation_prover_counit_law_tests.sh PT-2 contract at
+; preservation grain (ADR-0395 PARALLEL PRECEDENT) — MIRRORS structural
+; shape at distinguishability grain but with substrate-floor asymmetry:
+; preservation collapses Belnap Both to refused (kill-on-sight per
+; ADR-0361); distinguishability ADMITS Belnap Both as DIAGNOSTIC (per
+; ADR-0287 §3 + ADR-0360 wedge-107 LOAD-BEARING).
+;
+; The V1 SKELETON test (run_distinguishability_prover_smoke_tests.sh) is
+; RETIRED at this cycle — V1 SKELETON :hold_quantum contract is superseded
+; by V2 :grounded/:both substantive contract per ADR-0264 earned-only
+; earn-condition fulfilled (mirrors ENG-3-PT-2 ADR-0395 retirement of V1
+; SKELETON test at preservation grain). PT-3 BEAM↔OCaml integration earns
+; new JSON wire-format test invariants when it lands (mirroring ENG-3-PT-3
+; ADR-0397 precedent at distinguishability grain).
+
+(rule
+ (alias runtest)
+ (deps
+  run_distinguishability_prover_mutual_information_tests.sh
+  ../distinguishability_prover.exe)
+ (action
+  (bash "DISTINGUISHABILITY_PROVER=%{dep:../distinguishability_prover.exe} bash %{dep:run_distinguishability_prover_mutual_information_tests.sh}")))

@@ -1,0 +1,18 @@
+(sme agentic
+  (rosetta
+    (intent "Agentic systems — autonomous agents with goals and tools")
+    (values goal-directed-behavior tool-use reasoning)
+    (outcomes "given the agent's stated goal and its trace of tool calls, a reviewer can reconstruct the means-end decomposition that produced each action; an action that doesn't reduce to a step toward the stated goal is a defect, not a judgment call"))
+  (practices
+    "Implement goal decomposition and prioritization"
+    "Enable tools as means-end reasoning")
+  (foundations
+    "Newell-Simon-1972 — Human Problem Solving"
+    "Bratman-1987 — Intention, Plans, and Practical Reason"
+    "Sutton-Barto-2018 — Reinforcement Learning: An Introduction")
+  (standards
+    "IEEE 7001-2021 — Standard for Transparency of Autonomous Systems"
+    "ISO/IEC 23894:2023 — AI risk management framework")
+  (tools
+    "LLM-based reasoning engines"
+    "Tool execution frameworks"))

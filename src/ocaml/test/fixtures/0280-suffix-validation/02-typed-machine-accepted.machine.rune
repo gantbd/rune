@@ -1,0 +1,27 @@
+(machine typed_machine_accepted
+  (rosetta
+    (intent ".machine.rune with (machine …) — suffix matches head; scry accepts per ADR-0280")
+    (values testing typed-suffix)
+    (outcomes "scry accepts when filename suffix matches parsed head")
+    (who "the suffix-gate test")
+    (what "the typed-suffix-matches-head positive case")
+    (when "ADR-0280 wave 0 — scry-extended state")
+    (where "src/ocaml/test/fixtures/0280-suffix-validation/")
+    (why "the gate's core happy path")
+    (how "filename suffix machine equals parsed head machine")
+    (extent "one fixture")
+    (examples "this fixture"))
+  (initial idle)
+  (state idle
+    (rosetta
+      (intent "the only state")
+      (values resting)
+      (outcomes "the machine stays idle")
+      (who "the machine")
+      (what "the single state")
+      (when "always")
+      (where "in the machine")
+      (why "a one-state FSM is the minimum valid shape")
+      (how "by existing")
+      (extent "one state")
+      (examples "this idle state"))))

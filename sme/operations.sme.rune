@@ -1,0 +1,19 @@
+(sme operations
+  (rosetta
+    (intent "Operations — day-to-day running of the system")
+    (values reliability-targets procedure-documentation on-call-readiness)
+    (outcomes "given an incident, an on-call operator can find a runbook covering the failure mode and follow it to resolution without paging the original author"))
+  (practices
+    "Implement on-call rotation"
+    "Document operational procedures"
+    "Incident response procedures"
+    "Post-mortem culture")
+  (foundations
+    "Kim-et-al-2016 — The DevOps Handbook"
+    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems")
+  (standards
+    "ISO/IEC 20000-1:2018 — IT service management"
+    "ITIL v4 — Service Value System")
+  (tools
+    "PagerDuty/OpsGenie"
+    "Runbooks"))

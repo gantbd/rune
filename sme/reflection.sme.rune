@@ -1,0 +1,20 @@
+(sme reflection
+  (rosetta
+    (intent "Reflection — examine and improve practices")
+    (values meta-cognition continuous-improvement learning-orientation)
+    (outcomes "a retrospective produces at least one named action item with an owner and a deadline, and the next retrospective can check off whether it was completed"))
+  (practices
+    "Conduct retrospectives"
+    "Document lessons learned")
+  (foundations
+    "Schon-1983 — The Reflective Practitioner"
+    "Kolb-1984 — Experiential Learning Theory")
+  (standards
+    "ISO 30401:2018 — Knowledge management systems — Requirements")
+  (methods
+    "Retrospective templates"
+    "4Ls method (Liked, Learned, Lacked, Longed for)"
+    "Starfish method")
+  (tools
+    "Retrospective boards"
+    "Incident post-mortems"))

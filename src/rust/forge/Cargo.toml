@@ -1,0 +1,14 @@
+[package]
+name = "forge"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Polyglot build orchestrator (per ADR-0035, refined by ADR-0037 + ADR-0281). Reads the coproduct pair pies.workspace.rune (identity) + pies.forge.rune (recipe), invokes dune/cargo/gleam in declared order, drives smith codegen against .rune sources, and handles per-platform NIF artifact shims."
+
+[[bin]]
+name = "forge"
+path = "src/main.rs"
+
+[dependencies]
+shared = { path = "../shared" }
+clap = { version = "4", features = ["derive"] }

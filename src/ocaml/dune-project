@@ -1,0 +1,6 @@
+(lang dune 3.0)
+
+;; OCaml workspace for the FSM validator `scry` (per ADR-0037).
+;;
+;; Hosts the .rune parser + GADT-encoded FSM property validators
+;; emitting typed IR.

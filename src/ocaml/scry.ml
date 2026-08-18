@@ -1,0 +1,1815 @@
+(* scry — FSM validator for .rune sources.
+
+   Parses a .rune source, runs the FSM property checks, and emits the
+   typed IR sexp. The output sexp shape is identical to the source —
+   downstream codegen sees a stable contract; what changes is the
+   guarantee, not the shape. If scry emits an IR, the following hold:
+
+     1. state names are unique
+     2. the initial state is in the state set
+     3. every transition's from/to state is in the state set
+     4. the FSM is deterministic — at most one transition per
+        (from_state, event, guard) triple (ADR-0149: guards refine the
+        key; an unguarded transition is the else, evaluated last)
+     5. every declared state is reachable from the initial state
+        (no dead states)
+     6. every declared event fires some transition — no phantom
+        affordances; extra is a failure (ADR-0148), because these FSMs
+        front agents as skills and unused surface is wasted inference
+
+   Governance (ADR-0149) — guards, gates, composition:
+
+     7. guards are conditions: every (when G) names a declared guard;
+        every declared guard is used (tight, ADR-0148)
+     8. gates are authority (role-typed channels): each gate admits >=1
+        declared event; if any gate is declared, every event is admitted
+        by some gate (no ungated/phantom event)
+     9. composition is invocation: (invoke F) round-trips through the IR;
+        cross-FSM resolution is staged (ADR-0149)
+
+   Context carry (ADR-0150 the lens, ADR-0151 the compass):
+
+    10. the intrinsic compass (compass (intent S) (values S+) (outcomes S+))
+        is well-formed if present — values and outcomes non-empty; it is
+        the FSM's own intent/values/outcomes, runtime-meaningful for
+        alignment and lens-carried
+    11. the narrative ((narrative (who S+) ...)) carries only keys from the
+        fixed lens set (who/what/when/where/why/how/extent/examples), no
+        duplicates — the residual a forgetful projection drops into comments
+    12. all three context blocks (compass, narrative, (ambient N)) round-trip
+        through the IR unchanged; empty blocks are omitted so an FSM that
+        carries none has byte-identical IR. The lens laws proper (GetPut /
+        PutGet across smith's get/put) and the ambient-slot tightness +
+        Kleisli env-threading are staged (ADR-0150/0151, ride invoke-resolution)
+
+   The Checked module uses a packed existential (a real GADT) so the
+   per-actor state set is witnessed by a phantom type; state_refs minted
+   outside Validate cannot land in a Checked.actor.
+*)
+
+module Sexp = Sexplib0.Sexp
+
+(* Raw — straight from sexp, no invariants enforced. *)
+
+type error =
+  | Expected_list
+  (* World flavor dialect (ADR-0155) *)
+  | World_missing of string
+  | World_bad_number of string
+  | World_bad_grid
+  | World_empty_quadrants
+  | World_bad_quadrant of string
+  | World_bad_seed
+  | World_empty_lexicon
+  | World_bad_action of string
+  (* Config dialect (ADR-0174): the ADE's runtime config grounds through scry. *)
+  | Config_error of string
+  (* Node grammar (ADR-0186/0188/0191): the (machine|state|gate …) front. *)
+  | Node_error of string
+  (* a located node error (ADR-0191 §3): message + a token to locate in source. *)
+  | Node_error_at of string * string
+
+let error_message = function
+  | Expected_list -> "expected an sexp atom where a list appeared (or vice versa)"
+  | World_missing s ->
+    Printf.sprintf "world flavor is missing required element: %s (ADR-0155)" s
+  | World_bad_number s ->
+    Printf.sprintf "world flavor: '%s' should be a number" s
+  | World_bad_grid ->
+    "world flavor: (grid (width N) (height N)) requires positive integers"
+  | World_empty_quadrants ->
+    "world flavor: (quadrants ...) must declare at least one quadrant"
+  | World_bad_quadrant q ->
+    Printf.sprintf "world flavor: quadrant '%s' needs (k a b c d) — four numbers" q
+  | World_bad_seed ->
+    "world flavor: (seed (structure a b c d)) requires four numbers"
+  | World_empty_lexicon ->
+    "world flavor: (lexicon ...) must declare at least one (action ...)"
+  | World_bad_action a ->
+    Printf.sprintf "world flavor: action '%s' must be (transform (channel N) (delta F) (demand a b c d)) or (sense (demand a b c d))" a
+  | Config_error s ->
+    Printf.sprintf "config rune: %s (ADR-0174)" s
+  | Node_error s ->
+    Printf.sprintf "node rune: %s" s
+  | Node_error_at (s, _) ->
+    Printf.sprintf "node rune: %s" s
+
+let ( let* ) = Result.bind
+
+(* Find the body of a (key ...) section in a list of sexps. *)
+let rec section key = function
+  | [] -> None
+  | Sexp.List (Sexp.Atom k :: rest) :: _ when String.equal k key -> Some rest
+  | _ :: tl -> section key tl
+
+(* Convert a list of sexps to a list of atom strings, or fail. *)
+let atoms xs =
+  let rec go acc = function
+    | [] -> Ok (List.rev acc)
+    | Sexp.Atom a :: tl -> go (a :: acc) tl
+    | Sexp.List _ :: _ -> Error Expected_list
+  in
+  go [] xs
+
+(* Find the body of a single (key ...) clause within a clause-bag.
+   Returns None if no clause has that head — the clause-bag pattern
+   under ADR-0042 / ADR-0044. *)
+let find_clause head clauses =
+  List.find_map
+    (fun c ->
+      match c with
+      | Sexp.List (Sexp.Atom k :: rest) when String.equal k head -> Some rest
+      | _ -> None)
+    clauses
+
+(* A required single-atom clause (head S). *)
+(* All single-atom clauses with the given head (head S)* (ADR-0044). *)
+let all_atoms head clauses =
+  List.filter_map
+    (function
+      | Sexp.List [Sexp.Atom k; Sexp.Atom s] when String.equal k head -> Some s
+      | _ -> None)
+    clauses
+
+(* Parse each element of a list, short-circuiting on the first error. *)
+let parse_list parse xs =
+  let rec go acc = function
+    | [] -> Ok (List.rev acc)
+    | hd :: tl ->
+      let* x = parse hd in
+      go (x :: acc) tl
+  in
+  go [] xs
+
+let narrative_keys = ["who"; "what"; "when"; "where"; "why"; "how"; "extent"; "examples"]
+
+(* Run the property checks (ADR-0147/0148) plus governance (ADR-0149).
+   Accumulates every violation rather than failing on the first. *)
+let known_laws = ["growth-rate"; "decay-rate"; "diffusivity"; "gravity"; "activation-energy"]
+let is_number s = Option.is_some (float_of_string_opt s)
+let is_pos_int s = match int_of_string_opt s with Some n -> n > 0 | None -> false
+
+(* All elements of a clause body are numeric atoms, and there are exactly n. *)
+let is_vec n xs =
+  List.length xs = n
+  && List.for_all (function Sexp.Atom a -> is_number a | _ -> false) xs
+
+let validate_world (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let body =
+    match s with
+    | Sexp.List (Sexp.Atom "world" :: Sexp.Atom _ :: rest) -> rest
+    | _ -> add (World_missing "(world NAME ...)"); []
+  in
+
+  (* the flavor carries a FULL rosetta too (ADR-0201/0203 option B): IVO + every
+     journalistic key — the same bar as a node. Comments are forbidden, so the
+     rosetta is the flavor's sole carrier of context. The schema is closed: a
+     missing required key, or an unknown key, is a hard error (skip not). *)
+  (match section "rosetta" body with
+   | None -> add (World_missing "rosetta — the flavor's context (ADR-0201)")
+   | Some r ->
+     (match find_clause "intent" r with
+      | Some [Sexp.Atom _] -> ()
+      | _ -> add (World_missing "rosetta (intent \"…\")"));
+     List.iter
+       (fun k ->
+         match find_clause k r with
+         | Some (_ :: _) -> ()
+         | _ -> add (World_missing (Printf.sprintf "rosetta (%s …)" k)))
+       ("values" :: "outcomes" :: narrative_keys);
+     let known = "intent" :: "values" :: "outcomes" :: narrative_keys in
+     List.iter
+       (function
+         | Sexp.List (Sexp.Atom k :: _) ->
+           if not (List.mem k known) then
+             add (World_missing (Printf.sprintf "unknown rosetta key '%s' (the rosetta schema is closed)" k))
+         | _ -> add (World_missing "malformed rosetta clause (not a headed list)"))
+       r);
+
+  (* laws — every known law present, each numeric; no unknown laws *)
+  (match section "laws" body with
+   | None -> add (World_missing "laws")
+   | Some laws ->
+     let seen = Hashtbl.create 8 in
+     List.iter
+       (function
+         | Sexp.List [Sexp.Atom k; Sexp.Atom n] ->
+           Hashtbl.replace seen k ();
+           if not (List.mem k known_laws) then add (World_missing ("unknown law " ^ k));
+           if not (is_number n) then add (World_bad_number n)
+         | _ -> add (World_missing "law (key value)"))
+       laws;
+     List.iter (fun k -> if not (Hashtbl.mem seen k) then add (World_missing ("law " ^ k))) known_laws);
+
+  (* continent — grid (positive ints), quadrants (≥1, each a 4-vec), seed (4-vec, optional) *)
+  (match section "continent" body with
+   | None -> add (World_missing "continent")
+   | Some cont ->
+     (match find_clause "grid" cont with
+      | Some g ->
+        let dim k = match find_clause k g with Some [Sexp.Atom a] -> a | _ -> "" in
+        if not (is_pos_int (dim "width") && is_pos_int (dim "height")) then add World_bad_grid
+      | None -> add World_bad_grid);
+     (match find_clause "quadrants" cont with
+      | None -> add (World_missing "quadrants")
+      | Some [] -> add World_empty_quadrants
+      | Some qs ->
+        List.iter
+          (function
+            | Sexp.List (Sexp.Atom qname :: rest) ->
+              (match find_clause "k" rest with
+               | Some ks when is_vec 4 ks -> ()
+               | _ -> add (World_bad_quadrant qname))
+            | _ -> add (World_bad_quadrant "?"))
+          qs);
+     (match find_clause "seed" cont with
+      | None -> ()
+      | Some seed ->
+        (match find_clause "structure" seed with
+         | Some xs when is_vec 4 xs -> ()
+         | _ -> add World_bad_seed)));
+
+  (* lexicon — ≥1 action; each a transform (channel int, delta, demand 4-vec) or sense (demand 4-vec) *)
+  (match section "lexicon" body with
+   | None -> add (World_missing "lexicon")
+   | Some [] -> add World_empty_lexicon
+   | Some acts ->
+     List.iter
+       (function
+         | Sexp.List (Sexp.Atom "action" :: Sexp.Atom aname :: clauses) ->
+           let demand_ok c = match find_clause "demand" c with Some d -> is_vec 4 d | None -> false in
+           let ok =
+             match find_clause "transform" clauses with
+             | Some t ->
+               (match find_clause "channel" t with Some [Sexp.Atom c] -> Option.is_some (int_of_string_opt c) | _ -> false)
+               && (match find_clause "delta" t with Some [Sexp.Atom d] -> is_number d | _ -> false)
+               && demand_ok t
+             | None ->
+               (match find_clause "sense" clauses with Some sn -> demand_ok sn | None -> false)
+           in
+           if not ok then add (World_bad_action aname)
+         | _ -> add (World_bad_action "?"))
+       acts);
+
+  match !errs with [] -> Ok () | es -> Error (List.rev es)
+
+(* ---- Config dialect (ADR-0174) -------------------------------------------
+   A config rune is (config SECTION...) where each SECTION is (name CHILD...)
+   and each CHILD is a value atom (a leaf's value) or another atom-headed
+   sub-list. The ADE's runtime config grounds through scry, the canonical
+   parser/validator. v1 checks structural well-formedness: every clause is an
+   atom-headed list. Round-trips (emit as-is; the rune is the canonical form).
+   Typed and per-key invariant checks are staged. *)
+let validate_config (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := Config_error e :: !errs in
+  let rec walk = function
+    | Sexp.Atom _ -> ()                              (* a value atom — a leaf's value *)
+    | Sexp.List [] -> add "empty list — every clause needs a head atom"
+    | Sexp.List (Sexp.Atom _ :: rest) -> List.iter walk rest
+    | Sexp.List (Sexp.List _ :: _) -> add "a clause must be headed by an atom, not a list"
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "config" :: rest) -> List.iter walk rest
+   | _ -> add "a config rune must be (config …)");
+  match !errs with [] -> Ok () | es -> Error (List.rev es)
+
+(* ---- Workspace + Forge dialects (ADR-0281) --------------------------------
+   The root manifest's un-join from the tagged-union `workspace.forge` into a
+   categorical-coproduct pair (Mac Lane CH.III): `pies.workspace.rune` carries
+   the workspace's identity-declaring clauses (project / check / install / bin);
+   `pies.forge.rune` carries the forge's build recipe (step …). Both are
+   consumer-parsed structures (forge binary + Pies.UI.Workspace own their own
+   structural parsing); scry validates structural well-formedness — every
+   clause atom-headed — and round-trips the canonical rune. The shape is
+   (workspace NAME …) / (forge NAME …); the instance NAME is required, matching
+   the (workspace pies …) form's second token. *)
+let validate_workspace_or_forge ~(head : string) (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := Config_error e :: !errs in
+  let rec walk = function
+    | Sexp.Atom _ -> ()                              (* a value atom — a leaf's value *)
+    | Sexp.List [] -> add "empty list — every clause needs a head atom"
+    | Sexp.List (Sexp.Atom _ :: rest) -> List.iter walk rest
+    | Sexp.List (Sexp.List _ :: _) -> add "a clause must be headed by an atom, not a list"
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom h :: Sexp.Atom _name :: rest) when String.equal h head ->
+     List.iter walk rest
+   | Sexp.List (Sexp.Atom h :: _) when String.equal h head ->
+     add (Printf.sprintf "a (%s …) rune needs an instance name: (%s NAME …)" head head)
+   | _ ->
+     add (Printf.sprintf "a %s rune must be (%s NAME …)" head head));
+  match !errs with [] -> Ok () | es -> Error (List.rev es)
+
+let read_file path =
+  let ic = open_in path in
+  let n = in_channel_length ic in
+  let s = really_input_string ic n in
+  close_in ic;
+  s
+
+(* ---- Filename shape-suffix gate (ADR-0280) --------------------------------
+   Typed runes may carry a shape-typed filename suffix `.<shape>.rune` whose
+   `<shape>` MUST match the parsed top-level form's head. The bare `.rune`
+   form is accepted during the transition window (ADR-0280 §"Bare `.rune`
+   accepted during transition"). An unrecognized typed suffix is a hard
+   error (skip-not per ADR-0203).
+
+   The recognized-suffix set begins as {machine, realm, world, config} —
+   the census set plus the validator-known but currently-unused config —
+   and extends per ADR-0264 earned-only when a new top-level form lands.
+   ADR-0281 earns {workspace, forge}: the root manifest's un-join from the
+   tagged-union `workspace.forge` into the categorical-coproduct pair
+   `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
+   lives next to scry's head dispatch as a single point of truth. *)
+
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"]
+
+type filename_shape =
+  | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
+  | Shape_typed of string   (* `*.<known>.rune` — `<known>` in the recognized set *)
+  | Shape_unknown of string (* `*.<unknown>.rune` — `<unknown>` not in the set *)
+
+(* Detect the shape-suffix on a path. Splits the basename on `.`; the
+   rightmost segment is required to be `rune`; the segment before that
+   (if any) is the candidate shape. *)
+let filename_shape path =
+  let basename =
+    try
+      let i = String.rindex path '/' in
+      String.sub path (i + 1) (String.length path - i - 1)
+    with Not_found -> path
+  in
+  let parts = String.split_on_char '.' basename in
+  match List.rev parts with
+  | "rune" :: shape :: _ :: _ ->
+    (* basename has the form `<stem>.<shape>.rune` (at least two inner dots
+       beyond `.rune`); the rightmost dot-segment before `.rune` is the
+       candidate shape. *)
+    if List.mem shape recognized_suffixes then Shape_typed shape
+    else Shape_unknown shape
+  | "rune" :: shape :: [] ->
+    (* basename is `<shape>.rune` — single dot. Could be bare (`foo.rune`)
+       or shape-typed (`foo.machine.rune` would have hit the prior arm).
+       A bare `<name>.rune` always has exactly one dot, so this arm IS the
+       bare path. *)
+    let _ = shape in
+    Shape_bare
+  | _ -> Shape_bare  (* defensive: caller's responsibility is to pass *.rune *)
+
+(* ---- Sub-FSM resolution + the composition-bound (ADR-0161/0159) -----------
+   When a bounded FSM `(invoke G)`s, its effect signature must contain G's —
+   resolution reads `<G>.rune` from the search path, parses it, and unions its
+   transitive effect-kind set (G's own effects ∪ everything G invokes). The
+   composition-bound then checks that union ⊆ the parent's (permits …). Search
+   path: the parent rune's directory, then $SCRY_PATH (colon-separated). *)
+
+let is_atom_boundary contents i =
+  if i < 0 || i >= String.length contents then true
+  else
+    match contents.[i] with
+    | 'a'..'z' | 'A'..'Z' | '0'..'9' | '_' | '-' -> false
+    | _ -> true
+
+(* Locate the (line, col) of an atom in the source text. 1-indexed; (1,1) if
+   not found verbatim. Lightweight scan; good enough for unambiguous names. *)
+let locate_atom contents atom =
+  let len = String.length contents in
+  let alen = String.length atom in
+  if alen = 0 then (1, 1)
+  else
+    let rec scan i line col =
+      if i + alen > len then (1, 1)
+      else if String.sub contents i alen = atom
+           && is_atom_boundary contents (i - 1)
+           && is_atom_boundary contents (i + alen)
+      then (line, col)
+      else
+        let c = contents.[i] in
+        let line', col' =
+          if c = '\n' then (line + 1, 1) else (line, col + 1)
+        in
+        scan (i + 1) line' col'
+    in
+    scan 0 1 1
+
+let error_location contents = function
+  | World_bad_number s
+  | World_bad_quadrant s
+  | World_bad_action s -> locate_atom contents s
+  | Node_error_at (_, at) -> locate_atom contents at
+  | _ -> (1, 1)
+
+(* ============================================================
+   Node grammar (ADR-0186/0188/0191) — the honest constructors, the source
+   grammar alongside the lowered (actor …) IR. The abstract `node` is written
+   with one of three heads: (machine …) the compound sub-FSM, (state …) the
+   immobile leaf (no (atom) marker — atomicity is structural), (gate …) the
+   DNF-criteria decision node (criteria FSM staged). Effects are MOTION, borne
+   by (edge …)s as (verb Domain)*; the immobile state's (permits …) is the
+   effect lattice — a compile-time capability bound on the region (ADR-0191
+   §2a), checked as: every in-scope edge-effect ⊆ effective(source), the
+   meet-fold of enclosing permits. This front parses the grammar and checks:
+   the rosetta demand (IVO on every node at parse; the full narrative on the
+   root machine); structural closedness (initial ∈ states; edges reference
+   declared states/gates); reachability; and the effect lattice. The cross-rune
+   composition meet-fold + signal resolution are staged; this proves the
+   grammar and its core hold.
+   ============================================================ *)
+
+type n_rosetta = {
+  n_intent : string;
+  n_values : string list;
+  n_outcomes : string list;
+  (* the journalistic remainder (ADR-0189/0150): who/what/when/where/why/how/
+     extent/examples. Optional; folded into the one (rosetta …) rather than a
+     sibling (narrative …). Lowers to the actor IR's narrative_block. *)
+  n_narrative : (string * string list) list;
+}
+(* The complete, closed set of typed effects (ADR-0185/0188): the sense/act ×
+   create/destroy product — CRUD over the holofractal. read/write touch a
+   domain's state; create/destroy touch its existence. invoke is composition
+   (ADR-0159), not an effect. The grammar admits only these four verbs. *)
+type n_verb = VRead | VWrite | VCreate | VDestroy
+let verb_name = function VRead -> "read" | VWrite -> "write" | VCreate -> "create" | VDestroy -> "destroy"
+type n_effect = { ef_verb : n_verb; ef_domain : string }
+(* A typed inter-node reference (ADR-0188/0189): (ref RELATION TARGET). The
+   relation vocabulary is a closed type (a relation-FSM, ADR-0189); the target
+   resolves as a node-anchor (ADR-0188). Here: relation ∈ the closed set, target
+   well-formed; the relation-rules (DAG/status-effect) + cross-rune resolution
+   are staged. *)
+type n_ref = { r_rel : string; r_target : string }
+(* the gate-criteria policy algebra (ADR-0202 / criteria-grammar.md): a criterion
+   is a boolean tree over a CLOSED predicate set — three combinators (all/any/not),
+   no override algebra. The principal/self/world are the ambient Reader env, never
+   arguments; a predicate's args name only a node/object. *)
+type tier = TBool | TMaybe | TMu
+type crit =
+  | CPred of string * string list   (* a predicate literal: pname + atom args *)
+  | CAll of crit list               (* ∧ *)
+  | CAny of crit list               (* ∨ *)
+  | CNot of crit                    (* ¬; NNF pushes it to literals *)
+(* a relation declaration (ADR-0202 §6 / criteria-grammar.md): a relation predicate
+   resolves by bounded reachability over the typed-ref graph; the declaration names
+   which ref-kinds it (walks …) and its (bound well-founded|recursive) — well-founded
+   gets a static depth, recursive an explicit runtime visited-set. The full
+   type-closure proof over the holofractal type graph (0189) is staged; here the
+   declaration is parsed, completeness-checked, and bound to its criteria uses. *)
+type reldecl = {
+  rd_name : string;
+  rd_rosetta : n_rosetta;
+  rd_walks : string list;   (* the typed-ref kinds this relation may traverse *)
+  rd_bound : string;        (* "well-founded" | "recursive" *)
+}
+(* a world-state condition (ADR-0202 §3, unstaged): a declared 0-arg bool predicate
+   a gate's criteria read from the world Env (e.g. clear-of-people). Like a relation,
+   it must be DECLARED (closed vocab, skip not); unlike one it carries no graph
+   walk — it is a substrate read, bool-tier (resolved at runtime, like authenticated). *)
+type conddecl = {
+  cd_name : string;
+  cd_rosetta : n_rosetta;
+}
+(* an edge is MOTION (ADR-0191 §2): it carries the effect of the transition it
+   is — the closed-verb (verb Domain)* — plus its emitted signals and an
+   optional gateref. The effect lives on the edge; the state is immobile. *)
+type n_edge = {
+  e_from : string;
+  e_to : string;
+  e_gate : string option;
+  e_emits : string list;
+  e_effects : n_effect list;
+  (* the motion's own rosetta delta (ADR-0192): the meaning of the crossing.
+     Intent required; the rest folds from the containing machine (Reader-fold,
+     ADR-0186 §6). This is where an edge's context lives — never a comment. *)
+  e_rosetta : n_rosetta option;
+  (* Hoare 1969 precondition on the motion (ADR-0282 §V2): the declarative
+     predicate that must hold over the FROM state's rosetta for the edge to
+     fire honestly. Optional — backward-compat with V1 edges. Pure
+     declarative; no predicate engine at this layer. Empty string is
+     forbidden (skip-not per ADR-0203). *)
+  e_precondition : string option;
+}
+(* the honest constructor (ADR-0191 §1 / 0192): the abstract `node` is written as
+   one of four heads. KState is the immobile leaf (NAtom); KMachine the compound
+   sub-FSM (NCompound); KGate the DNF-criteria decision node (criteria FSM
+   staged); KSignal an emitted output token (atomic, rosetta-bearing) — the
+   machine's declared output lexicon (ADR-0192; LSP + tightness, ADR-0148). *)
+type n_kind = KMachine | KState | KGate | KSignal
+type n_body =
+  | NAtom
+  | NCompound of {
+      n_initial : string;
+      n_states : node list;
+      n_gates : node list;
+      n_signals : node list;
+      n_edges : n_edge list;
+      n_relations : reldecl list;
+      n_conditions : conddecl list;
+    }
+and node = {
+  n_name : string;
+  n_kind : n_kind;
+  n_rosetta : n_rosetta;
+  (* the effect lattice element on this region (ADR-0191 §2a): the verbs
+     permitted within it. None = unbounded (lattice top); Some vs = only those.
+     The effective bound at a node is the meet (∩) of its own permits and every
+     enclosing scope's — checked against each in-scope edge's effects. *)
+  n_permits : n_verb list option;
+  n_refs : n_ref list;
+  (* the gate's criteria (ADR-0202): present only on KGate, None elsewhere. A gate
+     with no criteria is always-compelled (lattice top of the decision). *)
+  n_criteria : crit option;
+  n_body : n_body;
+}
+
+(* The closed relation vocabulary (ADR-0189) — eventually an authored
+   relation-FSM rune; the closed set here mirrors the ley dialect. *)
+let known_relations = [ "depends-on"; "refines"; "supersedes"; "implements"; "compiles-to" ]
+
+let parse_rosetta (clauses : Sexp.t list) : (n_rosetta, error) result =
+  match section "rosetta" clauses with
+  | None ->
+    Error (Node_error "missing required (rosetta …) — every node carries its own IVO (T4, ADR-0187)")
+  | Some r ->
+    let* n_intent =
+      match find_clause "intent" r with
+      | Some [Sexp.Atom s] -> Ok s
+      | _ -> Error (Node_error "rosetta missing (intent S)")
+    in
+    let* n_values =
+      match find_clause "values" r with Some xs -> atoms xs | None -> Ok []
+    in
+    let* n_outcomes =
+      match find_clause "outcomes" r with Some xs -> atoms xs | None -> Ok []
+    in
+    (* journalism: every (key S+) clause whose key is in the fixed lens set, in
+       source order. A clause with an unknown key (and not intent/values/
+       outcomes) is rejected — the schema is closed (ADR-0150). *)
+    let* n_narrative =
+      let rec go acc = function
+        | [] -> Ok (List.rev acc)
+        | Sexp.List (Sexp.Atom k :: vals) :: tl
+          when List.mem k narrative_keys ->
+          if List.mem_assoc k acc then
+            Error (Node_error (Printf.sprintf "duplicate rosetta key: %s" k))
+          else
+            let* vs = atoms vals in
+            if vs = [] then Error (Node_error (Printf.sprintf "rosetta (%s …) must be non-empty" k))
+            else go ((k, vs) :: acc) tl
+        | Sexp.List (Sexp.Atom k :: _) :: tl
+          when k = "intent" || k = "values" || k = "outcomes" -> go acc tl
+        | Sexp.List (Sexp.Atom k :: _) :: _ ->
+          Error (Node_error (Printf.sprintf
+            "rosetta key '%s' is not intent/values/outcomes nor one of who/what/when/where/why/how/extent/examples (ADR-0150)" k))
+        | _ :: tl -> go acc tl
+      in
+      go [] r
+    in
+    (* the delta model (ADR-0192): only `intent` is required here — the element's
+       irreducible own meaning. values/outcomes/narrative are deltas that fold
+       from the containing machine (Reader-fold). Effective completeness — the
+       folded result carrying full IVO + narrative — is demanded in validation,
+       where the root has no parent to inherit from and so must be self-complete. *)
+    Ok { n_intent; n_values; n_outcomes; n_narrative }
+
+let verb_of = function
+  | "reads" -> Some VRead
+  | "writes" -> Some VWrite
+  | "creates" -> Some VCreate
+  | "destroys" -> Some VDestroy
+  | _ -> None
+
+(* edge-borne effects (ADR-0191 §2): the closed-verb (verb Domain) clauses that
+   appear directly among an edge's clauses — the motion's effect. *)
+let parse_edge_effects (clauses : Sexp.t list) : n_effect list =
+  List.filter_map
+    (function
+      | Sexp.List [ Sexp.Atom v; Sexp.Atom d ] ->
+        (match verb_of v with Some ef_verb -> Some { ef_verb; ef_domain = d } | None -> None)
+      | _ -> None)
+    clauses
+
+(* the effect gate: (permits read write create destroy)? — the allowable kinds,
+   named bare (matching verb_name, ADR-0164's depth-0 grant). Absent ⇒ unbounded.
+   Note: effects use the verb form (reads/writes); permits use the bare kind. *)
+let verb_of_kind = function
+  | "read" -> Some VRead
+  | "write" -> Some VWrite
+  | "create" -> Some VCreate
+  | "destroy" -> Some VDestroy
+  | _ -> None
+
+let parse_n_permits (clauses : Sexp.t list) : n_verb list option =
+  match section "permits" clauses with
+  | None -> None
+  | Some xs -> Some (List.filter_map (function Sexp.Atom v -> verb_of_kind v | _ -> None) xs)
+
+let parse_n_refs (clauses : Sexp.t list) : n_ref list =
+  List.filter_map
+    (function
+      | Sexp.List [ Sexp.Atom "ref"; Sexp.Atom r_rel; Sexp.Atom r_target ] ->
+        Some { r_rel; r_target }
+      | _ -> None)
+    clauses
+
+(* skip not, kill on sight (the bool rail must not nap): the clause-bag is CLOSED.
+   After the by-kind selectors run, every clause must be a recognized head — an
+   unknown clause is a hard error, never silently ignored. *)
+let reject_unknown_clauses ~(ctx : string) ~(allowed : string list)
+    (clauses : Sexp.t list) : (unit, error) result =
+  let rec go = function
+    | [] -> Ok ()
+    | Sexp.List (Sexp.Atom h :: _) :: tl ->
+      if List.mem h allowed then go tl
+      else
+        Error (Node_error
+                 (Printf.sprintf "%s: unknown clause (%s …) — the grammar is closed (skip not)" ctx h))
+    | _ :: _ -> Error (Node_error (Printf.sprintf "%s: malformed clause (not a headed list)" ctx))
+  in
+  go clauses
+
+(* V3 (ADR-0287 §1, §7): typed predicate atom namespace.
+
+   Reserved atoms by category. The Path-V3 Belnap evaluator
+   (Pies.UI.Loom.Path.Predicate) reads these directly from the source
+   rune; scry validates structural shape and namespace discipline
+   only (not semantic SAT — that's V3c).
+
+   Comparison operators include both the ADR-canonical spellings
+   (geq/leq/neq) and the equivalent C-style spellings (gte/lte/ne)
+   to reduce friction; they are aliases at the namespace layer.
+   Logical connectives and/or/not are V3-implemented; xor/implies and
+   the quantifiers forall/exists are reserved here for V4. Literals
+   are lit-int/lit-atom/lit-bool. References go through ref-name. *)
+let predicate_comparison_atoms = [
+  "gt"; "lt"; "eq"; "geq"; "leq"; "neq"; "gte"; "lte"; "ne"
+]
+let predicate_logical_atoms = [
+  "and"; "or"; "not"; "xor"; "implies"
+]
+let predicate_quantifier_atoms = [
+  "forall"; "exists"
+]
+let predicate_literal_atoms = [
+  "lit-int"; "lit-atom"; "lit-bool"
+]
+let predicate_reference_atoms = [
+  "ref-name"
+]
+let predicate_reserved_atoms =
+  predicate_comparison_atoms
+  @ predicate_logical_atoms
+  @ predicate_quantifier_atoms
+  @ predicate_literal_atoms
+  @ predicate_reference_atoms
+
+(* FSM atoms that cannot appear as head positions INSIDE a typed
+   predicate form (ADR-0287 §7 Path Path1 namespace discipline).
+   These atoms name FSM-grammar surfaces; using them inside a
+   predicate would conflate the predicate vocabulary with the
+   FSM-grammar vocabulary. *)
+let fsm_atoms_refused_in_predicates = [
+  "state"; "transition"; "signal"; "gate"; "rosetta"; "outcome";
+  "machine"; "initial"; "edge"; "from"; "to"; "emit"; "precondition"
+]
+
+(* Validate a typed (precondition (TYPED-EXPR)) sexp structurally.
+   This does NOT evaluate SAT (that's V3c in Pies.UI.Loom.Path.Predicate).
+   Checks: every head atom inside the typed form is in the reserved
+   predicate namespace; no FSM atom appears as a head; no empty list. *)
+let rec validate_typed_predicate_expr ~(e_from : string) ~(e_to : string)
+    (s : Sexp.t) : (unit, error) result =
+  match s with
+  | Sexp.Atom _ ->
+    (* Bare atoms are not legal at predicate-head level — every
+       typed predicate is a headed list per the ADR §7 grammar.
+       Atoms appear ONLY as arguments to ref-name / lit-atom / etc. *)
+    Ok ()  (* leaf — caller validates context *)
+  | Sexp.List [] ->
+    Error (Node_error_at
+             (Printf.sprintf
+                "edge %s→%s has (precondition ()) — empty predicate list refused (skip-not, ADR-0203; ADR-0287 §V3)"
+                e_from e_to, e_from))
+  | Sexp.List (Sexp.Atom head :: args) ->
+    if List.mem head fsm_atoms_refused_in_predicates then
+      Error (Node_error_at
+               (Printf.sprintf
+                  "edge %s→%s precondition refuses FSM atom '%s' inside typed predicate (namespace discipline, ADR-0287 §7 Path Path1)"
+                  e_from e_to head, e_from))
+    else if not (List.mem head predicate_reserved_atoms) then
+      Error (Node_error_at
+               (Printf.sprintf
+                  "edge %s→%s precondition uses unreserved predicate head '%s' — allowed: %s (ADR-0287 §7)"
+                  e_from e_to head
+                  (String.concat " / " predicate_reserved_atoms),
+                e_from))
+    else
+      (* Recurse into args. For literal/reference heads, the argument
+         is a leaf atom (lit-int N / lit-atom A / lit-bool B / ref-name N)
+         and we don't recurse into it; for comparison/logical/quantifier
+         heads, args are sub-expressions and we recurse. *)
+      if List.mem head predicate_literal_atoms
+         || List.mem head predicate_reference_atoms
+      then
+        (* Leaf form — exactly one atom argument. *)
+        (match args with
+         | [Sexp.Atom _] -> Ok ()
+         | _ ->
+           Error (Node_error_at
+                    (Printf.sprintf
+                       "edge %s→%s precondition: '%s' expects exactly one atom argument (ADR-0287 §7)"
+                       e_from e_to head, e_from)))
+      else
+        validate_typed_predicate_args ~e_from ~e_to args
+  | Sexp.List _ ->
+    Error (Node_error_at
+             (Printf.sprintf
+                "edge %s→%s precondition: malformed predicate sub-expression — every form is a headed list (ADR-0287 §7)"
+                e_from e_to, e_from))
+
+and validate_typed_predicate_args ~(e_from : string) ~(e_to : string)
+    (args : Sexp.t list) : (unit, error) result =
+  match args with
+  | [] -> Ok ()
+  | a :: rest ->
+    let* () = validate_typed_predicate_expr ~e_from ~e_to a in
+    validate_typed_predicate_args ~e_from ~e_to rest
+
+let validate_typed_precondition ~(e_from : string) ~(e_to : string)
+    (s : Sexp.t) : (unit, error) result =
+  match s with
+  | Sexp.List _ -> validate_typed_predicate_expr ~e_from ~e_to s
+  | Sexp.Atom _ ->
+    Error (Node_error_at
+             (Printf.sprintf
+                "edge %s→%s precondition: typed form expects a list (ADR-0287 §V3)"
+                e_from e_to, e_from))
+
+let parse_edge (s : Sexp.t) : (n_edge, error) result =
+  match s with
+  | Sexp.List (Sexp.Atom "edge" :: clauses) ->
+    let* e_from =
+      match find_clause "from" clauses with
+      | Some [Sexp.Atom a] -> Ok a
+      | _ -> Error (Node_error "edge missing (from S)")
+    in
+    let* e_to =
+      match find_clause "to" clauses with
+      | Some [Sexp.Atom a] -> Ok a
+      | _ -> Error (Node_error "edge missing (to S)")
+    in
+    let e_gate =
+      match find_clause "gate" clauses with Some [Sexp.Atom g] -> Some g | _ -> None
+    in
+    let e_emits = all_atoms "emit" clauses in
+    let e_effects = parse_edge_effects clauses in
+    let* e_rosetta =
+      match section "rosetta" clauses with
+      | None ->
+        Error (Node_error_at
+                 (Printf.sprintf
+                    "edge %s→%s carries no (rosetta …) — every motion states its own meaning (ADR-0192); add (rosetta (intent \"…\"))"
+                    e_from e_to, e_from))
+      | Some _ -> let* r = parse_rosetta clauses in Ok (Some r)
+    in
+    (* Hoare precondition on the edge. Two forms accepted:
+
+       V2 (ADR-0282 §V2): (precondition "predicate-text") — free-form
+       string; pure declarative; satisfaction-checking external (V3
+       evaluator). Empty string forbidden per skip-not (ADR-0203).
+
+       V3 (ADR-0287 §1, §7): (precondition (TYPED-EXPR)) — typed
+       predicate using Belnap 1977 four-valued logic; reserved atom
+       namespace: gt/lt/eq/geq/leq/neq/ne/gte/lte (comparison),
+       and/or/not/xor/implies (logical), forall/exists (reserved for
+       V4), lit-int/lit-atom/lit-bool (literals), ref-name (FSM
+       vocabulary reference). FSM atoms (state/transition/signal/
+       gate/rosetta/outcome) refused inside predicate forms per
+       namespace discipline. Empty list form forbidden per skip-not.
+
+       Both forms coexist (ADR-0287 §9 Plan P4 — no sunset clause
+       yet). The IR stores a canonical string serialization either
+       way to keep downstream codegen contract stable; the V3
+       evaluator (Pies.UI.Loom.Path.Predicate) reads the source rune
+       directly to extract the typed sexp.
+
+       Backward-compat: V2 free-form strings continue to validate;
+       existing test fixtures pass unchanged. *)
+    let* e_precondition =
+      match find_clause "precondition" clauses with
+      | None -> Ok None
+      | Some [Sexp.Atom s] when String.length (String.trim s) > 0 -> Ok (Some s)
+      | Some [Sexp.Atom _] ->
+        Error (Node_error_at
+                 (Printf.sprintf
+                    "edge %s→%s has empty (precondition \"\") — declare a non-empty predicate text or omit the clause (ADR-0203 skip-not; ADR-0282 §V2)"
+                    e_from e_to, e_from))
+      | Some [Sexp.List _ as typed_sexp] ->
+        let* () = validate_typed_precondition ~e_from ~e_to typed_sexp in
+        (* Serialize the typed form as a string for IR backward-compat;
+           the V3 evaluator reads the source directly. *)
+        Ok (Some (Sexp.to_string typed_sexp))
+      | _ ->
+        Error (Node_error_at
+                 (Printf.sprintf
+                    "edge %s→%s has malformed (precondition …) — expected (precondition \"text\") OR (precondition (TYPED-EXPR)) (ADR-0282 §V2 + ADR-0287 §V3)"
+                    e_from e_to, e_from))
+    in
+    let* () =
+      reject_unknown_clauses ~ctx:(Printf.sprintf "edge %s→%s" e_from e_to)
+        ~allowed:[ "from"; "to"; "gate"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition" ]
+        clauses
+    in
+    Ok { e_from; e_to; e_gate; e_emits; e_effects; e_rosetta; e_precondition }
+  | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
+
+(* a relation declaration (ADR-0202 §6): (relation NAME (rosetta …) (walks LABEL…)
+   (bound well-founded|recursive)). Parsed here; rosetta-completeness is demanded in
+   validation; the type-closure proof over the holofractal type graph is staged. *)
+let parse_relation (s : Sexp.t) : (reldecl, error) result =
+  match s with
+  | Sexp.List (Sexp.Atom "relation" :: Sexp.Atom rd_name :: rest) ->
+    let* rd_rosetta = parse_rosetta rest in
+    let* rd_walks =
+      match find_clause "walks" rest with
+      | Some (_ :: _ as xs) -> atoms xs
+      | _ -> Error (Node_error_at
+                      (Printf.sprintf "relation '%s' needs (walks LABEL …) — the ref-kinds it traverses" rd_name, rd_name))
+    in
+    let* rd_bound =
+      match find_clause "bound" rest with
+      | Some [ Sexp.Atom (("well-founded" | "recursive") as b) ] -> Ok b
+      | _ -> Error (Node_error_at
+                      (Printf.sprintf "relation '%s' needs (bound well-founded|recursive)" rd_name, rd_name))
+    in
+    let* () =
+      reject_unknown_clauses ~ctx:(Printf.sprintf "relation %s" rd_name)
+        ~allowed:[ "rosetta"; "walks"; "bound" ] rest
+    in
+    Ok { rd_name; rd_rosetta; rd_walks; rd_bound }
+  | _ -> Error (Node_error "expected (relation NAME (rosetta …) (walks LABEL…) (bound well-founded|recursive))")
+
+(* a (condition NAME (rosetta …)) declaration: a world-state predicate a gate reads
+   (ADR-0202 §3). Rosetta-complete like any element; resolution against the world
+   Env is the runtime's (staged, like the original guard name). *)
+let parse_condition (s : Sexp.t) : (conddecl, error) result =
+  match s with
+  | Sexp.List (Sexp.Atom "condition" :: Sexp.Atom cd_name :: rest) ->
+    let* cd_rosetta = parse_rosetta rest in
+    let* () =
+      reject_unknown_clauses ~ctx:(Printf.sprintf "condition %s" cd_name)
+        ~allowed:[ "rosetta" ] rest
+    in
+    Ok { cd_name; cd_rosetta }
+  | _ -> Error (Node_error "expected (condition NAME (rosetta …))")
+
+(* ── gate-criteria: the policy algebra (ADR-0202 / criteria-grammar.md) ──────── *)
+
+let tier_name = function TBool -> "bool" | TMaybe -> "maybe" | TMu -> "mu"
+let tier_join a b =
+  match a, b with TMu, _ | _, TMu -> TMu | TMaybe, _ | _, TMaybe -> TMaybe | _ -> TBool
+
+(* the CLOSED predicate vocabulary (criteria-grammar.md §3): pname -> (arity, tier).
+   role (human/agent/service) · relation (owner/member/…) · authority (may EFFECT) ·
+   decision (claim=maybe live fetch, approved=mu the loom cut). authenticated is the
+   substrate-agnostic identity seam (SPIFFE/OIDC the resolver). Relations validate
+   here as bool predicates; their type-closure proof (well-founded/recursive) is the
+   next wedge. *)
+let criteria_vocab : (string * (int * tier)) list =
+  [ "human", (0, TBool); "agent", (0, TBool); "service", (0, TBool);
+    "may", (1, TBool);
+    "authenticated", (0, TBool);
+    (* cross-principal SoD (ADR-0212): four-eyes — the acting principal differs
+       from the counterparty (the prior actor). bool, no args. *)
+    "distinct", (0, TBool);
+    "claim", (2, TMaybe);
+    "approved", (0, TMu) ]
+(* relation predicates (owner/member/…) are NOT in the static vocab — they must be
+   DECLARED in the machine via (relation …) (ADR-0202 §6); a relation predicate is
+   the relation name with 0 args (→ self) or 1 arg (→ a named target). bool tier. *)
+
+(* preconditions are environment, not atoms (criteria-grammar.md §7): a gate's state
+   precondition is the edge's (from …); never a criterion. *)
+let forbidden_precondition = [ "in-state"; "in"; "state" ]
+
+let rec parse_crit (s : Sexp.t) : (crit, error) result =
+  match s with
+  | Sexp.List (Sexp.Atom "all" :: (_ :: _ as rest)) ->
+    let* xs = parse_crit_list rest in Ok (CAll xs)
+  | Sexp.List (Sexp.Atom "any" :: (_ :: _ as rest)) ->
+    let* xs = parse_crit_list rest in Ok (CAny xs)
+  | Sexp.List [ Sexp.Atom "not"; x ] -> let* c = parse_crit x in Ok (CNot c)
+  | Sexp.List (Sexp.Atom ("all" | "any") :: []) ->
+    Error (Node_error "(all …)/(any …) needs at least one criterion")
+  | Sexp.List (Sexp.Atom p :: args) ->
+    let rec go acc = function
+      | [] -> Ok (List.rev acc)
+      | Sexp.Atom x :: tl -> go (x :: acc) tl
+      | _ -> Error (Node_error (Printf.sprintf "criterion (%s …) takes only atom arguments" p))
+    in
+    let* a = go [] args in Ok (CPred (p, a))
+  | _ -> Error (Node_error "a criterion is (all …)/(any …)/(not …) or a predicate (pname arg*)")
+and parse_crit_list = function
+  | [] -> Ok []
+  | x :: tl -> let* c = parse_crit x in let* r = parse_crit_list tl in Ok (c :: r)
+
+(* the (criteria EXPR) clause — exactly one expression. *)
+let parse_criteria (clauses : Sexp.t list) : (crit option, error) result =
+  match find_clause "criteria" clauses with
+  | None -> Ok None
+  | Some [ expr ] -> let* c = parse_crit expr in Ok (Some c)
+  | Some _ -> Error (Node_error "(criteria EXPR) takes exactly one expression")
+
+(* validate the tree against the closed vocabulary + the declared relations;
+   accumulate errors; return the join of all literal tiers (the conservative gate
+   tier). `relations` is the set of relation names declared in scope (ADR-0202 §6). *)
+let rec criteria_errors ~(relations : string list) ~(conditions : string list) (gate : string) (c : crit) (add : error -> unit) : tier =
+  match c with
+  | CAll xs | CAny xs ->
+    List.fold_left (fun t x -> tier_join t (criteria_errors ~relations ~conditions gate x add)) TBool xs
+  | CNot x -> criteria_errors ~relations ~conditions gate x add
+  | CPred (p, args) ->
+    if List.mem p forbidden_precondition then begin
+      add (Node_error_at
+             (Printf.sprintf
+                "gate '%s': '%s' is a precondition, not a criterion — state is the edge's (from …) (criteria-grammar.md §7)"
+                gate p, gate));
+      TBool
+    end
+    else
+      (match List.assoc_opt p criteria_vocab with
+       | Some (arity, tier) ->
+         if List.length args <> arity then
+           add (Node_error_at
+                  (Printf.sprintf "gate '%s': criterion '%s' takes %d argument(s), got %d"
+                     gate p arity (List.length args), gate));
+         tier
+       | None ->
+         (* a relation predicate (ADR-0202 §6): must be DECLARED via (relation …);
+            0 args (→ self) or 1 (→ a named target). The undeclared case is the
+            minimal dead-policy check (the full type-closure proof is staged). *)
+         if List.mem p relations then begin
+           if List.length args > 1 then
+             add (Node_error_at
+                    (Printf.sprintf
+                       "gate '%s': relation '%s' takes 0 (→ self) or 1 (→ a target) argument(s), got %d"
+                       gate p (List.length args), gate));
+           TBool
+         end
+         else if List.mem p conditions then begin
+           (* a declared world-state condition (ADR-0202 §3): a 0-arg bool predicate
+              read from the world Env at runtime. *)
+           if List.length args <> 0 then
+             add (Node_error_at
+                    (Printf.sprintf
+                       "gate '%s': condition '%s' takes no arguments, got %d"
+                       gate p (List.length args), gate));
+           TBool
+         end
+         else begin
+           add (Node_error_at
+                  (Printf.sprintf
+                     "gate '%s': unknown criterion '%s' — not in the predicate vocabulary, no (relation %s …) and no (condition %s …) declared (criteria-grammar.md §3/§6)"
+                     gate p p p, gate));
+           TBool
+         end)
+
+(* NNF then DNF — DNF is the proof form (criteria-grammar.md §5): a ⋁ of clauses,
+   each a ⋀ of literals. The witnessing clause is the runtime justification; the
+   per-clause tier drives resolve-down-first. *)
+type lit = LPos of string * string list | LNeg of string * string list
+let rec nnf = function
+  | CNot (CAll xs) -> CAny (List.map (fun x -> nnf (CNot x)) xs)
+  | CNot (CAny xs) -> CAll (List.map (fun x -> nnf (CNot x)) xs)
+  | CNot (CNot x) -> nnf x
+  | CNot (CPred _ as p) -> CNot p
+  | CAll xs -> CAll (List.map nnf xs)
+  | CAny xs -> CAny (List.map nnf xs)
+  | CPred _ as p -> p
+let rec to_dnf : crit -> lit list list = function
+  | CPred (p, a) -> [ [ LPos (p, a) ] ]
+  | CNot (CPred (p, a)) -> [ [ LNeg (p, a) ] ]
+  | CAny xs -> List.concat_map to_dnf xs
+  | CAll xs ->
+    List.fold_left
+      (fun acc x ->
+        let dx = to_dnf x in
+        List.concat_map (fun c1 -> List.map (fun c2 -> c1 @ c2) dx) acc)
+      [ [] ] xs
+  | CNot _ -> [] (* unreachable after nnf *)
+let dnf_of c = to_dnf (nnf c)
+let lit_tier = function
+  | LPos (p, _) | LNeg (p, _) ->
+    (match List.assoc_opt p criteria_vocab with Some (_, t) -> t | None -> TBool)
+let clause_tier cl = List.fold_left (fun t l -> tier_join t (lit_tier l)) TBool cl
+
+(* lower the gates' criteria to the IR (criteria-grammar.md §5): a (criteria …)
+   block of per-gate DNF with each clause's tier — so smith/projections see the
+   proven form, not the raw tree. *)
+let criteria_to_sexp (gates : node list) : Sexp.t list =
+  let a s = Sexp.Atom s in
+  let lit_sexp = function
+    | LPos (p, args) -> Sexp.List (a "pred" :: a p :: List.map a args)
+    | LNeg (p, args) -> Sexp.List [ a "not"; Sexp.List (a "pred" :: a p :: List.map a args) ]
+  in
+  let gate_sexp (g : node) =
+    match g.n_criteria with
+    | None -> None
+    | Some c ->
+      Some
+        (Sexp.List
+           (a "gate" :: a g.n_name
+            :: List.map
+                 (fun cl ->
+                   Sexp.List
+                     (a "clause"
+                      :: Sexp.List [ a "tier"; a (tier_name (clause_tier cl)) ]
+                      :: List.map lit_sexp cl))
+                 (dnf_of c)))
+  in
+  match List.filter_map gate_sexp gates with [] -> [] | gs -> [ Sexp.List (a "criteria" :: gs) ]
+
+(* the rung of a state (ADR-0185/0186 made computable, criteria-grammar.md §5):
+   determinism is whether at most one out-edge can fire in any context. Two gates
+   are DISJOINT iff every cross clause-pair is contradictory — a complementary
+   literal (p ∧ ¬p), or two distinct mutually-exclusive role atoms (a principal is
+   exactly one of human/agent/service). A state with ≤1 out-edge, or all-pairwise-
+   disjoint out-edge gates, is COMPELLED (the bool rail); otherwise CHOOSE (ascend —
+   the agent/human selects). Conservative: unprovable-disjoint ⇒ overlap ⇒ choose,
+   never a false determinism (the bool rail stays pure, ADR-0201). *)
+let exclusive_roles = [ "human"; "agent"; "service" ]
+let complementary l1 l2 =
+  match l1, l2 with
+  | LPos (p1, a1), LNeg (p2, a2) | LNeg (p1, a1), LPos (p2, a2) -> p1 = p2 && a1 = a2
+  | _ -> false
+let clause_roles c =
+  List.filter_map (function LPos (p, _) when List.mem p exclusive_roles -> Some p | _ -> None) c
+let clauses_contradict c1 c2 =
+  List.exists (fun l1 -> List.exists (complementary l1) c2) c1
+  || (let r1 = clause_roles c1 and r2 = clause_roles c2 in
+      List.exists (fun ra -> List.exists (fun rb -> ra <> rb) r2) r1)
+let dnfs_disjoint d1 d2 =
+  List.for_all (fun c1 -> List.for_all (fun c2 -> clauses_contradict c1 c2) d2) d1
+
+(* a compound body has no (atom) marker — atomicity is structural (ADR-0191 §1).
+   A child is a direct (state …)|(machine …) (the states list — a sub-machine
+   reads as a composite state to its parent), a (gate …), or a (signal …) (the
+   declared output lexicon, ADR-0192). *)
+let rec parse_states (clauses : Sexp.t list) : (node list, error) result =
+  parse_list parse_node
+    (List.filter
+       (function Sexp.List (Sexp.Atom ("state" | "machine") :: _) -> true | _ -> false)
+       clauses)
+
+and parse_gates (clauses : Sexp.t list) : (node list, error) result =
+  parse_list parse_node
+    (List.filter (function Sexp.List (Sexp.Atom "gate" :: _) -> true | _ -> false) clauses)
+
+and parse_signals (clauses : Sexp.t list) : (node list, error) result =
+  parse_list parse_node
+    (List.filter (function Sexp.List (Sexp.Atom "signal" :: _) -> true | _ -> false) clauses)
+
+(* The honest constructors (ADR-0191 §1 / 0192): the head names the node's kind.
+   (machine …) is compound; (state …) the immobile leaf; (gate …) the
+   DNF-criteria decision node (criteria FSM staged); (signal …) an atomic emitted
+   output token. No (node …), no (atom). *)
+and parse_node (s : Sexp.t) : (node, error) result =
+  match s with
+  | Sexp.List (Sexp.Atom (("machine" | "state" | "gate" | "signal") as head) :: Sexp.Atom n_name :: rest) ->
+    let* n_rosetta = parse_rosetta rest in
+    let n_refs = parse_n_refs rest in
+    let n_permits = parse_n_permits rest in
+    (* (criteria …) is the gate's policy algebra (ADR-0202) — valid only on a gate. *)
+    let* n_criteria =
+      match find_clause "criteria" rest with
+      | None -> Ok None
+      | Some _ when head <> "gate" ->
+        Error (Node_error_at
+                 (Printf.sprintf "%s '%s': (criteria …) is only valid on a gate (ADR-0202)" head n_name, n_name))
+      | Some _ -> parse_criteria rest
+    in
+    let n_kind =
+      match head with
+      | "machine" -> KMachine | "gate" -> KGate | "signal" -> KSignal | _ -> KState
+    in
+    (* the node clause-bag is CLOSED (skip not): every clause must be a recognized
+       head. Kind-specific rules (immobility, etc.) are enforced below; this kills
+       a stray/typo'd clause that the by-kind selectors would otherwise ignore. *)
+    let* () =
+      reject_unknown_clauses ~ctx:(Printf.sprintf "%s '%s'" head n_name)
+        ~allowed:
+          [ "rosetta"; "permits"; "ref"; "initial"; "state"; "machine"; "gate";
+            "signal"; "edge"; "relation"; "condition"; "criteria";
+            (* ADR-0260: verb-rune may declare a recursive ensemble fold over
+               role-rosettas (worker / validator / auditor / security /
+               governance / reviewer …). Surface-grammar only; semantic
+               validation that referenced roles resolve to runes happens
+               at the conductor / future audit layer. *)
+            "ensemble";
+            (* ADR-0274: rune-level epistemic-tier — the author's self-
+               classification of the rune's load-bearing claim tier per
+               the math/faith invariant (bool/maybe/mu). Optional; absent
+               defaults to maybe per ADR-0264 earned-only. *)
+            "epistemic-tier" ]
+        rest
+    in
+    (* ADR-0274 validation: when (epistemic-tier …) is present, its value
+       must be one of the three math/faith atoms. *)
+    let* () =
+      match find_clause "epistemic-tier" rest with
+      | None -> Ok ()
+      | Some [Sexp.Atom ("bool" | "maybe" | "mu")] -> Ok ()
+      | _ ->
+        Error (Node_error_at
+                 (Printf.sprintf
+                    "%s '%s' has malformed (epistemic-tier …) — \
+                     expected one of bool|maybe|mu (ADR-0274)"
+                    head n_name, n_name))
+    in
+    let has_compound_clause =
+      section "initial" rest <> None
+      || List.exists
+           (function Sexp.List (Sexp.Atom ("state" | "machine" | "gate" | "signal" | "edge") :: _) -> true | _ -> false)
+           rest
+    in
+    (match n_kind with
+     | KState | KGate | KSignal ->
+       (* immobile — a leaf carries no motion. A sub-FSM must be a (machine …). *)
+       if has_compound_clause then
+         Error (Node_error_at
+                  (Printf.sprintf
+                     "%s '%s' is immobile — it carries no initial/state/edge; use (machine %s …) for a sub-FSM"
+                     head n_name n_name, n_name))
+       else Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria; n_body = NAtom }
+     | KMachine ->
+       let* n_initial =
+         match find_clause "initial" rest with
+         | Some [Sexp.Atom a] -> Ok a
+         | _ -> Error (Node_error_at
+                         (Printf.sprintf "machine '%s' needs (initial S)" n_name, n_name))
+       in
+       let* n_states = parse_states rest in
+       let* n_gates = parse_gates rest in
+       let* n_signals = parse_signals rest in
+       let edge_sexps =
+         List.filter (function Sexp.List (Sexp.Atom "edge" :: _) -> true | _ -> false) rest
+       in
+       let* n_edges =
+         let rec edges acc = function
+           | [] -> Ok (List.rev acc)
+           | x :: tl -> let* e = parse_edge x in edges (e :: acc) tl
+         in
+         edges [] edge_sexps
+       in
+       let* n_relations =
+         let rec rels acc = function
+           | [] -> Ok (List.rev acc)
+           | x :: tl -> let* r = parse_relation x in rels (r :: acc) tl
+         in
+         rels [] (List.filter (function Sexp.List (Sexp.Atom "relation" :: _) -> true | _ -> false) rest)
+       in
+       let* n_conditions =
+         let rec conds acc = function
+           | [] -> Ok (List.rev acc)
+           | x :: tl -> let* c = parse_condition x in conds (c :: acc) tl
+         in
+         conds [] (List.filter (function Sexp.List (Sexp.Atom "condition" :: _) -> true | _ -> false) rest)
+       in
+       Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria;
+            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions } })
+  | _ -> Error (Node_error "expected (machine|state|gate|signal NAME (rosetta …) …)")
+
+(* the effect lattice (ADR-0191 §2a): a capability is a verb-set; None is the
+   top (unbounded). meet = ∩, with None acting as the identity (no constraint).
+   effective(n) = meet of its own permits with every enclosing scope's. *)
+let permits_meet (a : n_verb list option) (b : n_verb list option) : n_verb list option =
+  match a, b with
+  | None, x | x, None -> x
+  | Some xs, Some ys -> Some (List.filter (fun v -> List.mem v ys) xs)
+
+(* OWN-completeness (ADR-0194, revising 0192's folded leniency): every element
+   declares its *own* complete rosetta. The Reader-fold is NOT a compile-time
+   completeness crutch — inheriting the machine's narrative into a gate gives the
+   gate the machine's who/what/where, which is semantically wrong; the compiler
+   cannot tell inherited-from-correct, so it demands each element own its context.
+   (The fold survives only as a runtime IVO-injection for reuse, ADR-0186 §7.)
+   `ivo_missing` is the IVO part (intent/values/outcomes); `rosetta_missing` adds
+   the full journalistic narrative. *)
+let ivo_missing (r : n_rosetta) : string list =
+  (if r.n_intent = "" then [ "intent" ] else [])
+  @ (if r.n_values = [] then [ "values" ] else [])
+  @ (if r.n_outcomes = [] then [ "outcomes" ] else [])
+
+let rosetta_missing (r : n_rosetta) : string list =
+  ivo_missing r
+  @ List.filter (fun k -> not (List.mem_assoc k r.n_narrative)) narrative_keys
+
+(* Core validation (ADR-0186/0188/0191): structural closedness + reachability;
+   the effect lattice (edge effects ⊆ the meet-folded permits of enclosing
+   scopes, ADR-0191 §2a); the rosetta demand (full narrative on the root
+   machine). Accumulates every violation; recurses with the meet-folded bound.
+   `inherited` is the meet of all enclosing scopes' permits; `root` marks the
+   rune's contract (the top machine). *)
+let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : string list)
+    ~(conditions : string list) (path : string) (n : node) (add : error -> unit) : unit =
+  (* the rosetta demand (ADR-0194): an element carries its OWN complete rosetta —
+     no fold leniency (a gate is not the machine; it cannot borrow its narrative).
+     Entities (machine/state/gate — what is, what decides) carry the FULL rosetta
+     (IVO + every narrative key); a signal is a transient output token, held to
+     full IVO like an edge. *)
+  let kind_name = match n.n_kind with KMachine -> "machine" | KState -> "state" | KGate -> "gate" | KSignal -> "signal" in
+  (* every element — node OR signal — carries the FULL rosetta (ADR-0201, the
+     entity/transient split of 0194 dissolved). No IVO-only allowance. *)
+  let missing = rosetta_missing n.n_rosetta in
+  (match missing with
+   | [] -> ()
+   | missing ->
+     add (Node_error_at
+            (Printf.sprintf
+               "%s '%s': rosetta is incomplete — missing %s; every element states its own (ADR-0194). Add %s"
+               kind_name n.n_name (String.concat ", " missing)
+               (String.concat " " (List.map (fun k -> Printf.sprintf "(%s \"…\")" k) missing)),
+             n.n_name)));
+  (* the gate's criteria (ADR-0202 / criteria-grammar.md): validate against the
+     closed predicate vocabulary + arities; reject precondition atoms (state is the
+     edge's (from …)). The DNF/tier is computed here too (criteria_errors returns the
+     gate tier); the rung-disjointness proof across out-edges is the next wedge. *)
+  (match n.n_kind, n.n_criteria with
+   | KGate, Some c -> ignore (criteria_errors ~relations ~conditions n.n_name c add)
+   | _ -> ());
+  (* typed inter-node references (ADR-0189): relation ∈ the closed relation-FSM;
+     target well-formed. The relation-rules (DAG/status-effect) + cross-rune
+     target resolution are staged. *)
+  List.iter
+    (fun r ->
+      if not (List.mem r.r_rel known_relations) then
+        add (Node_error (Printf.sprintf
+          "%s: (ref %s …) — '%s' is not a known relation (one of: %s) (ADR-0189)"
+          path r.r_rel r.r_rel (String.concat ", " known_relations)));
+      if String.equal r.r_target "" then
+        add (Node_error (Printf.sprintf "%s: (ref %s …) — empty target" path r.r_rel)))
+    n.n_refs;
+  match n.n_body with
+  | NAtom -> ()
+  | NCompound c ->
+    (* the machine's region bound: its own permits met with what it inherits.
+       Its edges, and its children's regions, are bounded by this. *)
+    let machine_bound = permits_meet inherited n.n_permits in
+    let state_names = List.map (fun (s : node) -> s.n_name) c.n_states in
+    let gate_names = List.map (fun (g : node) -> g.n_name) c.n_gates in
+    let signal_names = List.map (fun (s : node) -> s.n_name) c.n_signals in
+    (* tightness (ADR-0148): no duplicate child names within a node *)
+    let dups names =
+      let seen = Hashtbl.create 8 in
+      List.iter
+        (fun nm ->
+          if Hashtbl.mem seen nm then
+            add (Node_error (Printf.sprintf "%s: duplicate child node '%s'" path nm))
+          else Hashtbl.add seen nm ())
+        names
+    in
+    (* states + gates share the node-reference namespace (initial/from/to/gate);
+       signals are a distinct output namespace (an emit may mirror a state name,
+       e.g. `open`), so they are checked separately. *)
+    dups (state_names @ gate_names);
+    dups signal_names;
+    (* signal tightness (ADR-0192 / 0148): every emit resolves to a declared
+       (signal …); every declared signal is emitted by some edge — extra is a
+       failure. The declared output lexicon is what LSP completes against. *)
+    let emitted = List.concat_map (fun e -> e.e_emits) c.n_edges in
+    List.iter
+      (fun e ->
+        List.iter
+          (fun sig_ ->
+            if not (List.mem sig_ signal_names) then
+              add (Node_error_at
+                     (Printf.sprintf
+                        "%s: edge %s→%s emits '%s', which is not a declared (signal …); add (signal %s (rosetta (intent \"…\"))) (ADR-0192)"
+                        path e.e_from e.e_to sig_ sig_, sig_)))
+          e.e_emits)
+      c.n_edges;
+    List.iter
+      (fun s ->
+        if not (List.mem s emitted) then
+          add (Node_error_at
+                 (Printf.sprintf "%s: signal '%s' is declared but never emitted (extra is a failure, ADR-0148)" path s, s)))
+      signal_names;
+    if not (List.mem c.n_initial state_names) then
+      add (Node_error (Printf.sprintf "%s: (initial %s) is not a declared state" path c.n_initial));
+    List.iter
+      (fun e ->
+        if not (List.mem e.e_from state_names) then
+          add (Node_error (Printf.sprintf "%s: edge from undeclared state '%s'" path e.e_from));
+        if not (List.mem e.e_to state_names) then
+          add (Node_error (Printf.sprintf "%s: edge to undeclared state '%s'" path e.e_to));
+        match e.e_gate with
+        | Some g when not (List.mem g gate_names) ->
+          add (Node_error (Printf.sprintf "%s: edge gate '%s' is not a declared gate" path g))
+        | _ -> ())
+      c.n_edges;
+    (* reachability: every state reachable from initial via edges *)
+    if List.mem c.n_initial state_names then begin
+      let reached = Hashtbl.create 8 in
+      let rec visit s =
+        if not (Hashtbl.mem reached s) then begin
+          Hashtbl.add reached s ();
+          List.iter
+            (fun e -> if String.equal e.e_from s then visit e.e_to)
+            c.n_edges
+        end
+      in
+      visit c.n_initial;
+      List.iter
+        (fun s -> if not (Hashtbl.mem reached s) then
+            add (Node_error (Printf.sprintf "%s: state '%s' is unreachable from initial" path s)))
+        state_names
+    end;
+    (* the effect lattice (ADR-0191 §2a): an edge is motion FROM its source
+       state, so its effects are bounded by effective(source) = the meet of the
+       machine's region bound with the source state's own permits. An effect
+       whose verb is outside that bound does not pass — a type error. *)
+    List.iter
+      (fun e ->
+        let src_permits =
+          match List.find_opt (fun (s : node) -> s.n_name = e.e_from) c.n_states with
+          | Some s -> s.n_permits
+          | None -> None
+        in
+        match permits_meet machine_bound src_permits with
+        | None -> ()
+        | Some allowed ->
+          List.iter
+            (fun (eff : n_effect) ->
+              if not (List.mem eff.ef_verb allowed) then
+                add (Node_error_at
+                       (Printf.sprintf
+                          "%s: edge %s→%s bears (%s %s), outside the effect lattice — '%s' is not in the permitted set {%s} for that region; widen its (permits …) or drop the effect (ADR-0191 §2a)"
+                          path e.e_from e.e_to (verb_name eff.ef_verb) eff.ef_domain
+                          (verb_name eff.ef_verb)
+                          (String.concat " " (List.map verb_name allowed)),
+                        e.e_from)))
+            e.e_effects)
+      c.n_edges;
+    (* each edge — a motion — carries its OWN FULL rosetta (ADR-0201): IVO + the
+       full journalistic narrative, like any element. With no comment to lean on,
+       a one-line intent under-describes the motion an auditor/agent must read. *)
+    List.iter
+      (fun e ->
+        let own = match e.e_rosetta with Some r -> r | None -> { n_intent = ""; n_values = []; n_outcomes = []; n_narrative = [] } in
+        match rosetta_missing own with
+        | [] -> ()
+        | missing ->
+          add (Node_error_at
+                 (Printf.sprintf
+                    "%s: edge %s→%s has an incomplete rosetta — missing %s; every motion states its own complete rosetta (ADR-0201)"
+                    path e.e_from e.e_to (String.concat ", " missing), e.e_from)))
+      c.n_edges;
+    (* relation declarations (ADR-0202 §6): each carries a FULL rosetta like any
+       element (ADR-0201). Names join the in-scope set its gates' criteria bind to.
+       The type-closure / well-foundedness proof over the holofractal type graph
+       (0189) is staged. *)
+    dups (List.map (fun (r : reldecl) -> r.rd_name) c.n_relations);
+    List.iter
+      (fun (r : reldecl) ->
+        match rosetta_missing r.rd_rosetta with
+        | [] -> ()
+        | missing ->
+          add (Node_error_at
+                 (Printf.sprintf
+                    "%s: relation '%s' has an incomplete rosetta — missing %s; every element states its own (ADR-0201)"
+                    path r.rd_name (String.concat ", " missing), r.rd_name)))
+      c.n_relations;
+    let in_scope_relations = relations @ List.map (fun (r : reldecl) -> r.rd_name) c.n_relations in
+    (* condition declarations (ADR-0202 §3): each a full-rosetta element (0201); names
+       join the in-scope set a gate's criteria may read from the world. *)
+    dups (List.map (fun (c : conddecl) -> c.cd_name) c.n_conditions);
+    List.iter
+      (fun (cd : conddecl) ->
+        match rosetta_missing cd.cd_rosetta with
+        | [] -> ()
+        | missing ->
+          add (Node_error_at
+                 (Printf.sprintf
+                    "%s: condition '%s' has an incomplete rosetta — missing %s; every element states its own (ADR-0201)"
+                    path cd.cd_name (String.concat ", " missing), cd.cd_name)))
+      c.n_conditions;
+    let in_scope_conditions = conditions @ List.map (fun (cd : conddecl) -> cd.cd_name) c.n_conditions in
+    (* recurse into the holofractal, threading the meet-folded permits bound (it
+       survives navigation, ADR-0191 §2a) and the in-scope relations + conditions (so a
+       gate's criteria bind to its machine's declarations). Rosetta does not fold (0194). *)
+    let recurse child =
+      collect_node_errors ~inherited:machine_bound ~relations:in_scope_relations
+        ~conditions:in_scope_conditions (path ^ "/" ^ child.n_name) child add
+    in
+    List.iter recurse c.n_states;
+    List.iter recurse c.n_gates;
+    List.iter recurse c.n_signals
+
+let validate_node (s : Sexp.t) : (node, error list) result =
+  match parse_node s with
+  | Error e -> Error [ e ]
+  | Ok n ->
+    let errs = ref [] in
+    collect_node_errors ~inherited:None ~relations:[] ~conditions:[] n.n_name n (fun e -> errs := e :: !errs);
+    (match List.rev !errs with [] -> Ok n | es -> Error es)
+
+(* Lower a node's FSM core to the existing actor IR (ADR-0186 wedge — codegen
+   via the proven smith pipeline). A compelled edge becomes an actor transition
+   keyed on its emitted signal (the observable — events are outputs, ADR-0186 §4);
+   a gate lowers to a guard; the rosetta IVO lowers to the compass. This is a
+   lossy lowering to the FSM core (gates-as-sub-nodes, the per-node rosetta of
+   children, and references are dropped) — enough to reach every smith target;
+   node-native codegen is staged. *)
+let node_to_actor_sexp ~(source : Sexp.t) (n : node) : Sexp.t =
+  let a s = Sexp.Atom s in
+  (* the complete original node, carried as a NESTED SEXP (not a stringified
+     atom — that would double-escape non-ASCII) into the lens, so the full
+     rosetta travels and round-trips (lossless, ADR-0186/0188). *)
+  let rune_source = Sexp.List [ a "rune-source"; source ] in
+  let compass (r : n_rosetta) =
+    Sexp.List
+      [ a "compass";
+        Sexp.List [ a "intent"; a r.n_intent ];
+        Sexp.List (a "values" :: List.map a r.n_values);
+        Sexp.List (a "outcomes" :: List.map a r.n_outcomes) ]
+  in
+  (* the journalistic remainder lowers to the actor IR's narrative_block, so a
+     node's narrative survives into every smith target (not only via the
+     rune-source lens) — lossless at the IR level (ADR-0189/0150). *)
+  let narrative (r : n_rosetta) =
+    match r.n_narrative with
+    | [] -> []
+    | nv ->
+      [ Sexp.List (a "narrative" :: List.map (fun (k, vals) -> Sexp.List (a k :: List.map a vals)) nv) ]
+  in
+  match n.n_body with
+  | NAtom ->
+    Sexp.List
+      ([ a "actor"; a n.n_name;
+        Sexp.List [ a "states"; a n.n_name ];
+        Sexp.List [ a "initial"; a n.n_name ];
+        Sexp.List [ a "events" ];
+        compass n.n_rosetta ]
+      @ narrative n.n_rosetta
+      @ [ rune_source;
+        Sexp.List [ a "transitions" ] ])
+  | NCompound c ->
+    let event_of e = match e.e_emits with x :: _ -> x | [] -> e.e_from ^ "__" ^ e.e_to in
+    let events = List.sort_uniq compare (List.map event_of c.n_edges) in
+    let gates_used = List.sort_uniq compare (List.filter_map (fun e -> e.e_gate) c.n_edges) in
+    (* edge-borne effects (ADR-0191 §2) lower to the actor IR's named effects +
+       per-transition (bears …). The synthesized name `verb-domain` is the
+       effect's identity (verb × domain); the runtime handler dispatches by it. *)
+    let verb_plural = function
+      | VRead -> "reads" | VWrite -> "writes" | VCreate -> "creates" | VDestroy -> "destroys"
+    in
+    let eff_name (eff : n_effect) = verb_name eff.ef_verb ^ "-" ^ eff.ef_domain in
+    let all_effects =
+      List.sort_uniq compare
+        (List.concat_map (fun e -> List.map (fun eff -> (eff.ef_verb, eff.ef_domain)) e.e_effects) c.n_edges)
+    in
+    let effects_block =
+      if all_effects = [] then []
+      else
+        [ Sexp.List
+            (a "effects"
+             :: List.map
+                  (fun (v, d) ->
+                    Sexp.List [ a "effect"; a (eff_name { ef_verb = v; ef_domain = d });
+                                Sexp.List [ a (verb_plural v); a d ] ])
+                  all_effects) ]
+    in
+    let transition e =
+      Sexp.List
+        ([ a "transition";
+           Sexp.List [ a "from"; a e.e_from ];
+           Sexp.List [ a "to"; a e.e_to ];
+           Sexp.List [ a "on"; a (event_of e) ] ]
+         @ (match e.e_gate with Some g -> [ Sexp.List [ a "when"; a g ] ] | None -> [])
+         @ (match e.e_precondition with
+            | Some p -> [ Sexp.List [ a "precondition"; a p ] ]
+            | None -> [])
+         @ List.map (fun eff -> Sexp.List [ a "bears"; a (eff_name eff) ]) e.e_effects)
+    in
+    let guards =
+      if gates_used = [] then []
+      else [ Sexp.List (a "guards" :: List.map (fun g -> Sexp.List [ a "guard"; a g ]) gates_used) ]
+    in
+    (* the rung per state (ADR-0185/0186): compelled (≤1 enabled out-edge, the bool
+       rail) vs choose (overlapping out-edge gates — ascend). An ungated edge or a
+       criteria-less gate is always-true ([[]]). Emitted for projection + the audit. *)
+    let gate_dnf name =
+      match List.find_opt (fun (g : node) -> g.n_name = name) c.n_gates with
+      | Some { n_criteria = Some cr; _ } -> dnf_of cr
+      | _ -> [ [] ]
+    in
+    let edge_dnf e = match e.e_gate with Some g -> gate_dnf g | None -> [ [] ] in
+    let rung_of (st : node) =
+      match List.filter (fun e -> e.e_from = st.n_name) c.n_edges with
+      | [] -> None
+      | [ _ ] -> Some "compelled"
+      | outs ->
+        let dnfs = List.map edge_dnf outs in
+        let rec pairwise = function
+          | [] | [ _ ] -> true
+          | x :: tl -> List.for_all (dnfs_disjoint x) tl && pairwise tl
+        in
+        Some (if pairwise dnfs then "compelled" else "choose")
+    in
+    let rungs_block =
+      match
+        List.filter_map
+          (fun (s : node) ->
+            match rung_of s with Some r -> Some (Sexp.List [ a "rung"; a s.n_name; a r ]) | None -> None)
+          c.n_states
+      with
+      | [] -> []
+      | rs -> [ Sexp.List (a "rungs" :: rs) ]
+    in
+    (* relation declarations (ADR-0202 §6): name + walks (ref-kinds) + bound, so the
+       resolvers/projection see the reachability contract. *)
+    let relations_block =
+      match c.n_relations with
+      | [] -> []
+      | rs ->
+        [ Sexp.List
+            (a "relations"
+             :: List.map
+                  (fun (r : reldecl) ->
+                    Sexp.List
+                      [ a "relation"; a r.rd_name;
+                        Sexp.List (a "walks" :: List.map a r.rd_walks);
+                        Sexp.List [ a "bound"; a r.rd_bound ] ])
+                  rs) ]
+    in
+    (* condition declarations (ADR-0202 §3): the world-state predicates the gates
+       read, so the resolvers/projection see the declared world vocabulary. *)
+    let conditions_block =
+      match c.n_conditions with
+      | [] -> []
+      | cs ->
+        [ Sexp.List
+            (a "conditions" :: List.map (fun (cd : conddecl) -> Sexp.List [ a "condition"; a cd.cd_name ]) cs) ]
+    in
+    Sexp.List
+      ([ a "actor"; a n.n_name;
+         Sexp.List (a "states" :: List.map (fun (s : node) -> a s.n_name) c.n_states);
+         Sexp.List [ a "initial"; a c.n_initial ];
+         Sexp.List (a "events" :: List.map (fun e -> Sexp.List [ a "event"; a e ]) events);
+         compass n.n_rosetta ]
+       @ narrative n.n_rosetta
+       @ [ rune_source ]
+       @ guards
+       @ criteria_to_sexp c.n_gates
+       @ rungs_block
+       @ relations_block
+       @ conditions_block
+       @ effects_block
+       @ [ Sexp.List (a "transitions" :: List.map transition c.n_edges) ])
+
+(* ============================================================
+   The realm dialect (ADR-0199/0202, option B) — the ownership graph: the first
+   real typed-ref graph (0188/0189). A realm declares `resource`s (ownable nodes,
+   linked by `belongs-to` containment) and `principal`s (attested identities of a
+   `kind`, linked to resources by `owns` and to groups by `member`). The
+   gate-criteria `(owner)` predicate resolves by bounded reachability over this
+   graph; here scry proves it well-formed AND #1: the `belongs-to` and `member`
+   relations are **well-founded (acyclic)**, so the reachability terminates. Every
+   element carries a full rosetta (0201); the clause schema is closed (skip not).
+   ============================================================ *)
+let validate_realm (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let chk_rosetta ctx tok rest =
+    match parse_rosetta rest with
+    | Error e -> add e
+    | Ok r ->
+      List.iter
+        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
+        (rosetta_missing r)
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "realm" :: Sexp.Atom _name :: body) ->
+     chk_rosetta "realm" "realm" body;
+     (* ADR-0274 §Consequences closure (narrowed-α per ADR-0264 earned-only):
+        the realm form admits (epistemic-tier bool|maybe|mu) as a top-level
+        clause — the author's self-classification of the realm's load-bearing
+        claim tier per the math/faith invariant. Optional; absent defaults to
+        maybe. Mirrors the machine-form precedent at the node clause-bag site.
+        (world …) and (config …) stay deferred-by-earned-only. *)
+     (match reject_unknown_clauses ~ctx:"realm" ~allowed:[ "rosetta"; "resource"; "principal"; "epistemic-tier" ] body with
+      | Error e -> add e | Ok () -> ());
+     (* ADR-0274 validation: when (epistemic-tier …) is present, its value
+        must be one of the three math/faith atoms. Inline mirror of the
+        machine-form site (substrate prefers two readable inlines over one
+        shared helper for two call sites). *)
+     (match find_clause "epistemic-tier" body with
+      | None -> ()
+      | Some [Sexp.Atom ("bool" | "maybe" | "mu")] -> ()
+      | _ ->
+        add (Node_error_at
+               ("realm has malformed (epistemic-tier …) — \
+                 expected one of bool|maybe|mu (ADR-0274)", "realm")));
+     let forms head = List.filter (function Sexp.List (Sexp.Atom h :: _) when h = head -> true | _ -> false) body in
+     let resource_forms = forms "resource" in
+     let principal_forms = forms "principal" in
+     let names fs = List.filter_map (function Sexp.List (_ :: Sexp.Atom n :: _) -> Some n | _ -> None) fs in
+     let resources = names resource_forms in
+     let principals = names principal_forms in
+     (* resources: rosetta + an optional (ref belongs-to <resource>) *)
+     List.iter
+       (function
+         | Sexp.List (Sexp.Atom "resource" :: Sexp.Atom rn :: rest) ->
+           chk_rosetta (Printf.sprintf "resource '%s'" rn) rn rest;
+           (match reject_unknown_clauses ~ctx:(Printf.sprintf "resource %s" rn) ~allowed:[ "rosetta"; "ref" ] rest with
+            | Error e -> add e | Ok () -> ());
+           List.iter
+             (fun (rf : n_ref) ->
+               if rf.r_rel <> "belongs-to" then
+                 add (Node_error_at (Printf.sprintf "resource '%s': a resource's only ref is (belongs-to …), got '%s'" rn rf.r_rel, rn));
+               if rf.r_rel = "belongs-to" && not (List.mem rf.r_target resources) then
+                 add (Node_error_at (Printf.sprintf "resource '%s': belongs-to '%s' is not a declared resource" rn rf.r_target, rn)))
+             (parse_n_refs rest)
+         | _ -> ())
+       resource_forms;
+     (* principals: rosetta + (kind …) + (ref owns <resource>)* + (ref member <principal>)* *)
+     List.iter
+       (function
+         | Sexp.List (Sexp.Atom "principal" :: Sexp.Atom pn :: rest) ->
+           chk_rosetta (Printf.sprintf "principal '%s'" pn) pn rest;
+           (match reject_unknown_clauses ~ctx:(Printf.sprintf "principal %s" pn) ~allowed:[ "rosetta"; "kind"; "ref" ] rest with
+            | Error e -> add e | Ok () -> ());
+           (* NO external-identity binding lives here (ADR-0207). An (id …) clause
+              would be a *contingent* binding — present for some deployments, absent
+              for others — i.e. a Maybe, and the prover holds no maybes (math ≢ faith).
+              scry proves the realm SHAPE; the external-id→principal binding is a
+              runtime PARAMETER threaded in at genesis (config/env), where its
+              maybe is honestly resolved to a Result. `id` is thus an unknown clause
+              above and the bool rail screams it — total, no optionality. *)
+           (match find_clause "kind" rest with
+            | Some [ Sexp.Atom k ] when List.mem k [ "human"; "agent"; "service" ] -> ()
+            | _ -> add (Node_error_at (Printf.sprintf "principal '%s' needs (kind human|agent|service)" pn, pn)));
+           List.iter
+             (fun (rf : n_ref) ->
+               match rf.r_rel with
+               | "owns" ->
+                 if not (List.mem rf.r_target resources) then
+                   add (Node_error_at (Printf.sprintf "principal '%s': owns '%s' is not a declared resource" pn rf.r_target, pn))
+               | "member" ->
+                 if not (List.mem rf.r_target principals) then
+                   add (Node_error_at (Printf.sprintf "principal '%s': member '%s' is not a declared principal" pn rf.r_target, pn))
+               | other ->
+                 add (Node_error_at (Printf.sprintf "principal '%s': a principal's refs are owns|member, got '%s'" pn other, pn)))
+             (parse_n_refs rest)
+         | _ -> ())
+       principal_forms;
+     (* #1 — the type-closure proof: belongs-to (resource→parent) and member
+        (principal→group) must be WELL-FOUNDED (acyclic) so `(owner)` reachability
+        terminates (ADR-0202 §6). A cycle is a hard error. *)
+     let edges label fs =
+       List.concat_map
+         (function
+           | Sexp.List (_ :: Sexp.Atom n :: rest) ->
+             List.filter_map (fun (rf : n_ref) -> if rf.r_rel = label then Some (n, rf.r_target) else None) (parse_n_refs rest)
+           | _ -> [])
+         fs
+     in
+     let acyclic label es nodes =
+       let adj n = List.filter_map (fun (a, b) -> if a = n then Some b else None) es in
+       let rec dfs stack n =
+         if List.mem n stack then
+           add (Node_error (Printf.sprintf "realm: '%s' is cyclic at '%s' — it must be well-founded/acyclic so reachability terminates (#1, ADR-0202)" label n))
+         else List.iter (dfs (n :: stack)) (adj n)
+       in
+       List.iter (dfs []) nodes
+     in
+     acyclic "belongs-to" (edges "belongs-to" resource_forms) resources;
+     acyclic "member" (edges "member" principal_forms) principals
+   | _ -> add (Node_error "a realm rune is (realm NAME (rosetta …) (resource …)* (principal …)*)"));
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
+(* ADR-0201 (canonical/invariant): comments are forbidden in a rune — the rosetta
+   is the sole carrier of context. Find the first `;` outside a string literal;
+   return its 1-based line:col so the rejection is located. *)
+let find_comment (s : string) : (int * int) option =
+  let n = String.length s in
+  let line = ref 1 and col = ref 0 in
+  let in_string = ref false and escaped = ref false in
+  let result = ref None in
+  let i = ref 0 in
+  while !result = None && !i < n do
+    let c = s.[!i] in
+    if c = '\n' then (incr line; col := 0) else incr col;
+    (if !in_string then
+       (if !escaped then escaped := false
+        else if c = '\\' then escaped := true
+        else if c = '"' then in_string := false)
+     else if c = '"' then in_string := true
+     else if c = ';' then result := Some (!line, !col));
+    incr i
+  done;
+  !result
+
+let () =
+  match Array.to_list Sys.argv with
+  | _ :: [path] ->
+    let contents = read_file path in
+    (* ADR-0201 (canonical/invariant): comments are forbidden in *every* rune,
+       in every dialect — the rosetta is the sole carrier of context. This is a
+       lexical gate ahead of any head dispatch, so it holds for node, actor,
+       world, and config runes alike. *)
+    (match find_comment contents with
+     | Some (line, col) ->
+       prerr_endline
+         (Printf.sprintf "scry: %d:%d: comments are forbidden in a rune (ADR-0201) — put the context in the rosetta" line col);
+       exit 3
+     | None -> ());
+    let sexp =
+      match Parsexp.Single.parse_string contents with
+      | Ok s -> s
+      | Error err ->
+        let pos = Parsexp.Parse_error.position err in
+        prerr_endline
+          (Printf.sprintf "scry: %d:%d: parse failed in %s: %s"
+             pos.line pos.col path (Parsexp.Parse_error.message err));
+        exit 1
+    in
+    (* scry validates both rune dialects (ADR-0155), dispatching on the head:
+       (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
+    let report errs =
+      List.iter
+        (fun e ->
+          let (line, col) = error_location contents e in
+          prerr_endline
+            (Printf.sprintf "scry: %d:%d: %s" line col (error_message e)))
+        errs;
+      exit 3
+    in
+    let head = match sexp with Sexp.List (Sexp.Atom h :: _) -> h | _ -> "" in
+    (* Filename shape-suffix gate (ADR-0280): if the path carries a typed
+       `.<shape>.rune` suffix, the parsed top-level head MUST equal the
+       suffix. Bare `.rune` is accepted during the transition window. An
+       unrecognized typed suffix is a hard error (skip-not per ADR-0203). *)
+    (match filename_shape path with
+     | Shape_bare -> ()
+     | Shape_typed shape when shape = head -> ()
+     | Shape_typed shape ->
+       prerr_endline
+         (Printf.sprintf
+            "scry: %s: filename suffix \"%s\" does not match parsed form \"(%s …)\" (ADR-0280)"
+            path shape head);
+       exit 3
+     | Shape_unknown shape ->
+       prerr_endline
+         (Printf.sprintf
+            "scry: %s: filename suffix \"%s\" is not a recognized rune shape — expected one of %s, or rename to bare *.rune (ADR-0280 skip-not)"
+            path shape (String.concat ", " recognized_suffixes));
+       exit 3);
+    (match head with
+     | "world" ->
+       (match validate_world sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
+     | "config" ->
+       (* the ADE's runtime config grounds through scry (ADR-0174) — parse +
+          validate structure, round-trip the canonical rune. *)
+       (match validate_config sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
+     | "workspace" | "forge" ->
+       (* the root manifests (ADR-0281): un-join of the legacy `workspace.forge`
+          tagged-union into the categorical-coproduct pair `pies.workspace.rune`
+          (identity: project + check + install + bin) and `pies.forge.rune`
+          (recipe: step …). Structural well-formedness; consumers (the forge
+          binary + Pies.UI.Workspace) own their own structural parsing. *)
+       (match validate_workspace_or_forge ~head sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
+     | "realm" ->
+       (* the ownership graph (ADR-0199/0202) — resources + principals + typed
+          refs (owns/belongs-to/member); validate structure + rosetta + the #1
+          well-foundedness proof, round-trip the canonical rune. *)
+       (match validate_realm sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
+     | "machine" | "state" | "gate" ->
+       (* the node grammar (ADR-0186/0188/0191) — honest constructors: parse +
+          core validation (rosetta demand, structure, reachability, the effect
+          lattice), then lower the FSM core to the actor IR so the existing
+          smith pipeline codegens it. *)
+       (match validate_node sexp with
+        | Ok n ->
+          print_endline (Sexp.to_string_hum (node_to_actor_sexp ~source:sexp n))
+        | Error errs -> report errs)
+     | other ->
+       report
+         [ Node_error
+             (Printf.sprintf
+                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, or forge"
+                other) ])
+  | _ ->
+    prerr_endline "usage: scry <file.rune>";
+    exit 2

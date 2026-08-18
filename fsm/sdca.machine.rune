@@ -1,0 +1,239 @@
+(machine sdca
+  (rosetta
+    (intent "run the SDCA maintenance cycle from standardization through review and upkeep")
+    (values maintenance explicit-structure)
+    (outcomes "work advances through standardize, do, check, and act" "review can either keep the standard or revise and restart it")
+    (who "an operator or agent managing a maintenance loop")
+    (what "an SDCA workflow FSM")
+    (when "when a stable process needs maintenance rather than first-time invention")
+    (where "the runes FSM corpus")
+    (why "maintenance work benefits from an explicit standardize-do-check-act cycle")
+    (how "move from standardize to do to check, then branch to keep or update and restart")
+    (extent "one bounded SDCA cycle with a restart path on revision")
+    (examples "maintaining an operational runbook" "revising an established maintenance routine"))
+  (initial standardize)
+
+  (state standardize
+    (rosetta
+      (intent "hold the workflow at standardization")
+      (values maintenance)
+      (outcomes "the current standard is defined or refreshed")
+      (who "the operator establishing the maintained standard")
+      (what "the standardize state")
+      (when "at the start of the SDCA cycle")
+      (where "the first stage of the FSM")
+      (why "maintenance work begins from an explicit standard")
+      (how "remain here until the execute edge is taken")
+      (extent "the initial state only")
+      (examples "writing the current standard" "refreshing a maintenance baseline")))
+
+  (state do
+    (rosetta
+      (intent "hold the workflow at performing the standardized work")
+      (values maintenance)
+      (outcomes "the standard is applied in practice")
+      (who "the operator carrying out the maintained process")
+      (what "the do state")
+      (when "after standardization and before review")
+      (where "the second stage of the FSM")
+      (why "the standard must be exercised to confirm it remains useful")
+      (how "remain here until the review edge is taken")
+      (extent "the execution stage")
+      (examples "performing the maintained routine" "running the standard procedure")))
+
+  (state check
+    (rosetta
+      (intent "hold the workflow at reviewing the maintained standard")
+      (values maintenance)
+      (outcomes "the standard is evaluated for adequacy or revision")
+      (who "the operator evaluating the maintained process")
+      (what "the check state")
+      (when "after the standard has been applied")
+      (where "the third stage of the FSM")
+      (why "maintenance loops need explicit review to decide whether the standard still holds")
+      (how "remain here until either the continue or revise edge is taken")
+      (extent "the review stage before branching")
+      (examples "checking whether the standard still fits reality" "reviewing observed maintenance results")))
+
+  (state act-keep
+    (rosetta
+      (intent "hold the workflow at keeping the current standard")
+      (values maintenance)
+      (outcomes "the maintained standard is affirmed")
+      (who "the operator closing a successful maintenance review")
+      (what "the keep-standard state")
+      (when "after review shows the standard still holds")
+      (where "the successful terminal stage of the FSM")
+      (why "unchanged standards should be affirmed explicitly")
+      (how "arrive here from check by taking the continue edge")
+      (extent "the terminal keep state")
+      (examples "keeping the runbook unchanged" "affirming the current maintenance standard")))
+
+  (state act-update
+    (rosetta
+      (intent "hold the workflow at updating the current standard")
+      (values maintenance)
+      (outcomes "the maintained standard is revised before restart")
+      (who "the operator responding to a review that found drift or mismatch")
+      (what "the update-standard state")
+      (when "after review shows the standard needs revision")
+      (where "the revision branch of the FSM")
+      (why "maintenance loops should revise standards explicitly rather than silently drift")
+      (how "arrive here from check, then optionally restart standardization")
+      (extent "the revision branch before restart")
+      (examples "revising a stale procedure" "capturing an updated maintenance standard")))
+
+  (edge
+    (from standardize)
+    (to do)
+    (emit execute)
+    (rosetta
+      (intent "advance from standardization to execution")
+      (values maintenance)
+      (outcomes "the current standard moves into practice")
+      (who "the operator deciding the standard is ready to apply")
+      (what "the standardize-to-do transition")
+      (when "once the maintained standard has been defined")
+      (where "between the first and second stages of the FSM")
+      (why "the standard must be exercised after it is defined")
+      (how "emit execute and enter do")
+      (extent "one forward transition out of standardization")
+      (examples "starting the maintained procedure" "moving from defined standard into action")))
+
+  (edge
+    (from do)
+    (to check)
+    (emit review)
+    (rosetta
+      (intent "advance from execution to review")
+      (values maintenance)
+      (outcomes "applied work moves into evaluation")
+      (who "the operator deciding the maintained process is ready to inspect")
+      (what "the do-to-check transition")
+      (when "once the standardized work has been performed")
+      (where "between the second and third stages of the FSM")
+      (why "performed maintenance should be reviewed before the standard is affirmed or revised")
+      (how "emit review and enter check")
+      (extent "one forward transition into review")
+      (examples "ending application and starting review" "moving from operation into evaluation")))
+
+  (edge
+    (from check)
+    (to act-keep)
+    (emit continue)
+    (rosetta
+      (intent "branch from review to keeping the current standard")
+      (values maintenance)
+      (outcomes "the reviewed standard is retained unchanged")
+      (who "the operator deciding the standard remains adequate")
+      (what "the check-to-act-keep transition")
+      (when "when review concludes no revision is necessary")
+      (where "from the review stage into the keep branch")
+      (why "adequate standards should be retained explicitly")
+      (how "emit continue and enter act-keep")
+      (extent "the keep branch out of review")
+      (examples "affirming the current procedure" "closing the cycle with no changes")))
+
+  (edge
+    (from check)
+    (to act-update)
+    (emit revise)
+    (rosetta
+      (intent "branch from review to revising the standard")
+      (values maintenance)
+      (outcomes "the reviewed standard moves into explicit revision")
+      (who "the operator deciding the standard no longer fits")
+      (what "the check-to-act-update transition")
+      (when "when review concludes revision is necessary")
+      (where "from the review stage into the update branch")
+      (why "insufficient standards should be revised explicitly")
+      (how "emit revise and enter act-update")
+      (extent "the update branch out of review")
+      (examples "marking the standard for revision" "starting the update path")))
+
+  (edge
+    (from act-update)
+    (to standardize)
+    (emit restart)
+    (rosetta
+      (intent "restart the SDCA cycle from revision back to standardization")
+      (values maintenance)
+      (outcomes "the revised understanding feeds a refreshed standard")
+      (who "the operator beginning the next maintenance iteration")
+      (what "the act-update-to-standardize restart transition")
+      (when "when the revision work is ready to produce a new standard")
+      (where "between the update branch and the start of the next cycle")
+      (why "SDCA is iterative and should restart explicitly after revision")
+      (how "emit restart and re-enter standardize")
+      (extent "the single restart edge in the maintenance loop")
+      (examples "starting a revised standard after review" "opening the next SDCA iteration")))
+
+  (signal execute
+    (rosetta
+      (intent "signal that standardization completed and execution began")
+      (values maintenance)
+      (outcomes "observers know the cycle advanced out of standardization")
+      (who "the operator and any observer of the SDCA workflow")
+      (what "the execution-start signal")
+      (when "as the workflow leaves standardize for do")
+      (where "emitted on the first transition")
+      (why "observers should know when maintained work begins")
+      (how "raised by the standardize-to-do edge")
+      (extent "one event per successful standardization transition")
+      (examples "starting the maintained process" "recording entry into execution")))
+
+  (signal review
+    (rosetta
+      (intent "signal that execution completed and review began")
+      (values maintenance)
+      (outcomes "observers know the cycle advanced into review")
+      (who "the operator and any observer of the SDCA workflow")
+      (what "the review-start signal")
+      (when "as the workflow leaves do for check")
+      (where "emitted on the second transition")
+      (why "observers should know when performed work is being evaluated")
+      (how "raised by the do-to-check edge")
+      (extent "one event per successful execution transition")
+      (examples "starting the maintenance review" "recording entry into evaluation")))
+
+  (signal continue
+    (rosetta
+      (intent "signal that review concluded by keeping the current standard")
+      (values maintenance)
+      (outcomes "observers know the standard was affirmed")
+      (who "the operator and any observer of the SDCA workflow")
+      (what "the keep-standard signal")
+      (when "as the workflow leaves check for act-keep")
+      (where "emitted on the keep branch")
+      (why "observers should know when the standard survived review unchanged")
+      (how "raised by the check-to-act-keep edge")
+      (extent "one event per keep branch")
+      (examples "affirming the maintenance standard" "closing the cycle unchanged")))
+
+  (signal revise
+    (rosetta
+      (intent "signal that review concluded by revising the current standard")
+      (values maintenance)
+      (outcomes "observers know the standard entered explicit revision")
+      (who "the operator and any observer of the SDCA workflow")
+      (what "the revise-standard signal")
+      (when "as the workflow leaves check for act-update")
+      (where "emitted on the update branch")
+      (why "observers should know when the standard failed review and needs change")
+      (how "raised by the check-to-act-update edge")
+      (extent "one event per revision branch")
+      (examples "marking the procedure for revision" "starting the update path")))
+
+  (signal restart
+    (rosetta
+      (intent "signal that revision restarted the cycle at standardization")
+      (values maintenance)
+      (outcomes "observers know a new maintenance iteration began")
+      (who "the operator and any observer of the SDCA workflow")
+      (what "the cycle-restart signal")
+      (when "as the workflow leaves act-update for standardize")
+      (where "emitted on the restart edge")
+      (why "the iterative character of SDCA should be explicit")
+      (how "raised by the act-update-to-standardize transition")
+      (extent "one event per restarted cycle")
+      (examples "starting a refreshed standard after revision" "recording a new SDCA loop"))))

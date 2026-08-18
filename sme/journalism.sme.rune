@@ -1,0 +1,18 @@
+(sme journalism
+  (rosetta
+    (intent "Journalism — fact-based reporting and communication")
+    (values accuracy fairness transparency accountability)
+    (outcomes "a published claim is traceable to at least two independent named sources, or is explicitly labeled single-sourced/unconfirmed"))
+  (practices
+    "Verify facts from multiple sources"
+    "Distinguish between news and opinion")
+  (foundations
+    "Kovach-Rosenstiel-2001 — The Elements of Journalism: What Newspeople Should Know and the Public Should Expect"
+    "Lippmann-1922 — Public Opinion")
+  (standards
+    "SPJ Code of Ethics")
+  (principles
+    "truthfulness accuracy independence")
+  (tools
+    "Fact-checking platforms"
+    "Source verification protocols"))

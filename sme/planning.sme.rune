@@ -1,0 +1,20 @@
+(sme planning
+  (rosetta
+    (intent "Planning — breaking down strategy into deliverables")
+    (values milestone-driven dependency-management estimate-honesty)
+    (outcomes "a milestone's date is derived from its dependency chain, so that slippage in an upstream task can be traced to the specific downstream milestones it delays"))
+  (practices
+    "Create work breakdown structures"
+    "Identify critical path")
+  (foundations
+    "Kerzner-2017 — Project Management: A Systems Approach"
+    "PMBOK Guide 7th Edition")
+  (standards
+    "ISO 21502:2020 — Project, programme and portfolio management — Guidance on project management")
+  (methods
+    "Agile planning (Scrum, Kanban)"
+    "Waterfall planning"
+    "Critical Path Method (CPM)")
+  (tools
+    "Jira/Confluence"
+    "MS Project"))

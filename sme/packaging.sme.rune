@@ -1,0 +1,29 @@
+(sme packaging
+  (rosetta
+    (intent "Packaging and distribution — bundle software for a target platform's native package manager, so installation matches that platform's own conventions")
+    (values reproducibility portability versioning)
+    (outcomes "a package installs and runs cleanly via the target platform's own package manager (apt/dnf/brew/cargo, or a standalone binary) without manual dependency resolution by the end user"))
+  (practices
+    "Include all dependencies (static linking or an explicit dependency manifest)"
+    "Sign packages for authenticity"
+    "Cross-compile for each target platform rather than requiring native builds")
+  (foundations
+    "SemVer 2.0.0 — Semantic Versioning Specification")
+  (standards
+    "Debian Policy Manual"
+    "RPM File Format Specification"
+    "Homebrew Formula Cookbook"
+    "PEP 621 — Python packaging metadata"
+    "npm package.json specification")
+  (formats
+    "DEB (Debian/Ubuntu), dsc source-control file"
+    "RPM (RHEL/Fedora/CentOS), SPEC build-specification file"
+    "Homebrew formula (Ruby DSL), Bottle pre-compiled binary"
+    "Docker/OCI images"
+    "standalone static binary (Linux x86_64/ARM, macOS x86_64/ARM, Windows x86_64)")
+  (tools
+    "dpkg, apt/apt-get, debuild — Debian/Ubuntu"
+    "rpm, dnf/yum, rpmbuild — RHEL/Fedora/CentOS"
+    "brew, homebrew-bundle — macOS/Linux Homebrew"
+    "cargo publish, crates.io, Cargo workspace/feature-flags — Rust ecosystem"
+    "cargo deb, cargo appimage, Docker Buildx, GoReleaser, UPX — cross-platform build/packaging"))

@@ -1,0 +1,24 @@
+(sme security-stride
+  (rosetta
+    (intent "STRIDE threat modeling — Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege")
+    (values threat-category completeness)
+    (outcomes "every element of the data-flow diagram has been checked against all six STRIDE categories, and each identified threat has either a named countermeasure or an explicit, recorded accepted-risk decision"))
+  (practices
+    "Apply STRIDE categories to threat identification"
+    "Map threats to countermeasures")
+  (foundations
+    "Kohnfelder-Garg-1999 — The Threats to Our Products"
+    "Shostack-2014 — Threat Modeling: Designing for Security")
+  (standards
+    "NIST SP 800-154 (initial public draft, unfinished as of 2025) — Guide to Data-Centric System Threat Modeling"
+    "ISO/IEC 27005:2018 — Information security risk management")
+  (threat-types
+    "Spoofing identity"
+    "Tampering with data"
+    "Repudiation attacks"
+    "Information disclosure"
+    "Denial of service"
+    "Elevation of privilege")
+  (tools
+    "Microsoft Threat Modeling Tool"
+    "OWASP Threat Dragon"))

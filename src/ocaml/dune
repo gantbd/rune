@@ -1,0 +1,106 @@
+; OCaml FSM validator scry (per ADR-0002, ADR-0037).
+;
+; Reads a .rune source, parses it as sexp, runs the GADT-encoded FSM
+; property checks, and emits the typed IR sexp on stdout. The smith
+; codegen driver invokes scry as a subprocess; the boundary is the
+; emitted IR sexp.
+
+(executable
+ (name scry)
+ (libraries parsexp sexplib0))
+
+; OCaml-side T6 categorical proof discharge prover (per ADR-0376
+; ENG-2-PT-1 ratified at ADR-0377 + ADR-0380 ENG-2-PT-2 ratified at
+; this cycle + ADR-0174 algebraic backbone). PT-2 ships the actual
+; Mac Lane CWM §III.4 universal-property-of-factorization verification
+; mechanism via OCaml GADT-encoded categorical primitives (Approach A
+; per ADR-0376 §"Default recommendation: Candidate A"); known lens-
+; rune instances promoted from V1 :hold_quantum admission tier to
+; :grounded per ADR-0288 V1 → :bool earn-condition path. Sibling to
+; scry — second substantive OCaml file since ADR-0174.
+;
+; Warning 37 (unused-constructor) is downgraded from error: the
+; closed-world refusal_reason + mu_kind atoms are LOAD-BEARING per
+; ADR-0203 skip-not + ADR-0314 §A b1. At PT-2 the Grounded + Refuted
+; constructors NOW fire (PT-2 emits actual verdicts via Mac Lane
+; §III.4); Hold_quantum is preserved for unknown-lens-id PT-3 path;
+; Mu constructors remain forward-declared (folklore-trap atoms surface
+; on substrate-misuse). The Identity Category.morphism constructor is
+; forward-declared for future identity-morphism use (Mac Lane §III.4
+; identity counit per Awodey 2010 §6 comonads); the unused-warning
+; suppression preserves the closed-world invariant.
+
+(executable
+ (name t6_prover)
+ (flags (:standard -w -37)))
+
+; OCaml-side substrate-identity-chain preservation discharge prover
+; (per ADR-0391 ENG-3 architecture-prep ratified Candidate C Hybrid +
+; ADR-0393 PT-1 SKELETON ratified at SKELETON tier + sketch ADR-0395
+; PT-2 ratified at this cycle + ADR-0380 ENG-2-PT-2 PARALLEL PRECEDENT
+; + ADR-0174 algebraic backbone). PT-2 ships actual Awodey 2010 §6
+; cofree-comonad counit-law verification mechanism ε ∘ inject = id_engram
+; via OCaml GADT-encoded Cofree primitives (Approach: Awodey direct
+; via OCaml GADTs per ADR-0391 §HQ-2 + ADR-0380 GADT precedent at T6
+; grain; OCaml `cat` library remains unmaintained at 2026-06-16; Coq/
+; Lean interop refused per substrate-vocabulary triple-language-probe
+; expansion); known lens-rune instances promoted from PT-1 SKELETON
+; :hold_quantum admission tier to :grounded per ADR-0288 V1 → :bool
+; earn-condition path. Sibling to scry + t6_prover — THIRD substantive
+; OCaml file since ADR-0174.
+;
+; Warning 37 (unused-constructor) is downgraded from error: the closed-
+; world refusal_reason (4-variant) + mu_kind (4-variant) atoms are LOAD-
+; BEARING per ADR-0203 skip-not + ADR-0314 §A b1. At PT-2 the Grounded +
+; Cofree_extract_fn_missing + Commutativity_witness_missing +
+; Counit_law_unverified constructors NOW fire (PT-2 emits actual verdicts
+; via Awodey 2010 §6 counit law); Hold_quantum is preserved for unknown-
+; lens-id PT-3 cross-language probe path; Identity_chain_broken
+; constructor preserved for PT-3 cross-language probe + future stronger
+; identity-chain reconstructibility check; Mu constructors remain
+; forward-declared (folklore-trap atoms surface on substrate-misuse). The
+; Cofree.Identity GADT constructor is forward-declared for future
+; identity-counit use per Awodey 2010 §6 comonads counit law identity
+; ε ∘ ext = id_W; the unused-warning suppression preserves the closed-
+; world invariant.
+
+(executable
+ (name preservation_prover)
+ (flags (:standard -w -37)))
+
+; OCaml-side catalog-completeness distinguishability discharge prover
+; (per ADR-0410 ENG-4 architecture-prep ratified Candidate C Hybrid +
+; ADR-0427 PT-1 SKELETON ratified at SKELETON tier + sketch ADR-0428
+; PT-2 ratified at this cycle + ADR-0395 ENG-3-PT-2 PARALLEL PRECEDENT
+; + ADR-0174 algebraic backbone). PT-2 ships actual Cover-Thomas 1991 §2
+; mutual information independence discriminator I(X;Y) = ΣΣ p(x,y) log(
+; p(x,y)/(p(x)p(y))) per ADR-0360 §Composition-with-substrate-floor;
+; known lens-rune instances promoted from V1 SKELETON :hold_quantum
+; admission tier — wedge-107 MARGINAL → :both (Belnap Both DIAGNOSTIC
+; FIRST OPERATIONAL); wedge-107 JOINT → :grounded (Cover-Thomas 1991 §2
+; Theorem 2.4.1 independence verified). Sibling to scry + t6_prover +
+; preservation_prover — FOURTH substantive OCaml file since ADR-0174.
+;
+; Warning 37 (unused-constructor) is downgraded from error: the closed-
+; world refusal_reason (5-variant) + diagnostic_reason (5-variant) +
+; mu_kind (4-variant) atoms are LOAD-BEARING per ADR-0203 skip-not +
+; ADR-0314 §A b1. V2 EMIT path: Tensor_factor_overlap_below_threshold
+; (unknown-lens-id) + Malformed_engram_pair (unanalyzable shape) +
+; Marginal_admits_both_readings_at_wedge_107 (preserved from V1) +
+; Marginal_joint_independent (V2 NEW EMIT) +
+; Marginal_joint_dependent_belnap_both_diagnostic (V2 NEW EMIT) +
+; Insufficient_factor_data (V2 NEW EMIT) + Epsilon_boundary_unresolvable
+; (V2 NEW EMIT). The Marginal_without_complementary_joint +
+; Mutual_information_zero + Catalog_completeness_violated constructors
+; remain forward-declared for PT-3 cross-language probe path; mu_kind
+; constructors remain forward-declared (folklore-trap atoms surface on
+; substrate-misuse). The unused-warning suppression preserves the
+; closed-world invariant per ENG-3-PT-2 ADR-0395 PARALLEL PRECEDENT.
+; Belnap Both at distinguishability IS DIAGNOSTIC per ADR-0287 §3 +
+; ADR-0360 + ADR-0410 LOAD-BEARING substrate-floor structure — DISTINCT
+; from ENG-3 preservation kill-on-sight per ADR-0361 §Substrate-floor-
+; refusal.
+
+(executable
+ (name distinguishability_prover)
+ (flags (:standard -w -37)))

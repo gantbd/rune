@@ -1,0 +1,239 @@
+(machine pdca
+  (rosetta
+    (intent "run the PDCA improvement cycle from planning through corrective action")
+    (values continuous-improvement explicit-structure)
+    (outcomes "work advances through plan, do, check, and act" "failure can restart the cycle from planning")
+    (who "an operator or agent managing a continuous-improvement loop")
+    (what "a PDCA workflow FSM")
+    (when "when work needs an explicit plan-do-check-act cycle")
+    (where "the runes FSM corpus")
+    (why "continuous-improvement work benefits from a named cyclical structure")
+    (how "move from plan to do to check, then branch to standardize or corrective restart")
+    (extent "one bounded PDCA cycle with a restart path on failure")
+    (examples "improving an engineering process" "running a corrective action loop after review"))
+  (initial plan)
+
+  (state plan
+    (rosetta
+      (intent "hold the workflow at planning")
+      (values explicit-structure)
+      (outcomes "an initial plan is prepared")
+      (who "the operator defining the work plan")
+      (what "the planning state")
+      (when "at the start of the PDCA cycle")
+      (where "the first stage of the FSM")
+      (why "execution should begin from an explicit plan")
+      (how "remain here until the execute edge is taken")
+      (extent "the initial state only")
+      (examples "defining the intended process change" "setting the first iteration plan")))
+
+  (state do
+    (rosetta
+      (intent "hold the workflow at execution")
+      (values explicit-structure)
+      (outcomes "the planned work is carried out")
+      (who "the operator executing the plan")
+      (what "the do state")
+      (when "after planning and before review")
+      (where "the second stage of the FSM")
+      (why "the cycle needs an execution stage to generate observable results")
+      (how "remain here until the review edge is taken")
+      (extent "the execution stage")
+      (examples "running the planned change" "carrying out the next process step")))
+
+  (state check
+    (rosetta
+      (intent "hold the workflow at review")
+      (values continuous-improvement)
+      (outcomes "results are reviewed for success or failure")
+      (who "the operator evaluating the execution result")
+      (what "the check state")
+      (when "after execution and before the act branch")
+      (where "the third stage of the FSM")
+      (why "the cycle must inspect outcomes before deciding what action to take")
+      (how "remain here until either the adjust or correct edge is taken")
+      (extent "the review stage before branching")
+      (examples "checking whether the change worked" "reviewing measured outcomes")))
+
+  (state act-success
+    (rosetta
+      (intent "hold the workflow at successful standardization")
+      (values continuous-improvement)
+      (outcomes "successful work is standardized")
+      (who "the operator closing a successful cycle")
+      (what "the success action state")
+      (when "after review determines the work succeeded")
+      (where "the successful terminal stage of the FSM")
+      (why "successful changes should be retained and standardized")
+      (how "arrive here from check by taking the adjust edge")
+      (extent "the terminal success state")
+      (examples "standardizing a successful process change" "closing a successful PDCA pass")))
+
+  (state act-failure
+    (rosetta
+      (intent "hold the workflow at corrective action")
+      (values continuous-improvement)
+      (outcomes "corrective action is prepared and the cycle can restart")
+      (who "the operator responding to an unsuccessful review")
+      (what "the corrective action state")
+      (when "after review determines the work did not succeed")
+      (where "the corrective branch of the FSM")
+      (why "failed outcomes should trigger explicit corrective action rather than silent abandonment")
+      (how "arrive here from check, then optionally restart planning")
+      (extent "the corrective branch before restart")
+      (examples "capturing corrective action" "preparing a revised next iteration")))
+
+  (edge
+    (from plan)
+    (to do)
+    (emit execute)
+    (rosetta
+      (intent "advance from planning to execution")
+      (values explicit-structure)
+      (outcomes "the prepared plan moves into execution")
+      (who "the operator deciding the plan is ready to run")
+      (what "the plan-to-do transition")
+      (when "once planning is sufficient to begin work")
+      (where "between the first and second stages of the FSM")
+      (why "execution follows planning")
+      (how "emit execute and enter do")
+      (extent "one forward transition out of planning")
+      (examples "starting the planned process change" "moving from plan into action")))
+
+  (edge
+    (from do)
+    (to check)
+    (emit review)
+    (rosetta
+      (intent "advance from execution to review")
+      (values continuous-improvement)
+      (outcomes "executed work moves into evaluation")
+      (who "the operator deciding execution is ready to assess")
+      (what "the do-to-check transition")
+      (when "once the planned work has been carried out")
+      (where "between the second and third stages of the FSM")
+      (why "execution should be reviewed before action is chosen")
+      (how "emit review and enter check")
+      (extent "one forward transition into review")
+      (examples "ending execution and starting evaluation" "moving from action into assessment")))
+
+  (edge
+    (from check)
+    (to act-success)
+    (emit adjust)
+    (rosetta
+      (intent "branch from review to successful standardization")
+      (values continuous-improvement)
+      (outcomes "successful results are retained and standardized")
+      (who "the operator deciding review showed success")
+      (what "the check-to-act-success transition")
+      (when "when review concludes the work succeeded")
+      (where "from the review stage into the success branch")
+      (why "successful outcomes should be normalized into practice")
+      (how "emit adjust and enter act-success")
+      (extent "the success branch out of review")
+      (examples "standardizing the successful result" "closing the cycle successfully")))
+
+  (edge
+    (from check)
+    (to act-failure)
+    (emit correct)
+    (rosetta
+      (intent "branch from review to corrective action")
+      (values continuous-improvement)
+      (outcomes "failed or inadequate results move into correction")
+      (who "the operator deciding review showed failure or insufficiency")
+      (what "the check-to-act-failure transition")
+      (when "when review concludes the work requires correction")
+      (where "from the review stage into the corrective branch")
+      (why "unsuccessful outcomes should trigger explicit correction")
+      (how "emit correct and enter act-failure")
+      (extent "the corrective branch out of review")
+      (examples "capturing failure and moving to correction" "starting the corrective-action path")))
+
+  (edge
+    (from act-failure)
+    (to plan)
+    (emit restart)
+    (rosetta
+      (intent "restart the PDCA cycle from corrective action back to planning")
+      (values continuous-improvement)
+      (outcomes "corrective learning feeds a revised plan")
+      (who "the operator beginning the next improvement iteration")
+      (what "the act-failure-to-plan restart transition")
+      (when "when corrective action is ready to inform a new plan")
+      (where "between the corrective branch and the start of the next cycle")
+      (why "PDCA is iterative and should restart explicitly after failed review")
+      (how "emit restart and re-enter plan")
+      (extent "the single restart edge in the cycle")
+      (examples "starting a revised plan after correction" "opening the next improvement iteration")))
+
+  (signal execute
+    (rosetta
+      (intent "signal that planning completed and execution began")
+      (values explicit-structure)
+      (outcomes "observers know the cycle advanced out of planning")
+      (who "the operator and any observer of the PDCA workflow")
+      (what "the execution-start signal")
+      (when "as the workflow leaves plan for do")
+      (where "emitted on the first transition")
+      (why "observers should know when planned work begins")
+      (how "raised by the plan-to-do edge")
+      (extent "one event per successful planning transition")
+      (examples "starting the planned work" "recording entry into execution")))
+
+  (signal review
+    (rosetta
+      (intent "signal that execution completed and review began")
+      (values continuous-improvement)
+      (outcomes "observers know the cycle advanced into evaluation")
+      (who "the operator and any observer of the PDCA workflow")
+      (what "the review-start signal")
+      (when "as the workflow leaves do for check")
+      (where "emitted on the second transition")
+      (why "observers should know when execution gives way to review")
+      (how "raised by the do-to-check edge")
+      (extent "one event per successful execution transition")
+      (examples "starting the review phase" "recording entry into assessment")))
+
+  (signal adjust
+    (rosetta
+      (intent "signal that review concluded with a successful standardization path")
+      (values continuous-improvement)
+      (outcomes "observers know the cycle closed on success")
+      (who "the operator and any observer of the PDCA workflow")
+      (what "the success-branch signal")
+      (when "as the workflow leaves check for act-success")
+      (where "emitted on the success branch")
+      (why "observers should know when review produced a successful result")
+      (how "raised by the check-to-act-success edge")
+      (extent "one event per successful review branch")
+      (examples "recording standardization of a success" "closing the cycle on success")))
+
+  (signal correct
+    (rosetta
+      (intent "signal that review concluded with a corrective-action path")
+      (values continuous-improvement)
+      (outcomes "observers know the cycle moved into correction")
+      (who "the operator and any observer of the PDCA workflow")
+      (what "the corrective-branch signal")
+      (when "as the workflow leaves check for act-failure")
+      (where "emitted on the failure branch")
+      (why "observers should know when review produced corrective action instead of closure")
+      (how "raised by the check-to-act-failure edge")
+      (extent "one event per corrective review branch")
+      (examples "recording the need for correction" "starting the corrective path")))
+
+  (signal restart
+    (rosetta
+      (intent "signal that corrective action restarted the cycle at planning")
+      (values continuous-improvement)
+      (outcomes "observers know a new improvement iteration began")
+      (who "the operator and any observer of the PDCA workflow")
+      (what "the cycle-restart signal")
+      (when "as the workflow leaves act-failure for plan")
+      (where "emitted on the restart edge")
+      (why "the iterative character of PDCA should be explicit")
+      (how "raised by the act-failure-to-plan transition")
+      (extent "one event per restarted cycle")
+      (examples "starting a revised plan after correction" "recording a new PDCA loop"))))
