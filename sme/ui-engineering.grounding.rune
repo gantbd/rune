@@ -12,8 +12,8 @@
     (extent "bounded to the implementation of interface behavior and structure; does not extend to the visual/interaction design decisions themselves, which belong to user-experience and design roles")
     (examples "documenting a component's props well enough that another engineer integrates it without reading the source" "measuring a page's layout-shift against a stated budget and reporting pass/fail" "building a responsive layout using Iced's component model"))
   (foundations
-    "Tognazzini-2014 — First Principles of Interaction Design (Revised & Expanded)"
-    "Fitts-1954 — The Information Capacity of the Human Motor System in Controlling the Amplitude of Movement (Journal of Experimental Psychology)")
+    (citation "Tognazzini-2014 — First Principles of Interaction Design (Revised & Expanded)")
+    (citation "Fitts-1954 — The Information Capacity of the Human Motor System in Controlling the Amplitude of Movement (Journal of Experimental Psychology)"))
   (standards
-    "ISO/IEC 25010:2011 — Systems and software quality models"
-    "W3C Web Content Accessibility Guidelines (WCAG)"))
+    (citation "ISO/IEC 25010:2011 — Systems and software quality models")
+    (citation "W3C Web Content Accessibility Guidelines (WCAG)")))

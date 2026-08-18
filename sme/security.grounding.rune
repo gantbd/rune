@@ -12,11 +12,12 @@
     (extent "covers system-level security-by-design — threat modeling, defaults, and defense in depth; the narrower STRIDE threat-categorization method and STIX/TAXII threat-intelligence exchange are distinct, adjacent grounding roles this one composes with rather than subsumes")
     (examples "a permission default changed from opt-out to opt-in after a threat model named a specific unauthorized-access scenario it left open" "an audit trail added to a privilege-escalation path specifically because a security review couldn't otherwise reconstruct who approved it"))
   (foundations
-    "Saltzer-Schroeder-1975 — The Protection of Information in Computer Systems"
-    "Shostack-2014 — Threat Modeling: Designing for Security"
-    "Adams-Sasse-1999 — Users Are Not The Enemy (Communications of the ACM)")
+    (citation "Saltzer-Schroeder-1975 — The Protection of Information in Computer Systems")
+    (citation "Shostack-2014 — Threat Modeling: Designing for Security")
+    (citation "Adams-Sasse-1999 — Users Are Not The Enemy (Communications of the ACM)"))
   (standards
-    "ISO/IEC 27001:2022 — Information security management"
-    "NIST SP 800-53 — Security and privacy controls"
-    "OWASP Top Ten"
-    "ISO/IEC 27034 — Application security — security in the software development lifecycle specifically, distinct from ISO/IEC 27001's organization-level information-security management"))
+    (citation "ISO/IEC 27001:2022 — Information security management")
+    (citation "NIST SP 800-53 — Security and privacy controls")
+    (citation "OWASP Top Ten")
+    (citation "ISO/IEC 27034 — Application security"
+      (rationale "security in the software development lifecycle specifically, distinct from ISO/IEC 27001's organization-level information-security management"))))

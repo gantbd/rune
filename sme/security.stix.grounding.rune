@@ -12,9 +12,9 @@
     (extent "covers structured threat-intelligence classification and exchange specifically via ATT&CK/STIX/TAXII; does not cover the broader threat-modeling or STRIDE-categorization work that happens before an incident occurs")
     (examples "an incident report citing ATT&CK technique T1059 (Command and Scripting Interpreter) rather than just the tactic 'Execution'" "a set of phishing indicators published as STIX 2.1 objects that a partner organization's TAXII 2.1 server ingests without any manual reformatting"))
   (foundations
-    "Strom-et-al-2018 — MITRE ATT&CK: Design and Philosophy"
-    "OASIS-2021 — STIX Version 2.1 (Structured Threat Information Expression)")
+    (citation "Strom-et-al-2018 — MITRE ATT&CK: Design and Philosophy")
+    (citation "OASIS-2021 — STIX Version 2.1 (Structured Threat Information Expression)"))
   (standards
-    "STIX 2.1 Specification (OASIS)"
-    "TAXII 2.1 Protocol (OASIS)"
-    "MITRE ATT&CK Framework"))
+    (citation "STIX 2.1 Specification (OASIS)")
+    (citation "TAXII 2.1 Protocol (OASIS)")
+    (citation "MITRE ATT&CK Framework")))

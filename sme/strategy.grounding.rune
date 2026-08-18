@@ -12,7 +12,8 @@
     (extent "bounded to direction-setting and the tradeoffs it implies; does not extend to day-to-day execution decisions except where they visibly contradict the stated strategy")
     (examples "writing a strategic choice that names the competitor position it explicitly declines to pursue" "reviewing a quarterly roadmap milestone against last year's stated strategy for contradiction" "running a SWOT analysis to decide between two long-term technology directions"))
   (foundations
-    "Porter-1980 — Competitive Strategy"
-    "Burgelman-Christensen-Wheelwright-2004 — Strategic Management of Technology and Innovation")
+    (citation "Porter-1980 — Competitive Strategy")
+    (citation "Burgelman-Christensen-Wheelwright-2004 — Strategic Management of Technology and Innovation"))
   (standards
-    "ISO 56002:2019 — Innovation management system — Guidance"))
+    (citation "ISO 56002:2019 — Innovation management system"
+      (rationale "Guidance"))))

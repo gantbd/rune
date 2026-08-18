@@ -12,7 +12,7 @@
     (extent "governs domain modeling and cross-context vocabulary alignment; does not cover the structural/architectural decomposition of the system built around those contexts (see architecture) nor the broader eliciting-domain-knowledge role (see domain-expert)")
     (examples "'order' means something different in the fulfillment context than in the billing context, and the context map records the translation instead of letting the two silently drift together" "an Event Storming session surfaces a domain event neither team had modeled, and it's added to the ubiquitous language before implementation starts"))
   (foundations
-    "Evans-2003 — Domain-Driven Design: Tackling Complexity in the Heart of Software"
-    "Fowler-Parsons-2010 — Domain-Specific Languages")
+    (citation "Evans-2003 — Domain-Driven Design: Tackling Complexity in the Heart of Software")
+    (citation "Fowler-Parsons-2010 — Domain-Specific Languages"))
   (standards
-    "IEEE Std 1471-2000 — Architectural description"))
+    (citation "IEEE Std 1471-2000 — Architectural description")))

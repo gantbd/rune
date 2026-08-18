@@ -12,8 +12,8 @@
     (extent "the composition of a review panel and how its disagreement is resolved — not the technical merits of the underlying solution, which belong to the panel's own domain experts")
     (examples "a production-readiness review composed of an SRE, a security reviewer, and a cost owner whose objections don't overlap" "a design review where the dissenting accessibility reviewer's objection was logged and later proven right"))
   (foundations
-    "Page-2007 — The Difference: How the Power of Diversity Creates Better Groups"
-    "Sunstein-2002 — The Law of Group Polarization"
-    "Hastie-Penrod-Pennington-1983 — Inside the Jury")
+    (citation "Page-2007 — The Difference: How the Power of Diversity Creates Better Groups")
+    (citation "Sunstein-2002 — The Law of Group Polarization")
+    (citation "Hastie-Penrod-Pennington-1983 — Inside the Jury"))
   (standards
-    "ISO/IEC 23894:2023 — AI risk management framework"))
+    (citation "ISO/IEC 23894:2023 — AI risk management framework")))

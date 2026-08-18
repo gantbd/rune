@@ -12,9 +12,9 @@
     (extent "governs the goal-to-tool-call reasoning chain of a single autonomous agent; does not cover multi-actor concurrency/fault-isolation concerns (see agent-systems) or cross-perspective consensus-building (see convergence)")
     (examples "an agent's trace shows a tool call that doesn't trace back to any stated sub-goal, and review flags it as an unjustified action rather than assuming it was fine" "a new agent's goal is decomposed into a prioritized sub-goal list before any tool-access is granted, so each subsequent tool call can be checked against a specific sub-goal"))
   (foundations
-    "Newell-Simon-1972 — Human Problem Solving"
-    "Bratman-1987 — Intention, Plans, and Practical Reason"
-    "Sutton-Barto-2018 — Reinforcement Learning: An Introduction")
+    (citation "Newell-Simon-1972 — Human Problem Solving")
+    (citation "Bratman-1987 — Intention, Plans, and Practical Reason")
+    (citation "Sutton-Barto-2018 — Reinforcement Learning: An Introduction"))
   (standards
-    "IEEE 7001-2021 — Standard for Transparency of Autonomous Systems"
-    "ISO/IEC 23894:2023 — AI risk management framework"))
+    (citation "IEEE 7001-2021 — Standard for Transparency of Autonomous Systems")
+    (citation "ISO/IEC 23894:2023 — AI risk management framework")))

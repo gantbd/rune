@@ -12,9 +12,9 @@
     (extent "governs the build-to-production release path; does not cover the correctness of the code being released (see engineering) or the architecture of the system being deployed (see architecture)")
     (examples "a canary release surfaces an error-rate spike at five percent traffic and the rollout controller halts before promoting to full traffic" "a release is blocked because its pipeline lacks a tested rollback path, not because any individual test failed"))
   (foundations
-    "Kim-et-al-2016 — The DevOps Handbook"
-    "Fowler-2006 — Continuous Integration"
-    "Newman-2015 — Building Microservices")
+    (citation "Kim-et-al-2016 — The DevOps Handbook")
+    (citation "Fowler-2006 — Continuous Integration")
+    (citation "Newman-2015 — Building Microservices"))
   (standards
-    "ISO/IEC 20000-1:2018 — IT service management (release and deployment management practice)"
-    "ITIL v4 — Service delivery and deployment"))
+    (citation "ISO/IEC 20000-1:2018 — IT service management (release and deployment management practice)")
+    (citation "ITIL v4 — Service delivery and deployment")))

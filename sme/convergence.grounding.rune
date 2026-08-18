@@ -12,9 +12,9 @@
     (extent "governs the resolution step after adversarial perspectives have already been stated; does not itself generate the competing perspectives (that's each SME role's job) nor decide which role gets final authority absent consensus")
     (examples "an architecture role and an engineering-decision-review role disagree on a module boundary; convergence produces a tradeoff-rationale note choosing one, rather than letting the disagreement sit unresolved in two separate reviews" "three perspectives can't be cleanly ranked by any preference-aggregation rule per Arrow's result, so the tension is documented as open rather than forced to a false single winner"))
   (foundations
-    "Habermas-1981 — The Theory of Communicative Action"
-    "Rawls-1993 — Political Liberalism (overlapping consensus)"
-    "Lakatos-1976 — Proofs and Refutations (dialectical progress)"
-    "Arrow-1951 — Social Choice and Individual Values")
+    (citation "Habermas-1981 — The Theory of Communicative Action")
+    (citation "Rawls-1993 — Political Liberalism (overlapping consensus)")
+    (citation "Lakatos-1976 — Proofs and Refutations (dialectical progress)")
+    (citation "Arrow-1951 — Social Choice and Individual Values"))
   (standards
-    "IEEE 7000-2021 — Standard Model Process for Addressing Ethical Concerns during System Design"))
+    (citation "IEEE 7000-2021 — Standard Model Process for Addressing Ethical Concerns during System Design")))

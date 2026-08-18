@@ -17,6 +17,8 @@
     (examples "a grounding declaration cites a framework choice from a prior project, and review finds the cited project's context doesn't actually match the current one, so the citation is rejected as inherited-but-unexamined" "a proposed grounding declaration is checked line-by-line against its cited source and found to accurately reflect what the citation says, so it passes review"))
   (concern engineering-process decision-documentation)
   (foundations
-    "Nygard, M. (2011). \"Documenting Architecture Decisions.\" — the origin of the ADR pattern")
+    (citation "Nygard, M. (2011). \"Documenting Architecture Decisions.\""
+      (rationale "the origin of the ADR pattern")))
   (standards
-    "ISO/IEC/IEEE 12207:2017 — Systems and software engineering — Software life cycle processes — the recognized standard for engineering process and decision practice"))
+    (citation "ISO/IEC/IEEE 12207:2017 — Systems and software engineering — Software life cycle processes"
+      (rationale "the recognized standard for engineering process and decision practice"))))

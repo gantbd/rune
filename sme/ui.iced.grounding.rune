@@ -12,7 +12,7 @@
     (extent "bounded to applications built on Iced's message-passing architecture; does not cover GUI frameworks using different state-management models such as imperative retained-mode toolkits")
     (examples "adding a new Message variant and update-function arm for a new button" "reconstructing application state by replaying a captured message log for a bug report" "structuring a multi-screen Iced app so each screen's state is a pure function of its message history"))
   (foundations
-    "Ramón Jiménez-2019 — Iced (Rust GUI library, software project, not an academic paper), inspired by The Elm Architecture"
-    "Czaplicki-Chong-2013 — Asynchronous Functional Reactive Programming for GUIs (PLDI), the paper underlying Elm's architecture that Iced borrows")
+    (citation "Ramón Jiménez-2019 — Iced (Rust GUI library, software project, not an academic paper), inspired by The Elm Architecture")
+    (citation "Czaplicki-Chong-2013 — Asynchronous Functional Reactive Programming for GUIs (PLDI), the paper underlying Elm's architecture that Iced borrows"))
   (standards
-    "Rust API Guidelines (rust-lang.github.io/api-guidelines) — official Rust project conventions for library design"))
+    (citation "Rust API Guidelines (rust-lang.github.io/api-guidelines) — official Rust project conventions for library design")))

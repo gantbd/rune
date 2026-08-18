@@ -17,6 +17,8 @@
     (examples "a component is proposed as an internal peer of a subsystem when review shows it should be modeled as an external client, and the proposal is corrected before it lands" "an architecture document names a specific database technology in a structural diagram where the project's convention calls for a pattern-level label instead, and review catches it"))
   (concern architecture-description structural-decomposition)
   (foundations
-    "Parnas, D.L. (1972). \"On the Criteria to Be Used in Decomposing Systems into Modules.\" Communications of the ACM 15(12) — grounds structural decomposition and information-hiding judgment directly; this role's broader documentation-abstraction discipline (e.g. not naming implementation technologies in architecture docs where a project holds that convention) extends the same interface/implementation separation logic but is not itself addressed by Parnas's paper")
+    (citation "Parnas, D.L. (1972). \"On the Criteria to Be Used in Decomposing Systems into Modules.\" Communications of the ACM 15(12)"
+      (rationale "grounds structural decomposition and information-hiding judgment directly; this role's broader documentation-abstraction discipline (e.g. not naming implementation technologies in architecture docs where a project holds that convention) extends the same interface/implementation separation logic but is not itself addressed by Parnas's paper")))
   (standards
-    "ISO/IEC/IEEE 42010:2011 — Systems and software engineering — Architecture description — the recognized standard for how architecture should be described and documented"))
+    (citation "ISO/IEC/IEEE 42010:2011 — Systems and software engineering — Architecture description"
+      (rationale "the recognized standard for how architecture should be described and documented"))))

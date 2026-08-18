@@ -12,8 +12,8 @@
     (extent "bounded to human-centered research, evaluation, and journey design; does not extend to the visual or code implementation of the resulting interface")
     (examples "running a usability test and comparing task completion rate against last release's baseline" "producing a heuristic evaluation where each finding cites the specific violated heuristic" "mapping a user journey in Figma before implementation begins"))
   (foundations
-    "Norman-2013 — The Design of Everyday Things (Revised and Expanded Edition)"
-    "Garrett-2010 — The Elements of User Experience (2nd Edition)")
+    (citation "Norman-2013 — The Design of Everyday Things (Revised and Expanded Edition)")
+    (citation "Garrett-2010 — The Elements of User Experience (2nd Edition)"))
   (standards
-    "ISO/IEC 25010:2011 — Systems and software quality models"
-    "W3C WCAG 2.1"))
+    (citation "ISO/IEC 25010:2011 — Systems and software quality models")
+    (citation "W3C WCAG 2.1")))

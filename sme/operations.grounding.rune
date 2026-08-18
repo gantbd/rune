@@ -12,8 +12,8 @@
     (extent "whether an incident can be resolved via existing runbook and on-call process without the original author — not the underlying system defect the incident revealed, which is a separate engineering fix")
     (examples "an on-call engineer resolving a disk-full alert entirely from an existing runbook, with no escalation needed" "a post-mortem finding that produced a new runbook section covering a failure mode that previously required paging the service owner"))
   (foundations
-    "Kim-et-al-2016 — The DevOps Handbook"
-    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems")
+    (citation "Kim-et-al-2016 — The DevOps Handbook")
+    (citation "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems"))
   (standards
-    "ISO/IEC 20000-1:2018 — IT service management"
-    "ITIL v4 — Service Value System"))
+    (citation "ISO/IEC 20000-1:2018 — IT service management")
+    (citation "ITIL v4 — Service Value System")))

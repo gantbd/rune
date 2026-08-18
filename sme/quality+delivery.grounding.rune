@@ -12,7 +12,7 @@
     (extent "covers the release-readiness decision for a specific candidate build, gated by measured quality and error-budget state; does not cover the SLO-setting process itself or incident response once a budget is already exhausted")
     (examples "a release candidate blocked automatically because its CI quality gate failed a coverage threshold" "a launch deferred because the current quarter's error budget is already spent, per the SLO dashboard, with no debate needed"))
   (foundations
-    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems (error budgets, SLOs)"
-    "ISO/IEC/IEEE 12207:2017 — Software life cycle processes")
+    (citation "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems (error budgets, SLOs)")
+    (citation "ISO/IEC/IEEE 12207:2017 — Software life cycle processes"))
   (standards
-    "ISO/IEC 25010:2011 — Systems and software quality models"))
+    (citation "ISO/IEC 25010:2011 — Systems and software quality models")))

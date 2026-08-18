@@ -12,7 +12,7 @@
     (extent "bounded to the state-management and structural layer shared across UI tiers; does not extend to the tier-specific rendering concerns owned by the TUI, web, or headless roles individually")
     (examples "verifying a new headless projection surfaces the same trace fields the TUI already renders" "adding an observer so a new trace event type reaches all three projections without per-tier polling code" "auditing a projection swap for silently dropped trace fields"))
   (foundations
-    "Krasner-Pope-1988 — A Cookbook for Using the Model-View-Controller User Interface Paradigm in Smalltalk-80 (Journal of Object-Oriented Programming)"
-    "Gamma-Helm-Johnson-Vlissides-1994 — Design Patterns: Elements of Reusable Object-Oriented Software")
+    (citation "Krasner-Pope-1988 — A Cookbook for Using the Model-View-Controller User Interface Paradigm in Smalltalk-80 (Journal of Object-Oriented Programming)")
+    (citation "Gamma-Helm-Johnson-Vlissides-1994 — Design Patterns: Elements of Reusable Object-Oriented Software"))
   (standards
-    "IEEE Std 1471-2000 — Recommended Practice for Architectural Description of Software-Intensive Systems"))
+    (citation "IEEE Std 1471-2000 — Recommended Practice for Architectural Description of Software-Intensive Systems")))

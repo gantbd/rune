@@ -16,6 +16,8 @@
     (examples "a spec is checked against its parent requirements doc and found to have silently dropped a constraint the requirements still state; the gap is reported as target-vs-current, not just flagged inconsistent" "a periodic audit of an implementation against its .machine.rune definition shows a previously-reported gap has closed, and the convergence is recorded"))
   (concern drift-detection baseline-conformance)
   (foundations
-    "Wiener, N. (1948). \"Cybernetics: Or Control and Communication in the Animal and the Machine.\" MIT Press — the foundational feedback/error-correction framing this role's core measurement (current state relative to a target, and whether that gap is closing) is grounded in")
+    (citation "Wiener, N. (1948). \"Cybernetics: Or Control and Communication in the Animal and the Machine.\" MIT Press"
+      (rationale "the foundational feedback/error-correction framing this role's core measurement (current state relative to a target, and whether that gap is closing) is grounded in")))
   (standards
-    "EIA-649-B — National Consensus Standard for Configuration Management — specifically its Configuration Verification and Audit practice: checking actual configuration against an approved baseline, the formal discipline this role's method is built on"))
+    (citation "EIA-649-B — National Consensus Standard for Configuration Management"
+      (rationale "specifically its Configuration Verification and Audit practice: checking actual configuration against an approved baseline, the formal discipline this role's method is built on"))))

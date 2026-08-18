@@ -12,9 +12,10 @@
     (extent "governs fault-tolerance, consensus, and consistency-under-partition design for multi-node systems; does not cover single-process concurrency/actor-supervision concerns (see agent-systems) nor deployment/rollout mechanics (see delivery)")
     (examples "a network partition is simulated and a write operation correctly fails rather than silently applying to only one side of the split" "a retried request after a timeout is confirmed idempotent, so the retry doesn't double-charge or double-write"))
   (foundations
-    "Lamport-1978 — Time, Clocks, and the Ordering of Events"
-    "Lamport-Shostak-Pease-1982 — The Byzantine Generals Problem"
-    "Brewer-2000 — CAP Theorem (PODC keynote: Towards Robust Distributed Systems)"
-    "Pritchett-2008 — BASE: An ACID Alternative (ACM Queue)")
+    (citation "Lamport-1978 — Time, Clocks, and the Ordering of Events")
+    (citation "Lamport-Shostak-Pease-1982 — The Byzantine Generals Problem")
+    (citation "Brewer-2000 — CAP Theorem (PODC keynote: Towards Robust Distributed Systems)")
+    (citation "Pritchett-2008 — BASE: An ACID Alternative (ACM Queue)"))
   (standards
-    "ISO/IEC 10746-1:1998 — Information technology — Open Distributed Processing — Reference Model: Overview — the recognized international standard reference model for distributed-system architecture, transparency, and consistency concerns"))
+    (citation "ISO/IEC 10746-1:1998 — Information technology — Open Distributed Processing — Reference Model: Overview"
+      (rationale "the recognized international standard reference model for distributed-system architecture, transparency, and consistency concerns"))))

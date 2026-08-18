@@ -12,7 +12,7 @@
     (extent "the causal chain from symptom to root cause and its falsifiability — not the remediation itself, which is a separate decision informed by, but not identical to, the diagnosis")
     (examples "a fishbone analysis that traced a recurring outage to a single misconfigured retry policy, four causal links deep" "a proposed root cause rejected because the failure it predicted did not actually recur under the stated conditions"))
   (foundations
-    "Kahneman-2011 — Thinking, Fast and Slow"
-    "Duncker-1945 — On Problem-Solving")
+    (citation "Kahneman-2011 — Thinking, Fast and Slow")
+    (citation "Duncker-1945 — On Problem-Solving"))
   (standards
-    "IEC 62740:2015 — Root cause analysis (RCA)"))
+    (citation "IEC 62740:2015 — Root cause analysis (RCA)")))

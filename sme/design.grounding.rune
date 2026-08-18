@@ -12,9 +12,9 @@
     (extent "governs axon's own structural/architectural design and its ADR record; does not extend to reviewing structural consistency of documentation across other projects (see architecture) or engineering-decision justification (see decision-review)")
     (examples "a proposed module split is recorded as an ADR naming modularity as the traded-off attribute and a monolithic alternative as the rejected option" "a bounded context boundary drawn during domain modeling is later checked against the ADR that justified it, once the system is built, to see whether the claimed simplicity gain actually held"))
   (foundations
-    "Alexander-1979 — The Timeless Way of Building"
-    "Booch-1991 — Object Oriented Design with Applications"
-    "Hunt-Thomas-1999 — The Pragmatic Programmer")
+    (citation "Alexander-1979 — The Timeless Way of Building")
+    (citation "Booch-1991 — Object Oriented Design with Applications")
+    (citation "Hunt-Thomas-1999 — The Pragmatic Programmer"))
   (standards
-    "ISO/IEC 25010:2011 — Systems and software quality models"
-    "IEEE Std 1471-2000 — Architectural description"))
+    (citation "ISO/IEC 25010:2011 — Systems and software quality models")
+    (citation "IEEE Std 1471-2000 — Architectural description")))

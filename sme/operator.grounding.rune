@@ -12,8 +12,8 @@
     (extent "whether a proposed state transition's precondition holds before it applies — not the correctness of the state the transition moves the system into, which is a separate downstream concern")
     (examples "a Kubernetes operator that rejected a scale-down transition because it would have violated a minimum-replica invariant" "a proposed transition validated against the current state and applied only after its precondition was confirmed true"))
   (foundations
-    "Lamport-1977 — Proving the Correctness of Multiprocess Programs"
-    "Filliâtre-Paskevich-2013 — Why3: Where Programs Meet Provers (deductive verification of preconditions/postconditions)")
+    (citation "Lamport-1977 — Proving the Correctness of Multiprocess Programs")
+    (citation "Filliâtre-Paskevich-2013 — Why3: Where Programs Meet Provers (deductive verification of preconditions/postconditions)"))
   (standards
-    "ISO/IEC 12207:2017 — Software life cycle processes"
-    "IEEE Std 1471-2000 — Architectural description"))
+    (citation "ISO/IEC 12207:2017 — Software life cycle processes")
+    (citation "IEEE Std 1471-2000 — Architectural description")))

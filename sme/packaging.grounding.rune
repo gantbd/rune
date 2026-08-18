@@ -12,10 +12,10 @@
     (extent "covers packaging a single built artifact into the native distribution format for one or more target platforms; does not cover the compile/build step itself, nor post-install runtime configuration or orchestration")
     (examples "a Rust CLI cross-compiled and published in one release as a signed DEB, an RPM, and a Homebrew formula" "a Python library published with PEP 621 metadata to PyPI alongside a Docker image on a container registry"))
   (foundations
-    "SemVer 2.0.0 — Semantic Versioning Specification")
+    (citation "SemVer 2.0.0 — Semantic Versioning Specification"))
   (standards
-    "Debian Policy Manual"
-    "RPM File Format Specification"
-    "Homebrew Formula Cookbook"
-    "PEP 621 — Python packaging metadata"
-    "npm package.json specification"))
+    (citation "Debian Policy Manual")
+    (citation "RPM File Format Specification")
+    (citation "Homebrew Formula Cookbook")
+    (citation "PEP 621 — Python packaging metadata")
+    (citation "npm package.json specification")))

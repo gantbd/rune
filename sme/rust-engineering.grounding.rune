@@ -12,7 +12,7 @@
     (extent "covers safe (and justified-unsafe) Rust systems programming — ownership, concurrency, and trait design; does not cover packaging or distribution of the resulting binary or crate, which is a separate concern")
     (examples "a reviewer naming the specific borrow-checker rule — e.g. a mutable borrow overlapping a shared one — that rejects a proposed change" "an `unsafe` block wrapping an FFI call, justified in review because no safe abstraction exists for the underlying C API"))
   (foundations
-    "Matsakis-Klock-2014 — The Rust Language"
-    "Walker-2002 — Substructural Type Systems")
+    (citation "Matsakis-Klock-2014 — The Rust Language")
+    (citation "Walker-2002 — Substructural Type Systems"))
   (standards
-    "OWASP Secure Coding Practices"))
+    (citation "OWASP Secure Coding Practices")))

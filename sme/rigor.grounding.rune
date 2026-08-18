@@ -17,6 +17,8 @@
     (examples "a design-decision writeup flagged because its central claim cites no external source and states no falsification condition" "an ensemble's three-way agreement downgraded from strong evidence to weak evidence once two of the three reviewers are found to share the same correlated blind spot"))
   (concern rigor falsifiability)
   (foundations
-    "Popper, K. (1959). \"The Logic of Scientific Discovery.\" — the foundational falsifiability criterion this role's review discipline rests on")
+    (citation "Popper, K. (1959). \"The Logic of Scientific Discovery.\""
+      (rationale "the foundational falsifiability criterion this role's review discipline rests on")))
   (standards
-    "ISO/IEC/IEEE 15026 — Systems and software engineering — Systems and software assurance — the recognized standard for structured assurance-case argumentation: stating a claim, its grounds, and what would undermine it"))
+    (citation "ISO/IEC/IEEE 15026 — Systems and software engineering — Systems and software assurance"
+      (rationale "the recognized standard for structured assurance-case argumentation: stating a claim, its grounds, and what would undermine it"))))

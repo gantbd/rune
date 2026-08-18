@@ -12,7 +12,7 @@
     (extent "covers the empirical-methods discipline applied to design decisions — stating and testing falsifiable hypotheses; does not cover the rigor-domain review of whether a claim's justification is thorough, which is a distinct, adjacent role")
     (examples "a UI change shipped only after an A/B test pre-registered the specific conversion-rate delta that would count as success" "a caching strategy adopted because a controlled experiment against the stated baseline showed the predicted latency drop, not because it 'seemed like it should help'"))
   (foundations
-    "Popper-1934 — The Logic of Scientific Discovery"
-    "Kuhn-1962 — The Structure of Scientific Revolutions")
+    (citation "Popper-1934 — The Logic of Scientific Discovery")
+    (citation "Kuhn-1962 — The Structure of Scientific Revolutions"))
   (standards
-    "ISO/IEC/IEEE 15288:2015 — System life cycle processes"))
+    (citation "ISO/IEC/IEEE 15288:2015 — System life cycle processes")))

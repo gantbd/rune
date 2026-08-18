@@ -12,8 +12,10 @@
     (extent "bounded to behavior checkable against a stated specification or FSM; a system property with no spec to falsify against is out of scope for this role until one is written")
     (examples "writing a property-based test from an FSM's transition table using QuickCheck" "producing a coverage report that names the three untested transitions rather than an 87 percent line-coverage number" "adding a state-machine traversal test that would fail if a postcondition were silently dropped"))
   (foundations
-    "Myers-Badgett-Sandler-2011 — The Art of Software Testing (3rd ed.)"
-    "Pezze-Young-2008 — Software Testing and Analysis: Process, Principles, and Techniques")
+    (citation "Myers-Badgett-Sandler-2011 — The Art of Software Testing (3rd ed.)")
+    (citation "Pezze-Young-2008 — Software Testing and Analysis: Process, Principles, and Techniques"))
   (standards
-    "ISO/IEC/IEEE 29119-3:2013 — Software Testing — Test Documentation (supersedes IEEE 829-2008)"
-    "ISO/IEC/IEEE 12207:2017 — Systems and software engineering — Software life cycle processes"))
+    (citation "ISO/IEC/IEEE 29119-3:2013 — Software Testing"
+      (rationale "Test Documentation (supersedes IEEE 829-2008)"))
+    (citation "ISO/IEC/IEEE 12207:2017 — Systems and software engineering"
+      (rationale "Software life cycle processes"))))

@@ -12,7 +12,7 @@
     (extent "bounded to mobile device interfaces and their touch/battery/responsiveness constraints; does not extend to backend or cross-platform business logic outside the UI layer")
     (examples "measuring a button's touch target against the platform's minimum size guideline" "profiling a list-scroll update's CPU cost against a stated per-frame budget" "implementing pull-to-refresh using Dioxus Native"))
   (foundations
-    "Hoober-Berkman-2011 — Designing Mobile Interfaces: Patterns for Interaction Design (O'Reilly)"
-    "Nielsen-Budiu-2012 — Mobile Usability (New Riders)")
+    (citation "Hoober-Berkman-2011 — Designing Mobile Interfaces: Patterns for Interaction Design (O'Reilly)")
+    (citation "Nielsen-Budiu-2012 — Mobile Usability (New Riders)"))
   (standards
-    "W3C Mobile Web Application Best Practices"))
+    (citation "W3C Mobile Web Application Best Practices")))

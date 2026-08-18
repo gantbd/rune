@@ -12,8 +12,8 @@
     (extent "covers systematic per-element threat categorization on a data-flow diagram using the six STRIDE categories; does not cover the broader security-by-design practice or post-incident threat-intelligence classification (ATT&CK/STIX), which are distinct, adjacent grounding roles")
     (examples "a data-flow diagram where every one of its twelve elements has a completed six-category STRIDE row, with one Denial-of-Service risk marked as an explicit accepted risk" "a new external API endpoint that gets a STRIDE pass before ship, surfacing a Spoofing gap the original design missed"))
   (foundations
-    "Kohnfelder-Garg-1999 — The Threats to Our Products"
-    "Shostack-2014 — Threat Modeling: Designing for Security")
+    (citation "Kohnfelder-Garg-1999 — The Threats to Our Products")
+    (citation "Shostack-2014 — Threat Modeling: Designing for Security"))
   (standards
-    "NIST SP 800-154 (initial public draft, unfinished as of 2025) — Guide to Data-Centric System Threat Modeling"
-    "ISO/IEC 27005:2018 — Information security risk management"))
+    (citation "NIST SP 800-154 (initial public draft, unfinished as of 2025) — Guide to Data-Centric System Threat Modeling")
+    (citation "ISO/IEC 27005:2018 — Information security risk management")))

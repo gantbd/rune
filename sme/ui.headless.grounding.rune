@@ -12,8 +12,8 @@
     (extent "bounded to interface/workflow logic that must be presentation-independent; does not extend to the visual design of any specific presentation layer built on top of it")
     (examples "verifying a checkout workflow is completable via API alone, with no browser involved" "adding a new mobile consumer against an existing headless API without modifying workflow logic" "using GraphQL composition to expose the same workflow to two different presentation layers"))
   (foundations
-    "Fielding-2000 — Architectural Styles and the Design of Network-based Software Architectures (doctoral dissertation, UC Irvine; source of REST)"
-    "Note: headless as an architectural term postdates roughly 2015-2016 CMS/commerce practice; no single canonical academic paper exists, so this role is grounded in REST/API-first design (Fielding-2000) rather than an invented citation")
+    (citation "Fielding-2000 — Architectural Styles and the Design of Network-based Software Architectures (doctoral dissertation, UC Irvine; source of REST)")
+    (citation "Note: headless as an architectural term postdates roughly 2015-2016 CMS/commerce practice; no single canonical academic paper exists, so this role is grounded in REST/API-first design (Fielding-2000) rather than an invented citation"))
   (standards
-    "W3C Web Components"
-    "GraphQL for UI composition"))
+    (citation "W3C Web Components")
+    (citation "GraphQL for UI composition")))

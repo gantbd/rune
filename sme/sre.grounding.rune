@@ -12,7 +12,7 @@
     (extent "bounded to services with defined SLIs/SLOs; a service without a stated SLO cannot be error-budget-gated, and the role does not extend to feature-prioritization decisions outside the reliability/velocity tradeoff")
     (examples "checking a service's current error-budget balance before approving a release" "designing an SLO for a new service from its critical user journeys" "automating a runbook step to reduce recurring toil"))
   (foundations
-    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems"
-    "Beyer-Murphy-Rensin-Kawahara-Thorne-2018 — The Site Reliability Workbook: Practical Ways to Implement SRE")
+    (citation "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems")
+    (citation "Beyer-Murphy-Rensin-Kawahara-Thorne-2018 — The Site Reliability Workbook: Practical Ways to Implement SRE"))
   (standards
-    "ISO/IEC 20000-1:2018 — IT service management"))
+    (citation "ISO/IEC 20000-1:2018 — IT service management")))

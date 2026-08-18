@@ -12,7 +12,8 @@
     (extent "governs eliciting and validating domain knowledge from practitioners; does not itself perform the bounded-context/tactical modeling that turns elicited knowledge into a DDD model (see domain-driven-design)")
     (examples "a design decision cites 'the domain expert said so' and review traces it to a specific interview transcript rather than accepting the paraphrase at face value" "a domain storytelling session with a practitioner surfaces a workflow step the written documentation had omitted entirely"))
   (foundations
-    "Polanyi-1966 — The Tacit Dimension"
-    "Schon-1983 — The Reflective Practitioner")
+    (citation "Polanyi-1966 — The Tacit Dimension")
+    (citation "Schon-1983 — The Reflective Practitioner"))
   (standards
-    "ISO/IEC/IEEE 29148:2018 — Systems and software engineering — Life cycle processes — Requirements engineering — the recognized standard covering stakeholder/domain-knowledge elicitation as part of requirements engineering practice"))
+    (citation "ISO/IEC/IEEE 29148:2018 — Systems and software engineering — Life cycle processes — Requirements engineering"
+      (rationale "the recognized standard covering stakeholder/domain-knowledge elicitation as part of requirements engineering practice"))))

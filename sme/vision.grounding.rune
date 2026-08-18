@@ -15,6 +15,8 @@
     (examples "flagging that a runtime's tooling landscape has shifted since a dependency decision was made, before that decision is revisited on its own" "periodically re-checking a project's deferred-questions list against what's changed in the surrounding ecosystem since it was written"))
   (concern trend-analysis emergent-technology)
   (foundations
-    "Rogers, E.M. (1962). \"Diffusion of Innovations.\" — the foundational model of how new technologies and ideas actually spread and get adopted, distinguishing early signal from eventual mainstream")
+    (citation "Rogers, E.M. (1962). \"Diffusion of Innovations.\""
+      (rationale "the foundational model of how new technologies and ideas actually spread and get adopted, distinguishing early signal from eventual mainstream")))
   (standards
-    "ISO 56006:2021 — Innovation management — Tools and methods for strategic intelligence management — the recognized standard for environmental scanning and trend-watching in support of decisions, not innovation for its own sake"))
+    (citation "ISO 56006:2021 — Innovation management — Tools and methods for strategic intelligence management"
+      (rationale "the recognized standard for environmental scanning and trend-watching in support of decisions, not innovation for its own sake"))))

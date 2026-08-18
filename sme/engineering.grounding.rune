@@ -12,9 +12,9 @@
     (extent "governs the build-and-validate discipline for a specific implementation; does not cover whether the underlying tech-stack decision itself was justified (see decision-review) nor the structural/architectural pattern the implementation follows (see architecture)")
     (examples "a reviewer is handed a module's FSM/spec and its test suite and determines pass/fail without needing to ask the author anything further" "a proposed module boundary is checked against Parnas's information-hiding criterion and rejected because it was drawn along processing-order instead"))
   (foundations
-    "Hoare-1969 — An Axiomatic Basis for Computer Programming"
-    "Beck-2003 — Test-Driven Development: By Example"
-    "Parnas-1972 — On the Criteria To Be Used in Decomposing Systems into Modules")
+    (citation "Hoare-1969 — An Axiomatic Basis for Computer Programming")
+    (citation "Beck-2003 — Test-Driven Development: By Example")
+    (citation "Parnas-1972 — On the Criteria To Be Used in Decomposing Systems into Modules"))
   (standards
-    "ISO/IEC/IEEE 12207:2017 — Software life cycle processes"
-    "NIST SP 800-160 — Systems security engineering"))
+    (citation "ISO/IEC/IEEE 12207:2017 — Software life cycle processes")
+    (citation "NIST SP 800-160 — Systems security engineering")))

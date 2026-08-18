@@ -12,7 +12,8 @@
     (extent "covers the practice of turning a completed iteration or incident into a checked, owned improvement action; does not cover the original incident response or delivery work being reflected on")
     (examples "a sprint retrospective using the 4Ls format that produces one action item, assigned and due before the next sprint" "an incident post-mortem whose remediation item is verified complete at the start of the following retro"))
   (foundations
-    "Schon-1983 — The Reflective Practitioner"
-    "Kolb-1984 — Experiential Learning Theory")
+    (citation "Schon-1983 — The Reflective Practitioner")
+    (citation "Kolb-1984 — Experiential Learning Theory"))
   (standards
-    "ISO 30401:2018 — Knowledge management systems — Requirements"))
+    (citation "ISO 30401:2018 — Knowledge management systems"
+      (rationale "Requirements"))))

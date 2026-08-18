@@ -12,7 +12,7 @@
     (extent "covers early-stage design exploration aimed at answering one specific question fast; does not cover production implementation or hardening a validated prototype for ship")
     (examples "a Figma clickthrough used to test whether users understand a new navigation pattern, then thrown away once the answer is clear" "a vertical code-sandbox spike that proves one API integration works end-to-end before the real implementation begins"))
   (foundations
-    "Buxton-2007 — Sketching User Experiences: Getting the Design Right and the Right Design"
-    "Dorst-2006 — Design Problems and Design Paradoxes")
+    (citation "Buxton-2007 — Sketching User Experiences: Getting the Design Right and the Right Design")
+    (citation "Dorst-2006 — Design Problems and Design Paradoxes"))
   (standards
-    "ISO 9241-210:2019 — Human-centred design for interactive systems"))
+    (citation "ISO 9241-210:2019 — Human-centred design for interactive systems")))

@@ -12,11 +12,11 @@
     (extent "the correctness of a stated property against its specification — not the specification's own fitness for the real-world need it's meant to model, which is a separate, non-formal judgment")
     (examples "a mutual-exclusion protocol model-checked in SPIN and found to admit a starvation counterexample" "a Rust module's unsafe block checked under miri with no undefined behavior found"))
   (foundations
-    "Hoare-1969 — An Axiomatic Basis for Computer Programming"
-    "Dijkstra-1975 — Guarded Commands, Nondeterminacy and Formal Derivation"
-    "Lamport-1994 — The Temporal Logic of Actions"
-    "Clarke-Grumberg-Peled-1999 — Model Checking"
-    "Popper-1934 — The Logic of Scientific Discovery (falsifiability)"
-    "Lakatos-1976 — Proofs and Refutations")
+    (citation "Hoare-1969 — An Axiomatic Basis for Computer Programming")
+    (citation "Dijkstra-1975 — Guarded Commands, Nondeterminacy and Formal Derivation")
+    (citation "Lamport-1994 — The Temporal Logic of Actions")
+    (citation "Clarke-Grumberg-Peled-1999 — Model Checking")
+    (citation "Popper-1934 — The Logic of Scientific Discovery (falsifiability)")
+    (citation "Lakatos-1976 — Proofs and Refutations"))
   (standards
-    "RTCA/EUROCAE DO-333 — Formal Methods Supplement to DO-178C and DO-278A"))
+    (citation "RTCA/EUROCAE DO-333 — Formal Methods Supplement to DO-178C and DO-278A")))

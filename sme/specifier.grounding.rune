@@ -12,8 +12,8 @@
     (extent "covers eliciting and stating requirements in testable, traceable form; does not cover the design or implementation decisions made to satisfy a requirement once it's specified")
     (examples "a requirement rewritten from 'the system should be fast' to 'p95 response time under 200ms for a single-item lookup', with a named stakeholder need it traces back to" "a traceability matrix that lets a reviewer confirm every shipped feature maps to an originally recorded stakeholder need, with none orphaned"))
   (foundations
-    "Zave-1997 — Classification of Research Efforts in Requirements Engineering"
-    "Kotonya-Sommerville-1998 — Requirements Engineering: Processes and Techniques")
+    (citation "Zave-1997 — Classification of Research Efforts in Requirements Engineering")
+    (citation "Kotonya-Sommerville-1998 — Requirements Engineering: Processes and Techniques"))
   (standards
-    "IEEE Std 830-1998 — Recommended practice for software requirements specifications"
-    "ISO/IEC 25010:2011 — Systems and software quality models"))
+    (citation "IEEE Std 830-1998 — Recommended practice for software requirements specifications")
+    (citation "ISO/IEC 25010:2011 — Systems and software quality models")))

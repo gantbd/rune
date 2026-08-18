@@ -12,8 +12,8 @@
     (extent "who was enrolled into a review and what changed because of it — not the review's substantive technical content, which belongs to the domain expert being enrolled, not to this role")
     (examples "a security review that enrolled the on-call SRE and reversed an assumption about acceptable downtime" "a UI design review that enrolled a screen-reader user and changed the tab order"))
   (foundations
-    "Schon-1983 — The Reflective Practitioner"
-    "Varela-1991 — The Embodied Mind (enactivism)"
-    "Lakoff-Johnson-1999 — Philosophy in the Flesh")
+    (citation "Schon-1983 — The Reflective Practitioner")
+    (citation "Varela-1991 — The Embodied Mind (enactivism)")
+    (citation "Lakoff-Johnson-1999 — Philosophy in the Flesh"))
   (standards
-    "AA1000SES:2015 — AA1000 Stakeholder Engagement Standard (AccountAbility)"))
+    (citation "AA1000SES:2015 — AA1000 Stakeholder Engagement Standard (AccountAbility)")))

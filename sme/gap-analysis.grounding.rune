@@ -12,7 +12,7 @@
     (extent "whether a domain's coverage matches its expected enumeration, and the status of each identified gap — not the domain's substantive content itself, which belongs to that domain's own expert")
     (examples "a requirements traceability matrix showing three requirements with no corresponding test case, each ticketed for closure" "a domain vocabulary gap deferred with the explicit reason that the missing term applies to a not-yet-built subsystem"))
   (foundations
-    "Zave-1997 — Classification of Research Efforts in Requirements Engineering (ACM Computing Surveys, 29(4))")
+    (citation "Zave-1997 — Classification of Research Efforts in Requirements Engineering (ACM Computing Surveys, 29(4))"))
   (standards
-    "ISO/IEC/IEEE 24765:2017 — Systems and software engineering vocabulary"
-    "ISO/IEC 15288:2015 — System life cycle processes"))
+    (citation "ISO/IEC/IEEE 24765:2017 — Systems and software engineering vocabulary")
+    (citation "ISO/IEC 15288:2015 — System life cycle processes")))

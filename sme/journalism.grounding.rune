@@ -15,9 +15,10 @@
     (extent "sourcing verification and structural ordering of a piece of writing — not the substantive accuracy of a domain claim itself, which this role checks is sourced, not originates")
     (examples "a report where a claim was downgraded to 'unconfirmed, single-sourced' after a second source could not corroborate it" "a design doc restructured so its recommendation and rationale appear in the first paragraph instead of the last"))
   (foundations
-    "Kovach-Rosenstiel-2001 — The Elements of Journalism: What Newspeople Should Know and the Public Should Expect"
-    "Lippmann-1922 — Public Opinion"
-    "Pöttker, H. (2003). \"News and its communicative quality: the inverted pyramid—when and why did it appear?\" Journalism Studies 4(4)")
+    (citation "Kovach-Rosenstiel-2001 — The Elements of Journalism: What Newspeople Should Know and the Public Should Expect")
+    (citation "Lippmann-1922 — Public Opinion")
+    (citation "Pöttker, H. (2003). \"News and its communicative quality: the inverted pyramid—when and why did it appear?\" Journalism Studies 4(4)"))
   (standards
-    "SPJ Code of Ethics"
-    "ISO/IEC/IEEE 26514 — Systems and software engineering — Requirements for designers and developers of user documentation — the recognized standard for structuring documentation around reader needs"))
+    (citation "SPJ Code of Ethics")
+    (citation "ISO/IEC/IEEE 26514 — Systems and software engineering — Requirements for designers and developers of user documentation"
+      (rationale "the recognized standard for structuring documentation around reader needs"))))

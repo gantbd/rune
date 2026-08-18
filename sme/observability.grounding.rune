@@ -12,9 +12,9 @@
     (extent "whether a system's outputs are sufficient to attribute a failure to a cause — not the failure's remediation itself, which is a separate action informed by what observability makes visible")
     (examples "an outage root-caused entirely from existing traces and metrics, with no new instrumentation needed" "a decision-point span added after an incident revealed a branch with no prior telemetry, closing that specific gap"))
   (foundations
-    "Sigelman-et-al-2010 — Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google technical report)"
-    "Newman-2015 — Building Microservices")
+    (citation "Sigelman-et-al-2010 — Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google technical report)")
+    (citation "Newman-2015 — Building Microservices"))
   (standards
-    "CNCF OpenTelemetry Specification"
-    "W3C Trace Context"
-    "Prometheus metric data model"))
+    (citation "CNCF OpenTelemetry Specification")
+    (citation "W3C Trace Context")
+    (citation "Prometheus metric data model")))

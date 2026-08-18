@@ -12,7 +12,7 @@
     (extent "governs actor/agent decomposition and supervision structure; does not cover the broader agentic reasoning/goal-decomposition concern (see agentic), nor general distributed-systems consensus/consistency (see distributed-systems)")
     (examples "a service crashes under load and the reviewer traces the failure to a supervisor's one-for-one restart policy that kept sibling actors serving requests" "a proposed design shares a mutable cache across two actors and review flags it before merge because a crash in one actor could corrupt state read by the other"))
   (foundations
-    "Hewitt-Bishop-Steiger-1973 — A Universal Modular ACTOR Formalism for Artificial Intelligence"
-    "Agha-1986 — Actors: A Model of Concurrent Computation in Distributed Systems")
+    (citation "Hewitt-Bishop-Steiger-1973 — A Universal Modular ACTOR Formalism for Artificial Intelligence")
+    (citation "Agha-1986 — Actors: A Model of Concurrent Computation in Distributed Systems"))
   (standards
-    "IEEE Std 1471-2000 — Recommended practice for architectural description"))
+    (citation "IEEE Std 1471-2000 — Recommended practice for architectural description")))

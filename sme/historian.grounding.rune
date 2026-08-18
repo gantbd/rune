@@ -16,6 +16,8 @@
     (examples "an ADR search that surfaced a prior rejection of the same caching approach, citing a specific incident" "a claim that 'the sibling project already does this' checked against its actual commit history and found to be only partially true"))
   (concern prior-art-research provenance)
   (foundations
-    "Naur, P. (1985). \"Programming as Theory Building.\" Microprocessing and Microprogramming 15(5) — grounds why a system's history and the reasoning behind it matters as much as its current state")
+    (citation "Naur, P. (1985). \"Programming as Theory Building.\" Microprocessing and Microprogramming 15(5)"
+      (rationale "grounds why a system's history and the reasoning behind it matters as much as its current state")))
   (standards
-    "USPTO MPEP §2141 — Manual of Patent Examining Procedure, Examination Guidelines for Determining Obviousness — borrows the vocabulary and weighing discipline of formal prior-art examination; it is a legal adversarial-claims procedure, not a software-engineering research methodology, and doesn't itself supply the search practice this role uses"))
+    (citation "USPTO MPEP §2141 — Manual of Patent Examining Procedure, Examination Guidelines for Determining Obviousness"
+      (rationale "borrows the vocabulary and weighing discipline of formal prior-art examination; it is a legal adversarial-claims procedure, not a software-engineering research methodology, and doesn't itself supply the search practice this role uses"))))

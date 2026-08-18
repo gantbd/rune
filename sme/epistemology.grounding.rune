@@ -12,9 +12,10 @@
     (extent "one justification-trail check per knowledge claim under review; distinct from rigor.grounding.rune's broader falsifiability-of-any-claim discipline — epistemology specifically concerns what makes a *knowledge* claim (not any claim) justified")
     (examples "a system claims to know a file's contents are unchanged, and that claim is retracted the moment a checksum mismatch is found rather than just flagged as uncertain" "a knowledge-graph entry is challenged as a Gettier case — justified, true, but true for the wrong reason — and is corrected rather than left as a coincidentally-correct belief"))
   (foundations
-    "Plato-380 BCE — Theaetetus (knowledge as justified true belief)"
-    "Gettier-1963 — Is Justified True Belief Knowledge?"
-    "Popper-1934 — The Logic of Scientific Discovery"
-    "Grice-1989 — Studies in the Way of Words")
+    (citation "Plato-380 BCE — Theaetetus (knowledge as justified true belief)")
+    (citation "Gettier-1963 — Is Justified True Belief Knowledge?")
+    (citation "Popper-1934 — The Logic of Scientific Discovery")
+    (citation "Grice-1989 — Studies in the Way of Words"))
   (standards
-    "ISO/IEC 21838-2:2021 — Top-level ontologies (TLO) — Part 2: Basic Formal Ontology (BFO)"))
+    (citation "ISO/IEC 21838-2:2021 — Top-level ontologies (TLO)"
+      (rationale "Part 2: Basic Formal Ontology (BFO)"))))

@@ -12,7 +12,7 @@
     (extent "bounded to interfaces rendered within a terminal's character-grid constraints; does not extend to graphical interfaces even when they run in a terminal-adjacent context such as a terminal emulator's own GUI chrome")
     (examples "checking a TUI's color usage against an 8-color terminal capability matrix before assuming 256-color support" "adding a modal command mode for keyboard-only power-user interaction" "building a status line using Cursive that degrades gracefully on a narrower terminal width"))
   (foundations
-    "Kernighan-Pike-1984 — The UNIX Programming Environment"
-    "Raymond-2003 — The Art of Unix Programming")
+    (citation "Kernighan-Pike-1984 — The UNIX Programming Environment")
+    (citation "Raymond-2003 — The Art of Unix Programming"))
   (standards
-    "ANSI X3.64-1979 — terminal escape sequence control codes (superseded by ECMA-48 / ISO/IEC 6429)"))
+    (citation "ANSI X3.64-1979 — terminal escape sequence control codes (superseded by ECMA-48 / ISO/IEC 6429)")))

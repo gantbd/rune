@@ -12,9 +12,9 @@
     (extent "bounded to browser-rendered interfaces on web standards; does not extend to native mobile or desktop rendering even when built from the same Rust codebase")
     (examples "running an automated WCAG 2.1 audit against a new page and reporting the violation count" "replacing a div-based dropdown with semantic markup and ARIA roles" "verifying a layout degrades gracefully when CSS Grid isn't supported"))
   (foundations
-    "Berners-Lee et al.-1994 — The World-Wide Web (Communications of the ACM, vol. 37, no. 8)"
-    "W3C Web Accessibility Initiative")
+    (citation "Berners-Lee et al.-1994 — The World-Wide Web (Communications of the ACM, vol. 37, no. 8)")
+    (citation "W3C Web Accessibility Initiative"))
   (standards
-    "W3C HTML5"
-    "W3C CSS3"
-    "WCAG 2.1"))
+    (citation "W3C HTML5")
+    (citation "W3C CSS3")
+    (citation "WCAG 2.1")))
