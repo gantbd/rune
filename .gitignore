@@ -8,6 +8,9 @@ generated/
 src-gen/
 _build/
 target/
+deps/
+*.ez
+erl_crash.dump
 
 # IDE
 .idea/
