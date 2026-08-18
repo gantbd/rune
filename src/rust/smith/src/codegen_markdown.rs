@@ -176,6 +176,7 @@ mod tests {
             criteria: Vec::new(),
             rungs: Vec::new(),
             relations: Vec::new(),
+            postconditions: Vec::new(),
             conditions: Vec::new(),
             transitions: vec![
                 Transition {
@@ -185,6 +186,7 @@ mod tests {
                     guard: None,
                     invoke: None,
                     effects: Vec::new(),
+                    precondition: None,
                 },
                 Transition {
                     from_state: "open".into(),
@@ -193,6 +195,7 @@ mod tests {
                     guard: None,
                     invoke: None,
                     effects: Vec::new(),
+                    precondition: None,
                 },
             ],
         }

@@ -49,6 +49,15 @@ pub struct Actor {
     /// The per-state rung (ADR-0185/0186): (state, "compelled"|"choose"), computed
     /// by scry from the out-edge gate disjointness.
     pub rungs: Vec<(String, String)>,
+    /// Per-state postconditions: (state, outcomes) — a state's own declared
+    /// `(outcomes ...)` field, i.e. its postcondition, sibling to how
+    /// `transitions` already carries each edge's precondition. Closes the
+    /// asymmetry that let a state's outcome silently contradict its own
+    /// incoming edge's precondition (found in axon.machine.rune's first
+    /// adversarial review pass, undetectable from the IR until this field
+    /// existed — only recoverable before this by parsing the full
+    /// rune-source echo).
+    pub postconditions: Vec<(String, Vec<String>)>,
     /// The declared relations (ADR-0202 §6): name + walked ref-kinds + bound.
     pub relations: Vec<RelationDecl>,
     /// The declared world-state conditions (ADR-0202 §3): the predicate names a
@@ -131,6 +140,17 @@ pub struct Transition {
     pub invoke: Option<String>,
     /// `(do E)*` — typed effects performed (ADR-0160), referencing `(effects …)`.
     pub effects: Vec<String>,
+    /// `(precondition ...)` — Hoare-1969 precondition on the edge (ADR-0282
+    /// §V2: free-form phrase; ADR-0287 §V3: typed predicate expression).
+    /// scry has emitted this on every transition since §V2 landed; smith's
+    /// IR parser never grew a matching arm until now, so no precondition-
+    /// bearing rune (i.e. axon's own flow-dimension corpus, which carries a
+    /// precondition on every edge by design) could be codegenned to any
+    /// target. V2's free-form phrase parses as a string directly; V3's
+    /// typed-expression form is captured as its printed sexp text rather
+    /// than semantically interpreted — that interpretation is Path-agent's
+    /// job (a separate consumer of the same scry IR), not smith's.
+    pub precondition: Option<String>,
 }
 
 #[derive(Debug)]
@@ -257,6 +277,7 @@ pub fn parse_actor(value: &Value) -> Result<Actor, IrError> {
     let mut permits: Vec<String> = Vec::new();
     let mut criteria: Vec<GateCriteria> = Vec::new();
     let mut rungs: Vec<(String, String)> = Vec::new();
+    let mut postconditions: Vec<(String, Vec<String>)> = Vec::new();
     let mut relations: Vec<RelationDecl> = Vec::new();
     let mut conditions: Vec<String> = Vec::new();
 
@@ -448,6 +469,42 @@ pub fn parse_actor(value: &Value) -> Result<Actor, IrError> {
                     rungs.push((st, tier));
                 }
             }
+            // per-state postconditions: (postcondition (state N) (text ...)).
+            "postconditions" => {
+                for clause in s_iter {
+                    let mut ci = clause
+                        .list_iter()
+                        .ok_or(IrError::Malformed("postcondition clause not a list"))?;
+                    if ci.next().and_then(as_symbol) != Some("postcondition") {
+                        return Err(IrError::Malformed(
+                            "postconditions: expected (postcondition (state N) (text ...))",
+                        ));
+                    }
+                    let state_form = ci
+                        .next()
+                        .ok_or(IrError::Malformed("postcondition missing (state N)"))?;
+                    let mut st_iter = state_form
+                        .list_iter()
+                        .ok_or(IrError::Malformed("postcondition (state N) not a list"))?;
+                    if st_iter.next().and_then(as_symbol) != Some("state") {
+                        return Err(IrError::Malformed("postcondition expected (state N)"));
+                    }
+                    let st = st_iter
+                        .next()
+                        .and_then(as_symbol)
+                        .ok_or(IrError::Malformed("postcondition state name"))?
+                        .to_string();
+                    let text_form = ci
+                        .next()
+                        .ok_or(IrError::Malformed("postcondition missing outcome text"))?;
+                    let texts: Vec<String> = text_form
+                        .list_iter()
+                        .ok_or(IrError::Malformed("postcondition outcome text not a list"))?
+                        .filter_map(|v| as_phrase(&v))
+                        .collect();
+                    postconditions.push((st, texts));
+                }
+            }
             // declared relations (ADR-0202 §6): (relation N (walks …) (bound …)).
             "relations" => {
                 for clause in s_iter {
@@ -627,6 +684,7 @@ pub fn parse_actor(value: &Value) -> Result<Actor, IrError> {
         permits,
         criteria,
         rungs,
+        postconditions,
         relations,
         conditions,
     })
@@ -1066,6 +1124,7 @@ fn parse_transition(value: &Value) -> Result<Transition, IrError> {
     let mut guard: Option<String> = None;
     let mut invoke: Option<String> = None;
     let mut effects: Vec<String> = Vec::new();
+    let mut precondition: Option<String> = None;
 
     for clause in iter {
         let mut c_iter = clause
@@ -1127,6 +1186,17 @@ fn parse_transition(value: &Value) -> Result<Transition, IrError> {
                         .to_string(),
                 );
             }
+            "precondition" => {
+                let arg = c_iter
+                    .next()
+                    .ok_or(IrError::Malformed("transition (precondition) missing predicate"))?;
+                // V2 (ADR-0282 §V2): a free-form phrase — bare symbol or
+                // quoted string. V3 (ADR-0287 §V3): a typed predicate
+                // expression, i.e. a list — as_phrase returns None for a
+                // list, so this falls back to the value's own printed
+                // sexp text rather than rejecting it outright.
+                precondition = Some(as_phrase(&arg).unwrap_or_else(|| arg.to_string()));
+            }
             other => {
                 return Err(IrError::UnknownSection(format!("transition clause '{other}'")))
             }
@@ -1140,6 +1210,7 @@ fn parse_transition(value: &Value) -> Result<Transition, IrError> {
         guard,
         invoke,
         effects,
+        precondition,
     })
 }
 
