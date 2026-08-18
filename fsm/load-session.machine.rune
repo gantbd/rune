@@ -1,0 +1,264 @@
+(machine load-session
+  (rosetta
+    (intent "the lifecycle of one named, explicitly-addressed rune load — from an entry rune path given under a load_id, through resolution, to a serving index, to explicit unload — the unit mcp-server.machine.rune creates and looks up per MCP tool call")
+    (values fidelity consistency stability)
+    (outcomes
+      "a load requested under a load_id either reaches a serving index, or fails naming exactly why, using rune-loader.machine.rune's own resolution outcome unchanged — this machine adds session identity and a serving/unload lifecycle around that outcome, it does not re-derive it"
+      "once serving, every query call this session answers is scoped to exactly the load_id it was requested under — a caller cannot reach another session's index by accident, since load_id is required on every call (rune/req/mcp-wrapper.md's trust-boundary decision)"
+      "an explicit unload releases this session's index and its load_id becomes invalid for further queries — no query call is served against a session that has already unloaded")
+    (who "mcp-server, creating and looking up this session by load_id; rune-loader.machine.rune, whose own machine this session's resolving state delegates its actual mechanism to; the MCP client (agent or IDE integration) that requested this load and later queries or unloads it")
+    (what "session identity and lifecycle — requested, resolving, serving, unloading, unloaded, or load-failed — wrapped around rune-loader's own resolve-and-index outcome; not the transitive-resolution algorithm itself (rune-loader.machine.rune's own concern, unchanged by being wrapped here) and not the HTTP/MCP transport that reaches this session (mcp-server.machine.rune's own concern, one level up)")
+    (when "begins when mcp-server receives a load MCP tool call naming a load_id and an entry rune path; ends when the session reaches unloaded or load-failed — a later load call reusing the same load_id after unloaded is a fresh run of this same machine under that load_id, not a re-entry into a still-live session")
+    (where "rune/fsm/, alongside rune-loader.machine.rune and mcp-server.machine.rune — this is the per-session layer mcp-server.machine.rune's own ready state hands individual load/query/unload calls to, per rune/req/mcp-wrapper.md's state model (multiple concurrent named loads)")
+    (why "rune-loader.machine.rune's own extent field named this split up front: 'unloading or evicting part of an already-ready index' is 'a later concern, designed once the query layer itself exists, since unload is a property of what the query layer holds, not of how loading happened.' The query layer is this session's own ready state; explicit unload is the whole-session case of that later concern, now designed. Multiple concurrent named loads (rune/req/mcp-wrapper.md, driven by axon/dendrite/engram needing to be loaded roughly simultaneously) means resolution outcome alone isn't enough — a load_id must persist across every query and the eventual unload, which is exactly session identity, not resolution")
+    (how "on a load call, hand the entry rune path and namespace map to rune-loader's own resolve-and-index mechanism under this session's load_id; on resolution success, begin serving query calls scoped to this load_id; on an explicit unload call for this load_id, release the index and stop serving further queries against it")
+    (extent "one load_id's lifecycle, from its load call to its unloaded or load-failed terminal state, as this session's own process would describe it — a state this session transitions itself into. Explicitly excludes: the transitive-resolution algorithm itself (rune-loader.machine.rune's own concern — this machine's resolving state is a thin wrapper naming when that machine is invoked and what this session does with either outcome, not a restatement of three-color marking); routing an HTTP MCP call to the right session instance by load_id, refusing a load call whose load_id already names a live session, listing live load_ids, and loopback-only binding (all mcp-server.machine.rune's own concern); selective narrative-tier eviction within an otherwise-still-serving session (a more granular concern than this machine's whole-session unload, designed separately once this base lifecycle is proven); per-caller authentication/authorization beyond mcp-server's own loopback-only bind (see mcp-server.machine.rune's own listening and ready extent fields — a deliberate, currently-accepted v1 limit, not a silent gap); and this session's own process crashing outside its modeled unloading/load-failed paths — by definition a crashed process cannot transition itself anywhere, so that outcome is not this machine's own to model. It is mcp-server.machine.rune's own ready state that supervises this session and reacts to its crash (deregistering the load_id, without auto-restart) — see that state's own how field")
+    (examples "a load call with load_id=axon and axon/spec/axon.machine.rune as the entry rune reaches a serving index" "a second, independent load call with load_id=dendrite proceeds without affecting the axon session" "a query_dependencies call against load_id=axon after an unload call for that same load_id is refused, not served against a stale index" "a load call whose entry rune has an unresolved (ref …) target fails the same way rune-loader.machine.rune's own load-failed state reports it, naming the target"))
+
+  (ref depends-on rune:rune-loader)
+
+  (initial requested)
+
+  (state requested
+    (rosetta
+      (intent "hold the session at receipt of a load_id and an entry rune path, before resolution begins")
+      (values stability)
+      (outcomes "a load_id, an entry rune path, and mcp-server's own already-loaded namespace map are available to begin resolution from")
+      (who "mcp-server, having received a load MCP tool call and already holding its own configured namespace map from its own starting state")
+      (what "the session's entry state")
+      (when "the instant a load call is received")
+      (where "the first stage of the FSM")
+      (why "a session needs a named starting point distinguishing 'a load was requested under this load_id' from any resolution work actually having begun — the same distinction rune-loader.machine.rune's own invoked state draws for a single, session-less load. The namespace map is mcp-server's own server-configured map, handed down unchanged, never a per-call value this state or its caller supplies or overrides — rune/req/mcp-wrapper.md's trust boundary is configured-namespace-map-only, and a load call accepting its own namespace map would silently reopen that boundary")
+      (how "remain here until the resolve-requested edge is taken")
+      (extent "the initial state only")
+      (examples "mcp-server receives a load call with load_id=engram, hands it its own configured namespace map, and starts a new session")))
+
+  (state resolving
+    (rosetta
+      (intent "delegate this session's entry rune to rune-loader.machine.rune's own resolve-and-index mechanism, under this session's load_id")
+      (values fidelity consistency)
+      (outcomes "rune-loader's own machine reaches ready over this entry rune's full transitive closure, or reaches load-failed naming every unresolved target or cycle found — this state adds nothing to that outcome beyond associating it with this session's load_id")
+      (who "rune-loader.machine.rune, doing the actual transitive resolution and indexing; this session, holding the load_id that outcome will be served under")
+      (what "the delegation stage")
+      (when "once a load_id, entry rune path, and namespace map are available")
+      (where "between requested and ready (on success) or load-failed (on failure)")
+      (why "resolution and indexing are already fully specified by rune-loader.machine.rune — restating three-color marking or the indexing pass here would duplicate a spec already reviewed and tested, the exact ritual-without-value rune/sme/parsimony.grounding.rune exists to catch. This state's only real job is naming that the delegation happens and under which load_id")
+      (how "invoke rune-loader's own machine against this session's entry rune path and namespace map; on that machine reaching its own ready, this session's index is available under this load_id; on that machine reaching its own load-failed, this session inherits the same reported cause unchanged")
+      (extent "one delegated resolution pass per load call")
+      (examples "an entry rune with a clean transitive closure resolves and this session proceeds to ready" "an entry rune with a typo'd ref target fails exactly as rune-loader.machine.rune's own load-failed state would report it, under this session's load_id")))
+
+  (state ready
+    (rosetta
+      (intent "this session's index is available and serving query calls scoped to its load_id")
+      (values fidelity consistency stability)
+      (outcomes "query calls naming this load_id are answered against this session's index; this remains true only up to the instant an unload call for this load_id is received — the unload-requested transition itself, not the later completion of release, is what stops further queries from being served, so a query arriving concurrently with an unload is either answered by the still-live ready state or refused as naming no live session, never served mid-release against a partially freed index")
+      (who "the MCP client issuing query_dependencies, query_orthogonality, resolve_ref, or search_narrative calls (rune/req/mcp-wrapper.md's tool surface) against this load_id")
+      (what "the serving stage")
+      (when "once rune-loader's own machine has reached ready for this session's entry rune")
+      (where "between resolving and unloading — reached from resolving, left only by an explicit unload")
+      (why "the whole point of a session outliving one resolution pass is to answer many query calls against the same index without re-resolving per question — the same distinction rune-loader.machine.rune's own ready state draws between itself and the query layer it hands off to; this state is that query layer, scoped to one load_id")
+      (how "answer each query call against this session's own index, scoped strictly to this load_id — never another session's; remain here until an unload call names this load_id, not modeled as a re-entrant state per query the way mcp-server.machine.rune's own ready state doesn't re-enter itself per MCP call either")
+      (extent "this load_id's queryable lifetime, until an explicit unload call names it")
+      (examples "a query_dependencies call against load_id=axon returns axon.machine.rune's resolved closure" "a resolve_ref call against load_id=dendrite resolves one namespace-qualified target within dendrite's loaded set" "a search_narrative call is served once citation-structuring's own prerequisite (rune/req/citation-structuring.md, now implemented) makes narrative content queryable")))
+
+  (state unloading
+    (rosetta
+      (intent "release this session's index and its registry entry in response to an explicit unload call naming its load_id, refusing further queries against this load_id from the instant the unload is accepted, not only once release finishes")
+      (values stability)
+      (outcomes "this session's index is released and its entry is removed from mcp-server's own load registry; no query call against this load_id is served once this state is entered, whether or not release has physically finished")
+      (who "mcp-server, having received an unload call naming this load_id")
+      (what "the release stage")
+      (when "once an unload call names this session's load_id")
+      (where "between ready and unloaded — this state has no failure branch of its own, see why")
+      (why "this releases exactly two things, and both are resources this process already exclusively owns with no external party's cooperation required to give them up: this session's own in-memory index (built by rune-loader's own resolve-and-index pass), and this session's entry in mcp-server's own load registry. Neither is a network call, a lock held by another process, or any other operation with a realistic external failure mode — freeing memory and deleting a map entry do not fail in the way a resolution or a bind attempt can. Inventing an unload-failed state with no real cause it could ever report would be exactly the ritual-without-value rune/sme/parsimony.grounding.rune exists to catch")
+      (how "mark this load_id as no longer accepting queries the instant this state is entered — before, not after, the index itself is actually freed, closing the gap where a query could otherwise race a still-in-progress release; then remove this session's index and deregister its entry from the load registry; the load_id becomes available for a fresh load call to reuse only once unloaded is reached")
+      (extent "one release per unload call")
+      (examples "an unload call for load_id=engram immediately stops that load_id from accepting new queries, then releases its index" "a query_dependencies call against load_id=engram issued after its unload is refused, whether the release itself has finished or is still in progress, finding no load_id willing to serve it")))
+
+  (state unloaded
+    (rosetta
+      (intent "this session's lifecycle is complete: its index is released and its load_id no longer names a live session")
+      (values stability)
+      (outcomes "this load_id names no live session; a fresh load call may reuse it, beginning an unrelated new run of this same machine")
+      (who "mcp-server, whose load registry no longer holds this session; the MCP client that requested the unload")
+      (what "the terminal successful-unload stage — reached with no outgoing edges")
+      (when "the instant this session's index is released")
+      (where "the terminal success branch of the load-session FSM, reached from unloading")
+      (why "a client needs one definite, named moment marking this load_id as genuinely free again, not merely 'an unload call was sent'")
+      (how "confirm the release to the caller; a later load call reusing this load_id is a fresh session, a new run of this machine, not a re-entry into this one")
+      (extent "terminal — this session's own run ends here")
+      (examples "an agent that unloaded load_id=engram later issues a fresh load call reusing that same load_id for a different entry rune")))
+
+  (state load-failed
+    (rosetta
+      (intent "this session's delegated resolution failed — the same failure rune-loader.machine.rune's own load-failed state would report, now associated with this session's load_id")
+      (values fidelity stability)
+      (outcomes "the load fails under this load_id; the specific cause — every unresolved target, or the cycle's member files — is reported unchanged from rune-loader's own report, never merely 'load failed'")
+      (who "the MCP client that requested this load, reading the reported failure")
+      (what "the terminal failed-load stage — reached with no outgoing edges")
+      (when "the instant rune-loader's own machine reaches its own load-failed for this session's entry rune")
+      (where "the terminal failure branch of the load-session FSM, reachable from resolving only")
+      (why "a session must not silently absorb or reword a resolution failure — the caller needs the exact same fail-fast report rune-loader.machine.rune's own load-failed state already specifies, just now scoped to the load_id that requested it")
+      (how "report the failed stage and cause exactly as rune-loader's own machine reported it, associated with this load_id; this load_id names no live session and may be reused by a fresh load call")
+      (extent "one reported failure per load call that doesn't reach ready")
+      (examples "a load call with a typo'd ref target in its entry rune fails, naming the exact target string" "a load call whose entry rune has a cyclic dependency fails, naming both cycle members")))
+
+  (edge
+    (from requested)
+    (to resolving)
+    (emit resolve-requested)
+    (rosetta
+      (intent "hand control from load receipt into delegated resolution")
+      (values stability)
+      (outcomes "this session's entry rune begins resolving under rune-loader's own mechanism")
+      (who "this session, having received a load_id and entry rune path")
+      (what "the requested-to-resolving transition")
+      (when "immediately once a load_id and entry rune path are available")
+      (where "between requested and resolving")
+      (why "resolution must begin before any index can be served")
+      (how "emit resolve-requested and enter resolving")
+      (extent "one transition per load call")
+      (examples "a load call immediately begins resolving its entry rune under the given load_id"))
+    (precondition "requested's postcondition holds"))
+
+  (edge
+    (from resolving)
+    (to ready)
+    (emit loaded)
+    (rosetta
+      (intent "advance a successfully resolved and indexed entry rune into serving")
+      (values fidelity consistency)
+      (outcomes "this session begins serving query calls scoped to its load_id")
+      (who "this session, having received rune-loader's own ready outcome")
+      (what "the resolving-to-ready transition")
+      (when "once rune-loader's own machine reaches its own ready for this entry rune")
+      (where "between resolving and ready")
+      (why "serving should only begin once the index it serves is confirmed complete, exactly as rune-loader.machine.rune's own indexing-to-ready edge requires before its own ready")
+      (how "emit loaded and enter ready")
+      (extent "one transition per successful resolution")
+      (examples "an entry rune whose closure resolves clean advances this session to ready"))
+    (precondition "resolving's postcondition holds, and rune-loader's own machine reached ready for this entry rune"))
+
+  (edge
+    (from resolving)
+    (to load-failed)
+    (emit resolution-failed)
+    (rosetta
+      (intent "route a delegated resolution failure to this session's own load-failed by name")
+      (values fidelity)
+      (outcomes "this session fails to load, reporting the same cause rune-loader's own machine reported")
+      (who "this session, having received rune-loader's own load-failed outcome")
+      (what "the resolving-to-load-failed transition")
+      (when "once rune-loader's own machine reaches its own load-failed for this entry rune")
+      (where "between resolving and load-failed")
+      (why "a session must fail exactly when and why its delegated resolution failed, not mask or delay that report")
+      (how "emit resolution-failed, carrying rune-loader's own reported cause unchanged, and enter load-failed")
+      (extent "one transition per resolution failure")
+      (examples "an entry rune with an unresolved target advances this session to load-failed, naming the same target rune-loader itself would name"))
+    (precondition "resolving's postcondition holds, and rune-loader's own machine reached load-failed for this entry rune"))
+
+  (edge
+    (from ready)
+    (to unloading)
+    (emit unload-requested)
+    (rosetta
+      (intent "route an explicit unload call naming this load_id into release")
+      (values stability)
+      (outcomes "this session begins releasing its index")
+      (who "mcp-server, having received an unload call naming this load_id")
+      (what "the ready-to-unloading transition")
+      (when "the instant an unload call names this session's load_id")
+      (where "between ready and unloading")
+      (why "unload must be explicit and named, never an implicit eviction a caller didn't ask for — rune/req/mcp-wrapper.md's own trust-boundary discipline (no implicit defaults, everything load_id-scoped) applies here to the unload path exactly as it does to query calls")
+      (how "emit unload-requested and enter unloading")
+      (extent "one transition per unload call")
+      (examples "an unload call for load_id=engram immediately begins releasing that session's index"))
+    (precondition "ready's postcondition holds, and an unload call named this session's load_id"))
+
+  (edge
+    (from unloading)
+    (to unloaded)
+    (emit released)
+    (rosetta
+      (intent "advance a released index into the unloaded terminal state")
+      (values stability)
+      (outcomes "this load_id names no live session")
+      (who "this session, having released its index")
+      (what "the unloading-to-unloaded transition")
+      (when "once this session's index is released")
+      (where "between unloading and unloaded")
+      (why "this is the single moment the load_id becomes genuinely free again — unconditional, since unloading has no failure branch of its own, see unloading's own why field")
+      (how "emit released and enter unloaded")
+      (extent "one transition per unload call")
+      (examples "a released index for load_id=engram advances that session to unloaded"))
+    (precondition "unloading's postcondition holds"))
+
+  (signal resolve-requested
+    (rosetta
+      (intent "signal that a session's delegated resolution has begun")
+      (values stability)
+      (outcomes "observers know a load call has moved from receipt into active resolution")
+      (who "this session and any observer of the load registry")
+      (what "the resolve-requested signal")
+      (when "raised the moment requested hands off to resolving")
+      (where "emitted on the requested-to-resolving edge")
+      (why "observers should know when a session's load genuinely begins, not merely that a load call was received")
+      (how "raised by the requested-to-resolving transition")
+      (extent "one event per load call")
+      (examples "a load call raises this the instant delegated resolution begins")))
+
+  (signal loaded
+    (rosetta
+      (intent "signal that a session's delegated resolution reached rune-loader's own ready")
+      (values fidelity consistency)
+      (outcomes "observers know this load_id is now serving query calls")
+      (who "this session, mcp-server, and any observer of the load registry")
+      (what "the load-success signal")
+      (when "raised the moment rune-loader's own machine reaches ready for this entry rune")
+      (where "emitted on the resolving-to-ready edge")
+      (why "an MCP client needs to know exactly when its query calls against this load_id will begin succeeding")
+      (how "raised by the resolving-to-ready transition")
+      (extent "one event per successful load")
+      (examples "a client begins issuing query calls the instant this signal fires for its load_id")))
+
+  (signal resolution-failed
+    (rosetta
+      (intent "signal that a session's delegated resolution failed")
+      (values fidelity)
+      (outcomes "observers know this load_id failed to load, and why")
+      (who "this session, mcp-server, and any observer of the load registry")
+      (what "the resolution-failure signal")
+      (when "raised the moment rune-loader's own machine reaches load-failed for this entry rune")
+      (where "emitted on the resolving-to-load-failed edge")
+      (why "an MCP client needs to know immediately that its load_id failed, and the exact cause, not a generic error")
+      (how "raised by the resolving-to-load-failed transition")
+      (extent "one event per resolution failure")
+      (examples "an unresolved target raises this signal naming itself as the cause")))
+
+  (signal unload-requested
+    (rosetta
+      (intent "signal that an explicit unload call named this session's load_id")
+      (values stability)
+      (outcomes "observers know this load_id is being released")
+      (who "this session and mcp-server")
+      (what "the unload-requested signal")
+      (when "raised the moment ready hands off to unloading")
+      (where "emitted on the ready-to-unloading edge")
+      (why "observers should know when a load_id stops serving queries, not merely that it eventually will")
+      (how "raised by the ready-to-unloading transition")
+      (extent "one event per unload call")
+      (examples "an unload call raises this the instant release begins")))
+
+  (signal released
+    (rosetta
+      (intent "signal that a session's index was released and its load_id is free again")
+      (values stability)
+      (outcomes "observers know this load_id may now be reused by a fresh load call")
+      (who "this session, mcp-server, and the MCP client that requested the unload")
+      (what "the release-success signal")
+      (when "raised the moment this session's index is released")
+      (where "emitted on the unloading-to-unloaded edge")
+      (why "a client needs to know exactly when the load_id it unloaded is genuinely free, not merely that it asked")
+      (how "raised by the unloading-to-unloaded transition")
+      (extent "one event per unload call")
+      (examples "a client reusing a freed load_id waits for this signal before issuing a fresh load call"))))
