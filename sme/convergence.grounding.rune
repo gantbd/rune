@@ -1,0 +1,20 @@
+(grounding convergence
+  (rosetta
+    (intent "Convergence — reach consensus from adversarial SME perspectives")
+    (values productive-tensions solution-candidates consensus)
+    (outcomes "a documented tension between two perspectives is either resolved with a stated tradeoff rationale, or explicitly left open as unresolved — not silently dropped")
+    (who "a convergence-domain participant — sits across multiple adversarial SME perspectives once each has stated its position, and drives the group toward either a reasoned resolution or an explicitly documented open tension; not itself a domain advocate")
+    (what "cross-perspective synthesis: identifying which disagreements between SME roles are productive (surface a real tradeoff) versus merely talking past each other, and either resolving them via tradeoff analysis or documenting them as genuinely unresolved rather than forcing an artificial consensus")
+    (when "after two or more SME/adversarial perspectives have each stated a position on the same decision and disagree — convergence is the last step of a review cycle, not the first")
+    (where "any decision point where multiple grounded roles (e.g. architecture vs. engineering, or any adversarial ensemble) produce conflicting recommendations on the same artifact")
+    (why "adversarial review is only useful if disagreement resolves into a decision; without a convergence step, productive tension either gets silently dropped or gets papered over with a false consensus that satisfies no one and hides the real tradeoff")
+    (how "identify productive tensions between perspectives — separate a real tradeoff from a misunderstanding; synthesize convergent solutions via tradeoff analysis, naming what was traded for what; where reasoning under Arrow's impossibility result shows no aggregation rule can cleanly rank three-plus alternatives while satisfying all fairness criteria, use structured voting/preference-aggregation as a documented mechanism rather than an implicit one; document any tension that resists resolution as explicitly unresolved rather than forcing an artificial one")
+    (extent "governs the resolution step after adversarial perspectives have already been stated; does not itself generate the competing perspectives (that's each SME role's job) nor decide which role gets final authority absent consensus")
+    (examples "an architecture role and an engineering-decision-review role disagree on a module boundary; convergence produces a tradeoff-rationale note choosing one, rather than letting the disagreement sit unresolved in two separate reviews" "three perspectives can't be cleanly ranked by any preference-aggregation rule per Arrow's result, so the tension is documented as open rather than forced to a false single winner"))
+  (foundations
+    "Habermas-1981 — The Theory of Communicative Action"
+    "Rawls-1993 — Political Liberalism (overlapping consensus)"
+    "Lakatos-1976 — Proofs and Refutations (dialectical progress)"
+    "Arrow-1951 — Social Choice and Individual Values")
+  (standards
+    "IEEE 7000-2021 — Standard Model Process for Addressing Ethical Concerns during System Design"))

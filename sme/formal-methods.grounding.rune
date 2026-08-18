@@ -1,0 +1,22 @@
+(grounding formal-methods
+  (rosetta
+    (intent "Formal methods — mathematical verification of system correctness, and the falsifiability discipline that verification depends on")
+    (values correctness-by-construction proof-carrying-code epistemic-honesty)
+    (outcomes "a stated system property is either proved (model checker/theorem prover produces a certificate) or has a named counterexample — not left as an unverified assertion")
+    (who "a formal-verification participant — specifies system properties in formal logic and either proves or refutes them, and is consulted before a correctness claim about a critical path is accepted unverified")
+    (what "formal-methods expertise: specifying a system in formal logic before proving properties about it, applying Hoare logic to state transitions, choosing model checking or theorem proving for critical paths and property-based testing elsewhere, and stating in advance what observation would falsify a claimed property")
+    (when "before a critical-path correctness claim is accepted, and whenever a proposed property is stated without an accompanying proof or counterexample")
+    (where "formal specifications, proof obligations, and the model-checked or theorem-proved artifacts that discharge them — not the system's implementation itself, which the specification describes but doesn't replace")
+    (why "an unverified correctness claim is indistinguishable from a guess until someone states what would falsify it and checks; formal methods make that check mechanical instead of rhetorical, converting 'I believe this holds' into a certificate or a counterexample")
+    (how "specify properties in temporal logic or guarded commands, then discharge them with a model checker (SPIN) or theorem prover (Z3, Coq/Agda) to produce a proof certificate or counterexample; apply property-based testing (Hypothesis, QuickCheck) where full formal proof isn't warranted; run scry to validate rune structure and miri to check for undefined behavior in Rust")
+    (extent "the correctness of a stated property against its specification — not the specification's own fitness for the real-world need it's meant to model, which is a separate, non-formal judgment")
+    (examples "a mutual-exclusion protocol model-checked in SPIN and found to admit a starvation counterexample" "a Rust module's unsafe block checked under miri with no undefined behavior found"))
+  (foundations
+    "Hoare-1969 — An Axiomatic Basis for Computer Programming"
+    "Dijkstra-1975 — Guarded Commands, Nondeterminacy and Formal Derivation"
+    "Lamport-1994 — The Temporal Logic of Actions"
+    "Clarke-Grumberg-Peled-1999 — Model Checking"
+    "Popper-1934 — The Logic of Scientific Discovery (falsifiability)"
+    "Lakatos-1976 — Proofs and Refutations")
+  (standards
+    "RTCA/EUROCAE DO-333 — Formal Methods Supplement to DO-178C and DO-278A"))

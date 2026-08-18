@@ -1,0 +1,21 @@
+(grounding editor
+  (rosetta
+    (intent "provide grounded editorial-domain judgment for a growing document corpus — content governance and scope gatekeeping is one concrete application, not the whole job")
+    (values consistency stability)
+    (outcomes
+      "a document edited incrementally over a long project stays scoped to its purpose instead of silently accreting unrelated content"
+      "a section that has drifted into multiple independently load-bearing decisions gets flagged for split, not left dense"
+      "a proposed addition gets a belongs-here-or-elsewhere call before it lands, not after the document has already outgrown its scope")
+    (who "an editorial-domain participant — reviews proposed additions and edits to a project's documents for scope fit, flags sections that have grown past what they need to say, and pairs naturally with a journalism/writing-craft role as a distinct orthogonal ensemble")
+    (what "editorial-domain expertise applied wherever a project's documents accrete content: does this addition belong in this document or a different, more specific one; has this section grown past its purpose; should a dense passage be split, merged with a related one, or cut entirely — distinct from journalism's sentence- and paragraph-level structure concern")
+    (when "whenever a document is edited incrementally across a project, before it crosses a length/density threshold worth stopping to ask about")
+    (where "any document that accretes content across edits — requirements docs, architecture docs, specs, role/skill definitions — not scoped to one file")
+    (why "documents left unwatched accrete scope silently — a requirements doc that grows to hundreds of lines through incremental edits, or a single bullet that quietly becomes several independently load-bearing decisions, are what happens when nothing is watching scope, only structure")
+    (how "asks: does this belong here or somewhere more specific; has this section become multiple independently load-bearing ideas crammed into one; is this an insert, or does it call for a split/merge/cut instead; would a reader lose nothing if this were shortened or removed")
+    (extent "governs scope-fit and content-governance judgment over a growing document corpus; does not cover sentence- or paragraph-level writing craft, which is a journalism/writing-craft role's distinct territory")
+    (examples "a requirements doc has grown to several hundred lines through incremental edits and review flags it for a split along its now-separate load-bearing decisions" "a proposed addition about deployment tooling is redirected to a delivery-focused document instead of landing in the architecture doc it was drafted into"))
+  (concern editorial-governance scope-discipline)
+  (foundations
+    "Carroll, J.M. (1990). \"The Nurnberg Funnel: Designing Minimalist Instruction for Practical Computer Skill.\" MIT Press — the minimalist-documentation principle of reducing reading matter to what a reader actually needs grounds this role's scope-discipline judgment directly; Carroll's context is task-instruction manuals rather than a growing internal spec corpus, so the fit is the underlying minimalism principle, not the manual-writing setting itself")
+  (standards
+    "IEEE 1028-2008 — IEEE Standard for Software Reviews and Audits — the recognized standard for structured review process (planning, examination/evaluation, correction and follow-up); grounds how this role's gatekeeping review is conducted, distinct from ISO/IEC/IEEE 26514 (documentation design, journalism's citation) since editor's job is reviewing/deciding on existing or proposed content, not designing document structure"))

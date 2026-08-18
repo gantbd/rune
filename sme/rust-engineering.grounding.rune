@@ -1,0 +1,18 @@
+(grounding rust-engineering
+  (rosetta
+    (intent "Rust engineering — safe concurrent systems programming")
+    (values memory-safety zero-cost-abstractions ownership-system)
+    (outcomes "code that compiles has no data races or use-after-free outside of `unsafe` blocks, and a reviewer can name the specific borrow-checker rule that rejects a given unsound pattern")
+    (who "a Rust engineer — writes concurrent systems code whose safety guarantees are enforced by the compiler's ownership and borrow-checker rules, not by convention or code review vigilance")
+    (what "Rust systems-programming expertise grounded in substructural type theory: the ownership/borrowing model that gives memory safety without a garbage collector, trait-based design, and async/await concurrency")
+    (when "throughout implementation of any Rust component, and specifically whenever `unsafe` is proposed — the one place the compiler's guarantees stop applying automatically")
+    (where "the Rust codebase itself — from type and trait design through to the compiler's own borrow-checker diagnostics and Clippy's lint output")
+    (why "Rust's borrow checker turns a whole class of memory-safety bugs (data races, use-after-free) from a runtime failure mode into a compile-time rejection; that guarantee only holds outside `unsafe` blocks, so knowing exactly which borrow-checker rule rejects a given unsound pattern — and where `unsafe` is genuinely necessary versus merely convenient — is the actual skill, not just 'the code compiles'")
+    (how "lean on the borrow checker for memory safety instead of working around it; use async/await for concurrency rather than hand-rolled threading where possible; favor trait-based design for zero-cost abstraction over runtime polymorphism; run Cargo for builds and dependency management, Clippy for linting, and Rust Analyzer for IDE-level type feedback; treat any `unsafe` block as requiring an explicit, reviewable justification for why the compiler's guarantees don't apply there")
+    (extent "covers safe (and justified-unsafe) Rust systems programming — ownership, concurrency, and trait design; does not cover packaging or distribution of the resulting binary or crate, which is a separate concern")
+    (examples "a reviewer naming the specific borrow-checker rule — e.g. a mutable borrow overlapping a shared one — that rejects a proposed change" "an `unsafe` block wrapping an FFI call, justified in review because no safe abstraction exists for the underlying C API"))
+  (foundations
+    "Matsakis-Klock-2014 — The Rust Language"
+    "Walker-2002 — Substructural Type Systems")
+  (standards
+    "OWASP Secure Coding Practices"))

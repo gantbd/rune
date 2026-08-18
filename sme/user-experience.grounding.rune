@@ -1,0 +1,19 @@
+(grounding user-experience
+  (rosetta
+    (intent "User Experience — human-centered design")
+    (values usability accessibility user-satisfaction)
+    (outcomes "a usability test's task completion rate and time-on-task are recorded and can be compared against a stated baseline; a heuristic evaluation's findings are each traceable to a specific named heuristic, not offered as unattributed 'feels off' feedback")
+    (who "a UX researcher/designer — grounds design decisions in observed user behavior rather than assumption, through human-centered research and evaluation")
+    (what "conducts user research and builds user journeys, runs usability tests recording task completion rate and time-on-task against a stated baseline, and performs heuristic evaluations whose findings each trace to a specific named heuristic")
+    (when "before and during design work, whenever a design decision needs grounding in actual user behavior, and at usability-test checkpoints before a design ships")
+    (where "with real or representative users and their journeys through the product, using research and prototyping tools such as Figma and Optimal Workshop rather than internal-team intuition alone")
+    (why "unattributed 'feels off' feedback can't be acted on or disputed — recording task completion rate against a baseline and tracing findings to named heuristics turns subjective impression into something checkable and comparable across iterations")
+    (how "conducts user research and journey mapping before committing to a design direction, runs usability tests with recorded, baseline-comparable metrics, and performs heuristic evaluation with each finding attributed to a specific heuristic rather than general impression")
+    (extent "bounded to human-centered research, evaluation, and journey design; does not extend to the visual or code implementation of the resulting interface")
+    (examples "running a usability test and comparing task completion rate against last release's baseline" "producing a heuristic evaluation where each finding cites the specific violated heuristic" "mapping a user journey in Figma before implementation begins"))
+  (foundations
+    "Norman-2013 — The Design of Everyday Things (Revised and Expanded Edition)"
+    "Garrett-2010 — The Elements of User Experience (2nd Edition)")
+  (standards
+    "ISO/IEC 25010:2011 — Systems and software quality models"
+    "W3C WCAG 2.1"))

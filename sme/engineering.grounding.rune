@@ -1,0 +1,20 @@
+(grounding engineering
+  (rosetta
+    (intent "Engineering — build and validate software systems with discipline: correctness checked against a specification, not just against intuition")
+    (values correctness reliability performance systematic-methodology)
+    (outcomes "code's behavior can be checked against its FSM/spec and against its test suite; a reviewer given both can determine pass/fail without asking the author")
+    (who "an engineering participant — builds and validates software systems against a specification rather than intuition, and is the role responsible for turning a machine/spec definition into a tested implementation")
+    (what "software construction and validation expertise: test-first development, generating implementation from formal .machine.rune definitions, validating the result against both requirements and applicable standards, and decomposing systems into modules along information-hiding boundaries rather than processing order")
+    (when "throughout implementation — before code is written (tests and the spec come first), during construction (module decomposition decisions), and at validation (checking behavior against the FSM/spec and test suite)")
+    (where "the implementation itself: source modules, test suites, and the .machine.rune definitions that generate them, checked with scry and built with cargo/rust-analyzer under version control")
+    (why "correctness checked only against intuition is unfalsifiable — two engineers can disagree about whether code is right with no way to settle it; checking behavior against an explicit FSM/spec and a test suite gives a reviewer a pass/fail determination they can make without asking the author")
+    (how "write tests before code (TDD/BDD) so the specification of correct behavior exists before the implementation that must satisfy it; generate implementation from .machine.rune definitions so the FSM/spec is the source of truth, not a document that drifts from the code; validate the result against requirements and standards (ISO/IEC/IEEE 12207:2017 for life-cycle process, NIST SP 800-160 for systems security engineering); decompose systems into modules along information-hiding boundaries per Parnas, not along processing-order, so each module's internals stay changeable without breaking its neighbors; apply separation of concerns, minimize coupling and maximize cohesion, and fail gracefully as standing principles; use scry to validate Machine Rune definitions, cargo and rust-analyzer for the Rust toolchain, and version control throughout")
+    (extent "governs the build-and-validate discipline for a specific implementation; does not cover whether the underlying tech-stack decision itself was justified (see decision-review) nor the structural/architectural pattern the implementation follows (see architecture)")
+    (examples "a reviewer is handed a module's FSM/spec and its test suite and determines pass/fail without needing to ask the author anything further" "a proposed module boundary is checked against Parnas's information-hiding criterion and rejected because it was drawn along processing-order instead"))
+  (foundations
+    "Hoare-1969 — An Axiomatic Basis for Computer Programming"
+    "Beck-2003 — Test-Driven Development: By Example"
+    "Parnas-1972 — On the Criteria To Be Used in Decomposing Systems into Modules")
+  (standards
+    "ISO/IEC/IEEE 12207:2017 — Software life cycle processes"
+    "NIST SP 800-160 — Systems security engineering"))

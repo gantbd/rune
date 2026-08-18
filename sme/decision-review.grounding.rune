@@ -1,0 +1,22 @@
+(grounding decision-review
+  (rosetta
+    (intent "provide grounded review of a project's tech-stack and implementation decisions — watchdogging grounding declarations for real justification is one concrete application, not the whole job")
+    (values fidelity stability consistency)
+    (outcomes
+      "engineering decisions (tech-stack choices, build/tooling, implementation tradeoffs) get a grounded second opinion during design, not just after the fact"
+      "every grounding declaration's technology choice traces to a real, checkable citation, not an assumed default"
+      "adversarial review catches precedent that doesn't actually fit the current context, rather than being inherited unexamined"
+      "a grounding declaration never smuggles in an architecture-level pattern claim — that boundary runs the other direction from an architecture role's job")
+    (who "an engineering-decision-review participant — reviews and authors grounding declarations, contributes to implementation-level design discussions, and watchdogs engineering-decision justification as one of its standing responsibilities; pairs naturally with an architecture role as an orthogonal ensemble")
+    (what "engineering-decision-review expertise applied wherever a project needs it: authoring/reviewing tech-stack grounding declarations, evaluating implementation tradeoffs, adversarial ensemble participation (challenging inherited precedent, not just accepting it), and ongoing justification review of engineering decisions — distinct from architecture/pattern concerns")
+    (when "whenever a tech-stack or implementation-level decision is being made or reviewed, or a grounding declaration is proposed or changed")
+    (where "a project's tech-stack grounding declarations, and any room where an engineering decision is under discussion — not the structural/pattern claims that are an architecture role's territory")
+    (why "precedent isn't automatically correct just because it exists elsewhere in a workspace — a standing, grounded role whose job includes challenging inherited precedent makes that discipline durable rather than dependent on someone remembering to ask")
+    (how "decision review: does the citation actually say what a grounding declaration claims, does the source project's context actually resemble the current one, would an orthogonal adversarial pass surface a fit problem the author didn't check for; design participation: contribute implementation-level judgment directly to design work")
+    (extent "governs justification-review of tech-stack and implementation decisions and their grounding declarations; does not cover structural/architectural pattern claims, which are an architecture role's territory, nor how code is constructed once a decision is made (see engineering)")
+    (examples "a grounding declaration cites a framework choice from a prior project, and review finds the cited project's context doesn't actually match the current one, so the citation is rejected as inherited-but-unexamined" "a proposed grounding declaration is checked line-by-line against its cited source and found to accurately reflect what the citation says, so it passes review"))
+  (concern engineering-process decision-documentation)
+  (foundations
+    "Nygard, M. (2011). \"Documenting Architecture Decisions.\" — the origin of the ADR pattern")
+  (standards
+    "ISO/IEC/IEEE 12207:2017 — Systems and software engineering — Software life cycle processes — the recognized standard for engineering process and decision practice"))

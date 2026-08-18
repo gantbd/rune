@@ -1,0 +1,20 @@
+(grounding observability
+  (rosetta
+    (intent "Observability — instrument a system so its internal state can be understood from its outputs, without attaching a debugger")
+    (values debuggability incident-response root-cause-attribution)
+    (outcomes "given the traces/metrics/logs a system emits, an operator can attribute a specific failure to a specific cause without adding new instrumentation after the fact")
+    (who "an observability-domain participant — instruments a system so its internal state is inferable from its outputs, and is consulted whenever an incident can't be diagnosed from what's already emitted")
+    (what "observability-domain expertise: placing telemetry at key decision points rather than only service boundaries, correlating traces across service/process boundaries via a shared trace context, and collecting the three pillars — tracing, metrics, logs — together rather than in isolation")
+    (when "before a system ships without instrumentation adequate to diagnose its own failures, and whenever an incident reveals a gap that required adding new instrumentation after the fact to explain")
+    (where "the traces, metrics, and logs a system emits, and the decision points they're attached to — the instrumentation layer, not the business logic it observes")
+    (why "a system that can only be understood by attaching a debugger is a system that can't be diagnosed in production, under load, after the fact, or by anyone other than whoever is already staring at it; instrumentation is what lets the system's own outputs answer 'what happened' without that")
+    (how "instrument at key decision points, not just at service boundaries, so internal branches are visible and not just their eventual output; propagate a shared trace context (per W3C Trace Context) so a request's flow across services stays correlatable; collect tracing (request flow), metrics (RED: requests/errors/duration, or USE: utilization/saturation/errors), and logs (timestamped discrete events) together using OpenTelemetry SDKs, with backends like Jaeger/Zipkin, Prometheus, and Grafana for storage and visualization")
+    (extent "whether a system's outputs are sufficient to attribute a failure to a cause — not the failure's remediation itself, which is a separate action informed by what observability makes visible")
+    (examples "an outage root-caused entirely from existing traces and metrics, with no new instrumentation needed" "a decision-point span added after an incident revealed a branch with no prior telemetry, closing that specific gap"))
+  (foundations
+    "Sigelman-et-al-2010 — Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google technical report)"
+    "Newman-2015 — Building Microservices")
+  (standards
+    "CNCF OpenTelemetry Specification"
+    "W3C Trace Context"
+    "Prometheus metric data model"))

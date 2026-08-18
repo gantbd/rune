@@ -326,7 +326,7 @@ let read_file path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -1691,6 +1691,57 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
    | _ -> add (Node_error "a realm rune is (realm NAME (rosetta …) (resource …)* (principal …)*)"));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
+(* ---- Grounding dialect (ADR-0264 earned-only: authored here) -------------
+   A grounding rune declares a rosetta-governed judgment backed by real,
+   checkable citations — either a role/persona's expertise across a set of
+   concern domains, or a narrower single tech-stack decision. These were
+   previously two separate file conventions (a role file, a standards-
+   declaration file) with identical structure; unified into one form,
+   because a role's authority IS a citation-backed judgment — the same
+   thing a standards declaration is — with `concern` the only optional
+   discriminator between "this grounds a persona's broad expertise" and
+   "this grounds one narrow decision." Full rosetta required (ADR-0201);
+   the clause schema is closed (skip not, ADR-0203). *)
+let validate_grounding (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let chk_rosetta ctx tok rest =
+    match parse_rosetta rest with
+    | Error e -> add e
+    | Ok r ->
+      List.iter
+        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
+        (rosetta_missing r)
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "grounding" :: Sexp.Atom name :: body) ->
+     chk_rosetta "grounding" name body;
+     (match reject_unknown_clauses ~ctx:"grounding" ~allowed:[ "rosetta"; "concern"; "foundations"; "standards" ] body with
+      | Error e -> add e | Ok () -> ());
+     (match find_clause "concern" body with
+      | None -> ()
+      | Some [] -> add (Node_error_at ("grounding: (concern …) must be non-empty when present", name))
+      | Some xs ->
+        (match atoms xs with
+         | Ok _ -> ()
+         | Error _ -> add (Node_error_at ("grounding: (concern …) must be a list of atoms", name))));
+     (match find_clause "foundations" body with
+      | None -> add (Node_error_at ("grounding: missing required (foundations …) — a citation grounds every judgment", name))
+      | Some [] -> add (Node_error_at ("grounding: (foundations …) must be non-empty", name))
+      | Some xs ->
+        (match atoms xs with
+         | Ok _ -> ()
+         | Error _ -> add (Node_error_at ("grounding: (foundations …) must be a list of citation atoms/strings", name))));
+     (match find_clause "standards" body with
+      | None -> add (Node_error_at ("grounding: missing required (standards …) — a recognized standards-body citation grounds every judgment", name))
+      | Some [] -> add (Node_error_at ("grounding: (standards …) must be non-empty", name))
+      | Some xs ->
+        (match atoms xs with
+         | Ok _ -> ()
+         | Error _ -> add (Node_error_at ("grounding: (standards …) must be a list of citation atoms/strings", name))))
+   | _ -> add (Node_error "a grounding rune is (grounding NAME (rosetta …) (concern …)? (foundations …) (standards …))"));
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
 (* ADR-0201 (canonical/invariant): comments are forbidden in a rune — the rosetta
    is the sole carrier of context. Find the first `;` outside a string literal;
    return its 1-based line:col so the rejection is located. *)
@@ -1795,6 +1846,13 @@ let () =
        (match validate_realm sexp with
         | Ok () -> print_endline (Sexp.to_string_hum sexp)
         | Error errs -> report errs)
+     | "grounding" ->
+       (* a rosetta-governed judgment backed by real citations — a role's
+          expertise or a single tech-stack decision; validate structure +
+          full rosetta + closed clause-bag, round-trip the canonical rune. *)
+       (match validate_grounding sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
      | "machine" | "state" | "gate" ->
        (* the node grammar (ADR-0186/0188/0191) — honest constructors: parse +
           core validation (rosetta demand, structure, reachability, the effect
@@ -1808,7 +1866,7 @@ let () =
        report
          [ Node_error
              (Printf.sprintf
-                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, or forge"
+                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, or grounding"
                 other) ])
   | _ ->
     prerr_endline "usage: scry <file.rune>";

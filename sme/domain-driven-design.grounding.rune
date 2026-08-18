@@ -1,0 +1,18 @@
+(grounding domain-driven-design
+  (rosetta
+    (intent "Domain Driven Design — aligning software with business domains")
+    (values ubiquitous-language bounded-contexts domain-modeling)
+    (outcomes "a domain expert and an engineer, handed the ubiquitous-language glossary for a bounded context, agree on what each term means there; a term whose meaning differs across two contexts appears in both context maps rather than being silently conflated into one")
+    (who "a domain-driven-design participant — works with domain experts and engineers together to build a shared ubiquitous language, draws bounded-context boundaries, and reviews whether a model's tactical patterns (aggregates, entities, value objects) still match the domain they represent")
+    (what "domain-driven design expertise: building and maintaining a ubiquitous language shared between domain experts and engineers, defining bounded contexts and the context maps between them, and applying DDD's tactical patterns — aggregates, entities, value objects, domain events and services, and the application layer pattern — to keep the model aligned with the business domain it represents")
+    (when "at the start of a new bounded context or domain model, whenever a term's meaning is disputed or ambiguous across teams, and whenever the tactical model (aggregate/entity/value-object boundaries) is reviewed for drift from the domain")
+    (where "any subsystem organized around a business domain rather than pure technical concerns — the bounded context is the unit of scope, not the whole system at once")
+    (why "software that borrows business vocabulary without agreeing on its meaning produces silent misunderstandings — the same term meaning two different things in two parts of a system is a defect that compounds; DDD's discipline of an explicit, context-scoped ubiquitous language and context map prevents that conflation")
+    (how "create a ubiquitous language across the team by facilitating sessions (e.g. Event Storming) where domain experts and engineers agree on terms in place; define clear bounded contexts with context maps showing how terms and models relate or diverge across contexts; model the domain with DDD's tactical patterns — aggregate, entity, value object, domain events and services, application layer — and represent it with UML class diagrams where a static view helps; on review, check that a term used in two bounded contexts is mapped explicitly rather than assumed identical")
+    (extent "governs domain modeling and cross-context vocabulary alignment; does not cover the structural/architectural decomposition of the system built around those contexts (see architecture) nor the broader eliciting-domain-knowledge role (see domain-expert)")
+    (examples "'order' means something different in the fulfillment context than in the billing context, and the context map records the translation instead of letting the two silently drift together" "an Event Storming session surfaces a domain event neither team had modeled, and it's added to the ubiquitous language before implementation starts"))
+  (foundations
+    "Evans-2003 — Domain-Driven Design: Tackling Complexity in the Heart of Software"
+    "Fowler-Parsons-2010 — Domain-Specific Languages")
+  (standards
+    "IEEE Std 1471-2000 — Architectural description"))

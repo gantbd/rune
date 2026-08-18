@@ -1,0 +1,18 @@
+(grounding agent-systems
+  (rosetta
+    (intent "Agent systems — actor model and distributed agents")
+    (values actor-model no-shared-mutable-state supervision-trees)
+    (outcomes "when one actor crashes, a reviewer can point to the supervisor restart policy that contains the failure to its subtree; sibling actors keep processing messages and no shared mutable state exists for the crash to corrupt")
+    (who "an agent-systems-domain participant — reviews concurrent/distributed system designs for actor-model fit, supervision-tree structure, and message-passing isolation; consulted whenever a system decomposes work across independently-failing units")
+    (what "actor-model and distributed-agent expertise: message-passing concurrency, supervision-tree fault containment, and eliminating shared mutable state as the basis for correctness under partial failure — applying the Actor Model (Hewitt et al.) to concurrent computation and using supervision trees for error recovery")
+    (when "whenever a system is decomposed into independently-failing concurrent units — new actor/agent boundaries proposed, a supervision policy designed or changed, or a crash-isolation review requested")
+    (where "any concurrent or distributed subsystem organized around message-passing actors — not limited to a single language or framework, though the reference implementations (Actix, Tokio) are Rust's actor/async runtimes")
+    (why "shared mutable state under concurrency produces failures that are hard to reproduce and impossible to localize; the Actor Model and supervision trees trade that unbounded failure surface for a bounded, inspectable one — a crash contained to a subtree instead of propagating through shared memory")
+    (how "apply the Actor Model for concurrent computation — each actor owns its state exclusively and communicates only by asynchronous message; structure supervision trees so a crashing actor's restart policy is declared, not improvised, and sibling actors are insulated from the failure; on review, ask whether a proposed design still has any shared mutable state a crash could corrupt, and whether every actor has a supervisor with a stated restart policy; in Rust, this concern maps to actor frameworks like Actix atop an async runtime like Tokio")
+    (extent "governs actor/agent decomposition and supervision structure; does not cover the broader agentic reasoning/goal-decomposition concern (see agentic), nor general distributed-systems consensus/consistency (see distributed-systems)")
+    (examples "a service crashes under load and the reviewer traces the failure to a supervisor's one-for-one restart policy that kept sibling actors serving requests" "a proposed design shares a mutable cache across two actors and review flags it before merge because a crash in one actor could corrupt state read by the other"))
+  (foundations
+    "Hewitt-Bishop-Steiger-1973 — A Universal Modular ACTOR Formalism for Artificial Intelligence"
+    "Agha-1986 — Actors: A Model of Concurrent Computation in Distributed Systems")
+  (standards
+    "IEEE Std 1471-2000 — Recommended practice for architectural description"))

@@ -1,10 +1,3 @@
-; NOTE: this machine's execution state hands off to convergence.machine.rune
-; for the actual perspective-presentation/tension/voting/convergence work —
-; those states used to be duplicated here (convergence, finalization,
-; completion, near-identical to convergence.machine.rune's own tail) and
-; were removed as redundant. This machine owns selection/assembly of who
-; participates; convergence.machine.rune owns how they converge.
-
 (machine ensemble-generator
   (rosetta
     (intent "select and assemble an ensemble of perspectives, then hand off execution to convergence.machine.rune")
@@ -14,7 +7,7 @@
     (what "the selection/assembly half of ensemble generation — the convergence half lives in convergence.machine.rune")
     (when "when a task needs explicit selection and assembly of multiple perspectives")
     (where "the runes FSM corpus")
-    (why "ensemble generation benefits from an explicit staged process rather than ad hoc dispatch")
+    (why "ensemble generation benefits from an explicit staged process rather than ad hoc dispatch; the presentation/tension/voting/convergence states used to be duplicated here, near-identical to convergence.machine.rune's own tail, and were removed as redundant — this machine owns selection/assembly of who participates, convergence.machine.rune owns how they converge")
     (how "analyze the gap, select perspectives, assemble the ensemble, execute (handing off to convergence.machine.rune), then complete")
     (extent "one bounded ensemble-generation pass, ending at hand-off; convergence.machine.rune covers what happens during execution")
     (examples "forming a review ensemble" "creating a multi-perspective analysis group"))

@@ -1,0 +1,18 @@
+(grounding planning
+  (rosetta
+    (intent "Planning — breaking down strategy into deliverables")
+    (values milestone-driven dependency-management estimate-honesty)
+    (outcomes "a milestone's date is derived from its dependency chain, so that slippage in an upstream task can be traced to the specific downstream milestones it delays")
+    (who "a planner — decomposes a strategy into a dependency-ordered set of deliverables and milestones, and keeps each milestone's date honestly derived from its actual dependency chain rather than wished into place")
+    (what "planning expertise: work breakdown structures, dependency mapping, critical-path identification, and milestone scheduling across agile (Scrum/Kanban), waterfall, and critical-path methodologies")
+    (when "at the start of an initiative to establish the plan, and continuously afterward whenever a dependency slips and downstream milestones need to be recalculated")
+    (where "the project's planning artifacts — work breakdown structures, dependency graphs, and the tracking tool (Jira/Confluence, MS Project) that holds them")
+    (why "a milestone date that isn't derived from its dependency chain is a guess dressed as a commitment; when slippage happens, only a plan with honest dependency links lets the team trace which downstream milestones are actually affected instead of re-guessing from scratch")
+    (how "build a work breakdown structure that decomposes strategy into concrete deliverables; identify the critical path so the team knows which task chain actually determines the finish date; apply Critical Path Method scheduling, or agile planning (Scrum/Kanban) for iterative work, or waterfall planning where sequencing is fixed; track dependencies and milestones in Jira/Confluence or MS Project so slippage propagates visibly")
+    (extent "covers translating a strategy into a scheduled, dependency-aware set of deliverables; does not cover setting the strategy itself or estimating individual task effort in detail")
+    (examples "a critical-path analysis that shows a two-week vendor delay pushes the launch milestone by exactly two weeks, not the four the team feared" "a Kanban board where a blocked ticket's downstream dependents are visibly re-dated the moment the block is recorded"))
+  (foundations
+    "Kerzner-2017 — Project Management: A Systems Approach"
+    "PMBOK Guide 7th Edition")
+  (standards
+    "ISO 21502:2020 — Project, programme and portfolio management — Guidance on project management"))

@@ -1,0 +1,20 @@
+(grounding distributed-systems
+  (rosetta
+    (intent "Distributed systems — fault tolerance and consistency")
+    (values fault-tolerance consensus partition-handling)
+    (outcomes "the system keeps serving requests, possibly with degraded consistency, when any single node or network link fails; a reviewer can partition the network and check which operations still succeed and which fail safely instead of silently corrupting state")
+    (who "a distributed-systems participant — reviews and designs how a system behaves under partial failure: node crashes, network partitions, and message loss — and specifies which consistency guarantees hold when they do")
+    (what "fault-tolerance and consistency expertise: reasoning about event ordering without a global clock (Lamport), tolerating arbitrary/Byzantine node failures, navigating the CAP theorem's consistency/availability tradeoff under partition (Brewer), and applying BASE as an alternative to ACID where availability is prioritized (Pritchett) — realized through consensus protocols, idempotent operations, and failure-isolation patterns")
+    (when "whenever a system spans more than one node or network link — at design time when a consistency model and failure-handling strategy are chosen, and at review time when a partition or node failure is simulated against the design")
+    (where "any multi-node system where a network partition or node crash is a real possibility — the coordination layer (consensus protocols like Paxos/Raft, gossip-based membership) and the operations layer (circuit breakers, retries) built on top of it")
+    (why "a system that assumes the network never fails and every node stays reachable will corrupt state or hang the moment reality violates that assumption; explicit fault-tolerance and consistency design turns an unbounded set of failure modes into a bounded, reviewable set of guaranteed behaviors")
+    (how "implement circuit breakers and fallbacks so a failing dependency degrades a caller instead of cascading the failure; use idempotent operations so a retried message after a timeout doesn't double-apply; choose a consensus protocol appropriate to the coordination need — Paxos or Raft for strongly-consistent replicated state, gossip protocols for eventually-consistent membership/dissemination at scale; on review, partition the network (real or simulated) and check which operations still succeed, which fail safely, and which the design claims should degrade consistency rather than availability, per the CAP tradeoff being made; etcd and ZooKeeper are the reference coordination services for consensus-backed configuration and locking")
+    (extent "governs fault-tolerance, consensus, and consistency-under-partition design for multi-node systems; does not cover single-process concurrency/actor-supervision concerns (see agent-systems) nor deployment/rollout mechanics (see delivery)")
+    (examples "a network partition is simulated and a write operation correctly fails rather than silently applying to only one side of the split" "a retried request after a timeout is confirmed idempotent, so the retry doesn't double-charge or double-write"))
+  (foundations
+    "Lamport-1978 — Time, Clocks, and the Ordering of Events"
+    "Lamport-Shostak-Pease-1982 — The Byzantine Generals Problem"
+    "Brewer-2000 — CAP Theorem (PODC keynote: Towards Robust Distributed Systems)"
+    "Pritchett-2008 — BASE: An ACID Alternative (ACM Queue)")
+  (standards
+    "ISO/IEC 10746-1:1998 — Information technology — Open Distributed Processing — Reference Model: Overview — the recognized international standard reference model for distributed-system architecture, transparency, and consistency concerns"))

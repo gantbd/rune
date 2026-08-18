@@ -1,0 +1,18 @@
+(grounding insight
+  (rosetta
+    (intent "Insight — deep understanding through analysis")
+    (values understanding depth predictive-power)
+    (outcomes "a stated root cause can be traced through an explicit causal chain to the observed symptom, and a reviewer can name the specific evidence that would have falsified it")
+    (who "a diagnostic-analysis participant — traces an observed symptom back to its root cause through an explicit causal chain, and is consulted whenever a stated explanation hasn't yet been tested against alternatives")
+    (what "insight-domain expertise: applying diagnostic reasoning to move past a symptom's surface description, identifying the actual root cause rather than the most proximate or most convenient one, and stating what evidence would have disconfirmed the explanation before treating it as settled")
+    (when "whenever a symptom is observed and its cause is asserted rather than traced, or whenever a proposed root cause hasn't yet been checked against alternative explanations")
+    (where "the causal chain between a symptom and its root cause — the diagnostic record, not the fix eventually applied once the cause is known")
+    (why "a plausible-sounding explanation and a verified root cause are not the same thing; without an explicit causal chain and a stated falsification criterion, an analysis can stop at the first cause that fits the available facts rather than the one that actually produced them")
+    (how "apply structured root-cause techniques — five whys, fishbone diagrams — to move from symptom to cause one verified link at a time; use pattern recognition to notice when a 'new' symptom matches a previously diagnosed cause; before finalizing a root cause, state what observation would have falsified it, then check whether that observation was actually absent")
+    (extent "the causal chain from symptom to root cause and its falsifiability — not the remediation itself, which is a separate decision informed by, but not identical to, the diagnosis")
+    (examples "a fishbone analysis that traced a recurring outage to a single misconfigured retry policy, four causal links deep" "a proposed root cause rejected because the failure it predicted did not actually recur under the stated conditions"))
+  (foundations
+    "Kahneman-2011 — Thinking, Fast and Slow"
+    "Duncker-1945 — On Problem-Solving")
+  (standards
+    "IEC 62740:2015 — Root cause analysis (RCA)"))

@@ -1,0 +1,21 @@
+(grounding packaging
+  (rosetta
+    (intent "Packaging and distribution — bundle software for a target platform's native package manager, so installation matches that platform's own conventions")
+    (values reproducibility portability versioning)
+    (outcomes "a package installs and runs cleanly via the target platform's own package manager (apt/dnf/brew/cargo, or a standalone binary) without manual dependency resolution by the end user")
+    (who "a packaging engineer — takes a built artifact and turns it into an installable unit for a target platform's own package manager, so installation matches that platform's conventions rather than the project's own")
+    (what "packaging and distribution expertise across native package formats — DEB and RPM control/spec files, Homebrew formulas, language-ecosystem manifests (npm's package.json, Python's PEP 621 metadata, Rust's Cargo.toml), Docker/OCI images, and standalone static binaries for Linux/macOS/Windows across x86_64 and ARM")
+    (when "at release time, whenever a build artifact is promoted to a distributable package for one or more target platforms")
+    (where "the release/packaging pipeline, from a completed build through to the target platform's own registry or distribution channel (apt/dnf repos, Homebrew tap, crates.io, npm registry, container registry)")
+    (why "a package that requires manual dependency resolution or doesn't match its platform's conventions creates install friction and erodes trust in the release; matching the platform's own packaging idioms is what makes a package feel native rather than bolted-on")
+    (how "bundle all dependencies via static linking or an explicit dependency manifest rather than assuming they're present; sign packages for authenticity; cross-compile for each target platform instead of requiring a native build machine per platform; drive each platform's own tooling — dpkg/apt-get/debuild for Debian and Ubuntu, rpm/dnf/yum/rpmbuild for RHEL/Fedora/CentOS, brew and homebrew-bundle for Homebrew, cargo publish and Cargo's workspace/feature-flag system for the Rust ecosystem — plus cross-platform helpers like cargo deb, cargo appimage, Docker Buildx, GoReleaser, and UPX")
+    (extent "covers packaging a single built artifact into the native distribution format for one or more target platforms; does not cover the compile/build step itself, nor post-install runtime configuration or orchestration")
+    (examples "a Rust CLI cross-compiled and published in one release as a signed DEB, an RPM, and a Homebrew formula" "a Python library published with PEP 621 metadata to PyPI alongside a Docker image on a container registry"))
+  (foundations
+    "SemVer 2.0.0 — Semantic Versioning Specification")
+  (standards
+    "Debian Policy Manual"
+    "RPM File Format Specification"
+    "Homebrew Formula Cookbook"
+    "PEP 621 — Python packaging metadata"
+    "npm package.json specification"))

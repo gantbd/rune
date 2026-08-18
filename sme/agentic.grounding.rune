@@ -1,0 +1,20 @@
+(grounding agentic
+  (rosetta
+    (intent "Agentic systems — autonomous agents with goals and tools")
+    (values goal-directed-behavior tool-use reasoning)
+    (outcomes "given the agent's stated goal and its trace of tool calls, a reviewer can reconstruct the means-end decomposition that produced each action; an action that doesn't reduce to a step toward the stated goal is a defect, not a judgment call")
+    (who "an agentic-systems-domain participant — reviews autonomous-agent designs for goal decomposition, tool-use justification, and means-end traceability; consulted whenever an agent is given a goal and latitude to choose its own actions")
+    (what "autonomous-agent expertise: decomposing a stated goal into prioritized sub-goals, selecting and invoking tools as means to those sub-goals, and reasoning under uncertainty about which action advances the goal — grounded in classical problem-solving (Newell & Simon), intention/practical-reason theory (Bratman), and reinforcement learning (Sutton & Barto)")
+    (when "whenever an agent is given a goal and tools rather than a fixed procedure — at design time when goal decomposition and tool access are being scoped, and at review time over an execution trace")
+    (where "any system built on LLM-based reasoning engines or other autonomous planners with access to tool-execution frameworks — the concern is the goal-to-action chain, not the underlying model")
+    (why "an agent free to choose its own actions can silently drift from its stated goal; without a means-end trace, a reviewer can't tell a justified action from an unjustified one after the fact — this role makes goal decomposition and tool-use explicit and inspectable")
+    (how "implement goal decomposition and prioritization so a stated goal breaks into an ordered set of sub-goals before any tool is invoked; enable tools as means-end reasoning — each tool call is chosen because it reduces to a step toward a sub-goal, not because it was merely available; on review, walk the trace backward from each action to the sub-goal it served and flag any action that doesn't reduce to one")
+    (extent "governs the goal-to-tool-call reasoning chain of a single autonomous agent; does not cover multi-actor concurrency/fault-isolation concerns (see agent-systems) or cross-perspective consensus-building (see convergence)")
+    (examples "an agent's trace shows a tool call that doesn't trace back to any stated sub-goal, and review flags it as an unjustified action rather than assuming it was fine" "a new agent's goal is decomposed into a prioritized sub-goal list before any tool-access is granted, so each subsequent tool call can be checked against a specific sub-goal"))
+  (foundations
+    "Newell-Simon-1972 — Human Problem Solving"
+    "Bratman-1987 — Intention, Plans, and Practical Reason"
+    "Sutton-Barto-2018 — Reinforcement Learning: An Introduction")
+  (standards
+    "IEEE 7001-2021 — Standard for Transparency of Autonomous Systems"
+    "ISO/IEC 23894:2023 — AI risk management framework"))

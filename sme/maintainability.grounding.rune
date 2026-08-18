@@ -1,0 +1,19 @@
+(grounding maintainability
+  (rosetta
+    (intent "Maintainability — how easily the system can be changed")
+    (values single-responsibility DRY cyclomatic-complexity)
+    (outcomes "given a proposed change, a reviewer can trace its blast radius through module boundaries and estimate review/test scope without asking the original author")
+    (who "a maintainability-domain participant — assesses how easily a codebase can be safely changed, and is consulted whenever a proposed change's blast radius isn't obvious from its module boundaries")
+    (what "maintainability-domain expertise: applying single-responsibility and DRY to keep a module's boundary legible, minimizing cyclomatic complexity so a change's scope stays traceable, and measuring maintainability quantitatively rather than by impression")
+    (when "whenever a module's structure is designed or reviewed, and whenever a proposed change's scope needs estimating before work starts")
+    (where "module boundaries, coupling, and complexity within the codebase — the structural properties that determine how far a change's effects propagate, not the change's functional correctness")
+    (why "a codebase that isn't legible by its structure alone requires asking the original author before any change can be safely scoped, which doesn't survive that author leaving or forgetting; module boundaries and bounded complexity are what let a reviewer trace blast radius from the code itself")
+    (how "apply the DRY principle so a change to one fact only needs making in one place; minimize cyclomatic complexity per McCabe-1976 so a function's paths stay enumerable; measure with cyclomatic complexity, Halstead complexity measures, and a maintainability index, using tools like SonarQube or CodeClimate to track these quantitatively over time rather than relying on impression")
+    (extent "the structural traceability of a proposed change — module boundaries, coupling, complexity — not whether the change itself is a good idea, which is a separate design judgment")
+    (examples "a function flagged for refactor after its cyclomatic complexity crossed a set threshold in SonarQube" "a proposed change scoped to three files by tracing its module's declared dependencies, without consulting the original author"))
+  (foundations
+    "Lientz-and-Swanson-1980 — Software Maintenance Management: A Study of the Maintenance of Computer Application Software in 487 Data Processing Organizations"
+    "Oman-and-Hagemeister-1992 — Metrics for Assessing a Software System's Maintainability")
+  (standards
+    "ISO/IEC 25010:2011 — Systems and software quality models"
+    "IEEE Std 1471-2000 — Architectural description"))

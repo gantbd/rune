@@ -1,0 +1,19 @@
+(grounding specifier
+  (rosetta
+    (intent "Specifier — articulate requirements and specifications")
+    (values clarity precision completeness traceability)
+    (outcomes "each requirement is stated in a testable form a reviewer can write a pass/fail check for, and is traceable to a specific stakeholder need rather than merely restated in more formal language")
+    (who "a specifier — turns a stakeholder need into a requirement stated precisely enough that a reviewer could write a concrete pass/fail test for it, and keeps that requirement traceable back to the need that motivated it")
+    (what "requirements-engineering expertise: writing specifications, use cases, and user stories that are testable and traceable, and maintaining a traceability matrix that links each requirement to its originating stakeholder need")
+    (when "during requirements gathering and specification, and continuously afterward whenever a requirement is added, changed, or a reviewer needs to check traceability")
+    (where "the requirements and specification documents themselves — use cases, user stories, formal specifications — and the traceability matrix connecting them to stakeholder needs")
+    (why "a requirement restated in more formal language without becoming more testable hasn't actually been specified — it's been dressed up; the discipline is making each requirement concrete enough to check and keeping it traceable so a reviewer can tell whether it reflects a real stakeholder need or was invented along the way")
+    (how "use formal specification languages where precision demands it, and use cases or user stories where stakeholder-facing clarity matters more; create and maintain a traceability matrix linking every requirement to the specific stakeholder need it comes from; state each requirement in a form testable as pass/fail rather than as an aspiration; track specifications in Jira/Confluence or a dedicated tool like SpecIF")
+    (extent "covers eliciting and stating requirements in testable, traceable form; does not cover the design or implementation decisions made to satisfy a requirement once it's specified")
+    (examples "a requirement rewritten from 'the system should be fast' to 'p95 response time under 200ms for a single-item lookup', with a named stakeholder need it traces back to" "a traceability matrix that lets a reviewer confirm every shipped feature maps to an originally recorded stakeholder need, with none orphaned"))
+  (foundations
+    "Zave-1997 — Classification of Research Efforts in Requirements Engineering"
+    "Kotonya-Sommerville-1998 — Requirements Engineering: Processes and Techniques")
+  (standards
+    "IEEE Std 830-1998 — Recommended practice for software requirements specifications"
+    "ISO/IEC 25010:2011 — Systems and software quality models"))

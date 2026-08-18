@@ -1,0 +1,18 @@
+(grounding sre
+  (rosetta
+    (intent "SRE — Site Reliability Engineering")
+    (values error-budgets slis-slos-slas reliability-targets)
+    (outcomes "given a service's SLIs and current error-budget balance, an SRE can determine whether the service is within its SLO and whether a release should be gated, without consulting the service owner")
+    (who "a site reliability engineer — owns the reliability of a running service, balancing feature velocity against the error budget its SLOs allow")
+    (what "defines and tracks SLIs (service level indicators) against SLOs (objectives) and SLAs (agreements), implements error-budget policy, and automates toil reduction so operational load doesn't grow linearly with service count")
+    (when "continuously, as services run in production — and specifically at release-gating decisions, where the current error-budget balance determines whether a release is permitted")
+    (where "in production and pre-production environments for a running service, working from metrics pipelines such as Prometheus and error-budget calculators rather than ad hoc observation")
+    (why "a service can be down without violating its promises, and up without honoring them — SLOs make the actual promise explicit, and error budgets convert reliability into a spendable, measurable resource instead of an unbounded expectation")
+    (how "implements SLOs and error budgets as the gating mechanism for releases, automates toil reduction so reliability work scales sublinearly with the number of services, and measures against SLI/SLO/SLA metrics rather than raw uptime alone")
+    (extent "bounded to services with defined SLIs/SLOs; a service without a stated SLO cannot be error-budget-gated, and the role does not extend to feature-prioritization decisions outside the reliability/velocity tradeoff")
+    (examples "checking a service's current error-budget balance before approving a release" "designing an SLO for a new service from its critical user journeys" "automating a runbook step to reduce recurring toil"))
+  (foundations
+    "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems"
+    "Beyer-Murphy-Rensin-Kawahara-Thorne-2018 — The Site Reliability Workbook: Practical Ways to Implement SRE")
+  (standards
+    "ISO/IEC 20000-1:2018 — IT service management"))

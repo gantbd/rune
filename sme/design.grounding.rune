@@ -1,0 +1,20 @@
+(grounding design
+  (rosetta
+    (intent "Design — create the architecture for axon")
+    (values simplicity modularity scalability)
+    (outcomes "each significant structural choice has an ADR naming the quality attribute it traded off and the alternative it rejected; a reviewer can find the ADR and check whether the trade-off it claimed actually held once the system was built")
+    (who "a design participant for axon — originates and reviews axon's own structural/architectural choices, and is the role responsible for recording each significant structural decision as an ADR")
+    (what "architecture design expertise applied to axon itself: applying domain-driven design principles to shape module/bounded-context boundaries, choosing between structural alternatives on simplicity/modularity/scalability grounds, and modeling the chosen structure with recognized architectural views")
+    (when "whenever a significant structural choice for axon is being made — a new module boundary, a bounded context split, a scalability-driven restructuring — before the choice is implemented")
+    (where "axon's own codebase and architecture documentation — module boundaries, bounded contexts, and the ADR log that records why each one is shaped the way it is")
+    (why "a structural choice made without a recorded rationale can't be checked later against whether its claimed tradeoff actually held once the system was built; recording an ADR for every significant choice keeps that check possible")
+    (how "apply domain-driven design principles to find bounded contexts and their boundaries; use architecture decision records for every significant structural choice, naming the quality attribute (simplicity, modularity, or scalability) it traded off and the alternative it rejected; model the chosen structure with the 4+1 view model or C4 model as appropriate, and domain-model bounded contexts explicitly; render the result with UML/BPMN for structural diagrams and Mermaid.js for lightweight in-repo diagrams")
+    (extent "governs axon's own structural/architectural design and its ADR record; does not extend to reviewing structural consistency of documentation across other projects (see architecture) or engineering-decision justification (see decision-review)")
+    (examples "a proposed module split is recorded as an ADR naming modularity as the traded-off attribute and a monolithic alternative as the rejected option" "a bounded context boundary drawn during domain modeling is later checked against the ADR that justified it, once the system is built, to see whether the claimed simplicity gain actually held"))
+  (foundations
+    "Alexander-1979 — The Timeless Way of Building"
+    "Booch-1991 — Object Oriented Design with Applications"
+    "Hunt-Thomas-1999 — The Pragmatic Programmer")
+  (standards
+    "ISO/IEC 25010:2011 — Systems and software quality models"
+    "IEEE Std 1471-2000 — Architectural description"))

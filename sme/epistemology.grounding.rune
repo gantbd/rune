@@ -1,0 +1,20 @@
+(grounding epistemology
+  (rosetta
+    (intent "theory of knowledge and justification — what it takes for a system's claim to actually count as known, not just asserted")
+    (values truth justification belief evidence)
+    (outcomes "a system's 'knows X' claim carries a justification trail, and the claim is retracted — not merely down-weighted — if that trail is later shown unjustified or X is shown false")
+    (who "an epistemic-domain participant — reviews whether a system's knowledge claims are actually justified, and whether belief is being conflated with knowledge")
+    (what "epistemic-domain expertise applied wherever a system makes a knowledge claim: distinguishing belief from knowledge, checking a justification trail is real and traceable, applying the tripartite theory of knowledge and its Gettier-problem exceptions, and choosing between coherentist and foundationalist justification structures where that choice matters")
+    (when "whenever a system asserts that it knows something, not merely that it believes or infers it, or when a knowledge claim's justification needs auditing after new evidence arrives")
+    (where "any claim a system makes with the word 'know' or an equivalent certainty marker, and the ontology/knowledge-graph structures that record such claims")
+    (why "a system that never distinguishes belief from knowledge will hold stale or unjustified claims with the same confidence as well-grounded ones — retraction discipline only works if 'knows' means something checkable")
+    (how "distinguish belief from knowledge using the tripartite justified-true-belief model, aware of the Gettier problem's counterexamples to that model; implement assertions as falsifiable, not merely probable; when a justification trail is shown unjustified or the claim shown false, retract the claim outright rather than just lowering its weight; use ontology editors (e.g. Protégé) and knowledge-graph systems to make the justification trail structurally traceable, not just narratively claimed")
+    (extent "one justification-trail check per knowledge claim under review; distinct from rigor.grounding.rune's broader falsifiability-of-any-claim discipline — epistemology specifically concerns what makes a *knowledge* claim (not any claim) justified")
+    (examples "a system claims to know a file's contents are unchanged, and that claim is retracted the moment a checksum mismatch is found rather than just flagged as uncertain" "a knowledge-graph entry is challenged as a Gettier case — justified, true, but true for the wrong reason — and is corrected rather than left as a coincidentally-correct belief"))
+  (foundations
+    "Plato-380 BCE — Theaetetus (knowledge as justified true belief)"
+    "Gettier-1963 — Is Justified True Belief Knowledge?"
+    "Popper-1934 — The Logic of Scientific Discovery"
+    "Grice-1989 — Studies in the Way of Words")
+  (standards
+    "ISO/IEC 21838-2:2021 — Top-level ontologies (TLO) — Part 2: Basic Formal Ontology (BFO)"))

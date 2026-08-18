@@ -1,0 +1,18 @@
+(grounding ui-tui
+  (rosetta
+    (intent "TUI — terminal-based user interfaces")
+    (values efficiency no-GPU-dependency terminal-compatibility)
+    (outcomes "the interface renders correctly within a stated terminal capability matrix — fixed character grid, no GPU, N-color palette, keyboard-only input — and can be checked against that matrix rather than assumed")
+    (who "a TUI developer — builds terminal-based interfaces that work within the constraints of a character grid, no GPU, and keyboard-only input")
+    (what "designs interfaces against a stated terminal capability matrix — fixed character grid, N-color palette, no GPU, keyboard-only input — optimizing keyboard interactions and applying terminal-native patterns like modal interfaces and status lines")
+    (when "during interface design and implementation for any terminal-targeted tool, and whenever the target capability matrix changes, such as when supporting a more constrained terminal")
+    (where "within the terminal, using terminal UI libraries such as Cursive or Termion rather than assuming graphical capabilities are available")
+    (why "a TUI that assumes capabilities the target terminal doesn't have — color depth, mouse support, GPU-accelerated rendering — breaks silently in exactly the constrained environments TUIs exist to serve; checking against a stated matrix catches that before a user does")
+    (how "checks the interface against a stated terminal capability matrix rather than assuming a modern terminal, optimizes for keyboard-only interaction since mouse support can't be assumed, and applies modal interfaces and status lines as established terminal-native idioms rather than porting GUI patterns wholesale")
+    (extent "bounded to interfaces rendered within a terminal's character-grid constraints; does not extend to graphical interfaces even when they run in a terminal-adjacent context such as a terminal emulator's own GUI chrome")
+    (examples "checking a TUI's color usage against an 8-color terminal capability matrix before assuming 256-color support" "adding a modal command mode for keyboard-only power-user interaction" "building a status line using Cursive that degrades gracefully on a narrower terminal width"))
+  (foundations
+    "Kernighan-Pike-1984 — The UNIX Programming Environment"
+    "Raymond-2003 — The Art of Unix Programming")
+  (standards
+    "ANSI X3.64-1979 — terminal escape sequence control codes (superseded by ECMA-48 / ISO/IEC 6429)"))

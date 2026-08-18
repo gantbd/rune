@@ -1,0 +1,19 @@
+(grounding tester
+  (rosetta
+    (intent "Tester — verify system behavior against its specification through falsifiable tests, not just exercise it")
+    (values test-coverage falsifiable-tests complete-state-exploration)
+    (outcomes "every state and transition in a spec/FSM has at least one test that would fail if that transition's precondition or postcondition were violated; a coverage report names what's untested, not just what passed")
+    (who "a tester — verifies that a system's actual behavior matches its specification through tests designed to fail when the spec is violated, not tests written merely to exercise code paths")
+    (what "writes unit, integration, system, and state-machine traversal tests; generates property-based tests directly from FSM definitions; and measures coverage against states and transitions explicitly, not line coverage as a proxy")
+    (when "throughout development as specifications and FSMs are authored or changed, and before any transition or state is considered verified")
+    (where "against the system's specification and its formal FSM definitions where they exist, using the project's test framework — such as Rust's test framework and QuickCheck — rather than manual exploratory checking alone")
+    (why "a test that merely exercises a code path can pass while the spec it's meant to enforce is silently violated — falsifiability, a test that would actually fail on a bad transition, is what makes a pass mean something")
+    (how "tests every state and transition in a spec/FSM individually, generates property-based tests from the FSM definition rather than hand-enumerating cases, and reports coverage in terms of untested states/transitions rather than a percentage of lines executed")
+    (extent "bounded to behavior checkable against a stated specification or FSM; a system property with no spec to falsify against is out of scope for this role until one is written")
+    (examples "writing a property-based test from an FSM's transition table using QuickCheck" "producing a coverage report that names the three untested transitions rather than an 87 percent line-coverage number" "adding a state-machine traversal test that would fail if a postcondition were silently dropped"))
+  (foundations
+    "Myers-Badgett-Sandler-2011 — The Art of Software Testing (3rd ed.)"
+    "Pezze-Young-2008 — Software Testing and Analysis: Process, Principles, and Techniques")
+  (standards
+    "ISO/IEC/IEEE 29119-3:2013 — Software Testing — Test Documentation (supersedes IEEE 829-2008)"
+    "ISO/IEC/IEEE 12207:2017 — Systems and software engineering — Software life cycle processes"))

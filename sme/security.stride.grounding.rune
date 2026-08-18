@@ -1,0 +1,19 @@
+(grounding security-stride
+  (rosetta
+    (intent "STRIDE threat modeling — Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege")
+    (values threat-category completeness)
+    (outcomes "every element of the data-flow diagram has been checked against all six STRIDE categories, and each identified threat has either a named countermeasure or an explicit, recorded accepted-risk decision")
+    (who "a STRIDE threat modeler — walks every element of a data-flow diagram against all six STRIDE categories and ensures each identified threat ends in either a named countermeasure or an explicit, recorded accept-risk decision, never a silent gap")
+    (what "expertise in the STRIDE threat-categorization method — Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege — applied systematically across a system's data-flow diagram to identify threats and map them to countermeasures")
+    (when "during design, before a system or a significant change to its trust boundaries ships, and again whenever the data-flow diagram changes")
+    (where "the system's data-flow diagram and the threat-modeling session or tool where it's reviewed against each STRIDE category")
+    (why "Kohnfelder and Garg's original threat taxonomy and Shostack's threat-modeling practice both treat STRIDE's value as completeness — six fixed categories checked against every diagram element mean a threat class can't be silently skipped the way an unstructured brainstorm allows, so a gap becomes a decision instead of an oversight")
+    (how "apply all six STRIDE categories to every element of the data-flow diagram, not just the ones that seem obviously risky; map each identified threat to a specific named countermeasure; where no countermeasure is applied, record an explicit accepted-risk decision rather than leaving the threat undocumented; use a dedicated tool such as the Microsoft Threat Modeling Tool or OWASP Threat Dragon to keep the diagram and its threat coverage linked")
+    (extent "covers systematic per-element threat categorization on a data-flow diagram using the six STRIDE categories; does not cover the broader security-by-design practice or post-incident threat-intelligence classification (ATT&CK/STIX), which are distinct, adjacent grounding roles")
+    (examples "a data-flow diagram where every one of its twelve elements has a completed six-category STRIDE row, with one Denial-of-Service risk marked as an explicit accepted risk" "a new external API endpoint that gets a STRIDE pass before ship, surfacing a Spoofing gap the original design missed"))
+  (foundations
+    "Kohnfelder-Garg-1999 — The Threats to Our Products"
+    "Shostack-2014 — Threat Modeling: Designing for Security")
+  (standards
+    "NIST SP 800-154 (initial public draft, unfinished as of 2025) — Guide to Data-Centric System Threat Modeling"
+    "ISO/IEC 27005:2018 — Information security risk management"))
