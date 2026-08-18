@@ -13,6 +13,39 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_0280_suffix_tests.sh}")))
 
+; citation-grammar tests (rune/req/citation-structuring.md) — TDD red by
+; design. validate_grounding in scry.ml still accepts (foundations ...)/
+; (standards ...) as flat opaque-string lists; this suite specifies the
+; (citation KEY (rationale ...)?) replacement before that code changes. See
+; run_citation_grammar_tests.sh's own header comment.
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_citation_grammar_tests.sh
+  ../scry.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_citation_grammar_tests.sh}")))
+
+; rune-loader tests (rune/fsm/rune-loader.machine.rune) — TDD red by design.
+; rune_loader.exe does not exist yet (session task #4); this rule's own
+; dependency on ../rune_loader.exe is expected to fail dune's build with a
+; missing-target error until that executable is written, the correct red
+; status per the same TDD discipline test/axon/boot_test.exs already used
+; against a not-yet-written Axon.Boot. See run_rune_loader_tests.sh's own
+; header comment for the CLI interface this suite specifies.
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_rune_loader_tests.sh
+  ../rune_loader.exe
+  ../ref_resolve.exe)
+ (action
+  (bash "RUNE_LOADER=%{dep:../rune_loader.exe} RUNE_LOADER_REF_RESOLVE=%{dep:../ref_resolve.exe} bash %{dep:run_rune_loader_tests.sh}")))
+
 ; t6_prover PT-2 factorization verification tests (ADR-0380
 ; ENG-2-PT-2 + ADR-0376 §"Proposed ENG-2 prototyping sequencing" PT-2
 ; verbatim).

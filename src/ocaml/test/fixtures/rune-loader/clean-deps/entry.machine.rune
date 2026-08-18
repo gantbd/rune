@@ -1,0 +1,28 @@
+(machine entry
+  (rosetta
+    (intent "an entry rune with one real (ref depends-on ...) target")
+    (values stability)
+    (outcomes "the machine exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "rune-loader's resolving state must resolve a real, existing target")
+    (how "a single state, no edges, one ref")
+    (extent "one state")
+    (examples "a fixture with one real dependency"))
+  (ref depends-on rune:widget)
+  (initial only)
+  (state only
+    (rosetta
+      (intent "the only state")
+      (values stability)
+      (outcomes "nothing else happens")
+      (who "a test")
+      (what "the only state")
+      (when "always")
+      (where "here")
+      (why "minimal fixtures need at least one state")
+      (how "remain here")
+      (extent "forever")
+      (examples "a fixture with one state"))))

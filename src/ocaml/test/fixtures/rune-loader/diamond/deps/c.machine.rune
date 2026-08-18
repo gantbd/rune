@@ -1,0 +1,28 @@
+(machine c
+  (rosetta
+    (intent "the other arm of a diamond fixture — depends on d")
+    (values stability)
+    (outcomes "the machine exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "the other arm of the diamond, converging on d with b")
+    (how "a single state, one ref")
+    (extent "one state")
+    (examples "the other half of a diamond fixture"))
+  (ref depends-on rune:d)
+  (initial only)
+  (state only
+    (rosetta
+      (intent "the only state")
+      (values stability)
+      (outcomes "nothing else happens")
+      (who "a test")
+      (what "the only state")
+      (when "always")
+      (where "here")
+      (why "minimal fixtures need at least one state")
+      (how "remain here")
+      (extent "forever")
+      (examples "a fixture with one state"))))

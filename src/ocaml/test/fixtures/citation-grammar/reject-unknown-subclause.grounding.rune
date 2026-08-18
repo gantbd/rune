@@ -1,0 +1,17 @@
+(grounding fixture-role
+  (rosetta
+    (intent "test fixture — a (citation ...) with an unrecognized sub-clause beyond key and rationale")
+    (values testing)
+    (outcomes "scry rejects a (year ...) sub-clause inside (citation ...) — the schema is closed to key + rationale only")
+    (who "the citation-grammar test suite")
+    (what "a minimal grounding rune exercising the reject case for the closed-schema decision")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/citation-grammar/")
+    (why "rune/req/citation-structuring.md deliberately chose key+rationale only over a full bibliographic schema (author/year/venue as separate fields) — no stated use case justified the added surface. A stray (year ...) clause slipping through unrejected would silently reopen that decision")
+    (how "scry src/ocaml/test/fixtures/citation-grammar/reject-unknown-subclause.grounding.rune")
+    (extent "this fixture only")
+    (examples "(citation \"Key\" (year \"1974\")) — (year ...) is not a recognized citation sub-clause"))
+  (foundations
+    (citation "Feynman-1974 — Cargo Cult Science" (year "1974")))
+  (standards
+    (citation "ISO/IEC 25010:2011 — SQuaRE")))

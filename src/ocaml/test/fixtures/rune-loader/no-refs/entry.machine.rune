@@ -1,0 +1,27 @@
+(machine entry
+  (rosetta
+    (intent "a trivial entry rune with no (ref ...) clauses at all")
+    (values stability)
+    (outcomes "the machine exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "rune-loader's own resolving state must resolve trivially when the closure is just the entry itself")
+    (how "a single state, no edges, no refs")
+    (extent "one state")
+    (examples "a trivial fixture"))
+  (initial only)
+  (state only
+    (rosetta
+      (intent "the only state")
+      (values stability)
+      (outcomes "nothing else happens")
+      (who "a test")
+      (what "the only state")
+      (when "always")
+      (where "here")
+      (why "minimal fixtures need at least one state")
+      (how "remain here")
+      (extent "forever")
+      (examples "a fixture with one state"))))

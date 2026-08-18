@@ -1,0 +1,15 @@
+(grounding d
+  (rosetta
+    (intent "the shared convergence point of a diamond fixture — reached via both b and c")
+    (values stability)
+    (outcomes "the grounding exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "must be resolved successfully once, not flagged as a cycle for being reached twice")
+    (how "a trivial grounding, no further refs")
+    (extent "one grounding")
+    (examples "the shared point of a diamond fixture"))
+  (foundations "N/A-1970 — fixture citation")
+  (standards "N/A — fixture, not a real standard"))

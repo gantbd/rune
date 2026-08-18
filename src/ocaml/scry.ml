@@ -326,7 +326,7 @@ let read_file path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -1423,7 +1423,7 @@ let validate_node (s : Sexp.t) : (node, error list) result =
    lossy lowering to the FSM core (gates-as-sub-nodes, the per-node rosetta of
    children, and references are dropped) — enough to reach every smith target;
    node-native codegen is staged. *)
-let node_to_actor_sexp ~(source : Sexp.t) (n : node) : Sexp.t =
+let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
   let a s = Sexp.Atom s in
   (* the complete original node, carried as a NESTED SEXP (not a stringified
      atom — that would double-escape non-ASCII) into the lens, so the full
@@ -1451,11 +1451,9 @@ let node_to_actor_sexp ~(source : Sexp.t) (n : node) : Sexp.t =
       ([ a "actor"; a n.n_name;
         Sexp.List [ a "states"; a n.n_name ];
         Sexp.List [ a "initial"; a n.n_name ];
-        Sexp.List [ a "events" ];
-        compass n.n_rosetta ]
-      @ narrative n.n_rosetta
-      @ [ rune_source;
-        Sexp.List [ a "transitions" ] ])
+        Sexp.List [ a "events" ] ]
+      @ (if lean then [] else compass n.n_rosetta :: narrative n.n_rosetta @ [ rune_source ])
+      @ [ Sexp.List [ a "transitions" ] ])
   | NCompound c ->
     let event_of e = match e.e_emits with x :: _ -> x | [] -> e.e_from ^ "__" ^ e.e_to in
     let events = List.sort_uniq compare (List.map event_of c.n_edges) in
@@ -1529,6 +1527,27 @@ let node_to_actor_sexp ~(source : Sexp.t) (n : node) : Sexp.t =
       | [] -> []
       | rs -> [ Sexp.List (a "rungs" :: rs) ]
     in
+    (* per-state postconditions, sibling to the per-edge (transitions ...)
+       block: a state's own (outcomes ...) field IS its postcondition, per
+       arch/PRINCIPLES.md's FSMs-as-canonical-functors bullet, but until now
+       it was only recoverable by parsing the full rune-source echo — the
+       exact asymmetry that let a state's outcome contradict its own
+       incoming edge's precondition hide undetected in axon.machine.rune's
+       first adversarial review pass. Compact and query-able now, matching
+       how (transitions ...) already works for edges. *)
+    let postconditions_block =
+      match c.n_states with
+      | [] -> []
+      | states ->
+        [ Sexp.List
+            (a "postconditions"
+             :: List.map
+                  (fun (s : node) ->
+                    Sexp.List
+                      [ a "postcondition"; Sexp.List [ a "state"; a s.n_name ];
+                        Sexp.List (List.map a s.n_rosetta.n_outcomes) ])
+                  states) ]
+    in
     (* relation declarations (ADR-0202 §6): name + walks (ref-kinds) + bound, so the
        resolvers/projection see the reachability contract. *)
     let relations_block =
@@ -1558,16 +1577,15 @@ let node_to_actor_sexp ~(source : Sexp.t) (n : node) : Sexp.t =
       ([ a "actor"; a n.n_name;
          Sexp.List (a "states" :: List.map (fun (s : node) -> a s.n_name) c.n_states);
          Sexp.List [ a "initial"; a c.n_initial ];
-         Sexp.List (a "events" :: List.map (fun e -> Sexp.List [ a "event"; a e ]) events);
-         compass n.n_rosetta ]
-       @ narrative n.n_rosetta
-       @ [ rune_source ]
+         Sexp.List (a "events" :: List.map (fun e -> Sexp.List [ a "event"; a e ]) events) ]
+       @ (if lean then [] else compass n.n_rosetta :: narrative n.n_rosetta @ [ rune_source ])
        @ guards
        @ criteria_to_sexp c.n_gates
        @ rungs_block
        @ relations_block
        @ conditions_block
        @ effects_block
+       @ postconditions_block
        @ [ Sexp.List (a "transitions" :: List.map transition c.n_edges) ])
 
 (* ============================================================
@@ -1691,6 +1709,61 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
    | _ -> add (Node_error "a realm rune is (realm NAME (rosetta …) (resource …)* (principal …)*)"));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
+(* Validates one (foundations ...) or (standards ...) clause body under the
+   citation-structuring grammar (rune/req/citation-structuring.md): each
+   entry must be (citation "KEY" (rationale "...")?), replacing the old flat
+   opaque-string form. `key` stays a single undecomposed string — no
+   author/year/venue split, since no consumer asked to query by those
+   fields separately (Akaike's added-complexity-must-buy-power logic, per
+   rune/sme/parsimony.grounding.rune, argued directly against building it).
+   `rationale` is optional: a direct count against rune/sme/*.grounding.rune
+   found 90% of existing citations are bare key-only, so requiring rationale
+   on every citation would invent authoring work the migration itself has
+   no reason to demand. *)
+let validate_citations ~ctx ~clause_name name (entries : Sexp.t list) : error list =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let bad_shape () =
+    add
+      (Node_error_at
+         ( Printf.sprintf
+             "%s: (%s …) entries must be (citation \"KEY\" (rationale \"...\")?) — not a bare string or other form (rune/req/citation-structuring.md)"
+             ctx clause_name,
+           name ))
+  in
+  List.iter
+    (fun entry ->
+      match entry with
+      | Sexp.List (Sexp.Atom "citation" :: Sexp.Atom key :: rest) when String.trim key <> "" -> (
+        match rest with
+        | [] -> ()
+        | [ Sexp.List (Sexp.Atom "rationale" :: rat) ] -> (
+          match rat with
+          | [ Sexp.Atom r ] when String.trim r <> "" -> ()
+          | _ ->
+            add
+              (Node_error_at
+                 ( Printf.sprintf
+                     "%s: (%s …) citation's (rationale …) must be a single non-empty string, or omitted entirely"
+                     ctx clause_name,
+                   name )))
+        | _ ->
+          add
+            (Node_error_at
+               ( Printf.sprintf
+                   "%s: (%s …) citation has an unrecognized sub-clause — only an optional (rationale \"...\") is allowed after the key (schema is closed, ADR-0203)"
+                   ctx clause_name,
+                 name )))
+      | Sexp.List (Sexp.Atom "citation" :: _) ->
+        add
+          (Node_error_at
+             ( Printf.sprintf "%s: (%s …) citation is missing its key — (citation \"KEY\" ...) requires a non-empty key string"
+                 ctx clause_name,
+               name ))
+      | _ -> bad_shape ())
+    entries;
+  List.rev !errs
+
 (* ---- Grounding dialect (ADR-0264 earned-only: authored here) -------------
    A grounding rune declares a rosetta-governed judgment backed by real,
    checkable citations — either a role/persona's expertise across a set of
@@ -1728,18 +1801,114 @@ let validate_grounding (s : Sexp.t) : (unit, error list) result =
      (match find_clause "foundations" body with
       | None -> add (Node_error_at ("grounding: missing required (foundations …) — a citation grounds every judgment", name))
       | Some [] -> add (Node_error_at ("grounding: (foundations …) must be non-empty", name))
-      | Some xs ->
-        (match atoms xs with
-         | Ok _ -> ()
-         | Error _ -> add (Node_error_at ("grounding: (foundations …) must be a list of citation atoms/strings", name))));
+      | Some xs -> List.iter add (validate_citations ~ctx:"grounding" ~clause_name:"foundations" name xs));
      (match find_clause "standards" body with
       | None -> add (Node_error_at ("grounding: missing required (standards …) — a recognized standards-body citation grounds every judgment", name))
       | Some [] -> add (Node_error_at ("grounding: (standards …) must be non-empty", name))
-      | Some xs ->
-        (match atoms xs with
-         | Ok _ -> ()
-         | Error _ -> add (Node_error_at ("grounding: (standards …) must be a list of citation atoms/strings", name))))
+      | Some xs -> List.iter add (validate_citations ~ctx:"grounding" ~clause_name:"standards" name xs))
    | _ -> add (Node_error "a grounding rune is (grounding NAME (rosetta …) (concern …)? (foundations …) (standards …))"));
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
+(* ---- Lattice dialect (authored to close a real, three-times-named gap:
+   axon's CONCERN-TAXONOMY.md's own Open section, GAP_ANALYSIS.md item 1,
+   and this file's own (ensemble …) clause comment above all separately
+   named the same unmet need — a concern-domain taxonomy with no
+   compiler-checked representation, only markdown a human reads).
+
+   A lattice rune declares a faceted concern-domain taxonomy (Ranganathan
+   analysis, per rune/sme/librarian.grounding.rune's own methodology): a
+   set of named facets, each holding the (concern …) tag-pairs — root
+   term + narrower term, matching a grounding rune's own (concern A B)
+   clause shape exactly — that belong to it. Two concern tags are
+   orthogonal (for ensemble-orthogonality purposes, arch/PRINCIPLES.md's
+   productive-adversariality principle) exactly when they land in
+   different facets; this rune is what "different facets" checks against
+   mechanically instead of by eyeballing a markdown table.
+
+   Facets carry NO required rosetta of their own — deliberately, per
+   rune/sme/parsimony.grounding.rune: a facet's reason for existing is
+   fully carried by which concerns land under it, and a full eleven-field
+   rosetta repeated once per facet would be restatement wearing the form
+   of rigor, not new checkable content. The lattice's own top-level
+   rosetta is where the taxonomy's overall rationale belongs. Full rosetta
+   IS required there (ADR-0201, same as every other dialect); the clause
+   schema is closed (skip not, ADR-0203). *)
+let validate_lattice (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let chk_rosetta ctx tok rest =
+    match parse_rosetta rest with
+    | Error e -> add e
+    | Ok r ->
+      List.iter
+        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
+        (rosetta_missing r)
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "lattice" :: Sexp.Atom name :: body) ->
+     chk_rosetta "lattice" name body;
+     (match reject_unknown_clauses ~ctx:"lattice" ~allowed:[ "rosetta"; "facet" ] body with
+      | Error e -> add e | Ok () -> ());
+     let facet_forms =
+       List.filter (function Sexp.List (Sexp.Atom "facet" :: _) -> true | _ -> false) body
+     in
+     if facet_forms = [] then
+       add (Node_error_at ("lattice: at least one (facet …) is required — a taxonomy with no facets checks nothing", name));
+     (* per-facet: a name, and one or more (member A B) tag-pairs — no
+        facet-level rosetta requirement, see the dialect comment above *)
+     let facet_members = Hashtbl.create 16 in
+     (* pair -> facet name it was first seen under, for the cross-facet
+        uniqueness check below (CONCERN-TAXONOMY.md's own stated rule: "a
+        concern tag belongs to exactly one facet") *)
+     let seen_pairs = Hashtbl.create 32 in
+     List.iter
+       (function
+         | Sexp.List (Sexp.Atom "facet" :: Sexp.Atom fname :: frest) ->
+           (match reject_unknown_clauses ~ctx:(Printf.sprintf "facet '%s'" fname) ~allowed:[ "member" ] frest with
+            | Error e -> add e | Ok () -> ());
+           let member_forms =
+             List.filter (function Sexp.List (Sexp.Atom "member" :: _) -> true | _ -> false) frest
+           in
+           if member_forms = [] then
+             add (Node_error_at (Printf.sprintf "facet '%s': at least one (member A B) is required — an empty facet has no orthogonality meaning" fname, fname));
+           let members =
+             List.filter_map
+               (function
+                 | Sexp.List [ Sexp.Atom "member"; Sexp.Atom a; Sexp.Atom b ] -> Some (a, b)
+                 | Sexp.List (Sexp.Atom "member" :: _) ->
+                   add (Node_error_at (Printf.sprintf "facet '%s': (member A B) needs exactly two atoms — a concern's root term and its narrower term, matching a grounding rune's own (concern A B) clause" fname, fname));
+                   None
+                 | _ -> None)
+               member_forms
+           in
+           List.iter
+             (fun (a, b) ->
+               (match Hashtbl.find_opt seen_pairs (a, b) with
+                | Some prior_facet when prior_facet <> fname ->
+                  add (Node_error_at
+                         (Printf.sprintf "facet '%s': (member %s %s) already belongs to facet '%s' — a concern tag belongs to exactly one facet" fname a b prior_facet, fname))
+                | Some _ ->
+                  add (Node_error_at (Printf.sprintf "facet '%s': (member %s %s) is declared more than once in this facet" fname a b, fname))
+                | None -> Hashtbl.add seen_pairs (a, b) fname)
+             )
+             members;
+           Hashtbl.replace facet_members fname members
+         | _ -> ())
+       facet_forms;
+     (* duplicate facet names would silently merge under Hashtbl.replace
+        above — catch it explicitly rather than let it pass quietly *)
+     let facet_names =
+       List.filter_map (function Sexp.List (Sexp.Atom "facet" :: Sexp.Atom n :: _) -> Some n | _ -> None) facet_forms
+     in
+     let rec check_dups = function
+       | [] -> ()
+       | n :: rest ->
+         if List.mem n rest then
+           add (Node_error_at (Printf.sprintf "lattice: facet '%s' is declared more than once" n, name));
+         check_dups rest
+     in
+     check_dups facet_names
+   | _ -> add (Node_error "a lattice rune is (lattice NAME (rosetta …) (facet NAME (member A B)*)*)"));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* ADR-0201 (canonical/invariant): comments are forbidden in a rune — the rosetta
@@ -1765,8 +1934,20 @@ let find_comment (s : string) : (int * int) option =
   !result
 
 let () =
-  match Array.to_list Sys.argv with
-  | _ :: [path] ->
+  (* --lean (ADR-0264 earned-only: authored to close a named gap — measured
+     on a real compiled file, the essay tier (compass/narrative/rune-source)
+     is 93% of output an execution/navigation-focused caller never asked
+     for). Filtered out of argv rather than given its own match arm, so it
+     composes with every dialect's existing path-matching below without
+     duplicating it; dialects with no essay tier to trim (world, config,
+     workspace, forge, realm, grounding, lattice) just ignore it silently
+     rather than erroring — there's nothing wrong with passing it, it's
+     simply a no-op for them. *)
+  let args = List.tl (Array.to_list Sys.argv) in
+  let lean = List.mem "--lean" args in
+  let paths = List.filter (fun a -> a <> "--lean") args in
+  match paths with
+  | [path] ->
     let contents = read_file path in
     (* ADR-0201 (canonical/invariant): comments are forbidden in *every* rune,
        in every dialect — the rosetta is the sole carrier of context. This is a
@@ -1853,6 +2034,13 @@ let () =
        (match validate_grounding sexp with
         | Ok () -> print_endline (Sexp.to_string_hum sexp)
         | Error errs -> report errs)
+     | "lattice" ->
+       (* a faceted concern-domain taxonomy — validate structure + full
+          top-level rosetta + closed clause-bag + cross-facet tag-pair
+          uniqueness, round-trip the canonical rune. *)
+       (match validate_lattice sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
      | "machine" | "state" | "gate" ->
        (* the node grammar (ADR-0186/0188/0191) — honest constructors: parse +
           core validation (rosetta demand, structure, reachability, the effect
@@ -1860,14 +2048,14 @@ let () =
           smith pipeline codegens it. *)
        (match validate_node sexp with
         | Ok n ->
-          print_endline (Sexp.to_string_hum (node_to_actor_sexp ~source:sexp n))
+          print_endline (Sexp.to_string_hum (node_to_actor_sexp ~lean ~source:sexp n))
         | Error errs -> report errs)
      | other ->
        report
          [ Node_error
              (Printf.sprintf
-                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, or grounding"
+                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, or lattice"
                 other) ])
   | _ ->
-    prerr_endline "usage: scry <file.rune>";
+    prerr_endline "usage: scry [--lean] <file.rune>";
     exit 2

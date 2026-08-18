@@ -1,0 +1,28 @@
+(machine a
+  (rosetta
+    (intent "half of a two-file cycle fixture — depends on b")
+    (values stability)
+    (outcomes "the machine exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "rune-loader's resolving state must detect a cycle rather than walk it forever")
+    (how "a single state, no edges, one ref to b")
+    (extent "one state")
+    (examples "half of a cycle fixture"))
+  (ref depends-on rune:b)
+  (initial only)
+  (state only
+    (rosetta
+      (intent "the only state")
+      (values stability)
+      (outcomes "nothing else happens")
+      (who "a test")
+      (what "the only state")
+      (when "always")
+      (where "here")
+      (why "minimal fixtures need at least one state")
+      (how "remain here")
+      (extent "forever")
+      (examples "a fixture with one state"))))

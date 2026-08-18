@@ -1,0 +1,15 @@
+(grounding widget
+  (rosetta
+    (intent "a real, resolvable dependency target for rune-loader's clean-deps fixture")
+    (values stability)
+    (outcomes "the grounding exists and resolves")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "rune-loader's resolving state needs at least one genuinely resolvable target to prove the success path")
+    (how "a trivial grounding with the required clauses")
+    (extent "one grounding")
+    (examples "a trivial dependency fixture"))
+  (foundations "N/A-1970 — fixture citation")
+  (standards "N/A — fixture, not a real standard"))

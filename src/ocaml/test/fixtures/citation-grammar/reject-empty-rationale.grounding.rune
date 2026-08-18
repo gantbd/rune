@@ -1,0 +1,17 @@
+(grounding fixture-role
+  (rosetta
+    (intent "test fixture — a (rationale ...) clause present but empty")
+    (values testing)
+    (outcomes "scry rejects a (rationale) with no text — either omit the clause entirely or give it real content")
+    (who "the citation-grammar test suite")
+    (what "a minimal grounding rune exercising the reject case for an empty rationale")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/citation-grammar/")
+    (why "an empty rationale clause is decorative apparatus with no content — the exact ritual-vs-value distinction rune/sme/parsimony.grounding.rune exists to catch; better to refuse it outright than let it compile as if it said something")
+    (how "scry src/ocaml/test/fixtures/citation-grammar/reject-empty-rationale.grounding.rune")
+    (extent "this fixture only")
+    (examples "(citation \"Key\" (rationale)) with the rationale clause present but its own body empty"))
+  (foundations
+    (citation "Feynman-1974 — Cargo Cult Science" (rationale)))
+  (standards
+    (citation "ISO/IEC 25010:2011 — SQuaRE")))

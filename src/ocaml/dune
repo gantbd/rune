@@ -9,6 +9,36 @@
  (name scry)
  (libraries parsexp sexplib0))
 
+; lattice_check — resolves an ensemble's role names to their real
+; rune/sme/*.grounding.rune files, reads each (concern A B), and computes
+; real orthogonality verdicts against a .lattice.rune's facet structure.
+; Second half of the gap scry's own validate_lattice closed the structural
+; half of (see lattice_check.ml's own header comment for the full account).
+; Deliberately a separate tool, not a scry subcommand — scry stays
+; single-file/surface-grammar-only by existing precedent (pies' ADR-0260).
+
+(executable
+ (name lattice_check)
+ (libraries parsexp sexplib0))
+
+; ref_resolve — resolves one namespace-qualified (ref RELATION TARGET)
+; target to a real file, closing the "cross-rune target resolution is
+; staged" gap scry's own (ref …) grammar comment names. See
+; ref_resolve.ml's own header comment for the full account.
+
+(executable
+ (name ref_resolve))
+
+; rune_loader — implements rune/fsm/rune-loader.machine.rune: transitive
+; (ref …) resolution (three-color marking keyed by resolved file path, not
+; qualified name) + indexing. Invokes ref_resolve as a subprocess per
+; target, matching this toolchain's own established composition pattern
+; (e.g. smith invoking scry). See rune_loader.ml's own header comment.
+
+(executable
+ (name rune_loader)
+ (libraries parsexp sexplib0 unix))
+
 ; OCaml-side T6 categorical proof discharge prover (per ADR-0376
 ; ENG-2-PT-1 ratified at ADR-0377 + ADR-0380 ENG-2-PT-2 ratified at
 ; this cycle + ADR-0174 algebraic backbone). PT-2 ships the actual

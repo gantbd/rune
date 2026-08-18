@@ -1,0 +1,28 @@
+(machine entry
+  (rosetta
+    (intent "an entry rune whose one ref target collides — two different-dialect files share a barename")
+    (values stability)
+    (outcomes "the machine exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "a barename search matching more than one file is ambiguous and must be refused, not silently resolved to whichever the search happened to find first — mirrors a real, already-existing collision in this workspace (rune/sme/gap-analysis.grounding.rune vs rune/fsm/gap-analysis.machine.rune)")
+    (how "a single state, no edges, one ref whose barename search hits two files")
+    (extent "one state")
+    (examples "a fixture reproducing a real cross-dialect barename collision"))
+  (ref depends-on rune:widget)
+  (initial only)
+  (state only
+    (rosetta
+      (intent "the only state")
+      (values stability)
+      (outcomes "nothing else happens")
+      (who "a test")
+      (what "the only state")
+      (when "always")
+      (where "here")
+      (why "minimal fixtures need at least one state")
+      (how "remain here")
+      (extent "forever")
+      (examples "a fixture with one state"))))

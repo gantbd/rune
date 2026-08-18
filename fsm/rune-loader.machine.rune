@@ -1,0 +1,216 @@
+(machine rune-loader
+  (rosetta
+    (intent "resolve an entry rune's (ref …) targets transitively into a loaded, queryable set — the bootloader half of an agent-context 'core OS' design: a small persistent index over a resolved rune corpus, distinct from an agent re-reading raw files per question")
+    (values fidelity consistency stability)
+    (outcomes
+      "given an entry rune, every (ref …) target it names, and every target those name, transitively, resolves to a real file — or the load fails fast naming which target didn't and why, not just that loading failed"
+      "a cyclic (ref …) chain (A depends-on B, B depends-on A, directly or through intermediates) is detected and refused rather than causing an unbounded walk"
+      "once ready, the resolved set is available as one queryable index an agent asks targeted questions of, not N raw files it has to re-read per question")
+    (who "an agent, or the future MCP server wrapping this loader, driving a load; rune/bin/ref_resolve (not yet built, tracked separately) performing each individual (ref …) target's resolution — this FSM calls it repeatedly, it doesn't reimplement target resolution itself; the entry rune and every rune it transitively references")
+    (what "the path from an entry rune's path to either a ready, queryable index or a reported load failure — not what an agent does with that index once ready (a separate query-layer concern this FSM hands off to, not covered here), and not how one (ref …) target resolves to a file (the resolver tool's own job — namespace-qualified lookup, e.g. rune:rigor vs pies:rigor, disambiguating the real cross-project name collisions found before this design started — this FSM only calls it once per target, transitively)")
+    (when "begins whenever an agent or the future MCP server needs a rune's transitive dependency set loaded before querying it; ends when the index is ready or the load is reported failed; does not recur for one load — a later re-load (e.g. after a referenced file changes on disk) is a fresh pass through this same machine, not a state this machine re-enters mid-flight")
+    (where "rune/fsm/, alongside gap-analysis.machine.rune and its own process-skill siblings — this is a bounded workflow skill, not a role/grounding (rune/sme/'s territory) and not axon-specific (axon/'s territory); the entry point for a design discussion that distinguished context loading (this FSM) from context utilization (a separate query layer) and unloading (a separate, later concern) — see rune-loader's own extent field for the exact boundary")
+    (why "grounded in a real design discussion, not invented from nothing: scry's own (ensemble …) grammar comment already says cross-rune target resolution is staged; the same is true of (ref …) — scry validates the clause's surface grammar (relation ∈ the closed vocabulary, target well-formed) but never follows it to a real file. This FSM is the first real consumer of that resolution once rune/bin/ref_resolve exists — walked transitively, since an agent loading one entry rune needs its whole dependency closure, not just one hop. Cycle detection is a genuine correctness requirement, not defensive padding: an unbounded transitive walk over a cyclic (ref …) chain would simply hang, the same reachability concern axon/spec/registry-flow.machine.rune's own realm-dialect precedent (belongs-to/member acyclicity, ADR-0202 §6) already treats as a real proof obligation, not an edge case to hope never occurs")
+    (how "parse the entry rune; extract its (ref …) clauses; resolve each target via rune/bin/ref_resolve, then recurse into that target's own (ref …) clauses, using three-color marking (white/gray/black, Cormen et al.'s DFS cycle detection) rather than a flat visited set — a flat set would falsely flag a diamond-shaped shared dependency (two branches both reaching the same third file) as a cycle; only reaching a gray node (still on the active path) is a real cycle, reaching a black node (already fully resolved via another branch) is not. The color map is keyed by each target's *resolved file path*, not by its qualified name — a qualified name is only the address used to reach a file this time, and two different qualified names (e.g. two namespaces that happen to alias the same directory) can resolve to the identical file; cycle detection is a property of the file being re-entered, not of which name addressed it, so keying by qualified name would let the same file slip back in through a second name unflagged, or falsely flag a legitimately-shared file reached by two different addresses; check every target in the closure before deciding pass/fail, so a resolution failure names every target that didn't resolve, not just the first one an unspecified walk order happened to reach — the same non-determinism fix axon.machine.rune's own loading-registry state already needed twice, applied here from the start rather than found by a second review; once the full transitive set resolves clean, build an index over it — keyed by qualified name for query purposes (indexing's own concern, decoupled from the file-path keying resolution uses for cycle detection; two different qualified names resolving to the same file simply become two valid index entries pointing at the same content, not a collision) — indexing itself cannot fail, see indexing's own why field; report ready, or fail naming every unresolved target or every cycle found")
+    (extent "entry rune to ready index, or load-failed, exactly once per load. Explicitly excludes three things, each a separate concern by design, not an oversight: querying the index once ready (the query layer — a distinct, separately-tested component this FSM's ready state hands off to); unloading or evicting part of an already-ready index (a later concern, designed once the query layer itself exists, since unload is a property of what the query layer holds, not of how loading happened); and the MCP transport that will eventually wrap this loader for use outside a single agent's own process (a thin exposure layer added only once the loader and query logic are independently proven, not before)")
+    (examples "loading axon.machine.rune as an entry point resolves its refs into axon's other flow-dimension files, once those refs are wired in as structural (ref …) clauses rather than left as prose" "a target that doesn't resolve — a typo'd role name, or a bare name where a namespace prefix (rune: vs pies:) was needed to disambiguate a real collision — fails the load naming exactly which ref and why" "a cyclic dependency, two files each (ref depends-on)-ing the other, directly or through a third file between them, is detected and refused rather than hanging"))
+
+  (initial invoked)
+
+  (state invoked
+    (rosetta
+      (intent "hold the workflow at receipt of an entry rune's path, before any resolution begins")
+      (values stability)
+      (outcomes "an entry rune path is available to begin resolution from")
+      (who "the agent or MCP server requesting a load")
+      (what "the loader's entry state")
+      (when "the instant a load is requested")
+      (where "the first stage of the FSM")
+      (why "a load needs a named starting point distinguishing 'a load was requested' from any resolution work actually having begun")
+      (how "remain here until the resolve-requested edge is taken")
+      (extent "the initial state only")
+      (examples "an agent requests axon.machine.rune loaded as an entry point" "the future MCP server receives a load call naming an entry rune")))
+
+  (state resolving
+    (rosetta
+      (intent "parse the entry rune and transitively resolve every (ref …) target it names, and every target those name, tracking visited targets to detect cycles")
+      (values fidelity consistency)
+      (outcomes "every (ref …) target in the entry rune's full transitive closure resolves to a real file with no cycle detected, or resolution has failed fast naming every target that didn't resolve, not just one, plus any cycle found")
+      (who "rune-loader itself, delegating each individual target's resolution to rune/bin/ref_resolve")
+      (what "the transitive-resolution stage")
+      (when "once an entry rune path is available")
+      (where "between invoked and indexing (on success) or load-failed (on failure)")
+      (why "an agent loading one entry rune needs its whole dependency closure resolved before an index can be built over it — resolving only the entry's own direct refs would leave the loaded set incomplete the moment any referenced file itself references a third")
+      (how "parse the entry rune; extract (ref …) clauses; resolve each target, then recurse into that target's own (ref …) clauses; three-color mark by resolved file path (white/gray/black), not by qualified name — gray means still on the active path, a file reappearing gray is a real cycle; black means already fully resolved via a different branch, a legitimately shared dependency, not a cycle; branch on whether the full closure resolved clean")
+      (extent "one transitive resolution pass per load, however many targets the closure actually contains")
+      (examples "an entry rune with no (ref …) clauses at all resolves trivially, its closure being itself alone" "a five-file transitive chain resolves in full before indexing begins" "a target naming a role that exists in two projects without a namespace prefix fails resolution, naming the ambiguity")))
+
+  (state indexing
+    (rosetta
+      (intent "build the queryable index over the fully resolved transitive set")
+      (values fidelity consistency)
+      (outcomes "a queryable index exists over every file in the resolved set — states, edges, postconditions, refs, concern tags, catalogued per file, keyed by each file's fully-qualified name")
+      (who "rune-loader itself")
+      (what "the index-construction stage")
+      (when "once the entry rune's full transitive closure has resolved clean")
+      (where "between resolving and ready — this state has no failure branch of its own, see why")
+      (why "the whole point of loading is to hand a future query layer one structured index instead of N raw files it would otherwise have to re-parse per question — building that index is real work distinct from resolution itself, but it cannot itself fail: every entry is keyed by its fully-qualified name (rune:widget, not bare widget), and two different targets have different qualified names by construction, so no two entries can ever collide under the same key. A bare-name convenience lookup was considered and deliberately dropped — by the time an agent queries a loaded index, every entry already carries its qualified name from the (ref …) clause that pulled it in, so qualified-only costs a few characters per query against a realistically small closure, not a real burden, while a bare-name index would have bought back exactly the ambiguity qualification exists to remove, plus its own collision-detection machinery, its own failure state, and its own tests, all to save keystrokes nobody had actually asked for. This mirrors registry-flow.machine.rune's own registering state, whose postcondition is likewise unconditional once its own precondition (validation) already passed")
+      (how "walk every file in the resolved set; catalogue its states, edges, postconditions, refs, and concern tags into one index keyed by each file's fully-qualified name, so a query layer can look up by qualified name, by state, or by concern")
+      (extent "one index-construction pass per load, covering every file the resolving stage resolved")
+      (examples "a five-file resolved set indexes cleanly into one queryable structure" "two distinct resolved files that happen to share a bare name under different namespaces (rune:rigor and pies:rigor) both index cleanly under their own distinct qualified keys, with no bare-name lookup to collide")))
+
+  (state ready
+    (rosetta
+      (intent "the load is complete: the entry rune's full transitive closure is resolved and indexed")
+      (values fidelity consistency stability)
+      (outcomes "a queryable index is available over the entry rune's full transitive closure; this machine's own run is complete for this load")
+      (who "the query layer, which consumes this index; any agent or MCP client that requested the load")
+      (what "the terminal successful-load stage — reached with no outgoing edges")
+      (when "the instant indexing completes")
+      (where "the terminal success branch of the rune-loader FSM, reached from indexing")
+      (why "an agent or the future MCP server needs one definite, named moment marking the index as actually queryable, not merely 'resolution finished'")
+      (how "hand the built index to the query layer; a later re-load (e.g. after a referenced file changes) is a fresh pass through this machine from invoked, not a re-entry into this state")
+      (extent "the index's queryable lifetime, until explicitly unloaded (the query layer's own concern) or a fresh load supersedes it")
+      (examples "an agent queries the newly ready index for what axon.machine.rune depends on" "the future MCP server reports the load complete to its caller")))
+
+  (state load-failed
+    (rosetta
+      (intent "a structural load failure — one or more unresolved targets, or a detected cycle — is reported rather than handing back a partial or silently wrong index")
+      (values fidelity stability)
+      (outcomes "the load has failed; the specific stage and cause are reported by name — every unresolved target, not just one, or the cycle's member files — never merely 'load failed'")
+      (who "the agent or MCP client that requested the load, reading the reported failure")
+      (what "the terminal failed-load stage — reached with no outgoing edges")
+      (when "after resolving fails to close the transitive set — an unresolved target, or a cycle")
+      (where "the terminal failure branch of the rune-loader FSM, reachable from resolving only — indexing has no failure branch of its own, see indexing's own why field")
+      (why "a partially resolved set handed back as if it were complete would be worse than a clear failure — an agent querying an incomplete index has no way to know it's incomplete unless the load itself refused to pretend otherwise")
+      (how "report the failed stage and its specific cause by name; do not hand back a partial index")
+      (extent "one reported failure per load attempt that doesn't reach ready")
+      (examples "a typo'd ref target fails resolution, naming the exact target string that didn't resolve" "a two-file cycle fails resolution, naming both files")))
+
+  (edge
+    (from invoked)
+    (to resolving)
+    (emit resolve-requested)
+    (rosetta
+      (intent "hand control from load receipt into transitive resolution")
+      (values stability)
+      (outcomes "the entry rune's transitive resolution begins")
+      (who "rune-loader, having received an entry rune path")
+      (what "the invoked-to-resolving transition")
+      (when "immediately once an entry rune path is available")
+      (where "between invoked and resolving")
+      (why "resolution must begin before any index can be built")
+      (how "emit resolve-requested and enter resolving")
+      (extent "one transition per load")
+      (examples "a load request immediately begins resolving its entry rune's refs"))
+    (precondition "invoked's postcondition holds"))
+
+  (edge
+    (from resolving)
+    (to indexing)
+    (emit resolved)
+    (rosetta
+      (intent "advance a fully, cleanly resolved transitive set into index construction")
+      (values fidelity consistency)
+      (outcomes "index construction begins over the fully resolved set")
+      (who "rune-loader, having resolved every target in the closure with no cycle")
+      (what "the resolving-to-indexing transition")
+      (when "once the entry rune's full transitive closure resolves with no unresolved target and no cycle")
+      (where "between resolving and indexing")
+      (why "indexing should only begin once the set it indexes is known complete and acyclic")
+      (how "emit resolved and enter indexing")
+      (extent "one transition per successful resolution pass")
+      (examples "a five-file closure finishes resolving clean and indexing begins"))
+    (precondition "resolving's postcondition holds, and the full transitive closure resolved with no unresolved target and no cycle"))
+
+  (edge
+    (from resolving)
+    (to load-failed)
+    (emit resolution-failed)
+    (rosetta
+      (intent "route a resolution failure — one or more unresolved targets or a detected cycle — to load-failed by name")
+      (values fidelity)
+      (outcomes "the load fails, reporting every unresolved target, not just one, or the cycle's member files")
+      (who "rune-loader, having found one or more unresolved targets, or a cycle")
+      (what "the resolving-to-load-failed transition")
+      (when "once any target in the closure fails to resolve, or a cycle is detected")
+      (where "between resolving and load-failed")
+      (why "an incomplete or cyclic closure must not silently become a partial index — the failure needs to be reported at the stage and with the specific cause it actually occurred at")
+      (how "emit resolution-failed, naming every unresolved target or the cycle, and enter load-failed")
+      (extent "one transition per resolution failure")
+      (examples "a typo'd ref target fails resolution" "a two-file cycle is detected and refused"))
+    (precondition "resolving's postcondition holds, and at least one target failed to resolve, or a cycle was detected"))
+
+  (edge
+    (from indexing)
+    (to ready)
+    (emit indexed)
+    (rosetta
+      (intent "advance the built index into the ready terminal state")
+      (values fidelity consistency stability)
+      (outcomes "the load is complete; the index is queryable")
+      (who "rune-loader, having indexed the full resolved set")
+      (what "the indexing-to-ready transition")
+      (when "once indexing completes")
+      (where "between indexing and ready")
+      (why "this is the single moment the load becomes genuinely useful — a queryable index exists, not just a resolved file list; unconditional, since indexing has no failure branch of its own — see indexing's own why field")
+      (how "emit indexed and enter ready")
+      (extent "one transition per successful load")
+      (examples "a five-file resolved set finishes indexing and the load reaches ready"))
+    (precondition "indexing's postcondition holds"))
+
+  (signal resolve-requested
+    (rosetta
+      (intent "signal that an entry rune's transitive resolution has begun")
+      (values stability)
+      (outcomes "observers know a load has moved from receipt into active resolution")
+      (who "rune-loader and any observer of the load pipeline")
+      (what "the resolve-requested signal")
+      (when "raised the moment invoked hands off to resolving")
+      (where "emitted on the invoked-to-resolving edge")
+      (why "observers should know when a load genuinely begins, not merely that it was requested")
+      (how "raised by the invoked-to-resolving transition")
+      (extent "one event per load")
+      (examples "a load request raises this the instant resolution begins")))
+
+  (signal resolved
+    (rosetta
+      (intent "signal that the entry rune's full transitive closure resolved clean")
+      (values fidelity consistency)
+      (outcomes "observers know index construction may now begin")
+      (who "rune-loader and any observer of the load pipeline")
+      (what "the resolution-success signal")
+      (when "raised the moment the full closure resolves with no unresolved target and no cycle")
+      (where "emitted on the resolving-to-indexing edge")
+      (why "indexing must not begin before resolution is confirmed complete and acyclic")
+      (how "raised by the resolving-to-indexing transition")
+      (extent "one event per successful resolution pass")
+      (examples "a five-file closure raises this signal once every target resolves")))
+
+  (signal resolution-failed
+    (rosetta
+      (intent "signal that resolution found an unresolved target or a cycle")
+      (values fidelity)
+      (outcomes "observers know the load failed at the resolution stage, and why")
+      (who "rune-loader and any observer of the load pipeline")
+      (what "the resolution-failure signal")
+      (when "raised the moment an unresolved target or a cycle is found")
+      (where "emitted on the resolving-to-load-failed edge")
+      (why "an agent or MCP client needs to know immediately that the load failed here specifically, and which target or cycle caused it")
+      (how "raised by the resolving-to-load-failed transition")
+      (extent "one event per resolution failure")
+      (examples "a typo'd target raises this signal naming itself as the cause")))
+
+  (signal indexed
+    (rosetta
+      (intent "signal that the resolved set was indexed")
+      (values fidelity consistency stability)
+      (outcomes "observers know the load is complete and the index is queryable")
+      (who "rune-loader, the query layer, and any observer of the load pipeline")
+      (what "the indexing-success signal")
+      (when "raised the moment indexing completes")
+      (where "emitted on the indexing-to-ready edge")
+      (why "the query layer needs to know exactly when the index it will be asked to answer questions against is actually complete")
+      (how "raised by the indexing-to-ready transition")
+      (extent "one event per successful load")
+      (examples "the query layer begins accepting questions the instant this signal fires"))))

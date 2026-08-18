@@ -1,0 +1,15 @@
+(grounding widget
+  (rosetta
+    (intent "one of two colliding same-barename targets — the grounding half")
+    (values stability)
+    (outcomes "the grounding exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "a barename collision fixture needs two genuinely different files sharing one barename")
+    (how "a trivial grounding")
+    (extent "one grounding")
+    (examples "half of a collision fixture"))
+  (foundations "N/A-1970 — fixture citation")
+  (standards "N/A — fixture, not a real standard"))

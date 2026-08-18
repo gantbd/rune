@@ -1,0 +1,19 @@
+(grounding fixture-role
+  (rosetta
+    (intent "test fixture — a citation carrying an explicit rationale clause")
+    (values testing)
+    (outcomes "scry accepts a (citation KEY (rationale ...)) form")
+    (who "the citation-grammar test suite")
+    (what "a minimal grounding rune exercising one accept case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/citation-grammar/")
+    (why "roughly 10% of the real corpus's citations carry real standalone rationale beyond the title (rune/req/citation-structuring.md), and that must remain expressible")
+    (how "scry src/ocaml/test/fixtures/citation-grammar/valid-with-rationale.grounding.rune")
+    (extent "this fixture only")
+    (examples "(citation \"Parnas-1972 — On the Criteria...\" (rationale \"grounds structural decomposition\"))"))
+  (foundations
+    (citation "Parnas-1972 — On the Criteria to Be Used in Decomposing Systems into Modules"
+      (rationale "grounds structural decomposition and information-hiding judgment directly")))
+  (standards
+    (citation "ISO/IEC 25010:2011 — SQuaRE"
+      (rationale "the quality-model standard this fixture's own outcomes are phrased against"))))

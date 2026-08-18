@@ -1,0 +1,27 @@
+(machine widget
+  (rosetta
+    (intent "one of two colliding same-barename targets — the machine half")
+    (values stability)
+    (outcomes "the machine exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "a barename collision fixture needs two genuinely different files sharing one barename")
+    (how "a single trivial state")
+    (extent "one state")
+    (examples "half of a collision fixture"))
+  (initial only)
+  (state only
+    (rosetta
+      (intent "the only state")
+      (values stability)
+      (outcomes "nothing else happens")
+      (who "a test")
+      (what "the only state")
+      (when "always")
+      (where "here")
+      (why "minimal fixtures need at least one state")
+      (how "remain here")
+      (extent "forever")
+      (examples "a fixture with one state"))))

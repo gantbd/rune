@@ -1,0 +1,17 @@
+(grounding fixture-role
+  (rosetta
+    (intent "test fixture — a citation with a bare key and no rationale")
+    (values testing)
+    (outcomes "scry accepts a (citation KEY) with no (rationale ...) clause")
+    (who "the citation-grammar test suite")
+    (what "a minimal grounding rune exercising one accept case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/citation-grammar/")
+    (why "most citations in the real corpus are bare key-only (rune/req/citation-structuring.md — 171 of 190 measured directly); this must stay a legal, non-degenerate form, not something requiring invented rationale text")
+    (how "scry src/ocaml/test/fixtures/citation-grammar/valid-bare-key.grounding.rune")
+    (extent "this fixture only")
+    (examples "(citation \"Feynman-1974 — Cargo Cult Science\")"))
+  (foundations
+    (citation "Feynman-1974 — Cargo Cult Science (Caltech commencement address)"))
+  (standards
+    (citation "ISO/IEC 25010:2011 — SQuaRE")))

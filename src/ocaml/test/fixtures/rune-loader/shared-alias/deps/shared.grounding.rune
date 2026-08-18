@@ -1,0 +1,15 @@
+(grounding shared
+  (rosetta
+    (intent "one real file, addressed via two different namespace-qualified names in the same closure")
+    (values stability)
+    (outcomes "the grounding exists")
+    (who "a test")
+    (what "a fixture")
+    (when "during testing")
+    (where "a temp fixture directory")
+    (why "reached twice under two different qualified names but is the same file — must resolve once without error, not fail as ambiguous or cyclic")
+    (how "a trivial grounding, no further refs")
+    (extent "one grounding")
+    (examples "a file reachable under two aliases"))
+  (foundations "N/A-1970 — fixture citation")
+  (standards "N/A — fixture, not a real standard"))

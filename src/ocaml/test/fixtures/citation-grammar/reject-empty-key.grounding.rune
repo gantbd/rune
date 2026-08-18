@@ -1,0 +1,17 @@
+(grounding fixture-role
+  (rosetta
+    (intent "test fixture — a (citation ...) clause with no key string at all")
+    (values testing)
+    (outcomes "scry rejects a (citation) with nothing after the tag")
+    (who "the citation-grammar test suite")
+    (what "a minimal grounding rune exercising the reject case for a missing key")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/citation-grammar/")
+    (why "a citation with no key cites nothing — this must be structurally impossible to author, not just discouraged")
+    (how "scry src/ocaml/test/fixtures/citation-grammar/reject-empty-key.grounding.rune")
+    (extent "this fixture only")
+    (examples "(citation) with no key string"))
+  (foundations
+    (citation))
+  (standards
+    (citation "ISO/IEC 25010:2011 — SQuaRE")))

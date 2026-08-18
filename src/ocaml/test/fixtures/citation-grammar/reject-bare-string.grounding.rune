@@ -1,0 +1,17 @@
+(grounding fixture-role
+  (rosetta
+    (intent "test fixture — an old-style bare citation string, no (citation ...) wrapper")
+    (values testing)
+    (outcomes "scry rejects a foundations entry that is a plain string rather than (citation ...)")
+    (who "the citation-grammar test suite")
+    (what "a minimal grounding rune exercising the reject case for the pre-migration free-text form")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/citation-grammar/")
+    (why "the migration (rune/req/citation-structuring.md) retires the flat opaque-string list entirely — a lingering bare string must fail loudly, not silently pass as before")
+    (how "scry src/ocaml/test/fixtures/citation-grammar/reject-bare-string.grounding.rune")
+    (extent "this fixture only")
+    (examples "(foundations \"Feynman-1974 — Cargo Cult Science\") with no (citation ...) wrapper"))
+  (foundations
+    "Feynman-1974 — Cargo Cult Science (Caltech commencement address)")
+  (standards
+    (citation "ISO/IEC 25010:2011 — SQuaRE")))
