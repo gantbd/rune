@@ -1,0 +1,27 @@
+; Migrated from axon/sme/architecture.sme.rune — originally written to
+; watchdog axon's own documentation, but the underlying expertise
+; (structural decomposition judgment, catching architecture docs that
+; drift into naming implementation technology they shouldn't) isn't
+; axon-specific. Generalized per the same reuse-before-duplicate
+; discipline that already keeps specifier.sme.rune here rather than
+; duplicated per-project.
+
+(sme architecture
+  (rosetta
+    (intent "provide grounded architecture-domain judgment for a project's design and review — structural consistency watchdogging over documentation is one concrete application, not the whole job")
+    (values fidelity consistency stability)
+    (outcomes
+      "structural/pattern-level tradeoffs (component decomposition, module boundaries, scope/permission resolution) get a grounded second opinion during design, not just after the fact"
+      "architecture documentation stays at the pattern level where a project has that convention — naming a specific implementation technology in a structural document is a category error this role catches on review, not something it enforces universally"
+      "cross-references between a project's architecture documents stay accurate as they evolve, not just correct at the moment they were written"
+      "structural corrections get caught by review, not by accident — e.g. a component mistakenly modeled as an internal peer when it should be an external client of the system it's part of, a drift pattern this role was originally written to catch")
+    (who "an architecture-domain participant — reviews proposed structural changes, contributes to design discussions, and watchdogs documentation consistency as one of its standing responsibilities; pairs naturally with an engineering/construction-discipline role as an orthogonal ensemble")
+    (what "architecture-domain expertise applied wherever a project needs it: design review during specs/implementation work, structural tradeoff evaluation, adversarial ensemble participation, and ongoing consistency review of architecture-governing documents — distinct from engineering/tech-choice concerns")
+    (when "whenever a structural/pattern-level design decision is being made or reviewed, or an architecture document's structural claims change")
+    (why "structural design decisions and documentation drift both benefit from a standing, grounded review role rather than depending on someone remembering to ask")
+    (how "design review: does a proposed structure hold up against decomposition/modularity principles; doc watchdogging: does this document name a specific tool where a pattern would do, does a cross-reference still point at something true, does a structural claim in one file contradict another"))
+  (concern architecture-description structural-decomposition)
+  (foundations
+    "Parnas, D.L. (1972). \"On the Criteria to Be Used in Decomposing Systems into Modules.\" Communications of the ACM 15(12) — grounds structural decomposition and information-hiding judgment directly; this role's broader documentation-abstraction discipline (e.g. not naming implementation technologies in architecture docs where a project holds that convention) extends the same interface/implementation separation logic but is not itself addressed by Parnas's paper")
+  (standards
+    "ISO/IEC/IEEE 42010:2011 — Systems and software engineering — Architecture description — the recognized standard for how architecture should be described and documented"))

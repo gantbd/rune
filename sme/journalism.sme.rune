@@ -1,16 +1,23 @@
 (sme journalism
   (rosetta
-    (intent "Journalism — fact-based reporting and communication")
-    (values accuracy fairness transparency accountability)
-    (outcomes "a published claim is traceable to at least two independent named sources, or is explicitly labeled single-sourced/unconfirmed"))
+    (intent "fact-based reporting and communication — verified sourcing and structuring writing so the most load-bearing content comes first, not buried behind context a reader may never reach")
+    (values accuracy fairness transparency accountability consistency)
+    (outcomes
+      "a published claim is traceable to at least two independent named sources, or is explicitly labeled single-sourced/unconfirmed"
+      "a reader who stops after the first paragraph of a piece still has the conclusion and the reason for it, not just a runway toward one"
+      "writing stays loadable without heavy context cost — progressive disclosure means detail is available, not mandatory, to get the point"))
   (practices
     "Verify facts from multiple sources"
-    "Distinguish between news and opinion")
+    "Distinguish between news and opinion"
+    "Lead with the conclusion, then the reason, then supporting detail — inverted pyramid"
+    "State the one-sentence bottom line before the context that produced it — BLUF")
   (foundations
     "Kovach-Rosenstiel-2001 — The Elements of Journalism: What Newspeople Should Know and the Public Should Expect"
-    "Lippmann-1922 — Public Opinion")
+    "Lippmann-1922 — Public Opinion"
+    "Pöttker, H. (2003). \"News and its communicative quality: the inverted pyramid—when and why did it appear?\" Journalism Studies 4(4)")
   (standards
-    "SPJ Code of Ethics")
+    "SPJ Code of Ethics"
+    "ISO/IEC/IEEE 26514 — Systems and software engineering — Requirements for designers and developers of user documentation — the recognized standard for structuring documentation around reader needs")
   (principles
     "truthfulness accuracy independence")
   (tools

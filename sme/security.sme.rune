@@ -16,7 +16,8 @@
   (standards
     "ISO/IEC 27001:2022 — Information security management"
     "NIST SP 800-53 — Security and privacy controls"
-    "OWASP Top Ten")
+    "OWASP Top Ten"
+    "ISO/IEC 27034 — Application security — security in the software development lifecycle specifically, distinct from ISO/IEC 27001's organization-level information-security management")
   (principles
     "Principle of least privilege"
     "Defense in depth"
