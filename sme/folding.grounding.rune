@@ -11,6 +11,7 @@
     (how "compose the fold as a monadic bind over the FSM's stages, applying each context-match rule as a catamorphism step; verify consistency by re-running the fold and checking the resulting SME set is stable under model checking; use scry to compile the resulting FSM and confirm structural closedness")
     (extent "which SMEs a stage's context implies, and the rule that implied each — not the substantive judgment any folded-in SME then applies to that stage")
     (examples "red stage → default QA ensemble + security SME because the stage handles data" "green stage → default QA ensemble + network SME because the stage makes external calls"))
+  (concern ensemble-composition folding)
   (foundations
     (citation "Moggi-1991 — Notions of Computation and Monads")
     (citation "Meijer-Fokkinga-Paterson-1991 — Functional Programming with Bananas, Lenses, Envelopes and Barbed Wire (catamorphisms/generalized fold)"))

@@ -11,6 +11,7 @@
     (how "implements SLOs and error budgets as the gating mechanism for releases, automates toil reduction so reliability work scales sublinearly with the number of services, and measures against SLI/SLO/SLA metrics rather than raw uptime alone")
     (extent "bounded to services with defined SLIs/SLOs; a service without a stated SLO cannot be error-budget-gated, and the role does not extend to feature-prioritization decisions outside the reliability/velocity tradeoff")
     (examples "checking a service's current error-budget balance before approving a release" "designing an SLO for a new service from its critical user journeys" "automating a runbook step to reduce recurring toil"))
+  (concern site-reliability incident-response)
   (foundations
     (citation "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems")
     (citation "Beyer-Murphy-Rensin-Kawahara-Thorne-2018 — The Site Reliability Workbook: Practical Ways to Implement SRE"))
