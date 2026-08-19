@@ -251,8 +251,10 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
    unregistered rather than added the same way again without one) —
    this document's own scope is the fold mechanism, not axon's taxonomy
    membership.
-4. ~~A dendrite query tool wrapping `fold_check`.~~ In progress — see
-   dendrite's own `req/REQUIREMENTS.md` for the record once landed.
+4. ~~A dendrite query tool wrapping `fold_check`.~~ **Done.** `query_fold`
+   — see dendrite's own `req/REQUIREMENTS.md` Query vocabulary section
+   for the full record, including a real bug found live (`RuneMcp.
+   Watcher`'s dialect-suffix stripping not knowing about `fold`).
 5. ~~Author the real fold rule table content.~~ **Done.** `rune/sme/
    triggers.fold.rune` — 8 rules, each traced to a real source in its
    own rosetta `how` field: `folding.grounding.rune`'s own two literal
