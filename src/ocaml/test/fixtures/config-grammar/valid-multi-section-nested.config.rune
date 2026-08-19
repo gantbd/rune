@@ -1,0 +1,7 @@
+(config
+  (network
+    (host localhost)
+    (port 4499)
+    (retry (max 3) (backoff exponential)))
+  (logging
+    (level info)))

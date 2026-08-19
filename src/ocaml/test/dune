@@ -43,6 +43,20 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_fold_grammar_tests.sh}")))
 
+; config-grammar tests (rune/req/config.md) — validate_config already
+; exists in scry.ml (ADR-0174); this suite backfills real test coverage
+; that never existed, confirmed by direct search before writing
+; anything. See run_config_grammar_tests.sh's own header comment.
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_config_grammar_tests.sh
+  ../scry.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_config_grammar_tests.sh}")))
+
 ; fold_check tests (rune/req/folding.md) — real invocations against real
 ; fixtures (a scry-verified fold rune, isolated role stubs distinct from
 ; the real rune/sme corpus). See run_fold_check_tests.sh's own header
