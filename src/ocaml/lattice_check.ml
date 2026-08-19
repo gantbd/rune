@@ -24,7 +24,20 @@
    Reuses parsexp/sexplib0 directly (same libraries scry.ml uses) rather
    than duplicating scry's own validation logic — this tool trusts its
    inputs are already scry-valid; it is a downstream consumer, not a
-   second validator. *)
+   second validator.
+
+   Roles are namespace-qualified targets (NS:barename), resolved against
+   one or more `--namespace NS=DIR` bindings — mirroring ref_resolve.ml's
+   own real convention exactly, not a bespoke second one. Originally this
+   took a single `--roles-dir DIR` and bare role names, refusing outright
+   whenever an ensemble's roles spanned more than one configured
+   namespace — a real, disclosed limitation (dendrite/req/REQUIREMENTS.md's
+   own Known Gaps), not a design accident: `--roles-dir` was the smallest
+   thing axon actually needed at the time. Closed once a real cross-
+   namespace case existed to close it against, not built ahead of one —
+   dendrite's own `query_orthogonality` already had to name and refuse
+   this exact case (`{:mixed_namespaces, _}`), which is what made it a
+   real, not speculative, gap. *)
 
 let read_file path =
   let ic = open_in path in
@@ -80,14 +93,26 @@ let load_concern path : (string * string) option =
       body
   | _ -> die "%s is not a (grounding NAME (rosetta …) …) rune" path
 
-let resolve_role ~roles_dir role : string * (string * string) =
-  let path = Filename.concat roles_dir (role ^ ".grounding.rune") in
-  if not (Sys.file_exists path) then
-    die "role '%s' does not resolve to a file — expected %s" role path;
-  match load_concern path with
-  | Some pair -> (path, pair)
-  | None ->
-    die "role '%s' (%s) has no (concern …) clause — not registered in the orthogonality system" role path
+(* NS:barename -> its own resolved file + (concern A B) pair, using
+   whichever --namespace binding matches its own prefix — mirrors
+   ref_resolve.ml's own real target-parsing shape exactly, not a second,
+   parallel convention *)
+let resolve_role ~namespaces target : string * (string * string) =
+  match String.index_opt target ':' with
+  | None -> die "malformed target %S — expected NAMESPACE:barename (e.g. rune:rigor)" target
+  | Some i ->
+    let ns = String.sub target 0 i in
+    let barename = String.sub target (i + 1) (String.length target - i - 1) in
+    (match List.assoc_opt ns namespaces with
+     | None -> die "target %S names namespace %S, but no --namespace %s=DIR was given" target ns ns
+     | Some dir ->
+       let path = Filename.concat dir (barename ^ ".grounding.rune") in
+       if not (Sys.file_exists path) then
+         die "role '%s' does not resolve to a file — expected %s" target path;
+       (match load_concern path with
+        | Some pair -> (path, pair)
+        | None ->
+          die "role '%s' (%s) has no (concern …) clause — not registered in the orthogonality system" target path))
 
 let facet_of lattice (a, b) =
   match Hashtbl.find_opt lattice (a, b) with
@@ -97,11 +122,18 @@ let facet_of lattice (a, b) =
 
 let () =
   let args = Array.to_list Sys.argv in
-  let roles_dir = ref "rune/sme" in
+  let namespaces : (string * string) list ref = ref [] in
   let rest = ref [] in
   let rec parse_args = function
     | [] -> ()
-    | "--roles-dir" :: dir :: tl -> roles_dir := dir; parse_args tl
+    | "--namespace" :: binding :: tl ->
+      (match String.index_opt binding '=' with
+       | None -> die "malformed --namespace binding %S — expected NS=DIR" binding
+       | Some i ->
+         let ns = String.sub binding 0 i in
+         let dir = String.sub binding (i + 1) (String.length binding - i - 1) in
+         namespaces := (ns, dir) :: !namespaces);
+      parse_args tl
     | a :: tl -> rest := a :: !rest; parse_args tl
   in
   (match args with
@@ -109,9 +141,9 @@ let () =
    | [] -> ());
   let positional = List.rev !rest in
   match positional with
-  | lattice_path :: (_ :: _ :: _ as roles) ->
+  | lattice_path :: (_ :: _ :: _ as targets) ->
     let lattice = load_lattice lattice_path in
-    let resolved = List.map (fun r -> (r, resolve_role ~roles_dir:!roles_dir r)) roles in
+    let resolved = List.map (fun t -> (t, resolve_role ~namespaces:!namespaces t)) targets in
     let pairs =
       let rec combos = function
         | [] -> []
@@ -138,6 +170,6 @@ let () =
       exit 0
     end
   | [] ->
-    die "usage: lattice_check LATTICE.rune ROLE ROLE [ROLE ...] [--roles-dir DIR]"
+    die "usage: lattice_check LATTICE.rune NS:ROLE NS:ROLE [NS:ROLE ...] --namespace NS=DIR [--namespace NS=DIR ...]"
   | _ :: _ ->
-    die "need a lattice rune and at least two role names — orthogonality is pairwise (usage: lattice_check LATTICE.rune ROLE ROLE [ROLE ...] [--roles-dir DIR])"
+    die "need a lattice rune and at least two role targets — orthogonality is pairwise (usage: lattice_check LATTICE.rune NS:ROLE NS:ROLE [NS:ROLE ...] --namespace NS=DIR [--namespace NS=DIR ...])"
