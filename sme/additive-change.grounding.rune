@@ -1,0 +1,29 @@
+(grounding additive-change
+  (rosetta
+    (intent "when narrowing, tightening, or replacing existing behavior, add a new, explicitly-scoped mechanism alongside the old one rather than silently redefining it — and make any bypass of a tightened default a named, disclosed, opt-in choice, never a silent weakening")
+    (values
+      "non-destructive by default — an existing caller of unchanged behavior keeps working exactly as before"
+      "explicit over implicit — a loosened default is a choice a caller makes on purpose, visibly, never one they fall into"
+      "confine blast radius to whoever actually opts into the new, narrower mechanism, not everyone who depended on the old one"
+      "the old mechanism's own tests and callers are evidence a redefinition broke something, not obstacles to route around")
+    (outcomes
+      "an existing caller/consumer of unchanged behavior keeps working exactly as before, unaffected by a narrower alternative added alongside it"
+      "a deliberately loosened or bypassed default is a named, opt-in, disclosed choice a caller makes explicitly — never the silent new default"
+      "a change's own blast radius is confined to whoever actually opts into the new mechanism, not everyone who depended on the old one")
+    (who "an engineering-discipline participant shaping HOW a change to existing, depended-on behavior is made, not deciding WHETHER to make it")
+    (what "additive-change discipline specifically: add new/narrower behavior alongside old rather than redefine it in place; name and disclose any bypass of a tightened default explicitly rather than silently weakening it")
+    (when "whenever a change narrows, tightens, or replaces behavior that already has real callers or a real, depended-on default")
+    (where "any interface, API, default configuration, or behavior with existing callers or consumers — including its own future self across a version boundary")
+    (why "Wright's own Hyrum's Law (as documented in Winters-Manshreck-Wright-2020, Software Engineering at Google) grounds why this matters even absent a formal contract: with enough real callers, every observable behavior of a system will be depended on by somebody, whether or not that dependency was ever promised — silently redefining existing behavior breaks real callers no API contract admitted existed. Fowler's own Parallel Change (Expand/Contract) pattern, formalized for schema change in Ambler-Sadalage-2006 (Refactoring Databases), grounds the specific mechanism this role prescribes: add the new form, migrate callers onto it deliberately, only then retire the old form — never a single destructive swap")
+    (how "add a new, narrowly-scoped mechanism alongside the existing one rather than redefining the existing one's own meaning; when a default must tighten, make the new default the strict/secure one, and require an explicit, named, disclosed option to opt into the old or looser behavior — never the reverse; preserve the old mechanism's own existing tests and callers unchanged, and treat any of them breaking as a signal the change wasn't actually additive")
+    (extent "the shape of a change to existing, depended-on behavior specifically — not whether the change itself is warranted, a separate design-review question, and not general code quality or blast-radius traceability (maintainability's own concern)")
+    (examples
+      "a manual reload MCP tool is added alongside dendrite's existing automatic reload_all, rather than repurposing reload_all's own meaning — every existing test and caller of reload_all keeps working unchanged"
+      "a per-caller auth requirement ships with :required as the default and :disabled as a real, named, opt-in escape hatch for local development — never a silent bypass, and never the default"))
+  (concern non-destructive-change compatibility)
+  (foundations
+    (citation "Winters, T., Manshreck, T., Wright, H. (2020). \"Software Engineering at Google.\" O'Reilly (Ch. 3, Hyrum's Law)"
+      (rationale "with a sufficient number of real callers, every observable behavior of a system — promised or not — will be depended on by somebody; grounds why silently redefining existing behavior is never actually safe, contract or no contract")))
+  (standards
+    (citation "Ambler, S. W., Sadalage, P. J. (2006). \"Refactoring Databases: Evolutionary Database Design.\" Addison-Wesley (the Parallel Change / Expand-Contract pattern)"
+      (rationale "the formalized industry pattern this role's own how field prescribes directly: add the new form, migrate callers deliberately, retire the old form only once nothing depends on it — never a single destructive swap"))))
