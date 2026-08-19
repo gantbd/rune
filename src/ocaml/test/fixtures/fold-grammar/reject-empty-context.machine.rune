@@ -1,0 +1,19 @@
+(machine fixture-context-empty
+  (rosetta
+    (intent "test fixture — a state carrying (context) with no tag atoms at all")
+    (values testing)
+    (outcomes "scry rejects an empty (context ...) clause when present")
+    (who "the fold-grammar test suite")
+    (what "a machine rune exercising the empty-context reject case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "an empty context clause is a real authoring mistake, not a legitimate no-op — the same discipline (concern ...) already applies on grounding runes")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/reject-empty-context.machine.rune")
+    (extent "this fixture only")
+    (examples "(context) with nothing inside it"))
+  (initial only)
+  (state only
+    (rosetta
+      (intent "x") (values stability) (outcomes "x") (who "x") (what "x")
+      (when "x") (where "x") (why "x") (how "x") (extent "x") (examples "x"))
+    (context)))

@@ -1,0 +1,13 @@
+(fold fixture-fold-empty
+  (rosetta
+    (intent "test fixture — a fold rune with zero (rule ...) forms")
+    (values testing)
+    (outcomes "scry rejects a fold rune with no rules — it checks nothing")
+    (who "the fold-grammar test suite")
+    (what "a fold rune exercising the no-rules reject case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "a fold table with no rules is exactly as meaningless as a lattice with no facets")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/reject-no-rules.fold.rune")
+    (extent "this fixture only")
+    (examples "an empty fold body, no (rule ...) forms at all")))

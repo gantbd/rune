@@ -1,0 +1,15 @@
+(fold fixture-fold-unknown-clause
+  (rosetta
+    (intent "test fixture — a top-level clause that isn't rosetta or rule")
+    (values testing)
+    (outcomes "scry rejects an unrecognized top-level clause on a fold rune")
+    (who "the fold-grammar test suite")
+    (what "a fold rune exercising the unknown-clause reject case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "a closed clause set catches typos and drift the same way every other dialect's own reject_unknown_clauses already does")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/reject-unknown-clause.fold.rune")
+    (extent "this fixture only")
+    (examples "(facet not-a-real-fold-clause) alongside a real rule"))
+  (rule data-handling security)
+  (facet not-a-real-fold-clause))

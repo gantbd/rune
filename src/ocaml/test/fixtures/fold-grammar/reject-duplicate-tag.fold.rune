@@ -1,0 +1,15 @@
+(fold fixture-fold-dup-tag
+  (rosetta
+    (intent "test fixture — the same CONTEXT-TAG declared in two separate (rule ...) forms")
+    (values testing)
+    (outcomes "scry rejects a duplicate rule tag as ambiguous, not a legitimate additive case")
+    (who "the fold-grammar test suite")
+    (what "a fold rune exercising the duplicate-tag reject case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "two (rule tdd-request ...) forms in one file is ambiguous about which roles actually fold in for that tag — an authoring mistake, mirroring lattice's own duplicate-facet check")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/reject-duplicate-tag.fold.rune")
+    (extent "this fixture only")
+    (examples "(rule tdd-request engineering) (rule tdd-request rigor) — same tag, two forms"))
+  (rule tdd-request engineering)
+  (rule tdd-request rigor))

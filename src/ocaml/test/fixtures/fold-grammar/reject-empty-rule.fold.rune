@@ -1,0 +1,14 @@
+(fold fixture-fold-empty-rule
+  (rosetta
+    (intent "test fixture — a (rule TAG) with no role atoms at all")
+    (values testing)
+    (outcomes "scry rejects a rule naming a tag but folding in no roles")
+    (who "the fold-grammar test suite")
+    (what "a fold rune exercising the empty-rule reject case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "a rule that folds in nothing is a real authoring mistake, not a legitimate empty case")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/reject-empty-rule.fold.rune")
+    (extent "this fixture only")
+    (examples "(rule data-handling) — no role atoms following the tag"))
+  (rule data-handling))

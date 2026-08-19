@@ -326,7 +326,7 @@ let read_file path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -1113,7 +1113,21 @@ and parse_node (s : Sexp.t) : (node, error) result =
                classification of the rune's load-bearing claim tier per
                the math/faith invariant (bool/maybe/mu). Optional; absent
                defaults to maybe per ADR-0264 earned-only. *)
-            "epistemic-tier" ]
+            "epistemic-tier";
+            (* rune/req/folding.md: this node's own declared context
+               tags — what a fold rune's (rule TAG …) matches against
+               to decide which SMEs fold in beyond the default ensemble.
+               Optional, a flat atom list, the same shape and validation
+               grounding's own (concern A B …) already uses (`atoms`).
+               Scry-validated metadata only — deliberately NOT lowered
+               into the actor IR below (node_to_actor_sexp): it
+               describes which SMEs should review this node, not
+               anything about the node's own runtime behavior, so it
+               has no business affecting generated code. Zero blast
+               radius on codegen, the same property citation-
+               structuring.md's own grammar change had, for the same
+               underlying reason. *)
+            "context" ]
         rest
     in
     (* ADR-0274 validation: when (epistemic-tier …) is present, its value
@@ -1128,6 +1142,23 @@ and parse_node (s : Sexp.t) : (node, error) result =
                     "%s '%s' has malformed (epistemic-tier …) — \
                      expected one of bool|maybe|mu (ADR-0274)"
                     head n_name, n_name))
+    in
+    (* rune/req/folding.md validation: when (context …) is present, it
+       must be a non-empty flat list of bare atoms — the same shape and
+       the same "non-empty when present" discipline validate_grounding
+       already applies to (concern …). *)
+    let* () =
+      match find_clause "context" rest with
+      | None -> Ok ()
+      | Some [] ->
+        Error (Node_error_at
+                 (Printf.sprintf "%s '%s': (context …) must be non-empty when present" head n_name, n_name))
+      | Some xs ->
+        (match atoms xs with
+         | Ok _ -> Ok ()
+         | Error _ ->
+           Error (Node_error_at
+                    (Printf.sprintf "%s '%s': (context …) must be a list of atoms" head n_name, n_name)))
     in
     let has_compound_clause =
       section "initial" rest <> None
@@ -1911,6 +1942,69 @@ let validate_lattice (s : Sexp.t) : (unit, error list) result =
    | _ -> add (Node_error "a lattice rune is (lattice NAME (rosetta …) (facet NAME (member A B)*)*)"));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
+(* rune/req/folding.md: a fold rune maps a context tag to the set of
+   roles that fold in when that tag applies — (fold NAME (rosetta …)
+   (rule TAG role role …)+). Deliberately NOT lattice's own (member A B)
+   pairing: a fold rule has no pairing concept, it's one tag to a *set*
+   of roles, the same flat-atom-list shape grounding's own
+   (concern A B …) already uses (validated the same way, via `atoms`).
+   No cross-rule uniqueness constraint on roles, unlike lattice's
+   cross-facet one on pairs — a real, considered difference: nothing
+   should stop the same role folding in under multiple different tags,
+   since a role can be independently relevant to more than one context.
+   What IS checked, mirroring lattice's own "facet declared more than
+   once": no duplicate CONTEXT-TAG across rules in one file — two
+   (rule tdd-request …) forms in the same fold rune is ambiguous, not a
+   legitimate additive case. *)
+let validate_fold (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let chk_rosetta ctx tok rest =
+    match parse_rosetta rest with
+    | Error e -> add e
+    | Ok r ->
+      List.iter
+        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
+        (rosetta_missing r)
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "fold" :: Sexp.Atom name :: body) ->
+     chk_rosetta "fold" name body;
+     (match reject_unknown_clauses ~ctx:"fold" ~allowed:[ "rosetta"; "rule" ] body with
+      | Error e -> add e | Ok () -> ());
+     let rule_forms =
+       List.filter (function Sexp.List (Sexp.Atom "rule" :: _) -> true | _ -> false) body
+     in
+     if rule_forms = [] then
+       add (Node_error_at ("fold: at least one (rule TAG role …) is required — a fold table with no rules checks nothing", name));
+     let tags =
+       List.filter_map
+         (function
+           | Sexp.List (Sexp.Atom "rule" :: Sexp.Atom tag :: roles) ->
+             (if roles = [] then
+                add (Node_error_at (Printf.sprintf "fold: rule '%s' names no roles — a rule that folds in nothing is a real authoring mistake, not a legitimate empty case" tag, tag))
+              else
+                match atoms roles with
+                | Ok _ -> ()
+                | Error _ -> add (Node_error_at (Printf.sprintf "fold: rule '%s': every role must be a bare atom" tag, tag)));
+             Some tag
+           | Sexp.List (Sexp.Atom "rule" :: _) ->
+             add (Node_error_at ("fold: (rule TAG role …) needs a context tag before its role atoms", name));
+             None
+           | _ -> None)
+         rule_forms
+     in
+     let rec check_dups = function
+       | [] -> ()
+       | t :: rest ->
+         if List.mem t rest then
+           add (Node_error_at (Printf.sprintf "fold: rule tag '%s' is declared more than once — ambiguous about which roles actually fold in for that tag" t, t));
+         check_dups rest
+     in
+     check_dups tags
+   | _ -> add (Node_error "a fold rune is (fold NAME (rosetta …) (rule TAG role …)*)"));
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
 (* ADR-0201 (canonical/invariant): comments are forbidden in a rune — the rosetta
    is the sole carrier of context. Find the first `;` outside a string literal;
    return its 1-based line:col so the rejection is located. *)
@@ -2041,6 +2135,13 @@ let () =
        (match validate_lattice sexp with
         | Ok () -> print_endline (Sexp.to_string_hum sexp)
         | Error errs -> report errs)
+     | "fold" ->
+       (* rune/req/folding.md — a context-tag -> role-set rule table;
+          validate structure + full top-level rosetta + closed
+          clause-bag + no-duplicate-tag, round-trip the canonical rune. *)
+       (match validate_fold sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
      | "machine" | "state" | "gate" ->
        (* the node grammar (ADR-0186/0188/0191) — honest constructors: parse +
           core validation (rosetta demand, structure, reachability, the effect
@@ -2054,7 +2155,7 @@ let () =
        report
          [ Node_error
              (Printf.sprintf
-                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, or lattice"
+                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, or fold"
                 other) ])
   | _ ->
     prerr_endline "usage: scry [--lean] <file.rune>";

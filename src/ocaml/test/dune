@@ -28,6 +28,21 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_citation_grammar_tests.sh}")))
 
+; fold-grammar tests (rune/req/folding.md) — TDD red by design. scry has
+; no `fold` dialect yet, and machine/state/gate/signal have no
+; (context ...) clause. This suite specifies both before validate_fold/
+; parse_node are changed to accept them. See
+; run_fold_grammar_tests.sh's own header comment.
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_fold_grammar_tests.sh
+  ../scry.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_fold_grammar_tests.sh}")))
+
 ; rune-loader tests (rune/fsm/rune-loader.machine.rune) — TDD red by design.
 ; rune_loader.exe does not exist yet (session task #4); this rule's own
 ; dependency on ../rune_loader.exe is expected to fail dune's build with a

@@ -1,0 +1,19 @@
+(machine fixture-context
+  (rosetta
+    (intent "test fixture — a state carrying a (context ...) tag clause")
+    (values testing)
+    (outcomes "scry accepts (context TAG ...) as an optional state clause")
+    (who "the fold-grammar test suite")
+    (what "a minimal machine rune exercising the context-clause accept case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "an FSM stage needs to declare its own context tags for folding to have anything to match against")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/valid-context-clause.machine.rune")
+    (extent "this fixture only")
+    (examples "(context data-handling external-calls) on a single state"))
+  (initial only)
+  (state only
+    (rosetta
+      (intent "x") (values stability) (outcomes "x") (who "x") (what "x")
+      (when "x") (where "x") (why "x") (how "x") (extent "x") (examples "x"))
+    (context data-handling external-calls)))

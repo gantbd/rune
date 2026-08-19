@@ -1,0 +1,14 @@
+(fold fixture-fold-single
+  (rosetta
+    (intent "test fixture — a fold rune with exactly one rule, one role")
+    (values testing)
+    (outcomes "scry accepts the minimal legal (rule TAG role) shape")
+    (who "the fold-grammar test suite")
+    (what "a minimal fold rune exercising the single-rule, single-role accept case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "the smallest legal fold rune must still be accepted, not just the multi-rule case")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/valid-single-rule.fold.rune")
+    (extent "this fixture only")
+    (examples "(rule external-calls network)"))
+  (rule external-calls network))

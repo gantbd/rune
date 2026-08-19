@@ -1,0 +1,15 @@
+(fold fixture-fold
+  (rosetta
+    (intent "test fixture — a fold rune with two rules, one carrying multiple roles")
+    (values testing)
+    (outcomes "scry accepts a (rule TAG role role ...) form, more than one rule")
+    (who "the fold-grammar test suite")
+    (what "a minimal fold rune exercising the multi-rule, multi-role accept case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "a real fold table has more than one context tag, and a tag can map to more than one role — both must be expressible")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/valid-multi-rule.fold.rune")
+    (extent "this fixture only")
+    (examples "(rule data-handling security) (rule tdd-request engineering rigor)"))
+  (rule data-handling security)
+  (rule tdd-request engineering rigor))
