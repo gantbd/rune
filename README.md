@@ -8,15 +8,54 @@ The unified home for the substrate DSL, SMEs (Subject Matter Experts), and suppo
 runes/
 ├── fsm/            # FSM specifications (moved from axon/fsm/)
 ├── sme/            # Domain SMEs — tools to build agents (moved from axon/sme/)
+├── req/            # Requirements docs (reqs -> specs -> machines -> tests -> code)
 ├── src/
 │   ├── ocaml/      # OCaml validator/prover toolchain (`scry` and siblings)
 │   └── rust/       # Rust tool family workspace (`smith`, `forge`, `ley`, ...)
 └── README.md       # This file
 
 # Spec files remain in axon/spec/
-# Dendrite code remains in dendrite/src/
+# The rune MCP server lives in dendrite/ — see "Rune vs. its consumers" below
 # Loom tooling moved to forge/ at root
 ```
+
+## Rune vs. its consumers
+
+Rune is three layered things, kept distinct: **the language** (the
+`.rune` DSL itself), **rune's own tooling** operating on that language
+(`scry`, `smith`, `lattice_check`, `ref_resolve`, `rune_loader`), and
+**rune's own ecosystem** built on top of both. This repo holds only the
+first two — the ecosystem-layer product (the rune MCP server, a
+standalone service exposing rune's tooling as a queryable, long-lived
+process) lives in its own project, `dendrite/`, not here. It was
+prototyped directly in this repo (`src/elixir/`) before that repurposing;
+it has since moved out in full, on the same reasoning this section
+itself states — even rune's own ecosystem-layer product shouldn't live
+bundled inside the language+tooling repo, any more than it should live
+bundled inside a consumer's.
+
+`axon`, `dendrite`, `engram`, and `pies` are separate, standalone
+projects, each with its own distribution and release lifecycle. They are
+*consumers* of rune — loading `.rune` specs, or (axon, engram, pies)
+connecting to dendrite's MCP server to query an already-loaded corpus —
+never a host for rune's infrastructure. Rune's ecosystem is never
+bundled into, or made a build-time/distribution-time part of, any one
+consumer's own release. A future "leader" instance of a consumer project
+loads dendrite's MCP server the same way any other consumer would, over
+the network, as an external dependency — never by containing it. Axon
+specifically is confirmed **not** itself an MCP server — it is a
+consumer, same as every other project here, not a second home for this
+infrastructure.
+
+Stated explicitly because this boundary erodes gradually, one
+individually-reasonable-looking decision at a time, if it isn't — the
+documented, real precedent for exactly this failure mode in this
+workspace is `axon/arch/PRINCIPLES.md`'s own "core holds only the
+headless runtime" principle, citing `engram/apps/engram/mix.exs`'s
+`earmark` dependency as a manifest leak that eroded a boundary the same
+way. That citation is about a boundary *within* one project (core vs.
+UI); this one is about the boundary *between* rune and every project
+that consumes it — same failure mode, one grain up.
 
 ## Contents
 
