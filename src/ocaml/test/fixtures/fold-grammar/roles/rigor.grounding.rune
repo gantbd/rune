@@ -1,0 +1,17 @@
+(grounding rigor
+  (rosetta
+    (intent "test fixture — a minimal role for fold_check's own test suite")
+    (values testing)
+    (outcomes "fold_check can resolve this role to a real file")
+    (who "the fold_check test suite")
+    (what "a minimal fixture grounding rune")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/roles/")
+    (why "fold_check needs real, resolvable role files distinct from the real rune/sme corpus, so this suite doesn't break if that corpus changes")
+    (how "scry src/ocaml/test/fixtures/fold-grammar/roles/rigor.grounding.rune")
+    (extent "this fixture only")
+    (examples "resolved via fold_check FOLD.rune TAG --roles-dir test/fixtures/fold-grammar/roles"))
+  (foundations
+    (citation "Fixture-2026 — A Minimal Citation"))
+  (standards
+    (citation "TEST/STD 0001 — Fixture Standards Body")))

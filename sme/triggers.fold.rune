@@ -1,0 +1,27 @@
+(fold triggers
+  (rosetta
+    (intent "the real fold rule table rune/sme/folding.grounding.rune's own mechanism resolves against — which context tags fold in which SME roles beyond a default ensemble, for both an FSM's own authored (context …) states and an agent's own ad-hoc dialogue/prompt tags")
+    (values context-aware-folding consistency)
+    (outcomes
+      "given a context tag, fold_check names exactly which roles fold in, and re-running against the same tag always names the same roles"
+      "an FSM stage tagged (context data-handling) and a dialogue agent asking fold_check TAG.fold.rune data-handling get the identical answer — one table, two consumers, per rune/req/folding.md's own settled scope"
+      "a tag with no rule is a normal, informative outcome — nothing folds in beyond the default ensemble, not an error")
+    (who "any consumer resolving what to fold in for a given context — an FSM-stage extraction tool walking a machine rune's own (context …) states, or a free-form agent mid-conversation supplying tags ad hoc; rune/sme/folding.grounding.rune's own methodology, whose mechanism this rule table is the real instance of")
+    (what "the actual context-tag -> role-set rule table — not the folding mechanism itself (rune/sme/folding.grounding.rune's own concern), not any one folded-in role's own substantive content (that role's own grounding rune)")
+    (when "consulted via rune/bin/fold_check whenever a context tag needs resolving to the roles that should review or consult on it")
+    (where "rune/sme/, general-purpose — not curated per-project the way axon-concerns.lattice.rune is, per rune/req/folding.md's own settled 'lives in rune/' decision")
+    (why "dendrite/req/REQUIREMENTS.md's own biggest flagged Open Question named the actual gap directly: every SME consult until this rune existed was reactive, nothing made a trigger happen on its own. This is the first real content authored against the mechanism rune/req/folding.md and scry's own validate_fold made buildable")
+    (how "each (rule TAG role …) pair traces to a real, grounded source, not invented speculatively: rune/sme/folding.grounding.rune's own two literal examples (data-handling, external-calls — the second corrected on the way in: that grounding rune's own prose names a role called \"network,\" but no rune/sme/network.grounding.rune actually exists, checked directly rather than assumed — distributed-systems is the real, closest-fit existing role used here instead, with room for a dedicated network role later if a real driving case wants that granularity), dendrite/req/REQUIREMENTS.md's own two literal examples (a TDD request, stating a design decision as settled), and concrete situations this actual session encountered: an OTP/architecture design decision (a real DynamicSupervisor rework) made without consulting either architecture or engineering — a real, disclosed gap named directly when asked, not silently left unaddressed; a Phase-3-style audit's own ensemble-convergence check (rigor+auditor); a tech-stack/library decision; a coverage/completeness claim")
+    (extent "a starting set, not an exhaustive taxonomy of every possible task context — deliberately not speculatively over-built ahead of real driving cases, the same discipline this whole session's own work has applied throughout. Grows as real cases surface, the same way rune/sme/*.grounding.rune itself grew")
+    (examples
+      "fold_check triggers.fold.rune tdd-request -> engineering"
+      "fold_check triggers.fold.rune stating-a-design-decision -> rigor"
+      "fold_check triggers.fold.rune data-handling external-calls -> security, distributed-systems"))
+  (rule data-handling security)
+  (rule external-calls distributed-systems)
+  (rule tdd-request engineering)
+  (rule stating-a-design-decision rigor)
+  (rule architecture-decision architecture engineering)
+  (rule reviewing-ensemble-convergence rigor auditor)
+  (rule tech-stack-decision decision-review)
+  (rule coverage-claim gap-analysis))

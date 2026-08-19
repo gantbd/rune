@@ -21,6 +21,17 @@
  (name lattice_check)
  (libraries parsexp sexplib0))
 
+; fold_check — resolves a set of context tags against a .fold.rune's own
+; rule table, returning the union of roles that fold in. rune/req/
+; folding.md is the requirements record; scry's own validate_fold closed
+; the structural half (a fold rune is scry-checked); this closes the
+; second half, the same split lattice_check itself established. See
+; fold_check.ml's own header comment for the full account.
+
+(executable
+ (name fold_check)
+ (libraries parsexp sexplib0))
+
 ; ref_resolve — resolves one namespace-qualified (ref RELATION TARGET)
 ; target to a real file, closing the "cross-rune target resolution is
 ; staged" gap scry's own (ref …) grammar comment names. See

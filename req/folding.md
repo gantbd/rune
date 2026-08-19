@@ -1,14 +1,17 @@
 # Folding — Requirements
 
-Status: **Grammar implemented, TDD suite green.** `scry.ml` now has a real
-`fold` dialect (`validate_fold`) and a real `(context …)` clause on
-`machine`/`state`/`gate`/`signal` nodes — `rune/sme/folding.grounding.
+Status: **Grammar, tooling, and real content all implemented and green.**
+`scry.ml` has a real `fold` dialect (`validate_fold`) and a real
+`(context …)` clause on `machine`/`state`/`gate`/`signal` nodes;
+`rune/bin/fold_check` resolves real context tags against a real fold
+rune's rule table; `rune/sme/triggers.fold.rune` is real, grounded
+content — 8 rules, none speculative. `rune/sme/folding.grounding.
 rune`'s own prose-only mechanism (real, citation-grounded: Moggi's
 monads, Meijer-Fokkinga-Paterson-1991's catamorphisms) now has a real
-grammar to author against. Tooling (`fold_check`) and the dendrite query
-tool that wraps it are not built yet — see "Path to v1" below for what's
-actually done versus what's still ahead. See "Implementation record"
-below.
+implementation to match. Only the dendrite query tool wrapping
+`fold_check` remains — see "Path to v1" below for the precise
+done/remaining split, and "Implementation record" below for the full
+verification account.
 
 ## Context
 
@@ -225,22 +228,43 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
 
 1. ~~`scry.ml` grammar: `validate_fold` (new dialect) + `context` clause
    on `parse_node`.~~ **Done.** See "Implementation record" below.
-2. `rune/bin/fold_check`, mirroring `lattice_check`'s own real structure
-   and error-shape discipline (named causes: role/tag not found,
-   malformed rule, etc.). Not started.
-3. `rune/sme/folding.grounding.rune` itself gets a real `(concern …)`
-   tag if it doesn't have one yet (check first — this project's own
-   earlier `gap-analysis`/`engineering`/`sre` findings suggest checking
-   rather than assuming) — but that's a `rune`/`axon`-taxonomy question
-   independent of this document's own scope. Not checked yet.
-4. A dendrite query tool wrapping `fold_check`, dialogue/ad-hoc case
-   first (the actual driving need), FSM-stage extraction as a later,
-   separate follow-on. Not started — blocked on item 2.
-5. Author the real fold rule table content — which tags exist, which
-   roles fold in for each — deferred to its own pass once the mechanism
-   is real; content authoring shouldn't gate grammar/tooling
-   verification, mirroring citation-structuring.md's own migration-vs-
-   grammar sequencing. Not started.
+2. ~~`rune/bin/fold_check`, mirroring `lattice_check`'s own real
+   structure and error-shape discipline.~~ **Done.** `src/ocaml/
+   fold_check.ml`, wired into `src/ocaml/dune` + `Makefile`'s
+   `OCAML_BINS`. 5 real-invocation tests
+   (`src/ocaml/test/run_fold_check_tests.sh`, against a scry-verified
+   fold rune and isolated role stubs, not the live corpus): a matched
+   tag resolves its real roles (single and multi-role cases), two tags
+   union into one summary, an unmatched tag is confirmed *not* an
+   error, a role a matched rule names but that doesn't resolve to a
+   real file is confirmed a real, named error. `dune runtest` green,
+   34 total assertions across the whole suite, no regressions.
+3. **Checked, still missing — flagged, not fixed, matching this
+   session's own established discipline for exactly this situation.**
+   `rune/sme/folding.grounding.rune` itself has no `(concern …)` tag —
+   confirmed directly (`grep concern` on the file: no hits). Same
+   unregistered-role pattern `gap-analysis`/`security`/`engineering`/
+   `sre` already hit this session. Not fixed here: adding a role to
+   axon's curated orthogonality taxonomy needs its own real driving
+   case and explicit sign-off (the precedent `gap-analysis`'s own
+   addition set, and `engineering`/`sre` were deliberately left
+   unregistered rather than added the same way again without one) —
+   this document's own scope is the fold mechanism, not axon's taxonomy
+   membership.
+4. ~~A dendrite query tool wrapping `fold_check`.~~ In progress — see
+   dendrite's own `req/REQUIREMENTS.md` for the record once landed.
+5. ~~Author the real fold rule table content.~~ **Done.** `rune/sme/
+   triggers.fold.rune` — 8 rules, each traced to a real source in its
+   own rosetta `how` field: `folding.grounding.rune`'s own two literal
+   examples (one corrected on the way in — its own prose names a
+   "network" role that, checked directly, doesn't actually exist;
+   `distributed-systems` used instead), `dendrite/req/REQUIREMENTS.md`'s
+   own two literal examples, and concrete situations this actual
+   session hit (an OTP/architecture decision made without consulting
+   `architecture`/`engineering` — a real, disclosed gap; the Phase 3
+   audit's own `rigor`+`auditor` ensemble-convergence check; a
+   tech-stack decision; a coverage claim). Verified against the real
+   corpus via `fold_check`, not just scry-parsed.
 
 ## Implementation record
 
@@ -277,6 +301,29 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
 - **Full `dune runtest` suite**: green, exit 0, no regressions in any
   other suite (citation-grammar, ADR-0280 suffix gate, rune-loader,
   the three provers).
+- **`fold_check`**: `src/ocaml/fold_check.ml`, mirroring `lattice_check.
+  ml`'s own real structure (`die`/`read_file`/`parse_file` helpers,
+  `--roles-dir` argument parsing) directly rather than reinventing the
+  shape. Deliberately source-agnostic about where tags come from
+  (rune/req/folding.md's own "one tool for both consumers" decision) —
+  an unmatched tag is confirmed *not* an error (the tag vocabulary is
+  open by design), while a role a matched rule actually names failing
+  to resolve to a real file *is* one, mirroring `resolve_role`'s own
+  fail-closed shape. Smoke-tested by hand against the real fixtures
+  first (matched tags, an unmatched tag, an unresolvable role) before
+  the formal suite, per this project's own "verify before trusting"
+  habit; 5 real-invocation tests
+  (`src/ocaml/test/run_fold_check_tests.sh`) against a scry-verified
+  fold rune and isolated role stubs — not the live corpus, so this
+  suite doesn't break if that corpus changes, the same reasoning
+  dendrite's own `test/fixtures/lattice/` already documents.
+- **Real content**: `rune/sme/triggers.fold.rune` — 8 rules, each
+  traced to a real source (see Path to v1 item 5 below for the full
+  account), verified against the real corpus with `fold_check` itself,
+  not merely `scry`-parsed. One real, disclosed correction along the
+  way: `folding.grounding.rune`'s own second literal example names a
+  "network" role that doesn't actually exist — checked directly, not
+  assumed — `distributed-systems` used instead.
 
 ## Open Questions
 

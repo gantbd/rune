@@ -5,7 +5,7 @@ OCAML_DIR := src/ocaml
 BIN_DIR := bin
 
 RUST_BINS := smith forge ley term
-OCAML_BINS := scry t6_prover preservation_prover distinguishability_prover lattice_check ref_resolve rune_loader
+OCAML_BINS := scry t6_prover preservation_prover distinguishability_prover lattice_check ref_resolve rune_loader fold_check
 
 help:
 	@echo "Build:"

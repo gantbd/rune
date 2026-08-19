@@ -1,0 +1,14 @@
+(fold fixture-fold-unresolvable
+  (rosetta
+    (intent "test fixture — a rule naming a role with no matching grounding rune file")
+    (values testing)
+    (outcomes "fold_check dies naming the role and the expected path, not a silent empty result")
+    (who "the fold_check test suite")
+    (what "a fold rune exercising the unresolvable-role reject case")
+    (when "during dune runtest")
+    (where "src/ocaml/test/fixtures/fold-grammar/")
+    (why "a fold table naming a typo'd or nonexistent role is a real authoring mistake, caught here rather than only failing once someone tries to consult that role")
+    (how "fold_check src/ocaml/test/fixtures/fold-grammar/unresolvable-role.fold.rune some-tag --roles-dir src/ocaml/test/fixtures/fold-grammar/roles")
+    (extent "this fixture only")
+    (examples "(rule some-tag nonexistent-role-xyz)"))
+  (rule some-tag nonexistent-role-xyz))
