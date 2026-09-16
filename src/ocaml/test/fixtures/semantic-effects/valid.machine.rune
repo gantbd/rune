@@ -1,0 +1,9 @@
+(machine semantic-effects-valid
+  (rosetta (intent "validate semantic declarations") (values correctness) (outcomes "closed declarations compile") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "runtime authority must be explicit") (how "validate closed clauses") (extent "one fixture") (examples "semantic read and elevation"))
+  (semantic-read (semantic-key "architecture.workspace") (tags) (purpose "recall architecture") (required false) (limit 8))
+  (initial only)
+  (state only
+    (epistemic-tier maybe)
+    (semantic-read (semantic-key "architecture.workspace") (tags architecture workspace) (purpose "recall architecture") (required true) (limit 16))
+    (semantic-elevation (semantic-key "architecture.workspace") (tags architecture workspace) (scope workspace))
+    (rosetta (intent "exercise declarations") (values correctness) (outcomes "declarations survive validation") (who "fixture") (what "one state") (when "testing") (where "scry") (why "cover grammar") (how "compile") (extent "one state") (examples "valid"))))

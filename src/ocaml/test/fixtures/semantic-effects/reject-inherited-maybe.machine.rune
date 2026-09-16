@@ -1,0 +1,7 @@
+(machine semantic-effects-inherited
+  (epistemic-tier maybe)
+  (rosetta (intent "reject implicit elevation authority") (values correctness) (outcomes "compile fails") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "writes require explicit authorship") (how "require local tier") (extent "one fixture") (examples "inherited maybe"))
+  (initial only)
+  (state only
+    (semantic-elevation (semantic-key one) (tags one) (scope workspace))
+    (rosetta (intent "reject") (values correctness) (outcomes "failure") (who "fixture") (what "state") (when "testing") (where "scry") (why "implicit") (how "compile") (extent "one") (examples "inherited"))))

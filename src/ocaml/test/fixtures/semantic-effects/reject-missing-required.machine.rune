@@ -1,0 +1,6 @@
+(machine semantic-effects-missing
+  (rosetta (intent "reject missing child") (values correctness) (outcomes "compile fails") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "schema is total") (how "require each child") (extent "one fixture") (examples "missing required"))
+  (initial only)
+  (state only
+    (semantic-read (semantic-key one) (tags one) (purpose one) (limit 1))
+    (rosetta (intent "reject") (values correctness) (outcomes "failure") (who "fixture") (what "state") (when "testing") (where "scry") (why "missing") (how "compile") (extent "one") (examples "missing"))))

@@ -1,0 +1,6 @@
+(machine semantic-effects-limit
+  (rosetta (intent "reject invalid limit") (values correctness) (outcomes "compile fails") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "reads are bounded") (how "validate range") (extent "one fixture") (examples "limit zero"))
+  (initial only)
+  (state only
+    (semantic-read (semantic-key one) (tags one) (purpose one) (required true) (limit 0))
+    (rosetta (intent "reject") (values correctness) (outcomes "failure") (who "fixture") (what "state") (when "testing") (where "scry") (why "bound") (how "compile") (extent "one") (examples "zero"))))

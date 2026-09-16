@@ -1,0 +1,6 @@
+(machine semantic-effects-tags
+  (rosetta (intent "reject unsorted tags") (values correctness) (outcomes "compile fails") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "query identity is canonical") (how "validate order") (extent "one fixture") (examples "zeta alpha"))
+  (initial only)
+  (state only
+    (semantic-read (semantic-key one) (tags zeta alpha) (purpose one) (required true) (limit 1))
+    (rosetta (intent "reject") (values correctness) (outcomes "failure") (who "fixture") (what "state") (when "testing") (where "scry") (why "order") (how "compile") (extent "one") (examples "unsorted"))))

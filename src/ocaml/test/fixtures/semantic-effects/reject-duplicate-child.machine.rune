@@ -1,0 +1,6 @@
+(machine semantic-effects-duplicate-child
+  (rosetta (intent "reject duplicate child") (values correctness) (outcomes "compile fails") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "authority cannot be first-wins") (how "count children") (extent "one fixture") (examples "two limits"))
+  (initial only)
+  (state only
+    (semantic-read (semantic-key one) (tags one) (purpose one) (required true) (limit 1) (limit 2))
+    (rosetta (intent "reject") (values correctness) (outcomes "failure") (who "fixture") (what "state") (when "testing") (where "scry") (why "duplicate") (how "compile") (extent "one") (examples "duplicate"))))

@@ -122,6 +122,35 @@ let find_clause head clauses =
       | _ -> None)
     clauses
 
+(* Count headed clauses without accepting malformed lookalikes. Used by closed
+   runtime declarations where "first one wins" would make duplicate authority
+   ambiguous. *)
+let clause_count head clauses =
+  List.fold_left
+    (fun count -> function
+      | Sexp.List (Sexp.Atom k :: _) when String.equal k head -> count + 1
+      | _ -> count)
+    0 clauses
+
+let nonempty_bounded max_len value =
+  let len = String.length value in
+  len > 0 && len <= max_len
+
+let semantic_tag value =
+  let len = String.length value in
+  let first = function
+    | 'a' .. 'z' | '0' .. '9' -> true
+    | _ -> false
+  in
+  let rest = function
+    | 'a' .. 'z' | '0' .. '9' | '.' | '_' | ':' | '/' | '-' -> true
+    | _ -> false
+  in
+  let rec loop index =
+    index = len || (rest value.[index] && loop (index + 1))
+  in
+  len > 0 && len <= 128 && first value.[0] && loop 1
+
 (* A required single-atom clause (head S). *)
 (* All single-atom clauses with the given head (head S)* (ADR-0044). *)
 let all_atoms head clauses =
@@ -631,6 +660,137 @@ let reject_unknown_clauses ~(ctx : string) ~(allowed : string list)
   in
   go clauses
 
+(* Native semantic operations are runtime declarations, not grounding tags.
+   Their clause bags are deliberately closed and total so consumers can retain
+   them as content-addressed authority without reparsing prose. *)
+let semantic_error head name message =
+  Error
+    (Node_error_at
+       (Printf.sprintf "%s '%s': %s" head name message, name))
+
+let require_semantic_clauses ~node_head ~node_name ~declaration ~allowed clauses =
+  let* () =
+    reject_unknown_clauses
+      ~ctx:(Printf.sprintf "%s '%s' (%s …)" node_head node_name declaration)
+      ~allowed clauses
+  in
+  match List.find_opt (fun key -> clause_count key clauses <> 1) allowed with
+  | None -> Ok ()
+  | Some key ->
+    semantic_error node_head node_name
+      (Printf.sprintf "(%s …) requires exactly one (%s …) clause" declaration key)
+
+let validate_semantic_tags ~node_head ~node_name ~declaration clauses =
+  match find_clause "tags" clauses with
+  | Some xs ->
+    (match atoms xs with
+     | Ok tags
+       when List.length tags <= 64
+            && List.for_all semantic_tag tags
+            && List.sort_uniq String.compare tags = tags -> Ok ()
+     | Ok _ ->
+       semantic_error node_head node_name
+         (Printf.sprintf
+            "(%s …) tags must be sorted, unique normalized semantic tag atoms"
+            declaration)
+     | Error _ ->
+       semantic_error node_head node_name
+         (Printf.sprintf "(%s …) tags must be a flat atom list" declaration))
+  | None -> assert false
+
+let validate_semantic_read ~node_head ~node_name clauses =
+  let declaration = "semantic-read" in
+  let allowed = [ "semantic-key"; "tags"; "purpose"; "required"; "limit" ] in
+  let* () =
+    require_semantic_clauses ~node_head ~node_name ~declaration ~allowed clauses
+  in
+  let* () =
+    match find_clause "semantic-key" clauses with
+    | Some [Sexp.Atom value] when nonempty_bounded 512 value -> Ok ()
+    | _ ->
+      semantic_error node_head node_name
+        "(semantic-read …) semantic-key must be one non-empty atom of at most 512 bytes"
+  in
+  let* () = validate_semantic_tags ~node_head ~node_name ~declaration clauses in
+  let* () =
+    match find_clause "purpose" clauses with
+    | Some [Sexp.Atom value] when nonempty_bounded 128 value -> Ok ()
+    | _ ->
+      semantic_error node_head node_name
+        "(semantic-read …) purpose must be one non-empty atom of at most 128 bytes"
+  in
+  let* () =
+    match find_clause "required" clauses with
+    | Some [Sexp.Atom ("true" | "false")] -> Ok ()
+    | _ ->
+      semantic_error node_head node_name
+        "(semantic-read …) required must be true or false"
+  in
+  match find_clause "limit" clauses with
+  | Some [Sexp.Atom value] ->
+    (match int_of_string_opt value with
+     | Some limit when limit >= 1 && limit <= 256 -> Ok ()
+     | _ ->
+       semantic_error node_head node_name
+         "(semantic-read …) limit must be an integer from 1 through 256")
+  | _ ->
+    semantic_error node_head node_name
+      "(semantic-read …) limit must be an integer from 1 through 256"
+
+let validate_semantic_elevation ~node_head ~node_name ~tier clauses =
+  let declaration = "semantic-elevation" in
+  let allowed = [ "semantic-key"; "tags"; "scope" ] in
+  let* () =
+    require_semantic_clauses ~node_head ~node_name ~declaration ~allowed clauses
+  in
+  let* () =
+    match tier with
+    | Some [Sexp.Atom "maybe"] -> Ok ()
+    | _ ->
+      semantic_error node_head node_name
+        "(semantic-elevation …) requires an explicit (epistemic-tier maybe) on the same executable node"
+  in
+  let* () =
+    match find_clause "semantic-key" clauses with
+    | Some [Sexp.Atom value] when nonempty_bounded 512 value -> Ok ()
+    | _ ->
+      semantic_error node_head node_name
+        "(semantic-elevation …) semantic-key must be one non-empty atom of at most 512 bytes"
+  in
+  let* () = validate_semantic_tags ~node_head ~node_name ~declaration clauses in
+  match find_clause "scope" clauses with
+  | Some [Sexp.Atom ("workspace" | "room")] -> Ok ()
+  | _ ->
+    semantic_error node_head node_name
+      "(semantic-elevation …) scope must be workspace or room"
+
+let validate_semantic_declarations ~node_head ~node_name clauses =
+  let read_count = clause_count "semantic-read" clauses in
+  let elevation_count = clause_count "semantic-elevation" clauses in
+  let executable = node_head = "state" || node_head = "machine" in
+  let* () =
+    if read_count > 1 then
+      semantic_error node_head node_name "duplicate (semantic-read …) declaration"
+    else if read_count = 1 && not executable then
+      semantic_error node_head node_name
+        "(semantic-read …) is valid only on an executable state or machine"
+    else
+      match find_clause "semantic-read" clauses with
+      | Some body -> validate_semantic_read ~node_head ~node_name body
+      | None -> Ok ()
+  in
+  if elevation_count > 1 then
+    semantic_error node_head node_name "duplicate (semantic-elevation …) declaration"
+  else if elevation_count = 1 && not executable then
+    semantic_error node_head node_name
+      "(semantic-elevation …) is valid only on an executable state or machine"
+  else
+    match find_clause "semantic-elevation" clauses with
+    | Some body ->
+      validate_semantic_elevation ~node_head ~node_name
+        ~tier:(find_clause "epistemic-tier" clauses) body
+    | None -> Ok ()
+
 (* V3 (ADR-0287 §1, §7): typed predicate atom namespace.
 
    Reserved atoms by category. The Path-V3 Belnap evaluator
@@ -1127,7 +1287,11 @@ and parse_node (s : Sexp.t) : (node, error) result =
                radius on codegen, the same property citation-
                structuring.md's own grammar change had, for the same
                underlying reason. *)
-            "context" ]
+            "context";
+            (* axon req/DISCIPLINE_EXECUTION.md Gate 8.6: closed native
+               runtime declarations. Unlike (context …), these intentionally
+               remain in rune-source for a consumer execution contract. *)
+            "semantic-read"; "semantic-elevation" ]
         rest
     in
     (* ADR-0274 validation: when (epistemic-tier …) is present, its value
@@ -1159,6 +1323,9 @@ and parse_node (s : Sexp.t) : (node, error) result =
          | Error _ ->
            Error (Node_error_at
                     (Printf.sprintf "%s '%s': (context …) must be a list of atoms" head n_name, n_name)))
+    in
+    let* () =
+      validate_semantic_declarations ~node_head:head ~node_name:n_name rest
     in
     let has_compound_clause =
       section "initial" rest <> None

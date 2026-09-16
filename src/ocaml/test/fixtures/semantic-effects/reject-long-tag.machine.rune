@@ -1,0 +1,6 @@
+(machine semantic-effects-long-tag
+  (rosetta (intent "reject oversized tag") (values correctness) (outcomes "compile fails") (who "scry") (what "semantic grammar") (when "compile time") (where "Rune") (why "query inputs are bounded") (how "validate bytes") (extent "one fixture") (examples "a tag over 128 bytes"))
+  (initial only)
+  (state only
+    (semantic-read (semantic-key one) (tags aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) (purpose one) (required true) (limit 1))
+    (rosetta (intent "reject") (values correctness) (outcomes "failure") (who "fixture") (what "state") (when "testing") (where "scry") (why "bound") (how "compile") (extent "one") (examples "long"))))

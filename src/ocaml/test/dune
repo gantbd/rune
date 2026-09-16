@@ -43,6 +43,17 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_fold_grammar_tests.sh}")))
 
+; Native semantic runtime declarations (rune/req/semantic-effects.md).
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_semantic_effect_grammar_tests.sh
+  ../scry.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_semantic_effect_grammar_tests.sh}")))
+
 ; config-grammar tests (rune/req/config.md) — validate_config already
 ; exists in scry.ml (ADR-0174); this suite backfills real test coverage
 ; that never existed, confirmed by direct search before writing
