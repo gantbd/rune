@@ -257,7 +257,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
    for the full record, including a real bug found live (`RuneMcp.
    Watcher`'s dialect-suffix stripping not knowing about `fold`).
 5. ~~Author the real fold rule table content.~~ **Done.** `rune/sme/
-   triggers.fold.rune` — initially 8 rules and now 15, each traced to a real source in its
+   triggers.fold.rune` — initially 8 rules and now 16, each traced to a real source in its
    own rosetta `how` field: `folding.grounding.rune`'s own two literal
    examples (one corrected on the way in — its own prose names a
    "network" role that, checked directly, doesn't actually exist;
@@ -320,7 +320,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
   fold rune and isolated role stubs — not the live corpus, so this
   suite doesn't break if that corpus changes, the same reasoning
   dendrite's own `test/fixtures/lattice/` already documents.
-- **Real content**: `rune/sme/triggers.fold.rune` — 15 rules, each
+- **Real content**: `rune/sme/triggers.fold.rune` — 16 rules, each
   traced to a real source (see Path to v1 item 5 below for the full
   account), verified against the real corpus with `fold_check` itself,
   not merely `scry`-parsed. One real, disclosed correction along the

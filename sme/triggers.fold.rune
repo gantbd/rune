@@ -11,7 +11,7 @@
     (when "consulted via rune/bin/fold_check whenever a context tag needs resolving to the roles that should review or consult on it")
     (where "rune/sme/, general-purpose — not curated per-project the way axon-concerns.lattice.rune is, per rune/req/folding.md's own settled 'lives in rune/' decision")
     (why "dendrite/req/REQUIREMENTS.md's own biggest flagged Open Question named the actual gap directly: every SME consult until this rune existed was reactive, nothing made a trigger happen on its own. This is the first real content authored against the mechanism rune/req/folding.md and scry's own validate_fold made buildable")
-    (how "each (rule TAG role …) pair traces to a real, grounded source, not invented speculatively: rune/sme/folding.grounding.rune's own two literal examples (data-handling, external-calls — the second corrected on the way in: that grounding rune's own prose names a role called \"network,\" but no rune/sme/network.grounding.rune actually exists, checked directly rather than assumed — distributed-systems is the real, closest-fit existing role used here instead, with room for a dedicated network role later if a real driving case wants that granularity), dendrite/req/REQUIREMENTS.md's design-decision example, and concrete situations this actual session encountered: an OTP/architecture design decision made without consulting architecture or engineering; a Phase-3-style audit's ensemble-convergence check; tech-stack and coverage claims; premature completion claims later disproved by live runs; existing-behavior changes needing additive restraint; prior-art evaluation; FSM stages whose subject matter requires testing, SRE, or security knowledge; and axon's Rust TUI plus BEAM backend work, where useful language/runtime groundings existed but generic change/architecture tags never selected them — rust-code and beam-otp-code now route those domain bodies. Activity framing such as TDD belongs in an FSM, not an SME fold rule: the former tdd-request rule was removed when this distinction was made explicit, while verifying-test-coverage remains because it supplies testing-domain grounding to an already-authored verification FSM")
+    (how "each (rule TAG role …) pair traces to a real, grounded source, not invented speculatively: rune/sme/folding.grounding.rune's own two literal examples (data-handling, external-calls — the second corrected on the way in: that grounding rune's own prose names a role called \"network,\" but no rune/sme/network.grounding.rune actually exists, checked directly rather than assumed — distributed-systems is the real, closest-fit existing role used here instead, with room for a dedicated network role later if a real driving case wants that granularity), dendrite/req/REQUIREMENTS.md's design-decision example, and concrete situations this actual session encountered: an OTP/architecture design decision made without consulting architecture or engineering; a Phase-3-style audit's ensemble-convergence check; tech-stack and coverage claims; premature completion claims later disproved by live runs; existing-behavior changes needing additive restraint; prior-art evaluation; FSM stages whose subject matter requires testing, SRE, or security knowledge; axon's Rust TUI plus BEAM backend work, where useful language/runtime groundings existed but generic change/architecture tags never selected them; and three prospective Axon TUI effect extractions where pure state/effect grounding materially applied but the existing project-specific role could not be selected by the shared fold. Activity framing such as TDD belongs in an FSM, not an SME fold rule: the former tdd-request rule was removed when this distinction was made explicit, while verifying-test-coverage remains because it supplies testing-domain grounding to an already-authored verification FSM")
     (extent "a starting set, not an exhaustive taxonomy of every possible task context — deliberately not speculatively over-built ahead of real driving cases, the same discipline this whole session's own work has applied throughout. Grows as real cases surface, the same way rune/sme/*.grounding.rune itself grew")
     (examples
       "fold_check triggers.fold.rune stating-a-design-decision -> rigor"
@@ -23,7 +23,8 @@
       "fold_check triggers.fold.rune incident-response -> sre"
       "fold_check triggers.fold.rune access-control-decision -> security"
       "fold_check triggers.fold.rune rust-code -> rust-engineering"
-      "fold_check triggers.fold.rune beam-otp-code -> beam-otp"))
+      "fold_check triggers.fold.rune beam-otp-code -> beam-otp"
+      "fold_check triggers.fold.rune ui-state-code -> ui-state-engineering"))
   (rule data-handling security)
   (rule external-calls distributed-systems)
   (rule stating-a-design-decision rigor)
@@ -38,4 +39,5 @@
   (rule incident-response sre)
   (rule access-control-decision security)
   (rule rust-code rust-engineering)
-  (rule beam-otp-code beam-otp))
+  (rule beam-otp-code beam-otp)
+  (rule ui-state-code ui-state-engineering))

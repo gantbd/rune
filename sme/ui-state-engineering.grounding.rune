@@ -1,0 +1,23 @@
+(grounding ui-state-engineering
+  (rosetta
+    (intent "UI state engineering — predictable interfaces through explicit state, semantic events, pure transitions, and isolated effects")
+    (values predictability testability unidirectional-flow explicit-effects)
+    (outcomes
+      "a UI behavior can be reproduced as an initial model plus semantic events without a terminal, browser, socket, or other live adapter"
+      "side effects are explicit values or commands executed outside the state transition, and their results return as semantic events"
+      "tests can distinguish state-transition defects from adapter, protocol, rendering, and environment defects")
+    (who "an engineer implementing state, event, update, reducer, command, or effect boundaries in a terminal, web, desktop, or mobile interface")
+    (what "general domain grounding for Elm/Redux-style unidirectional UI state architecture: one authoritative model, semantic events, pure or referentially transparent transitions, read-only rendering, and external effect adapters")
+    (when "when implementation changes a UI model, reducer/update function, semantic event, pending-intent drain, effect planner, or the adapter that executes a planned effect")
+    (where "the boundary between interface state and real I/O across UI technologies; not the product-specific visual hierarchy, interaction copy, or transport protocol")
+    (why "scattered mutation and hidden I/O make a UI defect reproducible only through a fragile interaction sequence; explicit unidirectional state and effects turn the transition into an inspectable fact while keeping reality-dependent failures attributable to their adapter")
+    (how "name the authoritative state owner and semantic event; keep transition logic independent of terminal/browser/network I/O; represent requested effects with complete typed identity; execute them in an adapter; return success or failure as semantic events; preserve ordering and correlation when extracting an existing inline effect; test the pure transition first, then the adapter settlement, then an applicable real entry point")
+    (extent "state-management and effect-boundary engineering only; does not require Elm as a language, prohibit local widget state, prescribe a visual design, or replace runtime/language grounding and real-system verification")
+    (examples
+      "a pending participant archive becomes a typed ParticipantArchive effect carrying the exact lifecycle attempt; the socket adapter executes it and returns a success or failure event"
+      "a browser reducer maps SubmitClicked to a new model plus an HTTP command, while the command runner later returns SubmitSucceeded or SubmitFailed"))
+  (foundations
+    (citation "Czaplicki-2012 — Elm: Concurrent FRP for Functional GUIs")
+    (citation "Redux Fundamentals — State, Actions, Reducers, and One-Way Data Flow"))
+  (standards
+    (citation "Model-View-Update / The Elm Architecture")))
