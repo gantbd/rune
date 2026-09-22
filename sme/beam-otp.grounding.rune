@@ -1,0 +1,25 @@
+(grounding beam-otp
+  (rosetta
+    (intent "BEAM/OTP engineering — reliability through isolation, supervision, and explicit process ownership")
+    (values isolation-first supervised-recovery share-nothing error-kernel property-over-example)
+    (outcomes
+      "a BEAM change names its failure mode, process owner, and supervising recovery boundary before implementation"
+      "tests pin the relevant process, mailbox, ordering, ownership, restart, or persistence invariant at the cheapest effective real entry point"
+      "defensive local handling is not added where an existing supervisor should restore a known-good state")
+    (who "an engineer changing Elixir, Erlang, Gleam-on-BEAM, or OTP lifecycle code")
+    (what "runtime-specific implementation grounding for BEAM processes, mailboxes, links and monitors, supervision trees, resource ownership, and property-based regression testing")
+    (when "whenever implementation touches code running on the BEAM, with deeper attention for GenServer, Task, Registry, ETS, supervision, startup, shutdown, timeout, cancellation, and recovery behavior")
+    (where "the implementation and its real OTP ownership tree — not a generic software-design review and not a replacement for repository inspection")
+    (why "BEAM reliability comes from isolated share-nothing processes and supervised recovery; treating it like defensive in-process control flow obscures the failure owner, expands the trusted error kernel, and leaves mailbox, restart, and lifecycle behavior untested")
+    (how "name the failure class and the process or supervisor that owns recovery; identify message-order, mailbox, link/monitor, restart-strategy, timeout, cancellation, and resource-ownership invariants that apply; prefer the smallest supervised fix over distributed defensive checks; test pure transformations directly, process contracts through their public entry point, and cross-process invariants with property or state-machine tests when examples cannot cover the failure class; verify application boot and ordinary tests remain independent of unavailable external services")
+    (extent "implementation discipline for code that actually runs on the BEAM; it does not require supervision for pure functions, prescribe one process per concern, or make runtime grounding part of role-free bare evaluation")
+    (examples
+      "a new live dependency is kept behind an injected seam or test-disabled supervision gate so application startup and mix test remain offline-capable"
+      "a malformed message failure is isolated to the owning worker and supervised recovery is tested instead of adding catch-all validation throughout unrelated callers"
+      "a mailbox or owner-loss race is expressed as an invariant and exercised across the real GenServer or supervised entry point"))
+  (foundations
+    (citation "Armstrong-2003 — Making reliable distributed systems in the presence of software errors")
+    (citation "Hewitt-Bishop-Steiger-1973 — A Universal Modular Actor Formalism for Artificial Intelligence")
+    (citation "Hughes-2000 — QuickCheck: A Lightweight Tool for Random Testing of Haskell Programs"))
+  (standards
+    (citation "Erlang/OTP Design Principles")))

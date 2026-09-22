@@ -5,12 +5,11 @@ Status: **Grammar, tooling, and real content all implemented and green.**
 `(context …)` clause on `machine`/`state`/`gate`/`signal` nodes;
 `rune/bin/fold_check` resolves real context tags against a real fold
 rune's rule table; `rune/sme/triggers.fold.rune` is real, grounded
-content — 8 rules, none speculative. `rune/sme/folding.grounding.
+content — 15 rules, each added from a real driving case. `rune/sme/folding.grounding.
 rune`'s own prose-only mechanism (real, citation-grounded: Moggi's
 monads, Meijer-Fokkinga-Paterson-1991's catamorphisms) now has a real
-implementation to match. Only the dendrite query tool wrapping
-`fold_check` remains — see "Path to v1" below for the precise
-done/remaining split, and "Implementation record" below for the full
+implementation to match. Dendrite's `query_fold` wraps the same table;
+see "Path to v1" and "Implementation record" below for the full
 verification account.
 
 ## Context
@@ -22,7 +21,8 @@ flagged directly by the user as likely the single biggest remaining piece
 of work in this whole direction." Every consult until now has been
 reactive — a human notices a cue and asks, or an agent recognizes one on
 its own; nothing makes "always check rigor before stating a design
-decision as settled," "for a TDD request specifically check engineering,"
+decision as settled," and domain-shaped cues such as data handling or external
+calls
 happen on its own.
 
 Investigated directly before drafting this, not assumed: nothing
@@ -58,7 +58,7 @@ settled directly with the user, not assumed either way**: folding's own
 stated scope is FSM stages — states someone already authored, with
 declared context tags. Dendrite's own Open Question is broader: an
 agent's free-form, moment-to-moment task activity ("stating a design
-decision," "a TDD request") has no FSM, no authored stage, nothing to
+decision") has no FSM, no authored stage, nothing to
 attach a context tag to ahead of time. Settled: **one mechanism covers
 both** — "folding needs to exist for FSMs as well as through normal
 dialogues and prompts" (the user's own words). Not two overlapping
@@ -91,9 +91,10 @@ consume it:
   table regardless of whether a tag came from an authored FSM stage or
   an agent's own ad-hoc query — nothing about a tag needs to know its
   own source. Folding's own structural examples ("data handling",
-  "external calls") and dendrite's own activity-shaped ones ("TDD
-  request", "stating a design decision as settled") are both just tags
-  in the same one table.
+  "external calls") and dialogue-supplied decision cues ("stating a design
+  decision as settled") are all tags in the same table. Activity control such
+  as TDD sequencing belongs in an FSM rather than an SME fold rule; the former
+  `tdd-request` rule was retired when that boundary was made explicit.
 - **Lives in `rune/`, general-purpose** — not an axon-curated instance.
   Matches the user's own "through normal dialogues and prompts" framing,
   which isn't scoped to axon at all; any consumer (axon, dendrite's own
@@ -256,7 +257,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
    for the full record, including a real bug found live (`RuneMcp.
    Watcher`'s dialect-suffix stripping not knowing about `fold`).
 5. ~~Author the real fold rule table content.~~ **Done.** `rune/sme/
-   triggers.fold.rune` — 8 rules, each traced to a real source in its
+   triggers.fold.rune` — initially 8 rules and now 15, each traced to a real source in its
    own rosetta `how` field: `folding.grounding.rune`'s own two literal
    examples (one corrected on the way in — its own prose names a
    "network" role that, checked directly, doesn't actually exist;
@@ -319,7 +320,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
   fold rune and isolated role stubs — not the live corpus, so this
   suite doesn't break if that corpus changes, the same reasoning
   dendrite's own `test/fixtures/lattice/` already documents.
-- **Real content**: `rune/sme/triggers.fold.rune` — 8 rules, each
+- **Real content**: `rune/sme/triggers.fold.rune` — 15 rules, each
   traced to a real source (see Path to v1 item 5 below for the full
   account), verified against the real corpus with `fold_check` itself,
   not merely `scry`-parsed. One real, disclosed correction along the
