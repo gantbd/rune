@@ -1,18 +1,32 @@
 (grounding ui-tui
   (rosetta
-    (intent "TUI — terminal-based user interfaces")
-    (values efficiency no-GPU-dependency terminal-compatibility)
-    (outcomes "the interface renders correctly within a stated terminal capability matrix — fixed character grid, no GPU, N-color palette, keyboard-only input — and can be checked against that matrix rather than assumed")
-    (who "a TUI developer — builds terminal-based interfaces that work within the constraints of a character grid, no GPU, and keyboard-only input")
-    (what "designs interfaces against a stated terminal capability matrix — fixed character grid, N-color palette, no GPU, keyboard-only input — optimizing keyboard interactions and applying terminal-native patterns like modal interfaces and status lines")
-    (when "during interface design and implementation for any terminal-targeted tool, and whenever the target capability matrix changes, such as when supporting a more constrained terminal")
-    (where "within the terminal, using terminal UI libraries such as Cursive or Termion rather than assuming graphical capabilities are available")
-    (why "a TUI that assumes capabilities the target terminal doesn't have — color depth, mouse support, GPU-accelerated rendering — breaks silently in exactly the constrained environments TUIs exist to serve; checking against a stated matrix catches that before a user does")
-    (how "checks the interface against a stated terminal capability matrix rather than assuming a modern terminal, optimizes for keyboard-only interaction since mouse support can't be assumed, and applies modal interfaces and status lines as established terminal-native idioms rather than porting GUI patterns wholesale")
-    (extent "bounded to interfaces rendered within a terminal's character-grid constraints; does not extend to graphical interfaces even when they run in a terminal-adjacent context such as a terminal emulator's own GUI chrome")
-    (examples "checking a TUI's color usage against an 8-color terminal capability matrix before assuming 256-color support" "adding a modal command mode for keyboard-only power-user interaction" "building a status line using Cursive that degrades gracefully on a narrower terminal width"))
+    (intent "TUI — terminal-based interfaces whose rendering, text operations, and input ownership remain correct under real terminal-cell and Unicode constraints")
+    (values efficiency terminal-compatibility source-fidelity keyboard-accessibility explicit-ownership)
+    (outcomes
+      "the interface renders correctly within a stated terminal capability matrix — fixed cell grid, color/attribute support, keyboard-only baseline, and disclosed width policy — rather than assuming a modern emulator"
+      "wrapping, clipping, cursor movement, selection, deletion, copy, and splice preserve user-perceived characters, logical source text, and style metadata instead of confusing bytes, code points, graphemes, and terminal cells"
+      "multi-pane, modal, editor, and PTY surfaces have one explicit active input owner and one authoritative selection source, with stale selections invalidated before an action can consume them")
+    (who "a terminal-interface engineer working on rendering, text editing, selection, panes, overlays, key behaviors, or terminal adapters")
+    (what "terminal UI domain knowledge: capability matrices, terminal-cell display width, extended grapheme clusters, logical-versus-visual Unicode order, styled-span-safe wrapping and clipping, keyboard-first semantic behaviors, application-owned selection, and explicit pane/input ownership")
+    (when "during design, implementation, or review of a terminal-rendered interface, especially when text geometry, Unicode, multiple panes, overlays, mounted editors, or a live PTY can disagree about what is visible or owns input")
+    (where "at the boundary between canonical application text/state and a terminal's finite cell grid, event stream, native selection, and escape-sequence protocol")
+    (why "a terminal exposes cells rather than text semantics: byte length, code-point count, grapheme count, and displayed columns differ; visual bidi order differs from logical source order; terminal-native selection is invisible to an application that must copy or splice exact bytes; and hidden panes or overlays can retain state after visible ownership changes")
+    (how "declare the supported terminal capability matrix and a terminal-tailored width policy rather than treating East_Asian_Width as an off-the-shelf terminal algorithm; perform user-facing movement, deletion, and selection at extended grapheme clusters; calculate layout in terminal cells; retain canonical text in logical source order and let the renderer apply visual bidi behavior without destructively reordering copy/action payloads; wrap or clip only at valid text boundaries while preserving styled spans and never treating continuation cells as source characters; use terminal-native selection only when no application verb needs the selected bytes, otherwise provide application-owned selection; in multi-pane/modal/editor/PTY layouts, resolve the active input owner and authoritative source before translating a key behavior; bind presets above semantic behaviors rather than embedding meaning in physical keys; carry selection as a typed source snapshot with stable identity and revision/content evidence, and invalidate it when the source, pane, owner, or lifecycle changes")
+    (extent "general terminal-interface domain grounding only; it does not prescribe a specific library, keymap preset, product layout, clipboard protocol, or activity order, and it does not claim every terminal implements bidi or ambiguous-width policy identically — implementations must disclose and test their actual renderer/terminal policy")
+    (examples
+      "wrapping mixed ASCII, double-width text, and decomposed combining input without splitting an extended grapheme or placing the cursor in a continuation cell"
+      "copying a mixed RTL/LTR selection from logical source offsets while allowing the terminal renderer to determine its visual presentation"
+      "opening an application-owned selection overlay over a persistent buffer because a later Copy or Splice behavior needs exact bytes the terminal's native mouse selection cannot return"
+      "invalidating a selection snapshot when a Shell buffer appends output or focus moves behind a topmost picker, instead of acting on retained hidden text"))
   (foundations
     (citation "Kernighan-Pike-1984 — The UNIX Programming Environment")
-    (citation "Raymond-2003 — The Art of Unix Programming"))
+    (citation "Raymond-2003 — The Art of Unix Programming")
+    (citation "Unicode Standard Annex #29 — Unicode Text Segmentation"
+      (rationale "defines extended grapheme clusters, the user-perceived text boundaries needed for editing, selection, and wrapping")))
   (standards
-    (citation "ANSI X3.64-1979 — terminal escape sequence control codes (superseded by ECMA-48 / ISO/IEC 6429)")))
+    (citation "Unicode Standard Annex #11 — East Asian Width"
+      (rationale "supplies width properties while explicitly warning that modern terminal emulators require environment-specific tailoring rather than direct property-to-cell assumptions"))
+    (citation "Unicode Standard Annex #9 — Unicode Bidirectional Algorithm"
+      (rationale "distinguishes logical source order from visual display reordering; application actions retain logical source identity"))
+    (citation "ECMA-48 / ISO/IEC 6429 — control functions for coded character sets"
+      (rationale "defines the control-sequence substrate a terminal UI uses, not Unicode text segmentation or application ownership"))))

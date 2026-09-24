@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link test-grounding clean clean-links
+.PHONY: help build rust ocaml link test-grounding test-tui-grounding clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -14,6 +14,7 @@ help:
 	@echo "  make ocaml       build the OCaml workspace"
 	@echo "  make link        refresh bin symlinks only"
 	@echo "  make test-grounding  verify shared SME/FSM responsibility boundaries"
+	@echo "  make test-tui-grounding  verify terminal-UI grounding and routing"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 
 build: rust ocaml link
@@ -26,6 +27,9 @@ ocaml:
 
 test-grounding:
 	sh $(OCAML_DIR)/test/run_grounding_boundary_tests.sh
+
+test-tui-grounding:
+	sh $(OCAML_DIR)/test/run_tui_grounding_tests.sh
 
 link:
 	mkdir -p $(BIN_DIR)
