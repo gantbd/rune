@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link clean clean-links
+.PHONY: help build rust ocaml link test-grounding clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -13,6 +13,7 @@ help:
 	@echo "  make rust        build the Rust tool workspace"
 	@echo "  make ocaml       build the OCaml workspace"
 	@echo "  make link        refresh bin symlinks only"
+	@echo "  make test-grounding  verify shared SME/FSM responsibility boundaries"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 
 build: rust ocaml link
@@ -22,6 +23,9 @@ rust:
 
 ocaml:
 	cd $(OCAML_DIR) && opam exec -- dune build
+
+test-grounding:
+	sh $(OCAML_DIR)/test/run_grounding_boundary_tests.sh
 
 link:
 	mkdir -p $(BIN_DIR)
