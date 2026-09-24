@@ -5,7 +5,8 @@
     (outcomes
       "given a context tag, fold_check names exactly which roles fold in, and re-running against the same tag always names the same roles"
       "an FSM stage tagged (context data-handling) and a dialogue agent asking fold_check TAG.fold.rune data-handling get the identical answer — one table, two consumers, per rune/req/folding.md's own settled scope"
-      "a tag with no rule is a normal, informative outcome — nothing folds in beyond the default ensemble, not an error")
+      "a tag with no rule is a normal, informative outcome — nothing folds in beyond the default ensemble, not an error"
+      "instrumenting-test-pathways supplies tester and observability domain grounding to authored ITDD states without making either SME own the activity ordering")
     (who "any consumer resolving what to fold in for a given context — an FSM-stage extraction tool walking a machine rune's own (context …) states, or a free-form agent mid-conversation supplying tags ad hoc; rune/sme/folding.grounding.rune's own methodology, whose mechanism this rule table is the real instance of")
     (what "the actual context-tag -> role-set rule table — not the folding mechanism itself (rune/sme/folding.grounding.rune's own concern), not any one folded-in role's own substantive content (that role's own grounding rune)")
     (when "consulted via rune/bin/fold_check whenever a context tag needs resolving to the roles that should review or consult on it")
@@ -27,7 +28,8 @@
       "fold_check triggers.fold.rune ui-state-code -> ui-state-engineering"
       "fold_check triggers.fold.rune terminal-ui-code -> ui.tui"
       "fold_check triggers.fold.rune data-lifecycle-decision -> data-lifecycle"
-      "fold_check triggers.fold.rune reviewing-implementation-history -> historian"))
+      "fold_check triggers.fold.rune reviewing-implementation-history -> historian"
+      "fold_check triggers.fold.rune instrumenting-test-pathways -> tester, observability"))
   (rule data-handling security)
   (rule external-calls distributed-systems)
   (rule stating-a-design-decision rigor)
@@ -46,4 +48,5 @@
   (rule ui-state-code ui-state-engineering)
   (rule terminal-ui-code ui.tui)
   (rule data-lifecycle-decision data-lifecycle)
-  (rule reviewing-implementation-history historian))
+  (rule reviewing-implementation-history historian)
+  (rule instrumenting-test-pathways tester observability))

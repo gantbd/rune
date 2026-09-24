@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link test-grounding test-tui-grounding test-data-lifecycle-grounding test-audit-routing clean clean-links
+.PHONY: help build rust ocaml link test-grounding test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -17,6 +17,7 @@ help:
 	@echo "  make test-tui-grounding  verify terminal-UI grounding and routing"
 	@echo "  make test-data-lifecycle-grounding  verify retention/disposition grounding"
 	@echo "  make test-audit-routing  verify retrospective implementation-audit routing"
+	@echo "  make test-itdd      verify instrumented-TDD framing and SME routing"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 
 build: rust ocaml link
@@ -38,6 +39,9 @@ test-data-lifecycle-grounding:
 
 test-audit-routing:
 	sh $(OCAML_DIR)/test/run_audit_routing_tests.sh
+
+test-itdd:
+	sh $(OCAML_DIR)/test/run_itdd_tests.sh
 
 link:
 	mkdir -p $(BIN_DIR)
