@@ -10,6 +10,7 @@
       "choosing-fsm-cycle-shape supplies PDCA/SDCA grounding at the narrow decision point where an FSM author determines whether a machine is a bounded generative cycle or a continuous standard-maintenance loop"
       "curating-model-context supplies context-engineering grounding when a real decision selects, projects, compresses, invalidates, or reconstructs finite model context"
       "designing-test-harness supplies test-harness-engineering grounding when evidence depends on constructing and owning a synchronized, isolated, live or simulated execution environment"
+      "release-packaging-decision supplies packaging grounding only when constructing or selecting an immutable distributable artifact"
       "strategy, architecture, engineering, operations, and SRE doctrine is selected by the decision being made rather than loaded as a ceremonial author canon")
     (who "any consumer resolving what to fold in for a given context — an FSM-stage extraction tool walking a machine rune's own (context …) states, or a free-form agent mid-conversation supplying tags ad hoc; rune/sme/folding.grounding.rune's own methodology, whose mechanism this rule table is the real instance of")
     (what "the actual context-tag -> role-set rule table — not the folding mechanism itself (rune/sme/folding.grounding.rune's own concern), not any one folded-in role's own substantive content (that role's own grounding rune)")
@@ -25,6 +26,7 @@
       "fold_check triggers.fold.rune strategy-decision -> strategy"
       "fold_check triggers.fold.rune engineering-decision -> engineering"
       "fold_check triggers.fold.rune operational-readiness -> operations"
+      "fold_check triggers.fold.rune release-packaging-decision -> packaging"
       "fold_check triggers.fold.rune reliability-decision -> sre"
       "fold_check triggers.fold.rune changing-existing-behavior -> additive-change"
       "fold_check triggers.fold.rune evaluating-prior-art -> researcher, historian"
@@ -60,6 +62,7 @@
   (rule verifying-test-coverage tester)
   (rule incident-response sre)
   (rule operational-readiness operations)
+  (rule release-packaging-decision packaging)
   (rule reliability-decision sre)
   (rule access-control-decision security)
   (rule rust-code rust-engineering)
