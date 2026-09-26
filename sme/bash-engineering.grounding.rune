@@ -1,0 +1,46 @@
+(grounding bash-engineering
+  (rosetta
+    (intent "Bash engineering — preserve argv and byte intent, make failure propagation explicit, and own subprocess and cleanup lifecycles in real automation")
+    (values exact-argv explicit-status cleanup-ownership bounded-environment portable-evidence)
+    (outcomes
+      "data remains quoted and argv-structured rather than becoming executable shell text"
+      "pipeline, conditional, background-job, timeout, and subprocess failures have explicit checked status"
+      "temporary state, traps, child processes, ports, containers, and multiplexer sessions have bounded cleanup proven at the real script entry point")
+    (who "an engineer changing Bash automation, test harnesses, lifecycle scripts, or CI glue")
+    (what "Bash-specific grounding for quoting and expansion, arrays and argv, errexit/pipefail semantics, traps, temporary resources, subprocess status, pipelines, text/byte limits, and portability")
+    (when "when implementation changes a Bash script or shell-owned orchestration path, especially live tests, process lifecycle, temp state, pipelines, or user-controlled values")
+    (where "Bash scripts and their operating-system, filesystem, process, terminal, container, multiplexer, and command-line boundaries")
+    (why "shell code composes real system effects with a dynamic text language whose quoting, errexit, pipeline, subshell, trap, and byte semantics can make a green-looking script skip failures, split data, leak resources, or execute unintended text")
+    (how "quote every data expansion; use arrays for argv; avoid eval and command strings; check status at the owning boundary rather than trusting set -e; use pipefail or explicit component status; install idempotent traps before acquiring resources; use scoped temp directories; track and wait for child processes; disclose Bash versus POSIX assumptions; use real-entry tests and ShellCheck without treating either as proof of lifecycle correctness")
+    (extent "Bash language and orchestration grounding; test synchronization/isolation belongs to test-harness-engineering, command policy to security, and activity order to the selected FSM")
+    (examples
+      "a live test stores command arguments in an array and invokes command -- \"${args[@]}\" rather than interpolating a string through eval"
+      "a pipeline enables pipefail or captures PIPESTATUS so an early producer failure cannot be hidden by a successful formatter"
+      "a trap installed immediately after mktemp -d removes only the validated scoped directory and terminates owned child sessions on success, failure, and interruption"))
+  (foundations
+    (citation "GNU Bash Reference Manual")
+    (citation "POSIX.1-2024 Shell Command Language"))
+  (standards
+    (citation "ShellCheck Wiki" (rationale "supplies static diagnostics for common quoting, expansion, portability, and status mistakes but not lifecycle proof")))
+  (surface ambient
+    (entry quote-every-data-expansion guidance "quote parameter and command-substitution expansions whenever they represent data; make intentional splitting or globbing local and explicit")
+    (entry arrays-preserve-argv guidance "represent command arguments as Bash arrays and invoke them with \"${argv[@]}\"; do not rebuild argv as a string or pass data through eval")
+    (entry errexit-is-contextual hazard "set -e has conditional, list, pipeline, function, command-substitution, and subshell exceptions; check consequential status explicitly at the boundary that owns it")
+    (entry pipelines-need-pipefail-status hazard "a pipeline normally reports only its final command; enable pipefail or inspect component statuses when any stage's failure matters")
+    (entry traps-own-cleanup guidance "install idempotent EXIT/INT/TERM cleanup before acquiring resources and constrain it to explicit validated paths, pids, sessions, ports, or containers owned by this run")
+    (entry tempdirs-are-resources guidance "create scoped temporary directories with mktemp, pass their paths explicitly, and never target cleanup through broad roots, unresolved variables, or globs")
+    (entry subprocess-status-is-data guidance "retain each child pid, distinguish spawn/admission failure from timeout and terminal exit, wait deliberately, and propagate the exact status that determines success")
+    (entry bytes-and-nul-limit hazard "shell variables cannot carry NUL bytes and expansions operate on text under locale rules; use files, file descriptors, or binary-safe tools for arbitrary bytes")
+    (entry activation-cues question "do untrusted values, arrays, eval, pipelines, set -e, command substitution, traps, background jobs, timeouts, tmux, containers, temp state, or cross-platform execution make an activated Bash review material?")
+    (entry shellcheck-is-not-proof hazard "bash -n, ShellCheck, and one green run do not prove quoting intent, failure propagation, synchronization, cleanup, idempotence, or absence of external state leaks"))
+  (surface activated
+    (entry question "which values are data, which are argv elements, and which exact expansion points intentionally split or glob?")
+    (entry question "which process and resource identities belong to this run, and what cleanup occurs on every exit path?")
+    (entry hazard "errexit may be disabled by syntactic context and a successful last pipeline stage can hide an earlier failure")
+    (entry hazard "command substitution strips trailing newlines and cannot preserve NUL bytes")
+    (entry probe "exercise spaces, glob characters, leading dashes, empty values, newlines, failed early pipeline stages, signals, timeout, and repeated cleanup")
+    (entry probe "run the real script twice against canonical before/after external state and prove no process, temp, port, session, container, or repository leak"))
+  (surface reference
+    (entry reference "the active GNU Bash Reference Manual for expansion, arrays, pipelines, set, traps, jobs, and execution environments")
+    (entry reference "POSIX Shell Command Language for the deliberately portable subset")
+    (entry reference "ShellCheck diagnostics plus the active platform command manuals for non-shell utilities")))

@@ -1,0 +1,7 @@
+(grounding surface-fixture
+  (rosetta (intent "surface grammar") (values testing) (outcomes "valid") (who "tests") (what "fixture") (when "tests") (where "rune") (why "prove shape") (how "scry") (extent "fixture") (examples "surface"))
+  (surface ambient (entry guidance "keep the kernel small") (entry hazard "avoid implicit ownership"))
+  (surface activated (entry question "who owns recovery?") (entry probe "restart the owner"))
+  (surface reference (entry reference "authoritative manual"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

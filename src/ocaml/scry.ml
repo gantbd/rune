@@ -1962,6 +1962,126 @@ let validate_citations ~ctx ~clause_name name (entries : Sexp.t list) : error li
     entries;
   List.rev !errs
 
+(* Layered SME surfaces (rune/req/sme-surfaces.md) remain authored corpus
+   content. Consumers choose a depth; Rune validates the closed, portable
+   representation that Dendrite can later project without scraping prose. *)
+let validate_grounding_surfaces name (body : Sexp.t list) : error list =
+  let errs = ref [] in
+  let add e = errs := e :: !errs in
+  let seen = Hashtbl.create 3 in
+  let surfaces =
+    List.filter
+      (function Sexp.List (Sexp.Atom "surface" :: _) -> true | _ -> false)
+      body
+  in
+  let valid_depth = function
+    | "ambient" | "activated" | "reference" -> true
+    | _ -> false
+  in
+  let valid_kind = function
+    | "guidance" | "question" | "hazard" | "probe" | "reference" -> true
+    | _ -> false
+  in
+  let valid_entry_id id =
+    let len = String.length id in
+    let is_lower = function 'a' .. 'z' -> true | _ -> false in
+    let is_digit = function '0' .. '9' -> true | _ -> false in
+    let rec loop index previous_hyphen =
+      if index = len then not previous_hyphen
+      else
+        let ch = id.[index] in
+        if is_lower ch || is_digit ch then loop (index + 1) false
+        else if ch = '-' && not previous_hyphen then loop (index + 1) true
+        else false
+    in
+    len > 0 && is_lower id.[0] && loop 1 false
+  in
+  List.iter
+    (function
+      | Sexp.List (Sexp.Atom "surface" :: Sexp.Atom depth :: entries) ->
+        if not (valid_depth depth) then
+          add
+            (Node_error_at
+               ( "grounding: surface depth must be ambient|activated|reference",
+                 name ));
+        if Hashtbl.mem seen depth then
+          add
+            (Node_error_at
+               (Printf.sprintf "grounding: duplicate surface depth '%s'" depth, name))
+        else Hashtbl.add seen depth ();
+        if entries = [] then
+          add (Node_error_at ("grounding: surface entries must be non-empty", name));
+        if List.length entries > 64 then
+          add
+            (Node_error_at
+               ("grounding: surface may contain at most 64 entries", name));
+        let identity_mode = ref None in
+        let entry_ids = Hashtbl.create (List.length entries) in
+        List.iter
+          (function
+            | Sexp.List
+                [ Sexp.Atom "entry"; Sexp.Atom kind; Sexp.Atom text ] ->
+              (match !identity_mode with
+              | None -> identity_mode := Some false
+              | Some false -> ()
+              | Some true ->
+                add
+                  (Node_error_at
+                     ( "grounding: surface may not mix identified and anonymous entries",
+                       name )));
+              if not (valid_kind kind) then
+                add
+                  (Node_error_at
+                     ( "grounding: surface entry kind must be guidance|question|hazard|probe|reference",
+                       name ));
+              if String.trim text = "" then
+                add
+                  (Node_error_at
+                     ("grounding: surface entry text must be non-empty", name))
+            | Sexp.List
+                [ Sexp.Atom "entry"; Sexp.Atom id; Sexp.Atom kind; Sexp.Atom text ] ->
+              (match !identity_mode with
+              | None -> identity_mode := Some true
+              | Some true -> ()
+              | Some false ->
+                add
+                  (Node_error_at
+                     ( "grounding: surface may not mix identified and anonymous entries",
+                       name )));
+              if not (valid_entry_id id) then
+                add
+                  (Node_error_at
+                     ( "grounding: surface entry id must be lower-kebab-case",
+                       name ));
+              if Hashtbl.mem entry_ids id then
+                add
+                  (Node_error_at
+                     ( Printf.sprintf "grounding: duplicate surface entry id '%s'" id,
+                       name ))
+              else Hashtbl.add entry_ids id ();
+              if not (valid_kind kind) then
+                add
+                  (Node_error_at
+                     ( "grounding: surface entry kind must be guidance|question|hazard|probe|reference",
+                       name ));
+              if String.trim text = "" then
+                add
+                  (Node_error_at
+                     ("grounding: surface entry text must be non-empty", name))
+            | _ ->
+              add
+                (Node_error_at
+                   ( "grounding: surface entries must be exactly (entry KIND \"TEXT\") or (entry ID KIND \"TEXT\")",
+                     name )))
+          entries
+      | _ ->
+        add
+            (Node_error_at
+             ( "grounding: malformed surface; expected (surface DEPTH (entry KIND \"TEXT\")+) or identified entries",
+               name )))
+    surfaces;
+  List.rev !errs
+
 (* ---- Grounding dialect (ADR-0264 earned-only: authored here) -------------
    A grounding rune declares a rosetta-governed judgment backed by real,
    checkable citations — either a role/persona's expertise across a set of
@@ -1987,8 +2107,9 @@ let validate_grounding (s : Sexp.t) : (unit, error list) result =
   (match s with
    | Sexp.List (Sexp.Atom "grounding" :: Sexp.Atom name :: body) ->
      chk_rosetta "grounding" name body;
-     (match reject_unknown_clauses ~ctx:"grounding" ~allowed:[ "rosetta"; "concern"; "foundations"; "standards" ] body with
+     (match reject_unknown_clauses ~ctx:"grounding" ~allowed:[ "rosetta"; "concern"; "surface"; "foundations"; "standards" ] body with
       | Error e -> add e | Ok () -> ());
+     List.iter add (validate_grounding_surfaces name body);
      (match find_clause "concern" body with
       | None -> ()
       | Some [] -> add (Node_error_at ("grounding: (concern …) must be non-empty when present", name))

@@ -14,7 +14,29 @@
   (concern software-construction software-validation)
   (foundations
     (citation "Hoare-1969 — An Axiomatic Basis for Computer Programming")
-    (citation "Parnas-1972 — On the Criteria To Be Used in Decomposing Systems into Modules"))
+    (citation "Parnas-1972 — On the Criteria To Be Used in Decomposing Systems into Modules")
+    (citation "Hickey-2011 — Simple Made Easy")
+    (citation "Knuth-1974 — Structured Programming with go to Statements"))
   (standards
     (citation "ISO/IEC/IEEE 12207:2017 — Software life cycle processes")
-    (citation "NIST SP 800-160 — Systems security engineering")))
+    (citation "NIST SP 800-160 — Systems security engineering"))
+  (surface ambient
+    (entry observable-contract guidance "state the externally observable behavior, invariant, and failure result before choosing implementation structure")
+    (entry simple-not-easy guidance "prefer fewer intertwined concepts and responsibilities even when the simpler structure is less familiar or convenient")
+    (entry values-before-identity guidance "represent stable facts as values and introduce identity, time, mutation, and coordination only where the domain requires them")
+    (entry make-invalid-states-hard guidance "use the strongest available representation and construction boundary to exclude invalid combinations before runtime branching")
+    (entry localize-effects-and-failure guidance "place effects, resource ownership, and failure translation at named boundaries while keeping transformations independently checkable")
+    (entry real-entry-reachability guidance "prove a capability through the real caller that supplies its inputs; lower-layer correctness does not prove integration reachability")
+    (entry evidence-proportional-to-claim guidance "match evidence to the failure class and scope of the claim, from examples through properties, static checks, and real-entry verification")
+    (entry measure-before-optimize guidance "measure a representative workload and identify the dominant cost before complicating code for performance")
+    (entry activation-cues question "does this work introduce state, effects, concurrency, reuse, optimization, a new abstraction, or a cross-layer capability?")
+    (entry green-is-not-proof hazard "compilation, lint, unit tests, or local elegance alone do not prove the contract, integration, performance, or operational claim"))
+  (surface activated
+    (entry question "which concepts are intertwined, and can data, policy, mechanism, identity, and time be separated?")
+    (entry question "what invalid state or failure remains representable, and which boundary should exclude or translate it?")
+    (entry probe "exercise the capability from its real entry point and remove any test-only hand-built input path")
+    (entry probe "capture a representative baseline before and after any optimization and include the correctness oracle"))
+  (surface reference
+    (entry reference "Hickey, Simple Made Easy, for simplicity as lack of interleaving rather than ease or familiarity")
+    (entry reference "Parnas and Hoare for information hiding, contracts, invariants, and correctness obligations")
+    (entry reference "Knuth, Structured Programming with go to Statements, for measurement-led restraint in optimization")))

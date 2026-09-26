@@ -1,0 +1,7 @@
+(grounding duplicate-id
+  (rosetta (intent "duplicate id fixture") (values testing) (outcomes "reject") (who "tests") (what "fixture") (when "tests") (where "rune") (why "ids are unique") (how "scry") (extent "fixture") (examples "duplicate id"))
+  (surface ambient
+    (entry typed-boundary guidance "convert once")
+    (entry typed-boundary hazard "same identity"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

@@ -13,7 +13,27 @@
     (examples "writing a strategic choice that names the competitor position it explicitly declines to pursue" "reviewing a quarterly roadmap milestone against last year's stated strategy for contradiction" "running a SWOT analysis to decide between two long-term technology directions"))
   (foundations
     (citation "Porter-1980 — Competitive Strategy")
+    (citation "Porter-1996 — What Is Strategy?")
+    (citation "Rumelt-2011 — Good Strategy/Bad Strategy")
     (citation "Burgelman-Christensen-Wheelwright-2004 — Strategic Management of Technology and Innovation"))
   (standards
     (citation "ISO 56002:2019 — Innovation management system"
-      (rationale "Guidance"))))
+      (rationale "supplies guidance for establishing and improving an innovation management system")))
+  (surface ambient
+    (entry choice-forecloses-alternatives guidance "state what the strategy will not pursue; a direction compatible with every alternative is aspiration, not choice")
+    (entry diagnosis-before-policy guidance "name the pivotal challenge and its causal structure before selecting a guiding policy")
+    (entry coherent-actions guidance "require near-term actions to reinforce one another and the guiding policy rather than form an unrelated project list")
+    (entry proximate-objective guidance "choose the nearest decisive objective that is both valuable and achievable with current knowledge")
+    (entry capabilities-constrain-commitment guidance "test commitments against real capabilities, constraints, and asymmetric advantage rather than desired identity")
+    (entry feedback-revises-strategy guidance "treat outcomes and changed conditions as evidence that may revise the diagnosis, not merely execution variance")
+    (entry activation-cues question "does this choice allocate scarce attention, foreclose alternatives, establish sequencing, or bind multiple downstream initiatives?")
+    (entry roadmap-is-not-strategy hazard "a timeline, goal list, slogan, SWOT table, or ambitious target does not by itself supply diagnosis, choice, or coherent action"))
+  (surface activated
+    (entry question "what pivotal challenge does the strategy diagnose, and what evidence could falsify that diagnosis?")
+    (entry question "which plausible alternative is explicitly declined and what opportunity cost follows?")
+    (entry probe "trace each funded action to the guiding policy and identify actions that compete with or dilute it")
+    (entry probe "name the earliest feedback signal that would cause the strategy to be revised rather than defended"))
+  (surface reference
+    (entry reference "Porter, What Is Strategy?, for tradeoffs, fit, and choosing what not to do")
+    (entry reference "Rumelt, Good Strategy/Bad Strategy, for diagnosis, guiding policy, coherent action, and proximate objectives")
+    (entry reference "the current project evidence and capability inventory; doctrine does not substitute for local facts")))

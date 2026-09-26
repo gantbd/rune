@@ -22,4 +22,25 @@
     (citation "Hewitt-Bishop-Steiger-1973 — A Universal Modular Actor Formalism for Artificial Intelligence")
     (citation "Hughes-2000 — QuickCheck: A Lightweight Tool for Random Testing of Haskell Programs"))
   (standards
-    (citation "Erlang/OTP Design Principles")))
+    (citation "Erlang/OTP Design Principles"))
+  (surface ambient
+    (entry explicit-process-owner guidance "give each mutable process-local invariant, Registry key, ETS table, port, timer, subscription, and external resource one named owning process and one public transition boundary")
+    (entry supervisor-restores-known-good guidance "use supervision to restore a known-good child state after unexpected failure; do not scatter catch-all rescue and local retry logic that obscures the recovery owner")
+    (entry links-vs-monitors guidance "choose links for shared fate and monitors for one-way observation; retain the exact reference or child identity needed to reject stale DOWN, EXIT, task, and reply signals")
+    (entry ordering-is-pair-local hazard "BEAM signal ordering is not a global event order; reason about each sender-receiver pair and explicitly correlate work that can arrive through different processes or channels")
+    (entry timeout-is-not-cancellation hazard "a call or receive timeout ends the wait, not necessarily the work; classify whether the effect is definitely unsent, outcome-uncertain, cancelable, idempotently retryable, or still owned elsewhere")
+    (entry mailbox-work-is-bounded guidance "bound mailbox growth, selective-receive delay, pending queues, retry accumulation, and per-message work; process isolation does not make overload harmless")
+    (entry external-dependency-gate guidance "keep live services, network binds, ports, and subprocesses behind explicit startup gates or injected seams so application boot and ordinary tests remain offline-capable")
+    (entry activation-cues question "do GenServer, gen_statem, Task, Registry, ETS, DynamicSupervisor, links, monitors, timers, ports, distributed nodes, timeouts, or owner replacement make an activated lifecycle and ordering review material?")
+    (entry process-isolation-is-not-durability hazard "process isolation and supervisor restart do not prove durable commit, exactly-once effects, mailbox fairness, global ordering, or recovery of state that was never persisted"))
+  (surface activated
+    (entry question "which process owns the invariant, effect, resource, and terminal settlement?")
+    (entry question "should failure propagate by link, be observed by monitor, or be contained beneath a supervisor?")
+    (entry hazard "timeout does not prove cancellation and a replacement owner may overlap old external work")
+    (entry hazard "messages from distinct senders or result channels may overtake one another")
+    (entry probe "kill the owner at each material pre-effect, in-effect, and post-commit boundary and verify supervised recovery")
+    (entry probe "drive stale references, reordered senders, duplicate replies, mailbox pressure, and unavailable external dependencies through the public process boundary"))
+  (surface reference
+    (entry reference "Erlang/OTP Design Principles for applications, behaviours, supervision, and release structure")
+    (entry reference "ERTS Processes and Signals documentation for links, monitors, signal ordering, aliases, and process termination")
+    (entry reference "the active Elixir and OTP module documentation for GenServer, Task, Registry, ETS, DynamicSupervisor, and runtime-version semantics")))

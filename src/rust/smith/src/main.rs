@@ -126,7 +126,7 @@ enum Command {
     },
 }
 
-#[derive(Copy, Clone, Debug, ValueEnum)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 enum TargetKind {
     Rust,
     Erlang,
@@ -389,7 +389,7 @@ fn decode_ocaml_byte_escapes(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-fn actor_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::ir::Actor {
+fn scry_value_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::Value {
     let output = match std::process::Command::new(scry)
         .arg(file)
         .stderr(Stdio::inherit())
@@ -412,7 +412,11 @@ fn actor_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::ir::Actor {
             process::exit(2);
         }
     };
-    match shared::ir::parse_actor(&value) {
+    value
+}
+
+fn actor_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::ir::Actor {
+    match shared::ir::parse_actor(&scry_value_from_rune(file, scry)) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("smith: scry IR malformed: {}", e);
@@ -568,7 +572,18 @@ fn ob_string(v: &shared::Value) -> Option<String> {
 /// `@rune:source` block, and assert semantic equality (ADR-0183 §5). The body
 /// (table / diagram / prose) may differ; the recovered FSM must not.
 fn cmd_roundtrip(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
-    let actor = actor_from_rune(file, scry);
+    let value = scry_value_from_rune(file, scry);
+    if let Some(name) = grounding_name(&value) {
+        roundtrip_grounding(file, target, &value, &name);
+        return;
+    }
+    let actor = match shared::ir::parse_actor(&value) {
+        Ok(actor) => actor,
+        Err(e) => {
+            eprintln!("smith: scry IR malformed: {}", e);
+            process::exit(2);
+        }
+    };
     let projected = target.render()(&actor);
     // A node-derived projection embeds the original node source — one of the
     // honest constructors `(machine …)`/`(state …)`/`(gate …)` (ADR-0191), not
@@ -612,6 +627,73 @@ fn cmd_roundtrip(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
             process::exit(1);
         }
     }
+}
+
+fn grounding_name(value: &shared::Value) -> Option<String> {
+    let mut items = value.list_iter()?;
+    if items.next().and_then(ob_sym).as_deref() != Some("grounding") {
+        return None;
+    }
+    items.next().and_then(ob_sym)
+}
+
+fn roundtrip_grounding(file: &PathBuf, target: TargetKind, canonical: &shared::Value, name: &str) {
+    if target != TargetKind::Markdown {
+        eprintln!(
+            "smith: grounding roundtrip supports Markdown only; {:?} requires actor/FSM semantics",
+            target
+        );
+        process::exit(2);
+    }
+
+    let source = match std::fs::read_to_string(file) {
+        Ok(source) => source,
+        Err(e) => {
+            eprintln!("smith: failed to read {}: {}", file.display(), e);
+            process::exit(1);
+        }
+    };
+    let projected = grounding_markdown(name, &source);
+    let recovered_source = match shared::ir::extract_source(&projected) {
+        Some(source) => source,
+        None => {
+            eprintln!(
+                "roundtrip FAILED: {} via Markdown — no recoverable @rune:source",
+                name
+            );
+            process::exit(1);
+        }
+    };
+    let recovered = match shared::parse(&recovered_source) {
+        Ok(value) => value,
+        Err(e) => {
+            eprintln!(
+                "roundtrip FAILED: {} via Markdown — recovered grounding is malformed: {}",
+                name, e
+            );
+            process::exit(1);
+        }
+    };
+
+    if &recovered == canonical {
+        println!(
+            "roundtrip ok: {} via Markdown — grounding source recovers to the same Scry value (lossless; presentation only is lossy)",
+            name
+        );
+    } else {
+        eprintln!(
+            "roundtrip DRIFT: {} via Markdown — recovered grounding differs from Scry's canonical value",
+            name
+        );
+        process::exit(1);
+    }
+}
+
+fn grounding_markdown(name: &str, source: &str) -> String {
+    format!(
+        "# {name}\n\n> _Projected by smith from `{name}.grounding.rune`. The rune is authoritative; this is a presentation (ADR-0183)._\n\n## Source\n\n```rune\n@rune:source — the authoritative rune this projects; presentation above is lossy (format only), this is not (ADR-0150/0183).\n{}\n@rune:end-source\n```\n",
+        source.trim_end()
+    )
 }
 
 fn cmd_put(target: &PathBuf, source: &PathBuf, scry: &PathBuf) {

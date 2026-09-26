@@ -1,0 +1,5 @@
+(grounding bad-depth
+  (rosetta (intent "bad") (values testing) (outcomes "reject") (who "tests") (what "fixture") (when "tests") (where "rune") (why "closed depth") (how "scry") (extent "fixture") (examples "bad"))
+  (surface permanent (entry guidance "bad depth"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

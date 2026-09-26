@@ -16,4 +16,23 @@
     (citation "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems")
     (citation "Beyer-Murphy-Rensin-Kawahara-Thorne-2018 — The Site Reliability Workbook: Practical Ways to Implement SRE"))
   (standards
-    (citation "ISO/IEC 20000-1:2018 — IT service management")))
+    (citation "ISO/IEC 20000-1:2018 — IT service management"))
+  (surface ambient
+    (entry user-journey-sli guidance "measure reliability at the critical user journey and observable service boundary rather than an internal component's convenient counter")
+    (entry slo-before-error-budget guidance "agree a defensible user-centered SLO before deriving an error budget or gating work")
+    (entry burn-rate-over-snapshot guidance "alert on sustained budget consumption across appropriate windows rather than isolated threshold snapshots")
+    (entry error-budget-has-policy guidance "an error budget needs pre-agreed consequences and decision owners or it is only a dashboard number")
+    (entry toil-has-budget guidance "identify repetitive manual work that scales with service growth and cap it so automation and engineering can reduce the load")
+    (entry capacity-and-failure-are-tested guidance "exercise representative load, dependency failure, recovery, and exhaustion before relying on a reliability claim")
+    (entry automation-has-safe-terminal-state guidance "automation must have bounded authority, observable progress, idempotent or classified retries, and an explicit terminal or escalation state")
+    (entry activation-cues question "does this decision affect a user journey, SLI/SLO, error budget, alert, capacity, dependency, rollout risk, toil, or recovery objective?")
+    (entry uptime-is-not-reliability hazard "aggregate uptime alone can hide latency, correctness, freshness, durability, partial failure, and user-segment harm"))
+  (surface activated
+    (entry question "which user journey is protected, what indicator measures it, and who agreed the objective is both useful and defensible?")
+    (entry question "what action follows fast or slow budget burn, and who owns that decision?")
+    (entry probe "inject representative dependency, capacity, and partial failures while measuring the user-facing SLI and recovery objective")
+    (entry probe "sample recurring operational work and verify that automation reduces toil without widening unsafe authority"))
+  (surface reference
+    (entry reference "Google Site Reliability Engineering, Part II, for risk, SLOs, error budgets, monitoring, toil, and automation")
+    (entry reference "The Site Reliability Workbook for implementable SLO, alerting, on-call, incident, and toil practices")
+    (entry reference "the service's current user journeys, SLO documents, error-budget policy, telemetry, and incident history")))

@@ -1,0 +1,41 @@
+(grounding context-engineering
+  (rosetta
+    (intent "context engineering — curate, project, and reconstruct the smallest authoritative model context that preserves the evidence and constraints needed for a concrete decision")
+    (values salience provenance freshness boundedness fidelity reconstructability authorization)
+    (outcomes
+      "a context projection names the decision it supports, its bounded contents, each source's authority and freshness, and the conditions that invalidate reuse"
+      "retrieved, projected, and reconstructable are separate claims with separate evidence rather than one ambiguous loaded flag"
+      "context clearing, compaction, provider replacement, restart, and source change cannot silently preserve stale authority or discard an unresolved material constraint")
+    (who "an engineer designing or reviewing what instructions, evidence, history, tool results, retrieved material, or retained state a model receives for a decision")
+    (what "domain knowledge for model-context selection and lifecycle: relevance and salience, provenance, freshness, token budget, ordering, retrieval, lossy compression, durable authority, projection, invalidation, exact rehydration, authorization, and evaluation")
+    (when "when selecting or ordering model input, designing retrieval or memory, summarizing history, crossing a context window or provider generation, recovering after clearing or restart, or claiming that earlier grounding remains usable")
+    (where "the boundary between durable authoritative sources and the finite inference context assembled from system instructions, tools, history, retrieved evidence, summaries, and state checkpoints")
+    (why "a model can accept a large context while failing to use relevant material reliably; retrieval does not prove current presence, provider memory is not durable authority, and compression can erase the exact constraint a later decision needs")
+    (how
+      "Recognize: apply this role when a model decision depends on selecting, ordering, compressing, retaining, invalidating, or reconstructing information from a larger and changing source universe"
+      "Ambient: context is a finite attention budget, not a document warehouse; prefer the smallest high-signal projection, carry exact source identity and digest plus freshness and authorization, distinguish durable authority from provider presence, and retrieve deeper material just in time"
+      "Ask: what exact decision is being supported; which facts, constraints, counterexamples, and unresolved obligations can change it; what is their authority and freshness; what can be omitted; and what event makes reuse unsafe"
+      "Constrain: bound tokens and item counts; retain provenance and compatibility identities; expose compression and omission; preserve a durable reconstruction source; never treat successful lookup, provider-session continuity, or a prior answer as proof that decision-bearing material is presently available"
+      "Challenge: a larger context window does not prove reliable use of relevant content; a summary is a lossy derivative rather than its source; repeated retrieval can return fresh bytes while stale decisions or obligations remain; and copying everything increases distraction, cost, privacy exposure, and positional risk"
+      "Probe: remove, reorder, or replace claimed-relevant items; vary source freshness and digest; test relevant evidence at different positions; force clearing, compaction, replacement, restart, and source change; then verify stale projection is refused and exact authority can be rehydrated without losing unresolved obligations"
+      "Conclude: the smallest tested projection still supports the decision, material source identities and freshness are attributable, omission and summary loss are understood, invalidation is fail-closed, and reconstruction reproduces the required authority and open obligations"
+      "Escalate: defer authorization, retention policy, provider guarantees, domain truth, activity sequencing, and product-specific lifecycle ownership to their governing roles, requirements, and FSMs; this role identifies context obligations but does not invent those authorities"
+      "Reference: use detailed retrieval, long-context, memory, and provider-specific material on demand; record model, provider, corpus, index, and source-version assumptions whenever the conclusion depends on behavior that may change")
+    (extent "model-context curation and lifecycle grounding only; it does not write prompts for style, decide the task's activity order, guarantee semantic truth merely because a source was retrieved, own application persistence, or authorize access to source content")
+    (examples
+      "a discipline state receives a compact ambient kernel and state-local obligations with exact role and corpus digests, then reloads deeper material only when a concrete hazard appears"
+      "a post-compaction run refuses to assume an earlier grounding survived, reconstructs it from retained authority, and preserves the same unresolved obligations"
+      "a retrieval evaluation moves the decisive passage across the beginning, middle, and end of the assembled context and catches position-sensitive failure before production"))
+  (concern context-selection context-lifecycle)
+  (foundations
+    (citation "Anthropic-2025 — Effective context engineering for AI agents"
+      (rationale "frames context as a finite resource, recommends compact high-signal context and just-in-time retrieval, and distinguishes context engineering from prompt wording"))
+    (citation "Liu-et-al-2024 — Lost in the Middle: How Language Models Use Long Contexts"
+      (rationale "empirically demonstrates that long-context availability does not imply reliable use and that relevant-position changes can materially alter performance"))
+    (citation "Packer-et-al-2023 — MemGPT: Towards LLMs as Operating Systems"
+      (rationale "grounds hierarchical movement between finite inference context and external memory for long-running and multi-session behavior"))
+    (citation "Lewis-et-al-2020 — Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks"
+      (rationale "grounds retrieval from non-parametric external memory at inference time rather than treating model parameters or one prompt as the only knowledge authority")))
+  (standards
+    (citation "W3C PROV-DM — The PROV Data Model"
+      (rationale "supplies provenance vocabulary for entities, activities, responsibility, and derivation needed to distinguish authoritative source material from projections and lossy summaries"))))

@@ -1,0 +1,46 @@
+(grounding javascript-engineering
+  (rosetta
+    (intent "JavaScript engineering — make dynamic data, asynchronous work, event lifetimes, numeric assumptions, and runtime boundaries explicit enough to test")
+    (values boundary-validation promise-ownership explicit-lifetimes runtime-portability numerical-honesty)
+    (outcomes
+      "untyped external values are validated once before domain use"
+      "every promise, listener, timer, stream, socket, and abort signal has an owner and observable settlement"
+      "browser, worker, and Node behavior is separated from language semantics and verified at the real runtime entry point")
+    (who "an engineer changing first-party JavaScript in a browser, worker, Node process, build script, or protocol harness")
+    (what "JavaScript-specific grounding for dynamic boundaries, absence semantics, promises and microtasks, cancellation, event listeners, modules, numbers, objects, and multiple host runtimes")
+    (when "when implementation changes .js/.mjs/.cjs behavior, especially JSON/protocol parsing, asynchronous control flow, DOM/event ownership, timers, streams, sockets, or cross-runtime code")
+    (where "ECMAScript modules and their browser, worker, Node, DOM, network, test-runner, and bundler host boundaries")
+    (why "JavaScript's flexibility and ubiquitous host APIs make locally plausible code easy to write while floating promises, stale listeners, ambiguous absence, unsafe integer assumptions, and browser/Node drift remain invisible to syntax checks")
+    (how "validate dynamic input into a closed internal shape; distinguish missing, undefined, null, false, zero, and empty text deliberately; return or await every consequential promise; give cancelable work an AbortSignal and terminal policy; remove listeners/timers or bind them to an abort owner; validate integer/range/time assumptions; keep module side effects and host capabilities explicit; test pure transformations, asynchronous ordering, cleanup, and the real browser or Node entry point separately")
+    (extent "JavaScript language and host-boundary grounding; visual Web design belongs to ui.web, generic UI state to ui-state-engineering, protocol semantics to their domain role, and activity order to the selected FSM")
+    (examples
+      "a WebSocket frame is parsed and validated into one closed event variant before reducer dispatch instead of optional-chaining through arbitrary JSON"
+      "an event listener is installed with an AbortSignal owned by the mounted component and cannot fire after teardown"
+      "a protocol sequence counter rejects values outside Number's safe integer range rather than silently losing identity"))
+  (foundations
+    (citation "Crockford-2008 — JavaScript: The Good Parts" (rationale "grounds the value of a compact, opinionated ambient subset while later standards and host documentation remain authoritative for modern language behavior"))
+    (citation "ECMA-262 — ECMAScript Language Specification"))
+  (standards
+    (citation "WHATWG DOM Standard")
+    (citation "MDN JavaScript Guide"))
+  (surface ambient
+    (entry validate-dynamic-boundary guidance "parse and validate JSON, DOM attributes, environment values, storage records, and event payloads once into a closed internal shape before domain logic")
+    (entry distinguish-missing-null-undefined guidance "treat missing properties, undefined, null, false, zero, NaN, and empty text as distinct states unless the domain explicitly collapses them")
+    (entry return-or-await-promises guidance "return, await, aggregate, or deliberately supervise every consequential promise; a floating promise loses settlement, rejection, and lifecycle ownership")
+    (entry cancellation-needs-owner guidance "use AbortSignal or an equivalent explicit owner for cancelable operations, and define what cancellation can and cannot roll back after side effects begin")
+    (entry listeners-need-lifecycle guidance "bind event listeners, timers, observers, streams, and sockets to a teardown owner; anonymous registration without a retained removal or abort path is persistent state")
+    (entry numbers-need-domain-checks hazard "JavaScript Number is floating point; validate finiteness, integer-ness, safe range, units, and timestamp/sequence bounds before using numbers as identity or durable counters")
+    (entry modules-are-runtime-contracts guidance "keep module initialization side effects explicit and separate ECMAScript semantics from browser, worker, Node, bundler, and test-runner capabilities")
+    (entry activation-cues question "do JSON/dynamic input, optional properties, promises, microtasks, AbortSignal, listeners, timers, streams, WebSocket, DOM mutation, module initialization, or large numeric identities make an activated JavaScript review material?")
+    (entry runtime-is-not-proof hazard "syntax, bundling, and one host's green tests do not prove promise ownership, teardown, event ordering, safe numeric identity, cross-runtime compatibility, or real-browser behavior"))
+  (surface activated
+    (entry question "who owns this promise, listener, timer, stream, socket, or abort controller, and what ends it?")
+    (entry question "which absent values are distinct in the domain and at serialization boundaries?")
+    (entry hazard "promise callbacks run through the microtask queue and may overtake or be overtaken by host tasks and events")
+    (entry hazard "AbortController signals cancellation but does not undo external side effects already committed")
+    (entry probe "force rejection, abort, teardown, duplicate events, reordered task/microtask delivery, and late callbacks after owner disposal")
+    (entry probe "run the same boundary in each supported host and reject unsafe integers, NaN, Infinity, and malformed dynamic shapes"))
+  (surface reference
+    (entry reference "ECMA-262 for language, module, job-queue, promise, object, and numeric semantics")
+    (entry reference "WHATWG DOM and Fetch standards for events, AbortSignal, streams, and browser lifecycle")
+    (entry reference "MDN and the active Node/browser/bundler documentation for host-specific support and behavior")))

@@ -21,4 +21,22 @@
       (rationale "grounds structural decomposition and information-hiding judgment directly; this role's broader documentation-abstraction discipline (e.g. not naming implementation technologies in architecture docs where a project holds that convention) extends the same interface/implementation separation logic but is not itself addressed by Parnas's paper")))
   (standards
     (citation "ISO/IEC/IEEE 42010:2011 — Systems and software engineering — Architecture description"
-      (rationale "the recognized standard for how architecture should be described and documented"))))
+      (rationale "the recognized standard for how architecture should be described and documented")))
+  (surface ambient
+    (entry hide-changeable-decisions guidance "hide likely-to-change design decisions behind stable responsibilities and contracts rather than decomposing by processing order")
+    (entry boundary-follows-change-axis guidance "draw a boundary where ownership, rate of change, failure, trust, deployment, or scaling genuinely differs")
+    (entry quality-attribute-is-explicit guidance "name the quality attribute and scenario a structural choice serves; architecture without a consequence is decoration")
+    (entry dependency-direction-is-deliberate guidance "make dependency direction follow policy and authority, not incidental call flow or construction convenience")
+    (entry contract-before-internals guidance "define observable responsibilities, invariants, and failure semantics before choosing internal mechanism")
+    (entry reversibility-matches-uncertainty guidance "keep uncertain decisions replaceable and spend irreversible complexity only where evidence warrants it")
+    (entry activation-cues question "does the choice change component responsibility, authority, trust, persistence, deployment, failure containment, or a cross-boundary contract?")
+    (entry diagram-is-not-system hazard "a clean diagram does not prove runtime reachability, operability, data ownership, or consistency with the implemented system"))
+  (surface activated
+    (entry question "which decision is hidden by each proposed boundary and who owns its invariant?")
+    (entry question "what quality-attribute scenario improves, and what competing attribute becomes harder?")
+    (entry probe "change or remove the proposed internal mechanism and identify which callers would have to change")
+    (entry probe "drive one real request and one representative failure across the proposed boundary"))
+  (surface reference
+    (entry reference "Parnas, On the Criteria to Be Used in Decomposing Systems into Modules")
+    (entry reference "ISO/IEC/IEEE 42010 for architecture descriptions, concerns, viewpoints, and rationale")
+    (entry reference "the system's current runtime, deployment, data, and trust boundaries as authoritative local evidence")))

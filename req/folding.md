@@ -5,7 +5,7 @@ Status: **Grammar, tooling, and real content all implemented and green.**
 `(context …)` clause on `machine`/`state`/`gate`/`signal` nodes;
 `rune/bin/fold_check` resolves real context tags against a real fold
 rune's rule table; `rune/sme/triggers.fold.rune` is real, grounded
-content — 19 rules, each added from a real driving case. `rune/sme/folding.grounding.
+content — 31 rules, each added from a real driving case. `rune/sme/folding.grounding.
 rune`'s own prose-only mechanism (real, citation-grounded: Moggi's
 monads, Meijer-Fokkinga-Paterson-1991's catamorphisms) now has a real
 implementation to match. Dendrite's `query_fold` wraps the same table;
@@ -112,6 +112,13 @@ consume it:
   (the rule table, the fold mechanism) versus what it doesn't (any one
   folded-in SME's own substantive content, per folding's own `extent`
   field).
+- **Language and runtime routes remain layered.** `elixir-code` resolves both
+  `elixir-engineering` and `beam-otp` because real Elixir execution inherits
+  both language and runtime hazards. `beam-otp-code` remains the narrower
+  runtime-only route for Erlang, Gleam-on-BEAM, or a generic OTP boundary.
+  Rust, JavaScript, OCaml, and Bash each have one language-level route. This
+  does not create one route per library or framework: those are activated
+  references unless a real recurring domain boundary earns a separate role.
 
 ### Settled by direct scry.ml inspection — grammar shape
 
@@ -257,7 +264,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
    for the full record, including a real bug found live (`RuneMcp.
    Watcher`'s dialect-suffix stripping not knowing about `fold`).
 5. ~~Author the real fold rule table content.~~ **Done.** `rune/sme/
-   triggers.fold.rune` — initially 8 rules and now 19, each traced to a real source in its
+   triggers.fold.rune` — initially 8 rules and now 31, each traced to a real source in its
    own rosetta `how` field: `folding.grounding.rune`'s own two literal
    examples (one corrected on the way in — its own prose names a
    "network" role that, checked directly, doesn't actually exist;
@@ -320,7 +327,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
   fold rune and isolated role stubs — not the live corpus, so this
   suite doesn't break if that corpus changes, the same reasoning
   dendrite's own `test/fixtures/lattice/` already documents.
-- **Real content**: `rune/sme/triggers.fold.rune` — 19 rules, each
+- **Real content**: `rune/sme/triggers.fold.rune` — 31 rules, each
   traced to a real source (see Path to v1 item 5 below for the full
   account), verified against the real corpus with `fold_check` itself,
   not merely `scry`-parsed. One real, disclosed correction along the

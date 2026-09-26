@@ -11,5 +11,10 @@
     (how "a trivial grounding with the required clauses")
     (extent "one grounding")
     (examples "a trivial dependency fixture"))
+  (surface ambient
+    (entry fixture-authority guidance "retain exact fixture authority"))
+  (surface activated
+    (entry question "which exact dependency is active?")
+    (entry probe "compare the retained digest"))
   (foundations "N/A-1970 — fixture citation")
   (standards "N/A — fixture, not a real standard"))

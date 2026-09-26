@@ -1,0 +1,7 @@
+(grounding identified
+  (rosetta (intent "identified surface fixture") (values testing) (outcomes "valid") (who "tests") (what "fixture") (when "tests") (where "rune") (why "prove stable ids") (how "scry") (extent "fixture") (examples "identified entry"))
+  (surface ambient
+    (entry typed-boundary guidance "convert once")
+    (entry compiler-is-not-proof hazard "compile success is not semantic proof"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

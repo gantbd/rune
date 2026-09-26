@@ -1,0 +1,6 @@
+(grounding invalid-id
+  (rosetta (intent "invalid id fixture") (values testing) (outcomes "reject") (who "tests") (what "fixture") (when "tests") (where "rune") (why "ids are portable") (how "scry") (extent "fixture") (examples "invalid id"))
+  (surface ambient
+    (entry Not_Stable guidance "invalid identifier"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

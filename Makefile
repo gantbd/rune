@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link test-grounding test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd clean clean-links
+.PHONY: help build rust ocaml link test-grounding test-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-smith-grounding-roundtrip clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -14,10 +14,18 @@ help:
 	@echo "  make ocaml       build the OCaml workspace"
 	@echo "  make link        refresh bin symlinks only"
 	@echo "  make test-grounding  verify shared SME/FSM responsibility boundaries"
+	@echo "  make test-sme-surfaces  verify layered SME surface grammar"
 	@echo "  make test-tui-grounding  verify terminal-UI grounding and routing"
 	@echo "  make test-data-lifecycle-grounding  verify retention/disposition grounding"
 	@echo "  make test-audit-routing  verify retrospective implementation-audit routing"
 	@echo "  make test-itdd      verify instrumented-TDD framing and SME routing"
+	@echo "  make test-fsm-cycle-routing  verify FSM cycle-shape grounding routing"
+	@echo "  make test-context-engineering-grounding  verify model-context grounding and routing"
+	@echo "  make test-harness-grounding  verify test-harness engineering grounding and routing"
+	@echo "  make test-rust-grounding  verify layered Rust engineering grounding"
+	@echo "  make test-tech-stack-grounding  verify attributable Axon/Dendrite language kernels"
+	@echo "  make test-cross-cutting-doctrines  verify attributable strategy-to-SRE doctrine kernels"
+	@echo "  make test-smith-grounding-roundtrip  verify lossless grounding Markdown roundtrip"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 
 build: rust ocaml link
@@ -31,6 +39,9 @@ ocaml:
 test-grounding:
 	sh $(OCAML_DIR)/test/run_grounding_boundary_tests.sh
 
+test-sme-surfaces:
+	sh $(OCAML_DIR)/test/run_sme_surface_grammar_tests.sh
+
 test-tui-grounding:
 	sh $(OCAML_DIR)/test/run_tui_grounding_tests.sh
 
@@ -42,6 +53,27 @@ test-audit-routing:
 
 test-itdd:
 	sh $(OCAML_DIR)/test/run_itdd_tests.sh
+
+test-fsm-cycle-routing:
+	sh $(OCAML_DIR)/test/run_fsm_cycle_routing_tests.sh
+
+test-context-engineering-grounding:
+	sh $(OCAML_DIR)/test/run_context_engineering_grounding_tests.sh
+
+test-harness-grounding:
+	sh $(OCAML_DIR)/test/run_test_harness_grounding_tests.sh
+
+test-rust-grounding:
+	sh $(OCAML_DIR)/test/run_rust_grounding_tests.sh
+
+test-tech-stack-grounding:
+	bash $(OCAML_DIR)/test/run_tech_stack_grounding_tests.sh
+
+test-cross-cutting-doctrines:
+	bash $(OCAML_DIR)/test/run_cross_cutting_doctrine_tests.sh
+
+test-smith-grounding-roundtrip:
+	sh $(OCAML_DIR)/test/run_smith_grounding_roundtrip_tests.sh
 
 link:
 	mkdir -p $(BIN_DIR)

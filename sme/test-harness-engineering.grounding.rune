@@ -1,0 +1,43 @@
+(grounding test-harness-engineering
+  (rosetta
+    (intent "test-harness engineering — construct trustworthy execution environments whose setup, synchronization, resource ownership, observations, and teardown make a behavioral result reproducible and attributable")
+    (values hermeticity determinism isolation explicit-ownership readiness boundary-fidelity cleanup-evidence)
+    (outcomes
+      "a harness declares and owns every mutable dependency, resource, port, process, fixture namespace, clock, and external boundary needed by the scenario"
+      "the harness observes a semantic readiness condition before driving behavior, synchronizes on causal conditions instead of elapsed hope, and attributes timeout or startup failure to the owning boundary"
+      "success includes teardown evidence: no owned listener, process, session, fixture, or temporary authority survives to contaminate a later run")
+    (who "an engineer constructing or reviewing unit, integration, system, terminal, browser, network, distributed, or live test infrastructure")
+    (what "domain knowledge for harness hermeticity, deterministic synchronization, readiness observation, resource and port ownership, fixture isolation, cleanup, stale-process detection, eventual assertions, failure attribution, and fidelity to the claimed production boundary")
+    (when "when a test starts services or subprocesses, binds ports, coordinates concurrency or eventual consistency, creates durable fixtures, drives a terminal/browser/wire entry point, uses doubles, or can leave state behind after failure")
+    (where "the execution boundary surrounding the system under test: launcher, fixtures, process tree, clocks, network endpoints, readiness checks, drivers, observation adapters, cleanup traps, and failure diagnostics")
+    (why "a correct product can appear broken under a racing or contaminated harness, while an incorrect product can appear correct when a fake bypasses the production entry point; fixed sleeps, shared ports, ambient services, and unproved cleanup turn test outcomes into evidence about the machine running them rather than the behavior claimed")
+    (how
+      "Recognize: apply this role when evidence depends on a constructed environment, asynchronous progress, live resource, process boundary, test double, shared service, or cleanup path rather than one pure deterministic call"
+      "Ambient: every mutable dependency needs one explicit owner and lifetime; prefer hermetic declared dependency sets, private fixtures, deterministic clocks or condition waits, launcher-assigned resources, semantic readiness, attributable failure, and teardown proof"
+      "Ask: what behavior is claimed; which real production boundary must be crossed; who owns each process, port, file, token, clock, and fixture; what observable fact means ready; what condition means complete; what remains after success, failure, timeout, or interruption"
+      "Constrain: isolate each run with a unique fixture namespace; bind port zero or otherwise let the launching owner allocate a collision-free endpoint and disclose the actual bound address; keep ordinary tests independent of unavailable live services; bound all waits and capture diagnostic state before cleanup"
+      "Challenge: sleep is not synchronization; readiness is not process existence or an open socket when the scenario needs a stronger semantic condition; retrying an assertion cannot repair a harness that never established causality; a faithful-looking fake is not evidence until its contract is checked against the real implementation"
+      "Probe: repeat and parallelize runs; vary scheduling and startup speed; pre-seed stale process and occupied-port conditions; interrupt setup and assertions; force product and harness failures separately; compare doubles with the real production boundary; and verify cleanup after every exit path"
+      "Conclude: the red case fails for the intended product reason, the green case crosses the claimed boundary, readiness and eventual assertions use observable conditions within a bounded deadline, failures identify the owning layer, and teardown is an assertion that proves owned resources are gone"
+      "Escalate: defer behavioral-oracle design to tester, activity order to the selected FSM, production evidence scope to live-verification, emitted-signal design to observability, and runtime-specific process semantics to the applicable language/runtime role"
+      "Reference: consult runtime, operating-system, container, browser, terminal, network, and test-framework details on demand; record platform/version assumptions whenever readiness, time, process, signal, or cleanup semantics depend on them")
+    (extent "construction and validation of test execution infrastructure; it does not decide which product behavior is correct, substitute repeated retries for a falsifiable oracle, require every unit test to be end to end, or make a live external dependency part of an ordinary hermetic suite")
+    (examples
+      "a network harness lets the service bind an ephemeral port, reads the actual listener address, waits for the semantic ready endpoint, drives the real client protocol, then proves the listener and process are gone"
+      "a concurrent test waits on a causal condition or controlled clock rather than sleeping, and a bounded deadline produces diagnostics instead of an unexplained hang"
+      "a terminal scenario uses a unique multiplexer session and fixture namespace, detects and refuses a stale process from a prior run, captures the final pane, and tears down on success, failure, and interruption"))
+  (concern test-environment synchronization-and-lifecycle)
+  (foundations
+    (citation "Meszaros-2007 — xUnit Test Patterns"
+      (rationale "grounds test fixture, test double, setup, teardown, isolation, and nondeterminism patterns as first-class test-infrastructure concerns"))
+    (citation "Bazel Test Encyclopedia — test execution environment and hermeticity"
+      (rationale "grounds declared dependencies, reproducibility, reentrancy, private temporary resources, and isolation from unspecified host state"))
+    (citation "Google Testing Blog-2008 — Sleeping != Synchronization"
+      (rationale "grounds causal condition-based synchronization over fixed delays that make asynchronous tests both slow and flaky"))
+    (citation "Go-2025 — Testing Time and testing/synctest"
+      (rationale "demonstrates controlled clocks, quiescence, isolated concurrency, and complete background-task lifetime as practical deterministic test-harness mechanisms"))
+    (citation "Kubernetes — Liveness, Readiness, and Startup Probes"
+      (rationale "grounds the distinct meanings of startup, readiness to receive traffic, and liveness/progress rather than collapsing them into one process-exists check")))
+  (standards
+    (citation "ISO/IEC/IEEE 29119-2:2021 — Test processes"
+      (rationale "grounds controlled test-environment setup, execution, incident handling, monitoring, and completion as explicit test-process responsibilities"))))

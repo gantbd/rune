@@ -28,6 +28,17 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_citation_grammar_tests.sh}")))
 
+; SME surface grammar (rune/req/sme-surfaces.md).
+
+(rule
+ (alias runtest)
+ (deps
+  (source_tree fixtures)
+  run_sme_surface_grammar_tests.sh
+  ../scry.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_sme_surface_grammar_tests.sh}")))
+
 ; fold-grammar tests (rune/req/folding.md) — TDD red by design. scry has
 ; no `fold` dialect yet, and machine/state/gate/signal have no
 ; (context ...) clause. This suite specifies both before validate_fold/

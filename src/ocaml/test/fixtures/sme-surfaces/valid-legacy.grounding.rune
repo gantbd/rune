@@ -1,0 +1,4 @@
+(grounding legacy-fixture
+  (rosetta (intent "legacy grammar") (values testing) (outcomes "valid") (who "tests") (what "fixture") (when "tests") (where "rune") (why "preserve compatibility") (how "scry") (extent "fixture") (examples "legacy"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

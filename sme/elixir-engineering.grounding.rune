@@ -1,0 +1,46 @@
+(grounding elixir-engineering
+  (rosetta
+    (intent "Elixir engineering — use pattern matching, explicit data shapes, protocols, and conventional success/failure values to make dynamic boundaries and transformations reviewable")
+    (values explicit-data-shapes pattern-directed-flow bounded-dynamicism conventional-failure composable-enumeration)
+    (outcomes
+      "external maps, JSON, options, and process messages become validated domain values at one boundary"
+      "expected failure remains explicit and composable while bang functions and exceptions retain narrow invariant or caller-opted meaning"
+      "enumeration, protocol, behaviour, atom, and macro choices expose their cost and contract instead of relying on compiler acceptance")
+    (who "an engineer changing Elixir source, macros, Mix tasks, or language-facing APIs")
+    (what "Elixir-specific grounding for pattern matching and guards, algebraic data shapes, structs and maps, atoms, protocols and behaviours, enumerable evaluation, exceptions, macros, and compiler evidence")
+    (when "when implementation changes .ex/.exs behavior or an Elixir API boundary; combine with beam-otp when processes, supervision, mailboxes, or runtime lifecycle matter")
+    (where "Elixir modules and their data, macro, protocol, behaviour, serialization, and library boundaries")
+    (why "Elixir makes shape-directed code concise, but unchecked maps, dynamic atom creation, broad rescue, eager enumeration, hidden macro expansion, and convention-breaking error APIs can remain valid code while obscuring the real contract")
+    (how "match and validate external shapes once; model consequential variants with tagged tuples or structs rather than flag combinations; keep atom vocabularies closed; reserve bang functions for an explicit caller-chosen or locally proven invariant; use {:ok, value}/{:error, reason} for expected failure; choose Enum or Stream with actual cardinality and side-effect timing in mind; make protocol and behaviour contracts explicit; inspect macro expansion only when macros materially own behavior")
+    (extent "Elixir language grounding only; BEAM process ownership and supervision belong to beam-otp, generic construction to engineering, and activity sequencing to the selected FSM")
+    (examples
+      "a JSON object is decoded to a string-keyed map, checked for its exact allowed shape, then converted once into a domain struct instead of leaking representation checks through every caller"
+      "a public function returns {:error, reason} for an expected adapter refusal while its bang variant is an explicit convenience for callers that accept raising"
+      "an unbounded or effectful pipeline uses Stream deliberately and tests enumeration timing rather than assuming pipe syntax is lazy"))
+  (foundations
+    (citation "Thomas-Valim-Tate-2018 — Programming Elixir 1.6")
+    (citation "Armstrong-2003 — Making reliable distributed systems in the presence of software errors"))
+  (standards
+    (citation "Elixir Patterns and Guards")
+    (citation "Elixir Library Guidelines"))
+  (surface ambient
+    (entry pattern-match-at-boundary guidance "validate and destructure external maps, JSON, options, and messages at one boundary; pass domain-shaped values inward rather than repeating string-key and nil checks")
+    (entry data-shapes-over-flag-branches guidance "represent consequential alternatives with structs, tagged tuples, and distinct function clauses instead of loosely related booleans and sentinel values")
+    (entry atom-input-is-closed hazard "never create atoms from untrusted or unbounded input; map against a closed vocabulary or retain strings, and use existing-atom conversion only when load/order assumptions are proven")
+    (entry bang-is-invariant guidance "use a bang function only when raising is an explicit caller choice or failure contradicts a locally proven invariant; expected external failure stays in the return value")
+    (entry enumerable-cost-is-real guidance "choose Enum, Stream, comprehensions, and recursion from real cardinality, allocation, laziness, and side-effect timing; pipe syntax alone says nothing about evaluation cost")
+    (entry protocol-behaviour-contract guidance "use protocols for type-directed polymorphism and behaviours for callback contracts; validate required callbacks and do not replace a closed direct call with abstraction absent real variability")
+    (entry exception-vs-result-boundary guidance "return {:ok, value}/{:error, reason} for expected recoverable outcomes; rescue only exceptions the current boundary can actually interpret and settle")
+    (entry activation-cues question "do dynamic maps, atom conversion, macros, protocols, behaviours, bang APIs, rescue/catch, large enumerables, lazy streams, or compile-time configuration make an activated Elixir review material?")
+    (entry compiler-is-not-proof hazard "compilation and pattern-match coverage do not prove external shape validity, atom safety, enumeration bounds, exception ownership, macro expansion intent, or real-entry behavior"))
+  (surface activated
+    (entry question "which representation enters here, and what exact domain shape leaves the boundary?")
+    (entry question "is this failure expected data, an exceptional invariant breach, or a BEAM process failure owned elsewhere?")
+    (entry hazard "String.to_atom on open input consumes finite VM atom space permanently")
+    (entry hazard "a catch-all match or rescue can hide a new domain variant or misowned failure")
+    (entry probe "exercise unknown keys, missing fields, extra variants, invalid atoms, and both bang/non-bang contracts")
+    (entry probe "test enumerable cardinality and side-effect timing, and inspect macro expansion when generated code owns the behavior"))
+  (surface reference
+    (entry reference "the active Elixir Patterns and Guards, Kernel, Exception, Protocol, Enum, Stream, and Macro documentation")
+    (entry reference "Elixir Library Guidelines for naming, bang functions, exceptions, and API conventions")
+    (entry reference "the active Mix and dependency documentation for compile-time and runtime configuration assumptions")))

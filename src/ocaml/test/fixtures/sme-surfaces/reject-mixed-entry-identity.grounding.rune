@@ -1,0 +1,7 @@
+(grounding mixed
+  (rosetta (intent "mixed surface fixture") (values testing) (outcomes "reject") (who "tests") (what "fixture") (when "tests") (where "rune") (why "one identity mode") (how "scry") (extent "fixture") (examples "mixed entries"))
+  (surface ambient
+    (entry typed-boundary guidance "convert once")
+    (entry hazard "anonymous entry"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))

@@ -13,7 +13,27 @@
     (examples "an on-call engineer resolving a disk-full alert entirely from an existing runbook, with no escalation needed" "a post-mortem finding that produced a new runbook section covering a failure mode that previously required paging the service owner"))
   (foundations
     (citation "Kim-et-al-2016 — The DevOps Handbook")
+    (citation "Deming-1986 — Out of the Crisis")
     (citation "Beyer-Jones-Petoff-Murphy-2016 — Site Reliability Engineering: How Google Runs Production Systems"))
   (standards
     (citation "ISO/IEC 20000-1:2018 — IT service management")
-    (citation "ITIL v4 — Service Value System")))
+    (citation "ITIL v4 — Service Value System"))
+  (surface ambient
+    (entry operator-without-author guidance "a trained operator must be able to detect, decide, act, and escalate without the original implementer present")
+    (entry runbook-is-executable guidance "write procedures as bounded preconditions, commands or actions, expected observations, stop conditions, rollback, and escalation")
+    (entry readiness-is-semantic guidance "declare readiness only when the service can perform its promised operation, not merely when a process or port exists")
+    (entry reversible-operational-change guidance "prefer staged, observable changes with a practiced rollback or forward-recovery path")
+    (entry bounded-blast-radius guidance "constrain privileges, rollout scope, concurrency, retries, queues, and affected tenants before exercising a change")
+    (entry explicit-escalation-owner guidance "every alarm, stalled procedure, and ambiguous outcome needs a named owner and escalation threshold")
+    (entry incident-becomes-procedure guidance "turn incident learning into a tested control, runbook, alert, or design change rather than leaving it as narrative memory")
+    (entry activation-cues question "does this change affect startup, deploy, migration, backup, restore, rollback, on-call diagnosis, incident action, or external dependency health?")
+    (entry runbook-is-not-recovery-proof hazard "a written procedure does not prove current permissions, dependencies, data integrity, timing, rollback, or operator usability"))
+  (surface activated
+    (entry question "what can the operator observe, what action is safe, and when must they stop or escalate?")
+    (entry question "which resources, credentials, dependencies, and rollback artifacts must exist before the procedure begins?")
+    (entry probe "execute the runbook in a faithful environment with a non-author and record every undocumented decision")
+    (entry probe "interrupt the operation at each material boundary and verify cleanup, retry, rollback, or explicit ambiguity"))
+  (surface reference
+    (entry reference "The DevOps Handbook for fast feedback, operational learning, and work-system ownership")
+    (entry reference "Deming, Out of the Crisis, for feedback, variation, and improving the system rather than blaming operators")
+    (entry reference "the service's current runbooks, permissions, deployment system, telemetry, and recovery artifacts")))

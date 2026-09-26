@@ -1,0 +1,6 @@
+(grounding duplicate-depth
+  (rosetta (intent "bad") (values testing) (outcomes "reject") (who "tests") (what "fixture") (when "tests") (where "rune") (why "unique depth") (how "scry") (extent "fixture") (examples "bad"))
+  (surface ambient (entry guidance "one"))
+  (surface ambient (entry guidance "two"))
+  (foundations (citation "Test foundation"))
+  (standards (citation "Test standard")))
