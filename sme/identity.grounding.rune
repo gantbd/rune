@@ -1,0 +1,39 @@
+(grounding identity
+  (rosetta
+    (intent "ground principal, credential, authentication, authorization, delegation, session, federation, lifecycle, revocation, and attribution decisions as one coherent identity domain")
+    (values subject-integrity least-authority explicit-assurance revocability non-reuse attribution)
+    (outcomes "human, workload, device, credential, session, and account identities remain distinct and explicitly bound" "authorization names subject, action, resource, context, authority, and decision evidence" "revocation, recovery, federation, and terminal identity states have bounded propagation and non-reuse rules")
+    (who "an identity-domain participant reviewing who or what a system recognizes, on what evidence, with which authority, and over what lifecycle")
+    (what "identity doctrine spanning principals, identifiers, credentials, authentication assurance, authorization, delegation, federation, sessions, binding, lifecycle, recovery, revocation, pseudonymity, non-reuse, and audit attribution")
+    (when "when creating or changing login, account, participant, workload, device, session, token, permission, delegation, federation, recovery, deletion, or audit-attribution behavior")
+    (where "identity providers, relying parties, registries, policy decision/enforcement points, credentials, sessions, tokens, audit trails, and federated boundaries")
+    (why "treating an identifier, credential, session, account, and acting principal as interchangeable creates confused-deputy, stale-authority, non-repudiation, recovery, and reuse failures")
+    (how "model principal kinds and identifiers separately; bind authentication evidence to a subject and assurance context; evaluate authorization for a named action/resource/context; constrain delegation and impersonation; scope sessions and credentials; define provisioning, recovery, suspension, revocation, tombstoning, and non-reuse; preserve privacy-aware attribution and bounded propagation across federated systems")
+    (extent "identity semantics and lifecycle; general threat modeling belongs to security, personal-data disposition to data-lifecycle, protocol mechanics to network, and policy choices to the applicable authority")
+    (examples "a device token authenticates a device session but cannot silently become the human participant who approved an action" "deleting a participant removes live authority while a non-reusable tombstone preserves scoped attribution without retaining unnecessary profile data"))
+  (concern digital-identity access-authority)
+  (foundations
+    (citation "Saltzer and Schroeder (1975). The Protection of Information in Computer Systems" (rationale "grounds least privilege, complete mediation, and separation of privilege"))
+    (citation "Lampson, B.W. (1974). Protection" (rationale "grounds subjects, objects, access rights, and protection domains")))
+  (standards
+    (citation "NIST SP 800-63-3 — Digital Identity Guidelines")
+    (citation "ISO/IEC 24760-1:2019 — IT Security and Privacy — A framework for identity management")
+    (citation "RFC 7644 — System for Cross-domain Identity Management: Protocol"))
+  (surface ambient
+    (entry principal-is-not-session guidance "keep the enduring subject, account, credential, device, workload, and transient session as distinct identities with explicit bindings")
+    (entry authentication-is-evidence guidance "record which evidence established which subject at which assurance and time; authentication is not generic trust")
+    (entry authorization-is-contextual guidance "decide a named subject/action/resource/context tuple and preserve the authority and policy version behind it")
+    (entry revocation-is-a-path guidance "define propagation, cached-authority expiry, active-session handling, retry, and proof; flipping one registry bit is not complete revocation")
+    (entry delegation-is-bounded guidance "name delegator, delegate, scope, duration, attenuation, and revocation; never infer delegation from possession alone")
+    (entry identifiers-are-not-recycled guidance "prevent terminal identifiers from silently acquiring a different principal's historical authority or attribution")
+    (entry activation-cues question "does this alter who or what acts, authenticates, delegates, authorizes, recovers, federates, revokes, or receives attribution?")
+    (entry login-is-not-authorization hazard "successful authentication does not imply authority for an unrelated resource or action"))
+  (surface activated
+    (entry question "which exact principal is acting, through which credential and session, on whose authority?")
+    (entry question "what stale caches, tokens, sessions, or federated peers remain authoritative after revocation?")
+    (entry probe "exercise provision, authenticate, delegate, revoke, recover, tombstone, and attempted identifier reuse")
+    (entry probe "reconstruct one sensitive action from principal through policy decision and enforcement evidence"))
+  (surface reference
+    (entry reference "NIST SP 800-63 for identity proofing, authentication, federation, and authenticator lifecycle")
+    (entry reference "ISO/IEC 24760-1 for identity-management concepts and lifecycle")
+    (entry reference "RFC 7644 for cross-domain provisioning and lifecycle operations")))

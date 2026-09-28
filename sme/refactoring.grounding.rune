@@ -1,0 +1,37 @@
+(grounding refactoring
+  (rosetta
+    (intent "ground behavior-preserving structural change in characterization, explicit invariants, small reversible transformations, and evidence that the structure—not the contract—changed")
+    (values behavioral-preservation small-steps reversibility structural-clarity evidence)
+    (outcomes "observable behavior and named invariants remain unchanged across each transformation" "each step is small enough to verify, attribute, and reverse" "structural improvement is tied to a real changeability or comprehension need rather than aesthetic churn")
+    (who "a refactoring-domain participant improving internal structure without intentionally changing externally observable behavior")
+    (what "refactoring doctrine spanning characterization, smells as prompts, seams, invariant preservation, small transformations, verification, rollback, and structural payoff")
+    (when "when internal structure impedes a real change, obscures ownership, duplicates knowledge, couples unrelated concerns, or makes evidence disproportionate")
+    (where "implementation internals and their testable boundaries, not feature semantics or public behavior")
+    (why "large cleanup rewrites mix structural and behavioral change, making regressions hard to localize and claimed improvements hard to justify")
+    (how "name the structural problem and intended payoff; characterize observable behavior and invariants; establish a reliable baseline; create seams where needed; apply one catalogued or explicit small transformation; verify immediately; measure the stated payoff; repeat or stop without smuggling feature changes into the refactor")
+    (extent "behavior-preserving structural change; feature changes use a behavior-change FSM, maintainability assesses broader changeability, and architecture owns responsibility boundaries that exceed an internal refactor")
+    (examples "duplicate parsing branches are unified only after characterization proves their behavioral equivalence and differing error contracts are kept separate" "a dependency is wrapped behind a seam in one verified step before its implementation is replaced"))
+  (concern software-refactoring behavior-preservation)
+  (foundations
+    (citation "Opdyke, W.F. (1992). Refactoring Object-Oriented Frameworks" (rationale "grounds behavior-preserving program restructuring with explicit preconditions"))
+    (citation "Fowler, M. (2018). Refactoring, 2nd Edition" (rationale "grounds named small transformations, code smells as prompts, and continuous verification")))
+  (standards
+    (citation "ISO/IEC 25010:2011 — Maintainability and modifiability quality characteristics"))
+  (surface ambient
+    (entry behavior-is-invariant guidance "state the observable behavior and internal invariants that must remain unchanged before transforming structure")
+    (entry characterize-before-transform guidance "when evidence is weak, capture current behavior at the owning boundary before changing internals")
+    (entry small-reversible-steps guidance "make one attributable transformation at a time and keep rollback cheaper than diagnosis")
+    (entry structure-earns-change guidance "tie the refactor to a real comprehension, ownership, duplication, coupling, testing, or upcoming-change problem")
+    (entry smells-are-prompts guidance "treat smells and metrics as investigation cues, never automatic instructions to rewrite")
+    (entry separate-feature-change guidance "do not mix intentional behavior change into a refactoring claim; hand it to its own contract and FSM")
+    (entry activation-cues question "is internal structure blocking a real change or evidence claim while externally observable behavior should remain fixed?")
+    (entry green-tests-can-be-weak hazard "a passing suite proves preservation only to the extent it characterizes the behavior actually at risk"))
+  (surface activated
+    (entry question "what exact structural problem and future change becomes easier if this refactor succeeds?")
+    (entry question "which observable behaviors, failure modes, timing, ordering, and data shapes must not change?")
+    (entry probe "run the focused characterization after every small transformation and inspect the diff for hidden feature change")
+    (entry probe "measure the claimed structural payoff and revert if the change merely moves complexity"))
+  (surface reference
+    (entry reference "Opdyke 1992 for preservation preconditions")
+    (entry reference "Fowler 2018 for small named transformations and continuous verification")
+    (entry reference "the system's real behavioral contracts and characterization tests as local authority")))

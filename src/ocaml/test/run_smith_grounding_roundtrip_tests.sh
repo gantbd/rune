@@ -7,9 +7,9 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 SMITH="${SMITH:-$ROOT/bin/smith}"
 SCRY="${SCRY:-$ROOT/bin/scry}"
-GROUNDINGS="${GROUNDINGS:-$ROOT/sme/context-engineering.grounding.rune $ROOT/sme/test-harness-engineering.grounding.rune $ROOT/sme/rust-engineering.grounding.rune $ROOT/sme/beam-otp.grounding.rune $ROOT/sme/elixir-engineering.grounding.rune $ROOT/sme/javascript-engineering.grounding.rune $ROOT/sme/ocaml-engineering.grounding.rune $ROOT/sme/bash-engineering.grounding.rune $ROOT/sme/strategy.grounding.rune $ROOT/sme/architecture.grounding.rune $ROOT/sme/engineering.grounding.rune $ROOT/sme/operations.grounding.rune $ROOT/sme/sre.grounding.rune}"
+GROUNDINGS="${GROUNDINGS:-$ROOT/sme/context-engineering.grounding.rune $ROOT/sme/test-harness-engineering.grounding.rune $ROOT/sme/rust-engineering.grounding.rune $ROOT/sme/beam-otp.grounding.rune $ROOT/sme/elixir-engineering.grounding.rune $ROOT/sme/javascript-engineering.grounding.rune $ROOT/sme/ocaml-engineering.grounding.rune $ROOT/sme/bash-engineering.grounding.rune $ROOT/sme/strategy.grounding.rune $ROOT/sme/architecture.grounding.rune $ROOT/sme/engineering.grounding.rune $ROOT/sme/operations.grounding.rune $ROOT/sme/sre.grounding.rune $ROOT/sme/data.grounding.rune $ROOT/sme/network.grounding.rune $ROOT/sme/identity.grounding.rune $ROOT/sme/humanism.grounding.rune $ROOT/sme/creativity.grounding.rune $ROOT/sme/refactoring.grounding.rune $ROOT/sme/planning.grounding.rune $ROOT/sme/user-experience.grounding.rune $ROOT/sme/maintainability.grounding.rune}"
 GROUNDING="$ROOT/sme/context-engineering.grounding.rune"
-MACHINE="${MACHINE:-$ROOT/fsm/instrumented-tdd.machine.rune}"
+MACHINES="${MACHINES:-$ROOT/fsm/instrumented-tdd.machine.rune $ROOT/fsm/idea-storming.machine.rune $ROOT/fsm/safe-refactoring.machine.rune $ROOT/fsm/refinement.machine.rune}"
 PASS=0
 FAIL=0
 FAILS=""
@@ -40,15 +40,17 @@ else
   FAILS="${FAILS}\n  FAIL grounding Mermaid refusal: exit ${rc}; output: ${out}"
 fi
 
-out="$($SMITH roundtrip "$MACHINE" --target markdown --scry "$SCRY" 2>&1)"
-rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -Fq "roundtrip ok:"; then
-  PASS=$((PASS + 1))
-  printf '  ok  existing machine roundtrip remains intact\n'
-else
-  FAIL=$((FAIL + 1))
-  FAILS="${FAILS}\n  FAIL existing machine roundtrip: exit ${rc}; output: ${out}"
-fi
+for machine in $MACHINES; do
+  out="$($SMITH roundtrip "$machine" --target markdown --scry "$SCRY" 2>&1)"
+  rc=$?
+  if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -Fq "roundtrip ok:"; then
+    PASS=$((PASS + 1))
+    printf '  ok  %s survives lossless Markdown roundtrip\n' "$(basename "$machine")"
+  else
+    FAIL=$((FAIL + 1))
+    FAILS="${FAILS}\n  FAIL machine Markdown roundtrip for ${machine}: exit ${rc}; output: ${out}"
+  fi
+done
 
 echo
 echo "Smith grounding roundtrip: $PASS passed, $FAIL failed"

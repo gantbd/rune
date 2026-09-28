@@ -34,11 +34,11 @@ expect_contains "discloses external providers" "$ROLE" "external provider"
 expect_contains "scopes erasure claims" "$ROLE" "erasure claim"
 expect_contains "names disposition authority" "$ROLE" "disposition authority"
 expect_contains "declares the narrow lifecycle route" "$TRIGGERS" \
-  "(rule data-lifecycle-decision data-lifecycle)"
+  "(rule data-lifecycle-decision data data-lifecycle)"
 
 out="$($FOLD_CHECK "$TRIGGERS" data-lifecycle-decision --roles-dir "$ROOT/sme" 2>&1)"
 rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -Fq "data-lifecycle-decision: data-lifecycle"; then
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -Fq "data-lifecycle-decision: data, data-lifecycle"; then
   PASS=$((PASS + 1))
   printf '  ok  live fold_check resolves data-lifecycle-decision\n'
 else

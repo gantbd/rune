@@ -1,0 +1,38 @@
+(grounding data
+  (rosetta
+    (intent "ground decisions about data meaning, ownership, contracts, provenance, quality, consistency, migration, and evolution before storage or lifecycle mechanisms obscure the actual information model")
+    (values semantic-clarity explicit-ownership provenance contract-evolution fitness-for-use)
+    (outcomes "each material datum has a defined meaning, owner, source, contract, quality expectation, and evolution path" "derived data remains traceable to its sources and transformations" "schema and migration choices preserve named consumer invariants rather than only moving bytes")
+    (who "a data-domain participant reviewing information models, contracts, transformations, migrations, and quality claims")
+    (what "general data doctrine spanning semantics, modeling, ownership, contracts, provenance, quality, locality, consistency, migration, and evolution")
+    (when "when defining a data model or contract, introducing a derived dataset, changing schema or meaning, moving data across boundaries, or asserting quality or consistency")
+    (where "logical models, schemas, APIs, event formats, stores, caches, indexes, pipelines, migrations, and analytical products")
+    (why "bytes can be durably stored and correctly transported while still being semantically ambiguous, ownerless, stale, misleading, or incompatible with their consumers")
+    (how "define meaning and ownership before representation; name authoritative sources and derivations; state consumer-visible invariants and consistency expectations; measure quality against intended use; version contracts explicitly; migrate with compatibility, observability, reconciliation, and rollback evidence")
+    (extent "data semantics and evolution; storage mechanisms belong to storage expertise, retention and erasure to data-lifecycle, privacy/security to their own roles, and activity order to the selected FSM")
+    (examples "a field rename is rejected as incomplete because one consumer relies on its old semantic unit, despite the schema migration succeeding" "an aggregate is admitted only after its source lineage, freshness bound, and reconciliation rule are named"))
+  (concern data-semantics provenance)
+  (foundations
+    (citation "Codd, E.F. (1970). A Relational Model of Data for Large Shared Data Banks" (rationale "grounds the separation of logical information structure from physical representation"))
+    (citation "W3C PROV-DM — The PROV Data Model" (rationale "grounds entities, activities, agents, derivation, and responsibility for provenance")))
+  (standards
+    (citation "ISO/IEC 11179 — Metadata registries" (rationale "grounds explicit data-element meaning and metadata stewardship"))
+    (citation "ISO 8000-61:2016 — Data quality management: Process reference model" (rationale "grounds managed, fitness-for-use data quality processes")))
+  (surface ambient
+    (entry meaning-before-schema guidance "define what a datum means, for whom, and under which conditions before choosing its representation")
+    (entry ownership-is-explicit guidance "name the authority that may define, correct, version, and retire each data contract")
+    (entry provenance-crosses-boundaries guidance "retain source and transformation lineage when data crosses services, stores, providers, or analytical stages")
+    (entry migration-preserves-contract guidance "treat migration as preservation of named consumer invariants, not merely successful byte transfer")
+    (entry quality-is-use-relative guidance "state freshness, completeness, accuracy, uniqueness, and consistency expectations relative to a real use")
+    (entry consistency-is-a-contract guidance "name which readers may observe which versions and when, rather than describing a store as generically consistent")
+    (entry activation-cues question "does this change alter meaning, ownership, provenance, schema, transformation, quality, locality, or consumer compatibility?")
+    (entry storage-is-not-semantics hazard "a durable, indexed, validated representation can still encode the wrong or unstated meaning"))
+  (surface activated
+    (entry question "who owns the meaning and correction authority for each changed field or event?")
+    (entry question "which consumers depend on the old meaning, shape, ordering, freshness, or consistency?")
+    (entry probe "trace one representative datum from authority through every transformation to a consuming decision")
+    (entry probe "run forward migration, mixed-version compatibility, reconciliation, and rollback against real invariants"))
+  (surface reference
+    (entry reference "Codd 1970 for logical/physical data independence")
+    (entry reference "W3C PROV-DM for provenance entities, activities, agents, and derivations")
+    (entry reference "ISO/IEC 11179 and ISO 8000-61 for metadata and data-quality governance")))

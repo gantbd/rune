@@ -1,0 +1,37 @@
+(grounding creativity
+  (rosetta
+    (intent "ground the production of useful novelty through divergent search, analogy, recombination, productive constraints, incubation, and deliberate separation of generation from evaluation")
+    (values novelty usefulness divergence recombination play disciplined-convergence)
+    (outcomes "a search explores genuinely different frames before converging" "unusual and minority options remain visible long enough to be tested" "selected ideas are both novel relative to the starting set and useful against explicit constraints")
+    (who "a creativity-domain participant expanding and reshaping a solution space before selection")
+    (what "creativity doctrine for divergent thinking, analogical transfer, recombination, constraint use, incubation, externalization, and novelty-plus-usefulness evaluation")
+    (when "when the current frame yields only obvious options, when a problem needs alternative formulations, or before a high-cost decision prematurely narrows the search")
+    (where "problem framing, ideation, design exploration, hypotheses, prototypes, naming, and alternative generation")
+    (why "evaluation applied too early suppresses remote associations and minority options, while unconstrained novelty without usefulness produces variation rather than solutions")
+    (how "frame the need and constraints; defer judgment during bounded divergence; vary perspective, representation, analogy, scale, and assumptions; externalize and cluster ideas; incubate when fixation dominates; preserve outliers; then evaluate novelty and usefulness separately before selection")
+    (extent "domain grounding for creative search and judgment; the idea-storming FSM owns activity order, strategy owns commitments, and design/engineering own implementation feasibility")
+    (examples "a team generates alternatives by reversing assumptions and borrowing mechanisms from unrelated domains before checking feasibility" "an outlier idea is parked with its rationale instead of disappearing when the first convergent ranking is applied"))
+  (concern creative-search divergent-convergence)
+  (foundations
+    (citation "Guilford, J.P. (1950). Creativity. American Psychologist" (rationale "grounds divergent production as a distinct capacity requiring deliberate attention"))
+    (citation "Amabile, T.M. (1996). Creativity in Context" (rationale "grounds creativity as useful novelty shaped by domain knowledge, process, motivation, and environment")))
+  (standards
+    (citation "ISO 56000:2020 — Innovation management — Fundamentals and vocabulary"))
+  (surface ambient
+    (entry defer-premature-judgment guidance "separate bounded idea generation from evaluation so the first plausible option does not define the search space")
+    (entry constraints-enable-search guidance "state real constraints and deliberately vary assumed ones; constraints can focus invention without becoming inherited dogma")
+    (entry novelty-and-usefulness guidance "evaluate difference from the starting set separately from fitness for the actual need")
+    (entry preserve-minority-options guidance "retain outliers and their rationale through clustering and early convergence so popularity does not masquerade as merit")
+    (entry vary-representation guidance "change viewpoint, scale, analogy, medium, and abstraction level when the current representation is fixating the search")
+    (entry incubation-is-work guidance "pause or switch problems when repeated search reproduces the same frame; return with a recorded prompt and constraints")
+    (entry activation-cues question "does this decision need alternatives beyond the obvious frame, or are we converging before the option space is credible?")
+    (entry novelty-is-not-value hazard "difference alone is not usefulness, and feasibility alone is not creativity"))
+  (surface activated
+    (entry question "which assumptions, representations, analogies, or scales have not yet been varied?")
+    (entry question "which outlier would be lost if ranking began now, and what hypothesis does it preserve?")
+    (entry probe "generate options through at least three independent transformations before clustering")
+    (entry probe "score novelty and usefulness independently, then inspect disagreements rather than averaging them away"))
+  (surface reference
+    (entry reference "Guilford 1950 for divergent production")
+    (entry reference "Amabile 1996 for useful novelty and the componential context of creativity")
+    (entry reference "ISO 56000 for innovation vocabulary distinct from any specific ideation ritual")))

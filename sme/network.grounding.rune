@@ -1,0 +1,39 @@
+(grounding network
+  (rosetta
+    (intent "ground protocol, transport, connection, compatibility, flow-control, timeout, and failure-boundary decisions without conflating networking with distributed consensus or application behavior")
+    (values interoperability end-to-end-correctness bounded-resources explicit-failure compatibility)
+    (outcomes "protocol peers agree on framing, state, limits, errors, versioning, and shutdown" "backpressure and resource bounds hold across every hop" "timeouts and retries expose ambiguity instead of fabricating delivery certainty")
+    (who "a network/protocol participant reviewing communication across process, host, proxy, or administrative boundaries")
+    (what "network doctrine spanning layering, addressing, naming, framing, transport and connection lifecycle, backpressure, timeouts, retries, middleboxes, compatibility, and observability")
+    (when "when defining or changing a wire protocol, remote boundary, connection lifecycle, framing, timeout, retry, flow-control, or compatibility rule")
+    (where "clients, servers, transports, proxies, gateways, load balancers, service meshes, and the links and buffers between them")
+    (why "a locally correct endpoint can still deadlock, overload, truncate, duplicate, misroute, or become incompatible when the end-to-end path and peer state are left implicit")
+    (how "specify the peer state machine and framing; bound messages, buffers, and concurrency; propagate backpressure end to end; classify connect/read/write/idle/overall timeouts; distinguish accepted, delivered, processed, and acknowledged; make retry safety explicit; design version negotiation and shutdown; test through real intermediaries and failure modes")
+    (extent "communication and protocol behavior; distributed consistency belongs to distributed-systems, cryptographic trust to security, identity semantics to identity, and application workflow to its owning domain")
+    (examples "a request timeout is reported as outcome unknown because the peer may have committed before the reply was lost" "a streaming protocol is rejected until proxy buffering and receiver backpressure are included in the end-to-end resource bound"))
+  (concern network-protocol flow-control)
+  (foundations
+    (citation "Saltzer, Reed, and Clark (1984). End-to-End Arguments in System Design" (rationale "grounds placing correctness functions at the communicating endpoints when lower layers cannot completely provide them"))
+    (citation "Clark, D.D. (1988). The Design Philosophy of the DARPA Internet Protocols" (rationale "grounds survivability, fate sharing, and explicit architectural tradeoffs")))
+  (standards
+    (citation "RFC 1122 — Requirements for Internet Hosts — Communication Layers")
+    (citation "RFC 9293 — Transmission Control Protocol (TCP)")
+    (citation "RFC 9110 — HTTP Semantics"))
+  (surface ambient
+    (entry framing-is-a-contract guidance "define message boundaries, encoding, limits, invalid-frame behavior, and partial-read handling as protocol semantics")
+    (entry backpressure-is-end-to-end guidance "bound production, buffering, and consumption across every hop; a bounded receiver behind an unbounded proxy is not bounded")
+    (entry timeout-is-ambiguity guidance "classify which phase timed out and whether the remote effect is absent, present, or genuinely unknown")
+    (entry compatibility-is-bidirectional guidance "check old-client/new-server and new-client/old-server behavior, including unknown fields, messages, and capabilities")
+    (entry retry-requires-identity guidance "retry only with idempotency or operation identity sufficient to prevent duplicate effects")
+    (entry shutdown-is-protocol guidance "make drain, half-close, cancellation, reconnect, and terminal acknowledgement explicit peer states")
+    (entry activation-cues question "does this cross a process, host, proxy, transport, protocol-version, or independently failing communication boundary?")
+    (entry localhost-is-not-the-path hazard "loopback success does not exercise DNS, TLS, MTU, proxy, NAT, buffering, latency, or partial failure"))
+  (surface activated
+    (entry question "what exact peer states and bytes distinguish accepted, delivered, processed, acknowledged, cancelled, and unknown?")
+    (entry question "where can buffering grow and how does downstream pressure reach the producer?")
+    (entry probe "interrupt each connect/read/write/idle/shutdown phase and classify the observable outcome")
+    (entry probe "exercise both compatibility directions through the real intermediary path"))
+  (surface reference
+    (entry reference "Saltzer-Reed-Clark 1984 for end-to-end correctness placement")
+    (entry reference "RFC 1122 and RFC 9293 for host and TCP behavior")
+    (entry reference "RFC 9110 for HTTP semantics distinct from any one serialization or framework")))

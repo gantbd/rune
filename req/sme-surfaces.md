@@ -147,3 +147,17 @@ challengeable. Narrow decision routes select the relevant doctrine instead of
 loading all five ceremonially. The focused contract began at **9/70**, exposed
 and repaired two substring-based false-positive route assertions, and now
 passes **69/69** with exact route equality. Smith coverage now passes **15/15**.
+
+The 2026-09-28 domain-and-practice expansion adds identified three-depth
+surfaces for `data`, `network`, `identity`, `humanism`, `creativity`, and
+`refactoring`, and upgrades `planning`, `user-experience`, and
+`maintainability` from legacy whole-role content to the same attributable
+contract. The shared fold now routes the narrow decision tags that exposed
+those gaps and composes adjacent lenses where the boundary matters: data with
+security or data-lifecycle, network with distributed-systems, identity with
+security, and refactoring with maintainability and additive-change. The
+focused contract began red at **3/46** and now passes **100/100**, including
+exact route equality, stable recommendation IDs, all three surfaces, and the
+critical loops and completion contexts of `idea-storming`, `safe-refactoring`,
+and `refinement`. Smith roundtrip coverage includes every new or upgraded role
+and all three new FSMs so parser acceptance alone cannot mask projection loss.
