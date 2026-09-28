@@ -1,8 +1,9 @@
 # Instrumented Test-Driven Development (ITDD)
 
-Status: **Implemented.** The canonical activity frame is
-`rune/fsm/instrumented-tdd.machine.rune`; its domain-grounding route is
-`instrumenting-test-pathways -> tester, observability` in
+Status: **Implemented.** The canonical pair is
+`rune/fsm/test-driven-change.machine.rune` for explicitly low-path-value TDD
+and `rune/fsm/instrumented-tdd.machine.rune` for ITDD; ITDD's domain-grounding
+route is `instrumenting-test-pathways -> tester, observability` in
 `rune/sme/triggers.fold.rune`.
 
 ## Statement of practice
@@ -28,10 +29,21 @@ states: test-oracle quality, trace/event design, correlation, sampling,
 cardinality, privacy, and operational hazards. They do not perform or order the
 work.
 
-The machine is additive to ordinary TDD. Use it when pathway evidence can
-change a decision; use the simpler TDD frame when only the end condition
-matters. It is not blanket tracing and does not require one exact sequence when
-concurrency admits a family or partial order of valid paths.
+The machine grew out of repeated experience with ordinary TDD: end-state tests
+could be green while the system reached the result through a non-optimal,
+accidental, or misunderstood pathway. Discovering that late created avoidable
+rework and invited diagnosis by guesswork. ITDD deliberately pays the minimum
+observability cost up front so pathway evidence can challenge the implementation
+while it is still cheap to revise.
+
+ITDD is therefore the presumptive frame whenever pathway uncertainty is
+material. Select the simpler `test-driven-change` frame only after stating why
+the end condition is sufficient and pathway evidence could not change a
+decision. Typical TDD-only work is a local, deterministic leaf behavior without
+meaningful retries, branches, ordering, fan-out, fallbacks, state transitions,
+or component crossings. This selection rule is not blanket tracing and does not
+require one exact sequence when concurrency admits a family or partial order of
+valid paths.
 
 ## Failure ownership
 
@@ -71,7 +83,8 @@ References:
 
 ## Verification
 
-`make test-itdd` verifies the machine's distinguishing contract, all three
-revision paths, Scry validity, and live fold resolution to both domain roles.
-Dendrite's real operational configuration loads `rune/fsm` at bootstrap so the
-machine is independently addressable as `rune/fsm/instrumented-tdd`.
+`make test-itdd` verifies both canonical TDD machines, their selection contract,
+ITDD's three revision paths, Scry validity, and live fold resolution to both
+domain roles. Dendrite's real operational configuration loads `rune/fsm` at
+bootstrap so the machines are independently addressable as
+`rune/fsm/test-driven-change` and `rune/fsm/instrumented-tdd`.

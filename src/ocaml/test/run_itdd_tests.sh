@@ -6,6 +6,7 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 MACHINE="${ITDD_MACHINE:-$ROOT/fsm/instrumented-tdd.machine.rune}"
+TDD_MACHINE="${TDD_MACHINE:-$ROOT/fsm/test-driven-change.machine.rune}"
 TRIGGERS="${TRIGGERS:-$ROOT/sme/triggers.fold.rune}"
 SCRY="${SCRY:-$ROOT/bin/scry}"
 FOLD_CHECK="${FOLD_CHECK:-$ROOT/bin/fold_check}"
@@ -60,6 +61,21 @@ expect_contains "completion requires end-state and pathway evidence" "$MACHINE" 
   "both the end-state assertion and the pathway assessment pass"
 expect_contains "declares the narrow tester plus observability route" "$TRIGGERS" \
   "(rule instrumenting-test-pathways tester observability)"
+
+if [ -f "$TDD_MACHINE" ] && "$SCRY" "$TDD_MACHINE" >/dev/null 2>&1; then
+  PASS=$((PASS + 1))
+  printf '  ok  canonical TDD machine is present and scry-valid\n'
+else
+  FAIL=$((FAIL + 1))
+  FAILS="${FAILS}\n  FAIL canonical TDD machine is absent or scry-invalid"
+fi
+
+expect_contains "names the canonical TDD machine" "$TDD_MACHINE" \
+  "(machine test-driven-change"
+expect_contains "plain TDD is the explicit low-path-value choice" "$TDD_MACHINE" \
+  "pathway evidence would not affect a decision"
+expect_contains "ITDD is presumptive when pathway uncertainty is material" "$MACHINE" \
+  "ITDD is the presumptive frame when pathway uncertainty is material"
 
 out="$($FOLD_CHECK "$TRIGGERS" instrumenting-test-pathways --roles-dir "$ROOT/sme" 2>&1)"
 rc=$?

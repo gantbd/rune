@@ -18,7 +18,7 @@ help:
 	@echo "  make test-tui-grounding  verify terminal-UI grounding and routing"
 	@echo "  make test-data-lifecycle-grounding  verify retention/disposition grounding"
 	@echo "  make test-audit-routing  verify retrospective implementation-audit routing"
-	@echo "  make test-itdd      verify instrumented-TDD framing and SME routing"
+	@echo "  make test-itdd      verify TDD/ITDD selection, framing, and SME routing"
 	@echo "  make test-fsm-cycle-routing  verify FSM cycle-shape grounding routing"
 	@echo "  make test-context-engineering-grounding  verify model-context grounding and routing"
 	@echo "  make test-harness-grounding  verify test-harness engineering grounding and routing"
