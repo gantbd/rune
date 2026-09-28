@@ -60,6 +60,36 @@ expect_die() {
   fi
 }
 
+expect_ordered_contains() {
+  desc="$1"; first="$2"; second="$3"; shift 3
+  out="$("$FOLD_CHECK" "$@" --roles-dir "$ROLES" 2>&1)"
+  rc=$?
+  first_line="$(printf '%s\n' "$out" | grep -n -F "$first" | head -1 | cut -d: -f1)"
+  second_line="$(printf '%s\n' "$out" | grep -n -F "$second" | head -1 | cut -d: -f1)"
+  if [ $rc -eq 0 ] && [ -n "$first_line" ] && [ -n "$second_line" ] && [ "$first_line" -lt "$second_line" ]; then
+    PASS=$((PASS + 1))
+    printf "  ok  %s\n" "$desc"
+  else
+    FAIL=$((FAIL + 1))
+    FAILS="${FAILS}\n  FAIL ${desc}: expected '${first}' before '${second}'"
+    printf '%s\n' "$out" | sed 's/^/         /'
+  fi
+}
+
+expect_excludes() {
+  desc="$1"; needle="$2"; shift 2
+  out="$("$FOLD_CHECK" "$@" --roles-dir "$ROLES" 2>&1)"
+  rc=$?
+  if [ $rc -eq 0 ] && ! printf '%s' "$out" | grep -q -F "$needle"; then
+    PASS=$((PASS + 1))
+    printf "  ok  %s\n" "$desc"
+  else
+    FAIL=$((FAIL + 1))
+    FAILS="${FAILS}\n  FAIL ${desc}: unexpectedly contained '${needle}' or exited nonzero"
+    printf '%s\n' "$out" | sed 's/^/         /'
+  fi
+}
+
 echo "fold_check tests (rune/req/folding.md)"
 echo "  fold_check: $FOLD_CHECK"
 echo "  fixtures: $FIX"
@@ -79,6 +109,22 @@ expect_contains "an unmatched tag is not an error — it's informative, nothing 
 
 expect_die "a role a matched rule names but that doesn't resolve to a real file is a real error" \
   "does not resolve" "$FIX/unresolvable-role.fold.rune" some-tag
+
+expect_ordered_contains "list-rules teaches the canonical vocabulary in source order" \
+  "data-handling: security" "tdd-request: engineering, rigor" \
+  "$FIX/valid-multi-rule.fold.rune" --list-rules
+
+expect_contains "list-rules can reverse-filter the vocabulary by exact role" \
+  "tdd-request: engineering, rigor" \
+  "$FIX/valid-multi-rule.fold.rune" --list-rules --role rigor
+
+expect_excludes "a role filter excludes rules that do not route that role" \
+  "data-handling: security" \
+  "$FIX/valid-multi-rule.fold.rune" --list-rules --role rigor
+
+expect_contains "an unknown role is a successful empty vocabulary projection" \
+  "summary: 0 rule(s) listed for role 'never-authored'" \
+  "$FIX/valid-multi-rule.fold.rune" --list-rules --role never-authored
 
 echo
 echo "fold_check: $PASS passed, $FAIL failed"

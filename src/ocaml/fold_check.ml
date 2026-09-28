@@ -50,22 +50,20 @@ let parse_file path =
 
 (* ---- fold grammar: (fold NAME (rosetta ...) (rule TAG role role ...) ...) ---- *)
 
-let load_fold path : (string, string list) Hashtbl.t =
+let load_fold path : (string * string list) list =
   let sexp = parse_file path in
-  let table = Hashtbl.create 64 in
-  (match sexp with
-   | Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "fold" :: Sexplib0.Sexp.Atom _name :: body) ->
-     List.iter
-       (function
-         | Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "rule" :: Sexplib0.Sexp.Atom tag :: roles) ->
-           let role_names =
-             List.filter_map (function Sexplib0.Sexp.Atom r -> Some r | _ -> None) roles
-           in
-           Hashtbl.replace table tag role_names
-         | _ -> ())
-       body
-   | _ -> die "%s is not a (fold NAME (rosetta …) (rule TAG role …)*) rune" path);
-  table
+  match sexp with
+  | Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "fold" :: Sexplib0.Sexp.Atom _name :: body) ->
+    List.filter_map
+      (function
+        | Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "rule" :: Sexplib0.Sexp.Atom tag :: roles) ->
+          let role_names =
+            List.filter_map (function Sexplib0.Sexp.Atom r -> Some r | _ -> None) roles
+          in
+          Some (tag, role_names)
+        | _ -> None)
+      body
+  | _ -> die "%s is not a (fold NAME (rosetta …) (rule TAG role …)*) rune" path
 
 (* ---- grounding: (grounding NAME (rosetta …) …) — existence is all that
    matters here, unlike lattice_check's own load_concern, since fold_check
@@ -80,23 +78,43 @@ let resolve_role ~roles_dir ~tag role =
 let () =
   let args = Array.to_list Sys.argv in
   let roles_dir = ref "rune/sme" in
+  let list_rules = ref false in
+  let role_filter = ref None in
   let rest = ref [] in
   let rec parse_args = function
     | [] -> ()
     | "--roles-dir" :: dir :: tl -> roles_dir := dir; parse_args tl
+    | "--list-rules" :: tl -> list_rules := true; parse_args tl
+    | "--role" :: role :: tl -> role_filter := Some role; parse_args tl
     | a :: tl -> rest := a :: !rest; parse_args tl
   in
   (match args with
    | _ :: tl -> parse_args tl
    | [] -> ());
   let positional = List.rev !rest in
-  match positional with
-  | fold_path :: (_ :: _ as tags) ->
-    let table = load_fold fold_path in
+  match positional, !list_rules, !role_filter with
+  | [fold_path], true, role_filter ->
+    let rules = load_fold fold_path in
+    let selected =
+      match role_filter with
+      | None -> rules
+      | Some role -> List.filter (fun (_tag, roles) -> List.mem role roles) rules
+    in
+    List.iter
+      (fun (tag, roles) ->
+        List.iter (resolve_role ~roles_dir:!roles_dir ~tag) roles;
+        Printf.printf "%s: %s\n" tag (String.concat ", " roles))
+      selected;
+    Printf.printf "\nsummary: %d rule(s) listed%s\n"
+      (List.length selected)
+      (match role_filter with None -> "" | Some role -> " for role '" ^ role ^ "'");
+    exit 0
+  | fold_path :: (_ :: _ as tags), false, None ->
+    let rules = load_fold fold_path in
     let all_roles = ref [] in
     List.iter
       (fun tag ->
-        match Hashtbl.find_opt table tag with
+        match List.assoc_opt tag rules with
         | None -> Printf.printf "%s: (no rule — nothing folds in beyond the default ensemble)\n" tag
         | Some roles ->
           List.iter (resolve_role ~roles_dir:!roles_dir ~tag) roles;
@@ -108,5 +126,5 @@ let () =
       (List.length tags) (List.length union)
       (if union = [] then "" else ": " ^ String.concat ", " union);
     exit 0
-  | [] | [ _ ] ->
-    die "usage: fold_check FOLD.rune TAG [TAG ...] [--roles-dir DIR]"
+  | _ ->
+    die "usage: fold_check FOLD.rune TAG [TAG ...] [--roles-dir DIR]\n       fold_check FOLD.rune --list-rules [--role ROLE] [--roles-dir DIR]"

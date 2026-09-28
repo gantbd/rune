@@ -214,6 +214,30 @@ and prompts") — is what a new dendrite query tool wraps directly,
 mirroring `query_orthogonality`'s own precedent for wrapping
 `lattice_check`.
 
+### Settled — teach the canonical vocabulary without closing it
+
+A real Dendrite consumer exposed a discoverability failure after this first
+surface shipped: plausible role-derived tags such as `sre-decision` and
+`distributed-systems-decision` correctly produced an unmatched result, while
+the applicable authored routes were `reliability-decision` and
+`external-calls`. The open-world rule above remains correct — an unmatched
+tag is still a normal context for which nothing additional folds in — but a
+consumer must not have to inspect this source file to learn the vocabulary.
+
+`fold_check FOLD.rune --list-rules [--role ROLE] [--roles-dir DIR]` therefore
+projects the fold's canonical rules in source order. With no `--role`, it
+prints every `TAG: role, ...` mapping; with one exact role filter, it prints
+only rules whose role set contains that role. An unknown or currently
+unrouted role returns an empty list successfully. Every emitted rule still
+validates that its named grounding files exist. This is introspection over the
+authored rule table, not a closed tag registry: ordinary unmatched queries
+retain their existing successful meaning, and no aliases or approximate
+matches are introduced.
+
+Rune owns this projection because Rune owns fold syntax, rule ordering, and
+role membership. Consumers may teach or filter the returned vocabulary, but
+must not reparse `.fold.rune` source or invent synonymous tags independently.
+
 ### Settled — consistency verification
 
 Folding's own `how` field ("verify consistency by re-running the fold
@@ -239,14 +263,16 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
 2. ~~`rune/bin/fold_check`, mirroring `lattice_check`'s own real
    structure and error-shape discipline.~~ **Done.** `src/ocaml/
    fold_check.ml`, wired into `src/ocaml/dune` + `Makefile`'s
-   `OCAML_BINS`. 5 real-invocation tests
+   `OCAML_BINS`. 9 real-invocation tests
    (`src/ocaml/test/run_fold_check_tests.sh`, against a scry-verified
    fold rune and isolated role stubs, not the live corpus): a matched
    tag resolves its real roles (single and multi-role cases), two tags
    union into one summary, an unmatched tag is confirmed *not* an
    error, a role a matched rule names but that doesn't resolve to a
-   real file is confirmed a real, named error. `dune runtest` green,
-   34 total assertions across the whole suite, no regressions.
+   real file is confirmed a real, named error; canonical source-order
+   listing, exact reverse-role filtering, exclusion, and successful empty
+   reverse lookup cover vocabulary discovery. `dune runtest` green, no
+   regressions.
 3. **Checked, still missing — flagged, not fixed, matching this
    session's own established discipline for exactly this situation.**
    `rune/sme/folding.grounding.rune` itself has no `(concern …)` tag —
@@ -322,7 +348,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
   fail-closed shape. Smoke-tested by hand against the real fixtures
   first (matched tags, an unmatched tag, an unresolvable role) before
   the formal suite, per this project's own "verify before trusting"
-  habit; 5 real-invocation tests
+  habit; 9 real-invocation tests
   (`src/ocaml/test/run_fold_check_tests.sh`) against a scry-verified
   fold rune and isolated role stubs — not the live corpus, so this
   suite doesn't break if that corpus changes, the same reasoning
