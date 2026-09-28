@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link test-grounding test-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-release-packaging-routing test-smith-grounding-roundtrip clean clean-links
+.PHONY: help build rust ocaml link test-grounding test-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -26,6 +26,7 @@ help:
 	@echo "  make test-tech-stack-grounding  verify attributable Axon/Dendrite language kernels"
 	@echo "  make test-cross-cutting-doctrines  verify attributable strategy-to-SRE doctrine kernels"
 	@echo "  make test-domain-doctrine-expansion  verify data/network/identity/humanism/creativity/refactoring plus activity FSMs"
+	@echo "  make test-operational-decision-disciplines  verify privacy/cost/outcome doctrine plus activity FSMs"
 	@echo "  make test-release-packaging-routing  verify release decisions recall packaging grounding"
 	@echo "  make test-smith-grounding-roundtrip  verify lossless grounding Markdown roundtrip"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
@@ -76,6 +77,9 @@ test-cross-cutting-doctrines:
 
 test-domain-doctrine-expansion:
 	bash $(OCAML_DIR)/test/run_domain_doctrine_expansion_tests.sh
+
+test-operational-decision-disciplines:
+	bash $(OCAML_DIR)/test/run_operational_decision_disciplines_tests.sh
 
 test-release-packaging-routing:
 	sh $(OCAML_DIR)/test/run_release_packaging_routing_tests.sh

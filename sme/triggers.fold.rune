@@ -11,13 +11,13 @@
       "curating-model-context supplies context-engineering grounding when a real decision selects, projects, compresses, invalidates, or reconstructs finite model context"
       "designing-test-harness supplies test-harness-engineering grounding when evidence depends on constructing and owning a synchronized, isolated, live or simulated execution environment"
       "release-packaging-decision supplies packaging grounding only when constructing or selecting an immutable distributable artifact"
-      "strategy, architecture, engineering, operations, SRE, data, network, identity, planning, user-experience, humanism, creativity, refactoring, and maintainability doctrine is selected by the decision being made rather than loaded as a ceremonial author canon")
+      "strategy, architecture, engineering, operations, SRE, data, network, identity, privacy, cost, effectiveness/efficiency, planning, user-experience, humanism, creativity, refactoring, and maintainability doctrine is selected by the decision being made rather than loaded as a ceremonial author canon")
     (who "any consumer resolving what to fold in for a given context — an FSM-stage extraction tool walking a machine rune's own (context …) states, or a free-form agent mid-conversation supplying tags ad hoc; rune/sme/folding.grounding.rune's own methodology, whose mechanism this rule table is the real instance of")
     (what "the actual context-tag -> role-set rule table — not the folding mechanism itself (rune/sme/folding.grounding.rune's own concern), not any one folded-in role's own substantive content (that role's own grounding rune)")
     (when "consulted via rune/bin/fold_check whenever a context tag needs resolving to the roles that should review or consult on it")
     (where "rune/sme/, general-purpose — not curated per-project the way axon-concerns.lattice.rune is, per rune/req/folding.md's own settled 'lives in rune/' decision")
     (why "dendrite/req/REQUIREMENTS.md's own biggest flagged Open Question named the actual gap directly: every SME consult until this rune existed was reactive, nothing made a trigger happen on its own. This is the first real content authored against the mechanism rune/req/folding.md and scry's own validate_fold made buildable")
-    (how "each (rule TAG role …) pair traces to a real, grounded source or a recorded driving gap, not invented speculatively: rune/sme/folding.grounding.rune's own two literal examples (data-handling and external-calls) now compose dedicated data and network doctrine with the existing security and distributed-systems lenses; dendrite/req/REQUIREMENTS.md's design-decision example; and concrete situations encountered while building and operating Axon: architecture and implementation decisions, ensemble-convergence audits, tech-stack and coverage claims, live verification, additive behavior changes, prior-art evaluation, runtime-specific Rust/BEAM/Elixir/JavaScript/OCaml/Bash work, UI state and terminal rendering, data lifecycle and erasure, implementation-history review, ITDD pathway instrumentation, FSM cycle-shape selection, model-context lifecycle, test-harness construction, and repeated gaps in data, network, identity, planning, UX, human impact, creative exploration, refactoring, and maintainability grounding. Activity framing such as TDD, idea storming, safe refactoring, or iterative refinement belongs in an FSM, not an SME fold rule; the fold supplies domain grounding at the machine's authored decision point. PDCA/SDCA is routed only at the FSM cycle-shape decision; context-engineering only when model context is curated; test-harness-engineering only at harness design")
+    (how "each (rule TAG role …) pair traces to a real, grounded source or a recorded driving gap, not invented speculatively: rune/sme/folding.grounding.rune's own two literal examples (data-handling and external-calls) now compose dedicated data and network doctrine with the existing security and distributed-systems lenses; dendrite/req/REQUIREMENTS.md's design-decision example; and concrete situations encountered while building and operating Axon: architecture and implementation decisions, ensemble-convergence audits, tech-stack and coverage claims, live verification, additive behavior changes, prior-art evaluation, runtime-specific Rust/BEAM/Elixir/JavaScript/OCaml/Bash work, UI state and terminal rendering, data lifecycle and erasure, implementation-history review, ITDD pathway instrumentation, FSM cycle-shape selection, model-context lifecycle, test-harness construction, privacy impact, technology-cost governance, outcome quality, diagnosis, reproduction, migration, and repeated gaps in data, network, identity, planning, UX, human impact, creative exploration, refactoring, and maintainability grounding. Activity framing such as TDD, diagnosis, decision cycles, migration, incident learning, idea storming, safe refactoring, or iterative refinement belongs in an FSM, not an SME fold rule; the fold supplies domain grounding at the machine's authored decision point. PDCA/SDCA is routed only at the FSM cycle-shape decision; context-engineering only when model context is curated; test-harness-engineering only at harness design")
     (extent "a starting set, not an exhaustive taxonomy of every possible task context — deliberately not speculatively over-built ahead of real driving cases, the same discipline this whole session's own work has applied throughout. Grows as real cases surface, the same way rune/sme/*.grounding.rune itself grew")
     (examples
       "fold_check triggers.fold.rune stating-a-design-decision -> rigor"
@@ -49,7 +49,13 @@
       "fold_check triggers.fold.rune instrumenting-test-pathways -> tester, observability"
       "fold_check triggers.fold.rune choosing-fsm-cycle-shape -> pdca-sdca"
       "fold_check triggers.fold.rune curating-model-context -> context-engineering"
-      "fold_check triggers.fold.rune designing-test-harness -> test-harness-engineering"))
+      "fold_check triggers.fold.rune designing-test-harness -> test-harness-engineering"
+      "fold_check triggers.fold.rune privacy-impact-decision -> privacy-engineering, data, identity, security, humanism"
+      "fold_check triggers.fold.rune cost-governance-decision -> cost-engineering"
+      "fold_check triggers.fold.rune effectiveness-efficiency-review -> effectiveness-efficiency"
+      "fold_check triggers.fold.rune diagnosing-failure -> observability"
+      "fold_check triggers.fold.rune reproducing-failure -> test-harness-engineering, tester"
+      "fold_check triggers.fold.rune migration-decision -> additive-change, operations"))
   (rule data-handling data security)
   (rule external-calls network distributed-systems)
   (rule stating-a-design-decision rigor)
@@ -90,4 +96,10 @@
   (rule instrumenting-test-pathways tester observability)
   (rule choosing-fsm-cycle-shape pdca-sdca)
   (rule curating-model-context context-engineering)
-  (rule designing-test-harness test-harness-engineering))
+  (rule designing-test-harness test-harness-engineering)
+  (rule privacy-impact-decision privacy-engineering data identity security humanism)
+  (rule cost-governance-decision cost-engineering)
+  (rule effectiveness-efficiency-review effectiveness-efficiency)
+  (rule diagnosing-failure observability)
+  (rule reproducing-failure test-harness-engineering tester)
+  (rule migration-decision additive-change operations))

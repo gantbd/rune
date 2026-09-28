@@ -1,0 +1,38 @@
+(grounding cost-engineering
+  (rosetta
+    (intent "make technology cost visible, attributable, forecastable, and governable in relation to delivered value without turning cost reduction into the objective")
+    (values value accountability unit-economics timeliness proportionality shared-ownership)
+    (outcomes "technology spend is attributable to accountable products, capabilities, environments, or tenants" "unit cost and marginal cost connect resource choices to useful outcomes" "forecast, actual, anomaly, and optimization evidence support timely decisions across engineering, finance, and product")
+    (who "a cost engineering participant connecting engineering choices, financial evidence, and product or mission value")
+    (what "technology economics doctrine for allocation, unit economics, marginal cost, forecasting, anomaly response, demand-aware capacity, and governance")
+    (when "when architecture, capacity, vendor, retention, model, workload, or operational choices materially alter technology cost or financial exposure")
+    (where "resource labels, billing and usage data, architecture tradeoffs, forecasts, budgets, anomaly controls, procurement, and product economics")
+    (why "unattributed totals arrive too late to guide engineering, while indiscriminate savings can destroy reliability, velocity, security, or customer value")
+    (how "define the valuable outcome and cost scope; allocate cost to accountable owners; choose explicit unit and marginal measures; separate forecast, commitment, budget, and actual; expose anomalies quickly; optimize architecture, usage, and rates within quality constraints; verify realized value rather than projected savings")
+    (extent "technology cost and value grounding, not accounting policy, procurement authority, product strategy, performance engineering, or the activity FSM making the decision")
+    (examples "measuring cost per successfully completed agent task rather than aggregate token spend" "scaling down idle capacity only after latency and recovery constraints remain satisfied"))
+  (concern technology-economics cost-accountability)
+  (foundations
+    (citation "FinOps Foundation — FinOps Framework" (rationale "grounds collaborative financial accountability, timely accurate data, unit economics, and business value as the purpose of technology-cost decisions"))
+    (citation "Boehm, B. (1981). Software Engineering Economics" (rationale "grounds explicit economic tradeoffs across software decisions rather than treating engineering cost as an after-the-fact ledger")))
+  (standards
+    (citation "FinOps Foundation Framework — Understand Usage and Cost, Quantify Business Value, Optimize Usage and Cost, Manage the Practice")
+    (citation "FinOps Open Cost and Usage Specification (FOCUS) — normalized technology billing data"))
+  (surface ambient
+    (entry value-before-spend guidance "state the product, mission, risk, or capability outcome before interpreting spend as good, bad, high, or low")
+    (entry unit-economics-need-a-denominator guidance "pair cost with an explicit useful unit and its quality boundary, such as cost per successful task rather than cost per request")
+    (entry allocation-enables-accountability guidance "attribute material cost to accountable products, capabilities, tenants, environments, or decisions at actionable latency")
+    (entry marginal-cost-drives-control guidance "identify what the next unit of demand costs and which resource or contract makes that marginal cost change")
+    (entry forecast-and-actual-are-distinct guidance "keep forecast, budget, commitment, allocation, actual, and avoided-cost claims distinct and reconcilable")
+    (entry variable-cost-needs-fast-feedback guidance "match anomaly detection and decision cadence to how quickly variable usage can create exposure")
+    (entry activation-cues question "does this choice materially change technology spend, unit cost, financial exposure, allocation, or the value produced per resource?")
+    (entry cheap-is-not-efficient hazard "lower spend is not an improvement when it reduces the intended outcome, violates a quality constraint, shifts cost, or increases total lifecycle expense"))
+  (surface activated
+    (entry question "what valuable outcome, accountable scope, time horizon, and quality constraints define this cost decision?")
+    (entry question "which unit and marginal driver make the decision actionable rather than merely reportable?")
+    (entry probe "reconcile usage to allocation, allocation to actual billing, and claimed savings to realized outcome")
+    (entry probe "stress demand, failure, commitment, and vendor-change scenarios before accepting an optimization"))
+  (surface reference
+    (entry reference "FinOps Foundation Framework for technology-value management, shared accountability, unit economics, and operating cadence")
+    (entry reference "FOCUS for normalized cost-and-usage data semantics")
+    (entry reference "Boehm 1981 for economic analysis of software engineering choices")))

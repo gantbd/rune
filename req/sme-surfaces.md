@@ -161,3 +161,18 @@ exact route equality, stable recommendation IDs, all three surfaces, and the
 critical loops and completion contexts of `idea-storming`, `safe-refactoring`,
 and `refinement`. Smith roundtrip coverage includes every new or upgraded role
 and all three new FSMs so parser acceptance alone cannot mask projection loss.
+
+The same day's operational-and-decision expansion adds attributable ambient,
+activated, and reference surfaces for privacy engineering, technology-cost
+engineering, and effectiveness/efficiency. Privacy is explicitly distinct
+from security: a confidential, correct system can still create privacy
+problems through observation, linkage, inference, secondary use, or excessive
+retention. Cost doctrine optimizes technology value under quality constraints,
+not spend in isolation. Effectiveness names achievement of the intended result
+before efficiency relates that result to resources. Six narrow fold routes
+compose those roles with existing data, identity, security, humanism,
+observability, testing, additive-change, and operations knowledge at their
+actual decision points. Four PDCA-shaped FSMs own the activity order for
+diagnosis/localization, consequential decisions, migration/cutover, and
+post-incident learning; each includes evidence-owned revision loops and a real
+terminal state rather than turning its domain SMEs into workflow engines.

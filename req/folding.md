@@ -5,7 +5,7 @@ Status: **Grammar, tooling, and real content all implemented and green.**
 `(context …)` clause on `machine`/`state`/`gate`/`signal` nodes;
 `rune/bin/fold_check` resolves real context tags against a real fold
 rune's rule table; `rune/sme/triggers.fold.rune` is real, grounded
-content — 41 rules, each added from a real driving case. `rune/sme/folding.grounding.
+content — 47 rules, each added from a real driving case. `rune/sme/folding.grounding.
 rune`'s own prose-only mechanism (real, citation-grounded: Moggi's
 monads, Meijer-Fokkinga-Paterson-1991's catamorphisms) now has a real
 implementation to match. Dendrite's `query_fold` wraps the same table;
@@ -327,7 +327,7 @@ Mirroring citation-structuring.md's own TDD-red-first discipline:
   fold rune and isolated role stubs — not the live corpus, so this
   suite doesn't break if that corpus changes, the same reasoning
   dendrite's own `test/fixtures/lattice/` already documents.
-- **Real content**: `rune/sme/triggers.fold.rune` — 41 rules, each
+- **Real content**: `rune/sme/triggers.fold.rune` — 47 rules, each
   traced to a real source (see Path to v1 item 5 below for the full
   account), verified against the real corpus with `fold_check` itself,
   not merely `scry`-parsed. One real, disclosed correction along the
