@@ -26,6 +26,21 @@
       "a network harness lets the service bind an ephemeral port, reads the actual listener address, waits for the semantic ready endpoint, drives the real client protocol, then proves the listener and process are gone"
       "a concurrent test waits on a causal condition or controlled clock rather than sleeping, and a bounded deadline produces diagnostics instead of an unexplained hang"
       "a terminal scenario uses a unique multiplexer session and fixture namespace, detects and refuses a stale process from a prior run, captures the final pane, and tears down on success, failure, and interruption"))
+  (surface ambient
+    (entry explicit-resource-owner guidance "give every process, port, file, token, clock, fixture, and session one explicit harness owner and lifetime")
+    (entry semantic-readiness guidance "wait for the observable condition the scenario actually requires rather than process existence, an open socket, or elapsed sleep")
+    (entry causal-synchronization guidance "synchronize on operation identity and semantic state within a bounded deadline instead of incidental queue order or timing")
+    (entry isolated-fixture-namespace guidance "allocate private fixture names and collision-free resources so concurrent or stale runs cannot contaminate evidence")
+    (entry teardown-is-an-assertion guidance "prove owned resources are gone after success, failure, timeout, and interruption")
+    (entry boundary-fidelity-question question "which production entry point must the harness cross for its result to support the claimed behavior?"))
+  (surface activated
+    (entry question "who owns each resource, what means ready, what means complete, and what diagnostic state is captured before cleanup?")
+    (entry probe "repeat and parallelize the scenario while varying startup speed, scheduling, occupied ports, and stale fixtures")
+    (entry probe "force product and harness failures separately and verify attribution identifies the owning layer"))
+  (surface reference
+    (entry reference "Meszaros, xUnit Test Patterns")
+    (entry reference "Bazel Test Encyclopedia for hermetic test environments")
+    (entry reference "the runtime and platform documentation governing processes, time, signals, terminals, or browsers used by the harness"))
   (concern test-environment synchronization-and-lifecycle)
   (foundations
     (citation "Meszaros-2007 — xUnit Test Patterns"

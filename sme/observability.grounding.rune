@@ -11,6 +11,21 @@
     (how "instrument at key decision points, not just at service boundaries, so internal branches are visible and not just their eventual output; propagate a shared trace context (per W3C Trace Context) so a request's flow across services stays correlatable; collect tracing (request flow), metrics (RED: requests/errors/duration, or USE: utilization/saturation/errors), and logs (timestamped discrete events) together using OpenTelemetry SDKs, with backends like Jaeger/Zipkin, Prometheus, and Grafana for storage and visualization")
     (extent "whether a system's outputs are sufficient to attribute a failure to a cause — not the failure's remediation itself, which is a separate action informed by what observability makes visible")
     (examples "an outage root-caused entirely from existing traces and metrics, with no new instrumentation needed" "a decision-point span added after an incident revealed a branch with no prior telemetry, closing that specific gap"))
+  (surface ambient
+    (entry instrument-decisions-not-only-edges guidance "emit evidence at material branches, retries, fallbacks, queues, and state transitions rather than only service ingress and egress")
+    (entry correlate-one-causal-operation guidance "propagate stable trace or operation identity across every process and service that participates in one request")
+    (entry signals-have-distinct-jobs guidance "use traces for flow, metrics for aggregate behavior, and logs for discrete contextual events without pretending one substitutes for all three")
+    (entry bounded-low-cardinality guidance "keep metric dimensions bounded and move high-cardinality identity into traces or structured logs")
+    (entry instrumentation-not-control-flow hazard "telemetry observes behavior and must not become the condition that makes application behavior correct")
+    (entry attribution-question question "could emitted evidence attribute a concrete failure to its owning branch and boundary without adding instrumentation afterward?"))
+  (surface activated
+    (entry question "which decision, retry, fallback, fan-out, queue, or ownership transfer is invisible in the current signals?")
+    (entry probe "correlate one successful and one failing operation end to end and identify every missing span or event")
+    (entry probe "force the suspected branch and verify telemetry distinguishes it without relying on exact incidental event order"))
+  (surface reference
+    (entry reference "OpenTelemetry Specification and semantic conventions")
+    (entry reference "W3C Trace Context")
+    (entry reference "Sigelman et al., Dapper"))
   (foundations
     (citation "Sigelman-et-al-2010 — Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google technical report)")
     (citation "Newman-2015 — Building Microservices"))

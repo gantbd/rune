@@ -1,9 +1,9 @@
 # SME surfaces — Requirements
 
-Status: **MVP implemented and green.** Scry validates the closed surface
-grammar; Dendrite projects exact requested surfaces through its standalone
-registry and real HTTP/MCP path; `rust-engineering` is the first real corpus
-pilot.
+Status: **Implemented and green for every routed SME.** Scry validates the
+closed surface grammar; Dendrite projects exact requested surfaces through its
+standalone registry and real HTTP/MCP path; every role reachable from the
+canonical fold now authors all three depths with stable ambient entry IDs.
 
 ## Driving case
 
@@ -176,3 +176,23 @@ actual decision points. Four PDCA-shaped FSMs own the activity order for
 diagnosis/localization, consequential decisions, migration/cutover, and
 post-incident learning; each includes evidence-owned revision loops and a real
 terminal state rather than turning its domain SMEs into workflow engines.
+
+The routed-role closure audit on 2026-09-28 stopped treating unlayered SMEs as
+merely prospective. It derived its denominator directly from
+`sme/triggers.fold.rune`: **42** unique routed roles, of which **23** initially
+had all three surfaces and **19** had none. The missing roles included
+high-frequency cross-cutting grounding such as security, testing,
+observability, rigor, live verification, data lifecycle, context engineering,
+and terminal UI engineering. All 19 now author identified ambient guidance,
+activated decision material, and references without deleting or reinterpreting
+their existing whole-role Rosetta content.
+
+`make test-routed-sme-surfaces` is the durable corpus-completeness gate. It
+derives the routed-role set anew on every run, verifies every referenced
+grounding through Scry, requires exactly one surface at each depth, and rejects
+anonymous ambient entries. The Smith grounding roundtrip suite likewise derives
+its grounding set from the canonical fold instead of maintaining a second
+handwritten inventory. At closure the gate passes **42/42**, and the Smith
+suite passes **52/52** (42 routed groundings, the unsupported-projection refusal,
+and nine machines). Unrouted roles are deliberately outside this contract so
+the audit does not manufacture speculative corpus expansion.

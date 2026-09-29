@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link test-grounding test-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip clean clean-links
+.PHONY: help build rust ocaml link test-grounding test-sme-surfaces test-routed-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -15,6 +15,7 @@ help:
 	@echo "  make link        refresh bin symlinks only"
 	@echo "  make test-grounding  verify shared SME/FSM responsibility boundaries"
 	@echo "  make test-sme-surfaces  verify layered SME surface grammar"
+	@echo "  make test-routed-sme-surfaces  verify every routed SME has all three surfaces"
 	@echo "  make test-tui-grounding  verify terminal-UI grounding and routing"
 	@echo "  make test-data-lifecycle-grounding  verify retention/disposition grounding"
 	@echo "  make test-audit-routing  verify retrospective implementation-audit routing"
@@ -44,6 +45,9 @@ test-grounding:
 
 test-sme-surfaces:
 	sh $(OCAML_DIR)/test/run_sme_surface_grammar_tests.sh
+
+test-routed-sme-surfaces:
+	sh $(OCAML_DIR)/test/run_routed_sme_surface_coverage_tests.sh
 
 test-tui-grounding:
 	sh $(OCAML_DIR)/test/run_tui_grounding_tests.sh

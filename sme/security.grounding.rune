@@ -11,6 +11,21 @@
     (how "apply security-by-design principles from the start rather than patching after the fact; conduct explicit threat modeling and name what's protected against whom; make secure defaults the easiest path, not an opt-in; implement audit trails for security-relevant decisions so they're reviewable after the fact; apply the principle of least privilege, defense in depth, fail-securely behavior, and secure-by-default configuration; use OWASP ZAP and Burp Suite for testing and dedicated audit-logging tools for the trail")
     (extent "covers system-level security-by-design — threat modeling, defaults, and defense in depth; the narrower STRIDE threat-categorization method and STIX/TAXII threat-intelligence exchange are distinct, adjacent grounding roles this one composes with rather than subsumes")
     (examples "a permission default changed from opt-out to opt-in after a threat model named a specific unauthorized-access scenario it left open" "an audit trail added to a privilege-escalation path specifically because a security review couldn't otherwise reconstruct who approved it"))
+  (surface ambient
+    (entry assets-actors-boundaries-first guidance "name protected assets, actors, trust boundaries, and attacker capabilities before selecting controls")
+    (entry least-authority guidance "grant only the identity, scope, duration, and operation required, and derive authority at the owning boundary")
+    (entry secure-fail-closed-defaults guidance "make the safe behavior default and require explicit authenticated authorization for any relaxation")
+    (entry defense-with-independent-layers guidance "use independent preventive, detective, and recovery controls so one bypass does not collapse the system")
+    (entry auditable-security-decisions guidance "retain attributable, minimized evidence for authentication, authorization, privilege, and security-relevant changes")
+    (entry threat-model-cues question "does the change cross trust, identity, code-execution, secret, data, network, or privilege boundaries?"))
+  (surface activated
+    (entry question "what is protected from whom, through which entry point, and under which compromised assumption?")
+    (entry probe "attempt the operation with missing, stale, confused, lower-privilege, and cross-scope identity")
+    (entry probe "force each material dependency or validation step to fail and verify the result remains fail-closed and attributable"))
+  (surface reference
+    (entry reference "Saltzer and Schroeder, The Protection of Information in Computer Systems")
+    (entry reference "NIST SP 800-53 and the applicable authentication/authorization standards")
+    (entry reference "OWASP guidance and a task-specific STRIDE threat model"))
   (foundations
     (citation "Saltzer-Schroeder-1975 — The Protection of Information in Computer Systems")
     (citation "Shostack-2014 — Threat Modeling: Designing for Security")

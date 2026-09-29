@@ -7,7 +7,17 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 SMITH="${SMITH:-$ROOT/bin/smith}"
 SCRY="${SCRY:-$ROOT/bin/scry}"
-GROUNDINGS="${GROUNDINGS:-$ROOT/sme/context-engineering.grounding.rune $ROOT/sme/test-harness-engineering.grounding.rune $ROOT/sme/rust-engineering.grounding.rune $ROOT/sme/beam-otp.grounding.rune $ROOT/sme/elixir-engineering.grounding.rune $ROOT/sme/javascript-engineering.grounding.rune $ROOT/sme/ocaml-engineering.grounding.rune $ROOT/sme/bash-engineering.grounding.rune $ROOT/sme/strategy.grounding.rune $ROOT/sme/architecture.grounding.rune $ROOT/sme/engineering.grounding.rune $ROOT/sme/operations.grounding.rune $ROOT/sme/sre.grounding.rune $ROOT/sme/data.grounding.rune $ROOT/sme/network.grounding.rune $ROOT/sme/identity.grounding.rune $ROOT/sme/humanism.grounding.rune $ROOT/sme/creativity.grounding.rune $ROOT/sme/refactoring.grounding.rune $ROOT/sme/planning.grounding.rune $ROOT/sme/user-experience.grounding.rune $ROOT/sme/maintainability.grounding.rune $ROOT/sme/privacy-engineering.grounding.rune $ROOT/sme/cost-engineering.grounding.rune $ROOT/sme/effectiveness-efficiency.grounding.rune}"
+TRIGGERS="${TRIGGERS:-$ROOT/sme/triggers.fold.rune}"
+if [ "${GROUNDINGS+x}" != x ]; then
+  GROUNDINGS="$({
+    awk -v root="$ROOT" '/^  \(rule / {
+      for (i = 3; i <= NF; i++) {
+        gsub(/[()]/, "", $i)
+        if ($i != "") print root "/sme/" $i ".grounding.rune"
+      }
+    }' "$TRIGGERS"
+  } | sort -u)"
+fi
 GROUNDING="$ROOT/sme/context-engineering.grounding.rune"
 MACHINES="${MACHINES:-$ROOT/fsm/test-driven-change.machine.rune $ROOT/fsm/instrumented-tdd.machine.rune $ROOT/fsm/idea-storming.machine.rune $ROOT/fsm/safe-refactoring.machine.rune $ROOT/fsm/refinement.machine.rune $ROOT/fsm/diagnose-and-localize.machine.rune $ROOT/fsm/decision-cycle.machine.rune $ROOT/fsm/migration-cutover.machine.rune $ROOT/fsm/incident-learning.machine.rune}"
 PASS=0

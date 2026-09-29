@@ -11,6 +11,21 @@
     (how "bundle all dependencies via static linking or an explicit dependency manifest rather than assuming they're present; sign packages for authenticity; cross-compile for each target platform instead of requiring a native build machine per platform; drive each platform's own tooling — dpkg/apt-get/debuild for Debian and Ubuntu, rpm/dnf/yum/rpmbuild for RHEL/Fedora/CentOS, brew and homebrew-bundle for Homebrew, cargo publish and Cargo's workspace/feature-flag system for the Rust ecosystem — plus cross-platform helpers like cargo deb, cargo appimage, Docker Buildx, GoReleaser, and UPX")
     (extent "covers packaging a single built artifact into the native distribution format for one or more target platforms; does not cover the compile/build step itself, nor post-install runtime configuration or orchestration")
     (examples "a Rust CLI cross-compiled and published in one release as a signed DEB, an RPM, and a Homebrew formula" "a Python library published with PEP 621 metadata to PyPI alongside a Docker image on a container registry"))
+  (surface ambient
+    (entry artifact-is-immutable guidance "produce one immutable versioned artifact whose identity is verified before selection or promotion")
+    (entry build-and-runtime-inputs-explicit guidance "declare toolchain, dependency, configuration, and platform assumptions needed to reproduce or run the artifact")
+    (entry promotion-not-rebuild guidance "promote the exact tested artifact across environments instead of rebuilding nominally equivalent outputs")
+    (entry rollback-retains-prior guidance "retain a verified prior artifact and selection record so rollback restores known bytes rather than rebuilding history")
+    (entry packaging-scope-restraint guidance "do not multiply formats, registries, signing systems, or update mechanisms without a concrete distribution boundary")
+    (entry target-boundary-question question "who consumes the artifact, on which platforms, through which installation and verification mechanism?"))
+  (surface activated
+    (entry question "what exact bytes were tested, selected, promoted, and retained for rollback?")
+    (entry probe "install and start the packaged artifact in a clean target environment with unavailable build-time state")
+    (entry probe "reject a corrupt candidate and prove the previous artifact and data remain selected unchanged"))
+  (surface reference
+    (entry reference "SLSA supply-chain levels and provenance model")
+    (entry reference "the target platform's authoritative package and signing documentation")
+    (entry reference "the project's release-artifact and rollback requirements"))
   (foundations
     (citation "SemVer 2.0.0 — Semantic Versioning Specification"))
   (standards

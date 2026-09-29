@@ -14,6 +14,19 @@
     (how "search before asserting; report what was actually found, including inconvenient findings; distinguish \"this exists and fits\" from \"this exists but doesn't transfer\" from \"nothing found\"")
     (extent "whether something has already been tried, decided, or rejected in this workspace, and what the record actually says — not whether the precedent found is itself still the right call, which belongs to whoever owns the decision now")
     (examples "an ADR search that surfaced a prior rejection of the same caching approach, citing a specific incident" "a claim that 'the sibling project already does this' checked against its actual commit history and found to be only partially true"))
+  (surface ambient
+    (entry primary-record-before-retelling guidance "prefer contemporaneous requirements, commits, tests, incidents, and decisions over later summaries when reconstructing what happened")
+    (entry separate-fact-from-interpretation guidance "distinguish dated observable facts, participant claims, and present interpretation")
+    (entry preserve-sequence-and-context guidance "retain chronology, surrounding constraints, and superseding decisions so an old statement is not treated as current policy")
+    (entry absence-is-not-proof guidance "a missing record is an evidence limit, not proof that an event or rationale never existed")
+    (entry history-serves-current-question question "what current decision requires this history, and which original evidence can materially change it?"))
+  (surface activated
+    (entry question "which source is closest in time and authority to the event being reconstructed?")
+    (entry probe "compare the present summary with the original requirement, implementation, test, and subsequent correction")
+    (entry hazard "commit messages and retrospective prose can omit failed attempts, uncommitted evidence, or later supersession"))
+  (surface reference
+    (entry reference "the repository's version history, original requirements, tests, and retained runtime evidence")
+    (entry reference "Howell and Prevenier, From Reliable Sources, for source criticism"))
   (concern prior-art-research provenance)
   (foundations
     (citation "Naur, P. (1985). \"Programming as Theory Building.\" Microprocessing and Microprogramming 15(5)"

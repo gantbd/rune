@@ -20,6 +20,19 @@
     (examples
       "a new OAuth per-caller-auth implementation passes its full test suite; restarting the real server against it surfaces two real gaps — a missing RFC 8414 metadata endpoint and an overly strict client schema — that neither the test suite nor the original requirements pass anticipated"
       "a reload-scope tightening passes every unit test on a development machine; testing it against the real corpus finds a live, symlink-specific path-matching bug (a /var -> /private/var resolution difference) the tests' own tmp-directory fixtures happened not to expose"))
+  (surface ambient
+    (entry real-target-is-authority guidance "exercise the actual running target or the smallest faithful stand-in after modeled tests pass")
+    (entry tests-necessary-not-sufficient guidance "treat green tests as evidence that implementation matches the model, not that the model matches reality")
+    (entry drive-real-entry-point guidance "enter through the production-facing command, protocol, UI, or lifecycle boundary rather than constructing a lower-layer state directly")
+    (entry hunt-model-blind-spots guidance "actively vary environment, timing, identity, persistence, and integration assumptions the test model may have hidden")
+    (entry name-live-evidence guidance "record exactly what ran, against which real system, and what observable result supported completion"))
+  (surface activated
+    (entry question "what real boundary can still be unreachable, misconfigured, stale, or environment-dependent despite the passing suite?")
+    (entry probe "restart or cold-start the actual target and repeat the representative user or protocol journey")
+    (entry probe "observe authoritative external state, not only the client's optimistic local projection"))
+  (surface reference
+    (entry reference "Boehm, Software Engineering Economics, for verification versus validation")
+    (entry reference "the deployed runtime, real client entry point, and authoritative backing state for this change"))
   (concern empirical-verification production-reality)
   (foundations
     (citation "Boehm, B. W. (1981). \"Software Engineering Economics.\" Prentice-Hall"

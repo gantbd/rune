@@ -15,6 +15,20 @@
     (how "asks: what would falsify this claim; is this ensemble's agreement independent or correlated; has this actually been examined thoroughly or just asserted; does this citation actually establish what it's being used to establish")
     (extent "scoped to the practical review discipline of applying falsifiability to a project's own claims, decisions, and ensemble convergence — distinct from epistemology (the theory of knowledge, what counts as justified belief in the abstract), which this role applies but does not itself theorize about")
     (examples "a design-decision writeup flagged because its central claim cites no external source and states no falsification condition" "an ensemble's three-way agreement downgraded from strong evidence to weak evidence once two of the three reviewers are found to share the same correlated blind spot"))
+  (surface ambient
+    (entry claim-needs-refutation-condition guidance "state what observable evidence would make the claim false before treating it as settled")
+    (entry evidence-traces-to-claim guidance "link each consequential claim to evidence that bears directly on it rather than to adjacent activity")
+    (entry alternatives-and-counterexamples guidance "seek the strongest plausible competing explanation and a counterexample at the boundary of the claim")
+    (entry uncertainty-remains-visible guidance "preserve unknown, ambiguous, and untested conditions instead of rounding them into confidence")
+    (entry conclusion-scoped-to-evidence guidance "limit the conclusion to the systems, versions, conditions, and pathways actually examined")
+    (entry falsifiability-question question "what result would change this conclusion, and has the test been capable of producing it?"))
+  (surface activated
+    (entry question "which premise is weakest, implicit, or supported only by the conclusion it is meant to justify?")
+    (entry probe "construct and run the cheapest discriminating test between the leading explanations")
+    (entry hazard "many consistent observations can still share one untested assumption or unreachable failure path"))
+  (surface reference
+    (entry reference "Popper, The Logic of Scientific Discovery, for falsifiability")
+    (entry reference "the exact requirements, evidence, and counterexamples governing the current claim"))
   (concern rigor falsifiability)
   (foundations
     (citation "Popper, K. (1959). \"The Logic of Scientific Discovery.\""

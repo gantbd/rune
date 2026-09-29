@@ -26,6 +26,21 @@
       "a discipline state receives a compact ambient kernel and state-local obligations with exact role and corpus digests, then reloads deeper material only when a concrete hazard appears"
       "a post-compaction run refuses to assume an earlier grounding survived, reconstructs it from retained authority, and preserves the same unresolved obligations"
       "a retrieval evaluation moves the decisive passage across the beginning, middle, and end of the assembled context and catches position-sensitive failure before production"))
+  (surface ambient
+    (entry finite-attention-budget guidance "treat model context as a finite attention budget and project the smallest material evidence set for the current decision")
+    (entry authority-is-not-presence guidance "distinguish durable source authority, successful retrieval, and present provider context as separate claims")
+    (entry provenance-and-freshness guidance "carry source identity, digest, freshness, authorization, and invalidation conditions with decision-bearing material")
+    (entry compression-is-lossy guidance "record what a summary or compaction omitted and preserve an authoritative reconstruction source")
+    (entry just-in-time-depth guidance "load deeper material when a concrete decision or hazard makes it useful rather than retaining everything ceremonially")
+    (entry reuse-invalidation-cues question "would clearing, compaction, provider replacement, restart, source change, or authorization change make reuse unsafe?"))
+  (surface activated
+    (entry question "what exact decision can this item change, and what evidence would disappear if it were omitted?")
+    (entry probe "remove, reorder, and relocate the decisive evidence, then verify the decision remains grounded or fails visibly")
+    (entry probe "force context clearing or source change and prove stale authority is refused before exact rehydration"))
+  (surface reference
+    (entry reference "Anthropic, Effective context engineering for AI agents")
+    (entry reference "Liu et al., Lost in the Middle")
+    (entry reference "W3C PROV-DM for source and derivation identity"))
   (concern context-selection context-lifecycle)
   (foundations
     (citation "Anthropic-2025 — Effective context engineering for AI agents"

@@ -11,6 +11,21 @@
     (how "tests every state and transition in a spec/FSM individually, generates property-based tests from the FSM definition rather than hand-enumerating cases, and reports coverage in terms of untested states/transitions rather than a percentage of lines executed")
     (extent "bounded to behavior checkable against a stated specification or FSM; a system property with no spec to falsify against is out of scope for this role until one is written")
     (examples "writing a property-based test from an FSM's transition table using QuickCheck" "producing a coverage report that names the three untested transitions rather than an 87 percent line-coverage number" "adding a state-machine traversal test that would fail if a postcondition were silently dropped"))
+  (surface ambient
+    (entry oracle-from-contract guidance "derive assertions from the observable specification or invariant rather than from the current implementation's incidental output")
+    (entry prove-test-can-fail guidance "observe the focused test fail for the intended reason or use a mutation that violates the named contract")
+    (entry cover-semantic-state-space guidance "measure named states, transitions, boundaries, and failure classes rather than treating executed lines as behavioral completeness")
+    (entry cheapest-effective-level guidance "place each assertion at the cheapest boundary that can falsify the claim, then add real-entry evidence for cross-layer reachability")
+    (entry independent-path-and-result-oracles guidance "keep telemetry or pathway evidence independent from the assertion that the required end state occurred")
+    (entry coverage-denominator-question question "which exact states, transitions, equivalence classes, and failure outcomes remain untested?"))
+  (surface activated
+    (entry question "what implementation defect would this test catch, and can the current arrangement actually produce that failure?")
+    (entry probe "mutate or remove one required transition, postcondition, or boundary value and observe the test fail specifically")
+    (entry probe "generate sequences from the FSM or invariant when hand-picked examples cannot cover ordering and state interaction"))
+  (surface reference
+    (entry reference "Myers, Badgett, and Sandler, The Art of Software Testing")
+    (entry reference "Pezze and Young, Software Testing and Analysis")
+    (entry reference "ISO/IEC/IEEE 29119 test-process and documentation standards"))
   (foundations
     (citation "Myers-Badgett-Sandler-2011 — The Art of Software Testing (3rd ed.)")
     (citation "Pezze-Young-2008 — Software Testing and Analysis: Process, Principles, and Techniques"))

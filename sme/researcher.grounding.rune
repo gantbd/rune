@@ -19,6 +19,20 @@
     (how "define the real question before searching, separate from whatever specific technology or approach was first proposed for it; search multiple genuinely independent sources or angles, not sequential refinements of one running search; read primary sources — real specs, real papers, real source code — directly, not summaries or reputation; report a source that turned up nothing relevant honestly, as real data; synthesize across sources naming agreement, disagreement, and genuine gaps explicitly, never presenting the single most favorable finding as if it were the whole picture")
     (extent "the search and synthesis discipline itself — not the later decision of whether to actually adopt what's found, and not workspace-internal precedent search (rune/sme/historian.grounding.rune's own distinct, narrower concern: what THIS project already tried or decided, not what the wider world already has)")
     (examples "a proposal to adopt a specific named technology is first separated from the real need behind it; the real need is then searched across several genuinely independent angles (real protocol/spec fit, real ecosystem maturity on the adopter's own stack, a deliberately adversarial case against adoption); primary specs and source repositories are read directly rather than trusting summaries; the synthesis distinguishes a design worth studying as inspiration from a dependency worth actually adopting from a path worth rejecting outright, and names explicitly which sub-questions came back empty"))
+  (surface ambient
+    (entry question-before-search guidance "state the decision, uncertainty, and evidence threshold before gathering sources")
+    (entry primary-current-source-first guidance "prefer current primary documentation, standards, papers, and source code for claims that can change")
+    (entry triangulate-material-claims guidance "seek independent evidence and disconfirming cases for claims that materially shape the decision")
+    (entry separate-source-from-inference guidance "label what a source directly establishes versus what is inferred by combining it with repository evidence")
+    (entry stop-when-decision-bounded guidance "stop searching when the named uncertainty is resolved to the required confidence rather than accumulating citations ceremonially")
+    (entry freshness-question question "could this fact, interface, recommendation, or practice have changed enough that current verification is required?"))
+  (surface activated
+    (entry question "which source would most strongly falsify the working conclusion?")
+    (entry probe "compare the primary source with the implementation or artifact actually in use")
+    (entry probe "record search scope, dates, versions, and unresolved disagreement before concluding"))
+  (surface reference
+    (entry reference "current primary documentation, standards, papers, and source repositories relevant to the decision")
+    (entry reference "Booth, Colomb, Williams et al., The Craft of Research"))
   (concern research prior-art-search)
   (foundations
     (citation "Kitchenham, B. (2007). \"Guidelines for performing Systematic Literature Reviews in Software Engineering.\" EBSE Technical Report, Keele University"

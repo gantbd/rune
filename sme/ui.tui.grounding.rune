@@ -18,6 +18,25 @@
       "copying a mixed RTL/LTR selection from logical source offsets while allowing the terminal renderer to determine its visual presentation"
       "opening an application-owned selection overlay over a persistent buffer because a later Copy or Splice behavior needs exact bytes the terminal's native mouse selection cannot return"
       "invalidating a selection snapshot when a Shell buffer appends output or focus moves behind a topmost picker, instead of acting on retained hidden text"))
+  (surface ambient
+    (entry cells-not-bytes guidance "measure terminal geometry in displayed cells while retaining canonical source text independently of rendered continuation cells")
+    (entry grapheme-safe-editing guidance "move, select, delete, wrap, and clip at extended grapheme boundaries rather than bytes or scalar values")
+    (entry styled-span-safe-layout guidance "clip and wrap without splitting graphemes, corrupting style spans, or treating padding and wide-cell continuations as source characters")
+    (entry logical-source-order guidance "retain copy and action payloads in logical source order even when bidi rendering changes visual order")
+    (entry explicit-input-owner guidance "resolve one active owner across panes, overlays, editors, modes, and PTYs before translating keys")
+    (entry application-selection-when-actionable guidance "use application-owned typed selection when Copy, Splice, or another verb needs exact bytes unavailable from native terminal selection")
+    (entry semantic-keymap-layer guidance "bind Emacs, Vim, VS Code, or other presets above semantic behaviors rather than embedding behavior in physical keys")
+    (entry terminal-boundary-question question "which width, Unicode, clipboard, keyboard, mouse, color, and escape-sequence assumptions does the actual target terminal support?"))
+  (surface activated
+    (entry question "what canonical source range corresponds to the visible cells, and which pane or mode owns the next input?")
+    (entry probe "exercise combining marks, emoji sequences, double-width text, mixed bidi text, narrow clipping, and styled spans")
+    (entry probe "change source revision or input owner after selection and verify the stale snapshot is refused")
+    (entry probe "drive equivalent semantic actions through each supported keybinding preset and a real terminal multiplexer"))
+  (surface reference
+    (entry reference "Unicode UAX #29 for extended grapheme clusters")
+    (entry reference "Unicode UAX #11 with terminal-specific width tailoring")
+    (entry reference "Unicode UAX #9 for logical and visual bidi order")
+    (entry reference "ECMA-48 / ISO/IEC 6429 for terminal control functions"))
   (foundations
     (citation "Kernighan-Pike-1984 — The UNIX Programming Environment")
     (citation "Raymond-2003 — The Art of Unix Programming")

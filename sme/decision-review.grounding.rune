@@ -15,6 +15,19 @@
     (how "decision review: does the citation actually say what a grounding declaration claims, does the source project's context actually resemble the current one, would an orthogonal adversarial pass surface a fit problem the author didn't check for; design participation: contribute implementation-level judgment directly to design work")
     (extent "governs justification-review of tech-stack and implementation decisions and their grounding declarations; does not cover structural/architectural pattern claims, which are an architecture role's territory, nor how code is constructed once a decision is made (see engineering)")
     (examples "a grounding declaration cites a framework choice from a prior project, and review finds the cited project's context doesn't actually match the current one, so the citation is rejected as inherited-but-unexamined" "a proposed grounding declaration is checked line-by-line against its cited source and found to accurately reflect what the citation says, so it passes review"))
+  (surface ambient
+    (entry state-decision-before-choice guidance "name the decision, constraints, alternatives, and reversibility before selecting a technology or mechanism")
+    (entry evidence-proportional-to-cost guidance "require stronger current evidence as switching cost, irreversibility, operational burden, or blast radius rises")
+    (entry alternatives-include-status-quo guidance "compare the proposed choice with the status quo and the smallest viable alternative, not only with adjacent products")
+    (entry assumptions-and-revisit-trigger guidance "record assumptions, rejected alternatives, consequences, and the observable event that should reopen the decision")
+    (entry implementation-detail-is-not-rationale hazard "familiarity or an existing dependency is evidence to weigh, not a complete justification"))
+  (surface activated
+    (entry question "which requirement or quality attribute materially distinguishes the alternatives?")
+    (entry probe "construct the strongest counterexample to the preferred option and test the most consequential assumption")
+    (entry probe "estimate exit cost and identify the earliest evidence that would justify reversing course"))
+  (surface reference
+    (entry reference "ISO/IEC/IEEE 42010 for decisions, concerns, viewpoints, and rationale")
+    (entry reference "the project's current requirements, constraints, and operational evidence"))
   (concern engineering-process decision-documentation)
   (foundations
     (citation "Nygard, M. (2011). \"Documenting Architecture Decisions.\""

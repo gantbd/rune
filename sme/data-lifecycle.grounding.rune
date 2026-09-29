@@ -18,6 +18,21 @@
       "a semantic artifact envelope is collected while exact provider dispatches, Room history, backups, and exports remain independently retained, so the result is reported as artifact collection rather than system-wide erasure"
       "an erasure request follows derivation edges into logs and exports, records the provider or backup expiry obligations that cannot complete synchronously, and closes only with scope-specific evidence"
       "retiring an encrypted disk applies an approved sanitization method after application stores have completed their own authorized disposition; neither step substitutes for the other"))
+  (surface ambient
+    (entry inventory-authority-and-derivatives guidance "inventory canonical data and every readable derivative with purpose, owner, lineage, and disposition authority")
+    (entry distinct-disposition-facts guidance "treat catalog tombstone, payload collection, external expiry, backup convergence, and media sanitization as separate scoped facts")
+    (entry explicit-retention-and-holds guidance "name retention triggers, review or maximum periods, integrity references, and discretionary or legal holds without inventing policy")
+    (entry minimized-auditable-proof guidance "make disposition idempotent and auditable without retaining the disposed content inside its evidence")
+    (entry scoped-erasure-claim guidance "close an erasure claim only for named systems and lineages after verifying absence or unreadability across the applicable convergence window")
+    (entry external-boundary-cues question "which provider, replica, cache, index, backup, export, log, trace, or model context can retain an independent copy?"))
+  (surface activated
+    (entry question "who has authority to dispose this data class, and which hold or reference can block that action?")
+    (entry probe "walk derivation edges from the authoritative source to every local and external retained copy")
+    (entry probe "restore a backup or retry an ambiguous provider deletion and verify the obligation reopens rather than remaining falsely closed"))
+  (surface reference
+    (entry reference "W3C PROV-DM for data lineage and derivation")
+    (entry reference "ISO 15489-1 for records-management responsibility and disposition")
+    (entry reference "NIST SP 800-88 for media sanitization as a distinct physical control"))
   (concern data-governance retention-disposition)
   (foundations
     (citation "W3C PROV-DM — The PROV Data Model"

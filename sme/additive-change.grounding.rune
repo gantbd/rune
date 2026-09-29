@@ -20,6 +20,19 @@
     (examples
       "a manual reload MCP tool is added alongside dendrite's existing automatic reload_all, rather than repurposing reload_all's own meaning — every existing test and caller of reload_all keeps working unchanged"
       "a per-caller auth requirement ships with :required as the default and :disabled as a real, named, opt-in escape hatch for local development — never a silent bypass, and never the default"))
+  (surface ambient
+    (entry preserve-existing-contract guidance "treat current callers, defaults, and tests as evidence of an existing contract even when no formal API promised it")
+    (entry expand-before-contract guidance "add the new form alongside the old, migrate callers deliberately, and retire the old form only after evidence shows it is unused")
+    (entry strict-default-named-bypass guidance "when tightening a default, keep the strict behavior default and make any compatibility bypass explicit, named, and opt-in")
+    (entry blast-radius-follows-opt-in guidance "confine new behavior to callers that select it rather than silently changing every existing consumer")
+    (entry compatibility-is-observed question "which existing caller, fixture, persisted value, or operational habit could depend on the behavior being changed?"))
+  (surface activated
+    (entry question "can the new behavior be introduced through a sibling operation, version, field, or mode without redefining the old one?")
+    (entry probe "run unchanged callers and tests against the expanded implementation before migrating any consumer")
+    (entry hazard "an allegedly internal observable behavior may already be a depended-on contract under Hyrum's Law"))
+  (surface reference
+    (entry reference "Software Engineering at Google, Chapter 3, for Hyrum's Law")
+    (entry reference "Refactoring Databases for Parallel Change / Expand-Contract"))
   (concern non-destructive-change compatibility)
   (foundations
     (citation "Winters, T., Manshreck, T., Wright, H. (2020). \"Software Engineering at Google.\" O'Reilly (Ch. 3, Hyrum's Law)"

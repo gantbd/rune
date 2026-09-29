@@ -16,6 +16,21 @@
     (examples
       "a pending participant archive becomes a typed ParticipantArchive effect carrying the exact lifecycle attempt; the socket adapter executes it and returns a success or failure event"
       "a browser reducer maps SubmitClicked to a new model plus an HTTP command, while the command runner later returns SubmitSucceeded or SubmitFailed"))
+  (surface ambient
+    (entry one-authoritative-model guidance "name one authoritative model for each UI invariant and prevent adapters or renderers from mutating competing copies")
+    (entry semantic-events guidance "translate physical input and protocol frames into semantic events before domain state changes")
+    (entry pure-transition guidance "make update or reducer logic a deterministic function of prior model and event, independent of terminal, browser, clock, or network I/O")
+    (entry effects-as-values guidance "represent external work as complete typed effects and return their success or failure through semantic events")
+    (entry identity-through-settlement guidance "carry stable correlation and target revision from intent through effect execution and settlement")
+    (entry extraction-cues question "does inline I/O, hidden mutation, pending intent, retry, ordering, or adapter settlement obscure the state transition?"))
+  (surface activated
+    (entry question "which owner may change this invariant, which semantic event requests it, and which effect result settles it?")
+    (entry probe "replay the same initial model and event sequence without a live adapter and compare the exact resulting state and effects")
+    (entry probe "deliver stale, duplicate, failed, and out-of-order effect results and verify identity-aware settlement"))
+  (surface reference
+    (entry reference "The Elm Architecture / Model-View-Update")
+    (entry reference "Redux fundamentals for state, actions, reducers, and one-way data flow")
+    (entry reference "the application's typed model, event, effect, and adapter contracts"))
   (foundations
     (citation "Czaplicki-2012 — Elm: Concurrent FRP for Functional GUIs")
     (citation "Redux Fundamentals — State, Actions, Reducers, and One-Way Data Flow"))

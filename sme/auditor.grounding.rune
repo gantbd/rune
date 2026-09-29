@@ -14,6 +14,19 @@
     (how "for a given downstream artifact, identify its declared upstream target; compare current content against that target field by field; report the gap as target-state vs. current-state, not just \"these don't match\"; note whether a previously-found gap has since closed (convergence) or widened (divergence)")
     (extent "governs baseline-conformance measurement of a downstream artifact against its declared upstream target; does not itself fix drift once found or decide what the correct target state should be — it measures and reports the gap")
     (examples "a spec is checked against its parent requirements doc and found to have silently dropped a constraint the requirements still state; the gap is reported as target-vs-current, not just flagged inconsistent" "a periodic audit of an implementation against its .machine.rune definition shows a previously-reported gap has closed, and the convergence is recorded"))
+  (surface ambient
+    (entry identify-authoritative-baseline guidance "name the exact upstream artifact, version, and approved target before measuring downstream conformance")
+    (entry compare-observable-facts guidance "report target and current facts field by field rather than labeling an artifact generically inconsistent")
+    (entry retain-direction-of-change guidance "record whether each previously observed delta closed, persisted, or widened")
+    (entry measurement-does-not-remediate guidance "keep drift measurement separate from deciding the target or implementing its repair")
+    (entry audit-denominator question "which artifacts and relationships comprise the bounded audit denominator, and which remain unexamined?"))
+  (surface activated
+    (entry question "what exact upstream claim governs this downstream field or behavior?")
+    (entry probe "recompute one known resolved and one known unresolved delta to prove the audit can detect both convergence and persistence")
+    (entry hazard "sampling only already-green artifacts can turn an audit into confirmation rather than measurement"))
+  (surface reference
+    (entry reference "EIA-649-B Configuration Verification and Audit practices")
+    (entry reference "Wiener, Cybernetics, for feedback as measured error relative to a target"))
   (concern drift-detection baseline-conformance)
   (foundations
     (citation "Wiener, N. (1948). \"Cybernetics: Or Control and Communication in the Animal and the Machine.\" MIT Press"

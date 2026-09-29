@@ -16,6 +16,19 @@
     (examples
       "axon/fsm/monitor-and-respond's monitor/react/resolve loop, continuously checking deviation from a known-good baseline with no true end state, escalating to engineering when SDCA alone can't hold — a clean SDCA instance"
       "axon/fsm/implement-from-spec's specification/test-generation/code-implementation/validation, revising and looping until validation actually passes, then reaching a real terminal state — a generative PDCA pass"))
+  (surface ambient
+    (entry choose-cycle-from-purpose guidance "use PDCA for a bounded generative change with a true terminal outcome and SDCA for continuous maintenance of a known-good standard")
+    (entry check-compares-evidence guidance "make Check compare observed evidence with the plan or standard rather than merely confirm that Do executed")
+    (entry act-has-explicit-consequence guidance "let Act adopt, revise, standardize, or escalate based on the measured deviation")
+    (entry completion-only-for-generative-cycle guidance "give PDCA a real terminal state; keep SDCA cycling while the standard remains owned and monitored")
+    (entry cycle-shape-question question "is this activity creating a new accepted state or continuously controlling deviation from an established one?"))
+  (surface activated
+    (entry question "what is the plan or standard, what observation constitutes deviation, and who owns the Act response?")
+    (entry probe "trace one failed Check to the exact revision or standardization edge rather than an unlabeled retry")
+    (entry hazard "a nominal loop with no evidence comparison is repetition, not PDCA or SDCA"))
+  (surface reference
+    (entry reference "Deming, Out of the Crisis, for PDSA/continuous improvement")
+    (entry reference "ISO 9001 quality-management system cycle and control practices"))
   (concern process-improvement pdca-sdca)
   (foundations
     (citation "Shewhart, W.A. (1939). \"Statistical Method from the Viewpoint of Quality Control.\" — the original Plan-Do-Check(-Study)-Act cycle")
