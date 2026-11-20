@@ -6,6 +6,7 @@
 # Generated code
 generated/
 src-gen/
+/artifacts/
 _build/
 target/
 deps/

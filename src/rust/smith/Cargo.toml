@@ -12,10 +12,31 @@ path = "src/lib.rs"
 name = "smith"
 path = "src/main.rs"
 
+[[bin]]
+name = "smith-native-spike"
+path = "src/native_spike_main.rs"
+
+[[bin]]
+name = "smith-native-verify-spike"
+path = "src/native_verify_main.rs"
+
+[[bin]]
+name = "smith-native-continuation-spike"
+path = "src/native_continuation_main.rs"
+
+[[bin]]
+name = "smith-native-authorize-spike"
+path = "src/native_authorize_main.rs"
+
+[[bin]]
+name = "smith-native-release-spike"
+path = "src/native_release_main.rs"
+
 [dependencies]
 shared = { path = "../shared" }
 clap = { version = "4", features = ["derive", "env"] }
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 # AST-to-AST Rust lowering (ADR-0182): build a Rust AST with quote!, validate it
 # is real Rust by parsing with syn, format with prettyplease — correct by
