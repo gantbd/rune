@@ -69,6 +69,8 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
     let rung_ty = format_ident!("{}Rung", type_prefix);
     let obligation_kind_ty = format_ident!("{}ObligationKind", type_prefix);
     let obligation_ty = format_ident!("{}Obligation", type_prefix);
+    let invocation_ty = format_ident!("{}Invocation", type_prefix);
+    let invocation_verdict_ty = format_ident!("{}InvocationVerdict", type_prefix);
     let candidate_ty = format_ident!("{}Candidate", type_prefix);
     let evaluator_ty = format_ident!("{}Evaluator", type_prefix);
     let chooser_ty = format_ident!("{}Chooser", type_prefix);
@@ -138,7 +140,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                     let index = *index;
                     let to_variant = format_ident!("{}", to_upper_camel(&transition.to_state));
                     let signal_variant = format_ident!("{}", to_upper_camel(&transition.event));
-                    if let Some(precondition) = transition.precondition.as_deref() {
+                    let precondition_check = if let Some(precondition) = transition.precondition.as_deref() {
                         let digest = obligation_digest(&[
                             machine,
                             &transition.from_state,
@@ -159,24 +161,75 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                                     expression: #precondition,
                                 };
                                 *evaluated_obligations = evaluated_obligations.saturating_add(1);
-                                if evaluator.evaluate(&obligation) {
-                                    eligible.push(#candidate_ty {
-                                        edge: #index,
-                                        state: Self::#to_variant,
-                                        signal: #signal_ty::#signal_variant,
-                                    });
-                                } else if first_denied_precondition.is_none() {
-                                    first_denied_precondition = Some(#digest);
+                                if !evaluator.evaluate(&obligation) {
+                                    eligible_transition = false;
+                                    if first_refusal.is_none() {
+                                        first_refusal = Some(#refusal_ty::PreconditionDenied {
+                                            obligation_digest: #digest,
+                                        });
+                                    }
                                 }
                             }
                         }
                     } else {
+                        quote! {}
+                    };
+                    let invocation_check = if let Some(child) = transition.invoke.as_deref() {
+                        let digest = obligation_digest(&[
+                            machine,
+                            &transition.from_state,
+                            &transition.to_state,
+                            &transition.event,
+                            "invoke",
+                            child,
+                        ]);
                         quote! {
-                            eligible.push(#candidate_ty {
-                                edge: #index,
-                                state: Self::#to_variant,
-                                signal: #signal_ty::#signal_variant,
-                            });
+                            if eligible_transition {
+                                let invocation = #invocation_ty {
+                                    machine: #machine,
+                                    from: stringify!(#state_variant),
+                                    to: stringify!(#to_variant),
+                                    signal: stringify!(#signal_variant),
+                                    child: #child,
+                                    digest: #digest,
+                                };
+                                *evaluated_obligations = evaluated_obligations.saturating_add(1);
+                                match evaluator.settle_invocation(&invocation) {
+                                    #invocation_verdict_ty::Succeeded => {}
+                                    #invocation_verdict_ty::Refused => {
+                                        eligible_transition = false;
+                                        if first_refusal.is_none() {
+                                            first_refusal = Some(#refusal_ty::InvokedMachineRefused {
+                                                invocation_digest: #digest,
+                                            });
+                                        }
+                                    }
+                                    #invocation_verdict_ty::Unknown => {
+                                        eligible_transition = false;
+                                        if first_refusal.is_none() {
+                                            first_refusal = Some(#refusal_ty::InvokedMachineUnknown {
+                                                invocation_digest: #digest,
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        quote! {}
+                    };
+                    quote! {
+                        {
+                            let mut eligible_transition = true;
+                            #precondition_check
+                            #invocation_check
+                            if eligible_transition {
+                                eligible.push(#candidate_ty {
+                                    edge: #index,
+                                    state: Self::#to_variant,
+                                    signal: #signal_ty::#signal_variant,
+                                });
+                            }
                         }
                     }
                 })
@@ -240,18 +293,13 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 Self::#state_variant => {
                     let rung = #rung_ty::#rung_variant;
                     let mut eligible: Vec<#candidate_ty> = Vec::new();
-                    let mut first_denied_precondition: Option<&'static str> = None;
+                    let mut first_refusal: Option<#refusal_ty> = None;
                     #(#eligibility)*
                     *eligible_transitions = eligible.len();
                     *candidate_capacity = eligible.capacity();
 
                     if eligible.is_empty() {
-                        return match first_denied_precondition {
-                            Some(obligation_digest) => Err(#refusal_ty::PreconditionDenied {
-                                obligation_digest,
-                            }),
-                            None => Err(#refusal_ty::NoEligibleTransition),
-                        };
+                        return Err(first_refusal.unwrap_or(#refusal_ty::NoEligibleTransition));
                     }
 
                     let selected = if eligible.len() == 1 {
@@ -320,6 +368,23 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         }
 
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub struct #invocation_ty {
+            pub machine: &'static str,
+            pub from: &'static str,
+            pub to: &'static str,
+            pub signal: &'static str,
+            pub child: &'static str,
+            pub digest: &'static str,
+        }
+
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub enum #invocation_verdict_ty {
+            Succeeded,
+            Refused,
+            Unknown,
+        }
+
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub struct #candidate_ty {
             edge: usize,
             pub state: #state_ty,
@@ -328,6 +393,13 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
 
         pub trait #evaluator_ty {
             fn evaluate(&mut self, obligation: &#obligation_ty) -> bool;
+
+            fn settle_invocation(
+                &mut self,
+                _invocation: &#invocation_ty,
+            ) -> #invocation_verdict_ty {
+                #invocation_verdict_ty::Unknown
+            }
         }
 
         pub trait #chooser_ty {
@@ -363,6 +435,8 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         pub enum #refusal_ty {
             NoEligibleTransition,
             PreconditionDenied { obligation_digest: &'static str },
+            InvokedMachineRefused { invocation_digest: &'static str },
+            InvokedMachineUnknown { invocation_digest: &'static str },
             PostconditionDenied { obligation_digest: &'static str },
             CompelledCardinality { eligible: usize },
             ChoiceDeclined,
@@ -375,6 +449,8 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
             Advanced,
             NoEligibleTransition,
             PreconditionDenied,
+            InvokedMachineRefused,
+            InvokedMachineUnknown,
             PostconditionDenied,
             CompelledCardinality,
             ChoiceDeclined,
@@ -433,6 +509,10 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                         (#observation_outcome_ty::NoEligibleTransition, None),
                     Err(#refusal_ty::PreconditionDenied { obligation_digest }) =>
                         (#observation_outcome_ty::PreconditionDenied, Some(obligation_digest)),
+                    Err(#refusal_ty::InvokedMachineRefused { invocation_digest }) =>
+                        (#observation_outcome_ty::InvokedMachineRefused, Some(invocation_digest)),
+                    Err(#refusal_ty::InvokedMachineUnknown { invocation_digest }) =>
+                        (#observation_outcome_ty::InvokedMachineUnknown, Some(invocation_digest)),
                     Err(#refusal_ty::PostconditionDenied { obligation_digest }) =>
                         (#observation_outcome_ty::PostconditionDenied, Some(obligation_digest)),
                     Err(#refusal_ty::CompelledCardinality { .. }) =>
@@ -499,6 +579,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
 mod tests {
     use super::*;
     use shared::ir::Transition;
+    use std::process::Command;
 
     fn door() -> Actor {
         Actor {
@@ -590,5 +671,76 @@ mod tests {
         assert!(s.contains("DoorRefusal::PostconditionDenied"));
         assert!(s.contains("DoorRung::Compelled"));
         assert!(!s.contains("pub fn step(self, event:"));
+    }
+
+    #[test]
+    fn invoked_child_refusal_and_unknown_cannot_advance_parent() {
+        let mut actor = door();
+        actor.transitions.truncate(1);
+        actor.transitions[0].invoke = Some("packet-publication".into());
+        actor.rungs = vec![("closed".into(), "compelled".into())];
+
+        let generated = render(&actor);
+        let harness = r#"
+#[derive(Clone, Copy)]
+struct Eval { verdict: DoorInvocationVerdict }
+impl DoorEvaluator for Eval {
+    fn evaluate(&mut self, _: &DoorObligation) -> bool { true }
+    fn settle_invocation(&mut self, invocation: &DoorInvocation) -> DoorInvocationVerdict {
+        assert_eq!(invocation.child, "packet-publication");
+        self.verdict
+    }
+}
+struct Choose;
+impl DoorChooser for Choose {
+    fn choose(&mut self, _: DoorState, _: &[DoorCandidate]) -> Option<usize> { None }
+}
+struct Observe;
+impl DoorObserver for Observe { fn observe(&mut self, _: &DoorObservation) {} }
+
+fn advance(verdict: DoorInvocationVerdict) -> Result<DoorAdvanced, DoorRefusal> {
+    DoorState::INITIAL.advance(&mut Eval { verdict }, &mut Choose, &mut Observe)
+}
+
+fn main() {
+    assert!(matches!(
+        advance(DoorInvocationVerdict::Unknown),
+        Err(DoorRefusal::InvokedMachineUnknown { .. })
+    ));
+    assert!(matches!(
+        advance(DoorInvocationVerdict::Refused),
+        Err(DoorRefusal::InvokedMachineRefused { .. })
+    ));
+    let advanced = advance(DoorInvocationVerdict::Succeeded).expect("settled child must permit parent");
+    assert_eq!(advanced.state, DoorState::Open);
+    assert_eq!(advanced.signal, DoorSignal::Open);
+}
+"#;
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("smith-invoke-test-{nonce:x}"));
+        std::fs::create_dir(&directory).expect("create invocation test directory");
+        let source = directory.join("main.rs");
+        let binary = directory.join("main");
+        std::fs::write(&source, format!("{generated}\n{harness}"))
+            .expect("write invocation candidate");
+        let compile = Command::new("rustc")
+            .args(["--edition=2021"])
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .expect("invoke rustc");
+        assert!(
+            compile.success(),
+            "generated invocation candidate must compile"
+        );
+        let run = Command::new(&binary)
+            .status()
+            .expect("run invocation candidate");
+        assert!(run.success(), "generated invocation semantics must hold");
+        std::fs::remove_dir_all(directory).expect("clean invocation test directory");
     }
 }

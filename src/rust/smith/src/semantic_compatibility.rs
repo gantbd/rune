@@ -66,7 +66,7 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
         }
     }
     if has_invoke {
-        if target == TargetSupport::Gleam {
+        if matches!(target, TargetSupport::Rust | TargetSupport::Gleam) {
             preserved.push("invoked-machine-evaluation");
         } else {
             unsupported.push("invoked-machine-evaluation");
@@ -212,12 +212,10 @@ mod tests {
             assert!(report.preserved.contains(&obligation), "{obligation}");
             assert!(!report.unsupported.contains(&obligation), "{obligation}");
         }
-        for obligation in [
-            "guard-evaluation",
-            "invoked-machine-evaluation",
-            "effect-owner-settlement",
-        ] {
+        for obligation in ["guard-evaluation", "effect-owner-settlement"] {
             assert!(report.unsupported.contains(&obligation), "{obligation}");
         }
+        assert!(report.preserved.contains(&"invoked-machine-evaluation"));
+        assert!(!report.unsupported.contains(&"invoked-machine-evaluation"));
     }
 }

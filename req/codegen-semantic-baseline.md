@@ -17,7 +17,7 @@ The human decision packet is
 
 | Executable target | Structural transition | Signal emitted, not input | Rung enforced | Runtime observation | Target verified before emission | Guard enforced | Invoke enforced | Effects enumerated | Precondition enforced | Postcondition enforced | Authority enforced | Executable provenance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Rust | yes | yes | yes | yes | yes | no | no | no | yes | yes | no | yes |
+| Rust | yes | yes | yes | yes | yes | no | yes | no | yes | yes | no | yes |
 | Erlang | yes | no | no | no | no | no | no | no | no | no | no | no |
 | Gleam | yes | no | no | no | no | yes | yes | yes | no | no | no | no |
 | NIF | yes | no | no | no | no | no | no | no | no | no | no | no |
@@ -37,25 +37,31 @@ is currently present, including Gleam's stronger behavior. It also fails when a
 missing capability is implemented, forcing an intentional matrix update and
 review rather than allowing the baseline to drift.
 
-The Rust row is qualified only for the self-hosting slice represented by
-`fsm/smith.machine.rune`: emitted-signal directionality, compelled/choose rung
-causality, transition preconditions, destination postconditions and executable
+The Rust row is qualified for the self-hosting slice represented by
+`fsm/smith.machine.rune` plus the composed-child fixture at
+`src/rust/smith/test/fixtures/invoked.machine.rune`: emitted-signal
+directionality, compelled/choose rung causality, exact invoked-child settlement,
+transition preconditions, destination postconditions and executable
 source/IR/compiler lineage. The generated public API derives eligible edges,
-returns the signal as output, refuses absent or false evidence, and requires a
-host observer for one bounded, content-free outcome whose failure cannot change
-the computed transition result. Smith compiles the complete in-memory Rust
-candidate with `rustc` before committing bytes. Guards,
-invoked-machine settlement, effects, authority, permits and world conditions
+returns the signal as output, refuses absent or false evidence, absorbs
+`Refused` and `Unknown` child verdicts, and requires a host observer for one
+bounded, content-free outcome whose failure cannot change the computed
+transition result. Existing evaluators retain source compatibility through a
+default `Unknown` invocation verdict; an invoked edge therefore cannot advance
+until its runtime adapter explicitly settles the exact child as `Succeeded`.
+Smith compiles the complete in-memory Rust candidate with `rustc` before
+committing bytes. Guards, effects, authority, permits and world conditions
 remain unsupported and make Rust compilation refuse. Other targets retain
 their prior capabilities and refusals; none were reduced to Rust's shape.
 
 `src/rust/smith/test/run_rust_semantic_parity.sh` rebuilds the exact compiler,
-compiles the Rune-owned Smith machine through the public CLI, verifies all
-lineage digests, compiles and executes the generated Rust, and proves denied
-preconditions, failed postconditions, singleton compulsion, real choice and raw
-IR refusal. It also proves CLI RED/USE/golden-signal JSONL, runtime observation,
+compiles the Rune-owned Smith machine and composed-child fixture through the
+public CLI, verifies all lineage digests, compiles and executes the generated
+Rust, and proves denied preconditions, failed postconditions, singleton
+compulsion, real choice, child refusal/unknown absorption and raw IR refusal.
+It also proves CLI RED/USE/golden-signal JSONL, runtime observation,
 observer-failure isolation, target verification and pre-commit multi-output
-staging. Nested refusal absorption, owner effect settlement, authority and
+staging. Recursive multi-level nesting, owner effect settlement, authority and
 the full cross-target matrix remain acceptance work under the Pantheon Chronos
 item `rune-compiler-supervisor-semantic-parity`.
 

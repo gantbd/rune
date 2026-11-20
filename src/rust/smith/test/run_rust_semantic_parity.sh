@@ -13,6 +13,7 @@ scry="$root/bin/scry"
 smith_manifest="$root/src/rust/smith/Cargo.toml"
 smith=${SMITH_BIN:-"$scratch/target/debug/smith"}
 machine="$root/fsm/smith.machine.rune"
+invoked_machine="$root/src/rust/smith/test/fixtures/invoked.machine.rune"
 
 if [ ! -x "$scry" ]; then
   echo 'FAIL: build bin/scry before Rust semantic qualification' >&2
@@ -185,6 +186,88 @@ RUST
 rustc --edition=2021 "$scratch/harness.rs" -o "$scratch/harness"
 "$scratch/harness"
 
+# Exercise the complete source Rune -> Scry typed IR -> public Smith compile ->
+# rustc -> runtime path for holofractal child settlement.  The generated
+# evaluator's default is Unknown, so an adapter must explicitly return the
+# exact child's Succeeded verdict before the parent may advance.
+"$smith" compatibility "$invoked_machine" --target rust --scry "$scry" \
+  >"$scratch/invoked-compatibility.json"
+if ! grep -q '"status": "complete"' "$scratch/invoked-compatibility.json" ||
+   ! grep -q '"invoked-machine-evaluation"' "$scratch/invoked-compatibility.json"; then
+  echo 'FAIL: Rust invocation compatibility is not complete through the public path' >&2
+  cat "$scratch/invoked-compatibility.json" >&2
+  exit 1
+fi
+perl -0777 -pe \
+  's/\(invoke packet-publication\)/(invoke packet-publication) (invoke other-child)/' \
+  "$invoked_machine" >"$scratch/duplicate-invoke.machine.rune"
+if "$scry" "$scratch/duplicate-invoke.machine.rune" \
+    >"$scratch/duplicate-invoke.out" 2>"$scratch/duplicate-invoke.err"; then
+  echo 'FAIL: Scry accepted two child identities on one invoked edge' >&2
+  exit 1
+fi
+if ! grep -q 'child settlement identity must be singular' "$scratch/duplicate-invoke.err"; then
+  echo 'FAIL: duplicate child identity refusal was not actionable' >&2
+  cat "$scratch/duplicate-invoke.err" >&2
+  exit 1
+fi
+"$smith" compile "$invoked_machine" --target rust --scry "$scry" \
+  >"$scratch/invoked-generated.rs"
+cat >"$scratch/invoked-harness.rs" <<'RUST'
+include!("invoked-generated.rs");
+
+#[derive(Clone, Copy)]
+struct Evaluator { verdict: InvokedParentInvocationVerdict }
+impl InvokedParentEvaluator for Evaluator {
+    fn evaluate(&mut self, _: &InvokedParentObligation) -> bool { true }
+    fn settle_invocation(
+        &mut self,
+        invocation: &InvokedParentInvocation,
+    ) -> InvokedParentInvocationVerdict {
+        assert_eq!(invocation.child, "packet-publication");
+        self.verdict
+    }
+}
+struct Chooser;
+impl InvokedParentChooser for Chooser {
+    fn choose(
+        &mut self,
+        _: InvokedParentState,
+        _: &[InvokedParentCandidate],
+    ) -> Option<usize> { None }
+}
+struct Observer;
+impl InvokedParentObserver for Observer {
+    fn observe(&mut self, _: &InvokedParentObservation) {}
+}
+
+fn advance(
+    verdict: InvokedParentInvocationVerdict,
+) -> Result<InvokedParentAdvanced, InvokedParentRefusal> {
+    InvokedParentState::INITIAL.advance(
+        &mut Evaluator { verdict },
+        &mut Chooser,
+        &mut Observer,
+    )
+}
+
+fn main() {
+    assert!(matches!(
+        advance(InvokedParentInvocationVerdict::Unknown),
+        Err(InvokedParentRefusal::InvokedMachineUnknown { .. })
+    ));
+    assert!(matches!(
+        advance(InvokedParentInvocationVerdict::Refused),
+        Err(InvokedParentRefusal::InvokedMachineRefused { .. })
+    ));
+    let advanced = advance(InvokedParentInvocationVerdict::Succeeded).unwrap();
+    assert_eq!(advanced.state, InvokedParentState::Done);
+    assert_eq!(advanced.signal, InvokedParentSignal::Completed);
+}
+RUST
+rustc --edition=2021 "$scratch/invoked-harness.rs" -o "$scratch/invoked-harness"
+"$scratch/invoked-harness"
+
 observations="$scratch/smith-observations.jsonl"
 SMITH_OBSERVATIONS="$observations" SMITH_OPERATION_ID=smith-parity-success \
   "$smith" compile "$machine" --target rust --scry "$scry" \
@@ -231,4 +314,4 @@ if [ -s "$scratch/raw.out" ] ||
   exit 1
 fi
 
-echo 'PASS: Rust preserves Smith machine causality, preconditions, postconditions, rungs and exact source/IR/compiler lineage; raw executable IR refuses'
+echo 'PASS: Rust preserves Smith machine causality, invoked-child refusal, preconditions, postconditions, rungs and exact source/IR/compiler lineage; raw executable IR refuses'

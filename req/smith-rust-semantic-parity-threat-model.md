@@ -1,6 +1,6 @@
 # Smith Rust semantic-parity threat model
 
-Status: **pre-code design gate; implementation not yet authorized**.
+Status: **Rust self-hosting and one-level invoked-child slices qualified; production rollout not authorized**.
 
 ## Scope and protected claim
 
@@ -19,9 +19,15 @@ unqualified or dishonest evaluator is outside Smith's proof and cannot produce
 qualified runtime evidence merely because generated code accepted its trait
 implementation.
 
-This slice does not implement guards, invoked-machine settlement, effects,
-authority gates or other targets. Their presence remains a compile-time
-refusal. It does not authorize production rollout.
+The initial slice did not implement invoked-machine settlement. The bounded
+extension now retains one edge's exact child identity from Rune source through
+Scry and Smith, and requires the runtime adapter to return one closed verdict:
+`Succeeded`, `Refused`, or `Unknown`. Refused and unknown children remain typed
+parent refusals; only success makes the edge eligible. The adapter reports
+settlement evidence and must not dispatch work as a side effect of eligibility
+calculation. Guards, effects, authority gates and other targets remain outside
+this slice and cause compile-time refusal. Recursive multi-level orchestration
+is not yet qualified. This does not authorize production rollout.
 
 ## Trust boundaries
 
@@ -43,8 +49,8 @@ refusal. It does not authorize production rollout.
 | Tampering | A caller selects an emitted signal as an input, reuses a true verdict for a different transition, omits a pre/postcondition, changes a rung, or mutates generated lineage. | Generated `advance` derives eligible edges from the current state and exact embedded obligation descriptors. Signals are return values, never transition-authority inputs. Evidence requests bind machine, state, edge, obligation kind and digest. Destination checks occur before commit. Lineage is immutable executable data. | The generated API has no public `step(state, event)` bypass. Reusing evidence across edge/state/kind is rejected. Removing any one check, changing a descriptor, or changing a lineage byte makes mutation-sensitive qualification fail. |
 | Repudiation | Smith or the runtime reports success without distinguishing no eligible edge, unresolved choice, denied precondition, failed postcondition, invalid current state, lineage mismatch or target-verification failure. | Versioned typed refusal variants name the stage and obligation digest. Compatibility and compile use one analyzer. Success contains exact lineage; failure emits zero candidate bytes. | Exercise every refusal variant through the public compiler/generated API and prove it cannot be reported as success. Verify stdout is empty for compiler refusal. |
 | Information disclosure | Obligation prose, source paths, source bytes, runtime context or evidence values leak through logs, metrics, traces or refusal text. | Generated code necessarily contains source-authored obligations needed by its evaluator, but operational evidence carries only lineage and obligation digests, kind, outcome and bounded duration. Compiler diagnostics may name semantic categories, not runtime evidence or secrets. Source paths are not executable identity. | Capture diagnostics and telemetry for allow/deny/refusal paths; reject fields containing source bytes, paths, obligation prose, evidence values or runtime context. |
-| Denial of service | Malicious runes create unbounded obligation evaluation, recursive child settlement, output size or repeated target work. | Scry's finite machine is the bound. One `advance` inspects only the current state's finite outgoing edges and finite destination outcomes. Counts and generated size receive explicit checked limits before allocation/emission. This slice refuses invoked children rather than recursing. No retry occurs after uncertain output commit. | Generate boundary and over-bound fixtures; boundary compiles and advances in bounded work, over-bound input refuses before rendering. One runtime call cannot loop or scan unrelated states. |
-| Elevation of privilege | Predicate evaluation performs effects, a chooser bypasses `compelled`, Smith treats an effect as settled, or generated code grants authority beyond state transition. | The evaluator and chooser interfaces are decision-only and receive immutable descriptors. `compelled` accepts the sole eligible edge without chooser discretion; `choose` requires an explicit chooser only after eligibility. Effects, gates and invoked children remain unsupported in this slice. Generated advancement returns a proposed next state and signal; sovereign persistence remains external. | A chooser cannot select an ineligible edge or participate at a compelled rung. Fixtures with effects, gates or invocation continue to refuse compilation. No generated operation writes state, executes effects or claims settlement. |
+| Denial of service | Malicious runes create unbounded obligation evaluation, recursive child settlement, output size or repeated target work. | Scry's finite machine is the bound. One `advance` inspects only the current state's finite outgoing edges and finite destination outcomes. Child settlement is one bounded adapter lookup per otherwise-eligible invoked edge; generated code never recursively executes the child. Counts and generated size receive explicit checked limits before allocation/emission. No retry occurs after uncertain output commit. | Generate boundary and over-bound fixtures; boundary compiles and advances in bounded work, over-bound input refuses before rendering. One runtime call cannot loop, recursively invoke, or scan unrelated states. |
+| Elevation of privilege | Predicate evaluation performs effects, a chooser bypasses `compelled`, Smith treats an effect or unresolved child as settled, or generated code grants authority beyond state transition. | The evaluator and chooser interfaces are decision-only and receive immutable descriptors. Invocation settlement uses a closed three-way verdict and defaults to `Unknown`; only exact `Succeeded` makes an edge eligible. `compelled` accepts the sole eligible edge without chooser discretion; `choose` requires an explicit chooser only after eligibility. Effects and gates remain unsupported. Generated advancement returns a proposed next state and signal; sovereign persistence remains external. | A chooser cannot select an ineligible edge or participate at a compelled rung. Unknown and refused invocation fixtures cannot advance; removing the invocation check fails the executable parity test. Fixtures with effects or gates continue to refuse compilation. No generated operation writes state, executes effects or claims settlement. |
 
 ## Causality and rung contract
 

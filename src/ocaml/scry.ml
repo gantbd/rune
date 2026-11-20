@@ -526,6 +526,11 @@ type n_edge = {
   e_from : string;
   e_to : string;
   e_gate : string option;
+  (* The exact child-machine identity whose successful settlement is required
+     before this motion may advance (ADR-0149/0159).  This is not a dependency
+     hint: it lowers into the actor IR as `(invoke F)` and remains an executable
+     obligation in every admitted target. *)
+  e_invoke : string option;
   e_emits : string list;
   e_effects : n_effect list;
   (* the motion's own rosetta delta (ADR-0192): the meaning of the crossing.
@@ -851,7 +856,7 @@ let predicate_reserved_atoms =
    FSM-grammar vocabulary. *)
 let fsm_atoms_refused_in_predicates = [
   "state"; "transition"; "signal"; "gate"; "rosetta"; "outcome";
-  "machine"; "initial"; "edge"; "from"; "to"; "emit"; "precondition"
+  "machine"; "initial"; "edge"; "from"; "to"; "invoke"; "emit"; "precondition"
 ]
 
 (* Validate a typed (precondition (TYPED-EXPR)) sexp structurally.
@@ -942,6 +947,21 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     let e_gate =
       match find_clause "gate" clauses with Some [Sexp.Atom g] -> Some g | _ -> None
     in
+    let* e_invoke =
+      match clause_count "invoke" clauses, find_clause "invoke" clauses with
+      | count, _ when count > 1 ->
+        Error (Node_error_at
+                 (Printf.sprintf
+                    "edge %s→%s declares (invoke …) %d times — child settlement identity must be singular"
+                    e_from e_to count, e_from))
+      | _, None -> Ok None
+      | _, Some [Sexp.Atom f] when String.length (String.trim f) > 0 -> Ok (Some f)
+      | _ ->
+        Error (Node_error_at
+                 (Printf.sprintf
+                    "edge %s→%s has malformed (invoke …) — expected exactly one non-empty child-machine atom (ADR-0149/0159)"
+                    e_from e_to, e_from))
+    in
     let e_emits = all_atoms "emit" clauses in
     let e_effects = parse_edge_effects clauses in
     let* e_rosetta =
@@ -998,10 +1018,10 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     in
     let* () =
       reject_unknown_clauses ~ctx:(Printf.sprintf "edge %s→%s" e_from e_to)
-        ~allowed:[ "from"; "to"; "gate"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition" ]
+        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition" ]
         clauses
     in
-    Ok { e_from; e_to; e_gate; e_emits; e_effects; e_rosetta; e_precondition }
+    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_effects; e_rosetta; e_precondition }
   | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
 
 (* a relation declaration (ADR-0202 §6): (relation NAME (rosetta …) (walks LABEL…)
@@ -1703,6 +1723,7 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
            Sexp.List [ a "to"; a e.e_to ];
            Sexp.List [ a "on"; a (event_of e) ] ]
          @ (match e.e_gate with Some g -> [ Sexp.List [ a "when"; a g ] ] | None -> [])
+         @ (match e.e_invoke with Some f -> [ Sexp.List [ a "invoke"; a f ] ] | None -> [])
          @ (match e.e_precondition with
             | Some p -> [ Sexp.List [ a "precondition"; a p ] ]
             | None -> [])

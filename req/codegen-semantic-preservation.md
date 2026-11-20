@@ -1,6 +1,6 @@
 # Code-generation semantic preservation
 
-Status: **required; Rust self-hosting slice qualified, broader implementation incomplete**.
+Status: **required; Rust self-hosting and one-level invoked-child slices qualified, broader implementation incomplete**.
 
 ## Intent
 
@@ -18,7 +18,10 @@ directionality, compelled/choose causality, preconditions, destination
 postconditions, rungs, executable lineage, pre-emission target verification and
 content-free runtime observation. Gleam retains guard and
 invoked-machine evaluation, but does not enforce the same complete set of
-preconditions and effects. The remaining gaps are open compiler defects, not
+preconditions and effects. Rust now also retains a source edge's exact `(invoke
+CHILD)` identity through Scry and requires the runtime to report `Succeeded`,
+`Refused`, or `Unknown`; only `Succeeded` makes that edge eligible. The
+remaining gaps are open compiler defects, not
 permission to reduce any target to a common denominator.
 
 ## Preservation law
