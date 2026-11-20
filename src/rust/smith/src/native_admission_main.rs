@@ -14,7 +14,8 @@ use std::{
 
 const FORMAT: &str = "rune.native-smith-admission-request.v1";
 const REVIEW_FORMAT: &str = "rune.native-smith-admission-review.v1";
-const DECISION: &str = "admit-bounded-native-smith-target";
+const ADMIT_DECISION: &str = "admit-bounded-native-smith-target";
+const RETURN_DECISION: &str = "return-for-remediation";
 const SIGNATURE_NAMESPACE: &str = "rune.native.smith-admission.v1";
 const SIGNATURE_VERIFIER: &str = "/usr/bin/ssh-keygen";
 const MAX_JSON_BYTES: u64 = 64 * 1024;
@@ -43,7 +44,14 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum AdmissionCommand {
-    Prepare(Common),
+    Prepare {
+        #[command(flatten)]
+        common: Common,
+        #[arg(long)]
+        decision: String,
+        #[arg(long)]
+        output: PathBuf,
+    },
     Verify {
         #[command(flatten)]
         common: Common,
@@ -66,8 +74,6 @@ struct Common {
     revocation_policy: PathBuf,
     #[arg(long)]
     sponsor_identity: String,
-    #[arg(long)]
-    output: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -108,7 +114,11 @@ struct ReviewFacts {
 
 fn main() {
     let result = match Cli::parse().command {
-        AdmissionCommand::Prepare(common) => prepare(&common),
+        AdmissionCommand::Prepare {
+            common,
+            decision,
+            output,
+        } => prepare(&common, &decision, &output),
         AdmissionCommand::Verify {
             common,
             request,
@@ -121,18 +131,15 @@ fn main() {
     }
 }
 
-fn prepare(common: &Common) -> Result<(), String> {
-    let output = common
-        .output
-        .as_deref()
-        .ok_or("prepare requires --output")?;
-    let request = request(qualified_payload(common)?)?;
+fn prepare(common: &Common, decision: &str, output: &Path) -> Result<(), String> {
+    require_decision(decision)?;
+    let request = request(qualified_payload(common, decision)?)?;
     write_durable_new(output, &request)?;
     println!(
         "{}",
         serde_json::to_string_pretty(&json!({
             "status": "prepared-unsigned",
-            "decision": DECISION,
+            "decision": decision,
             "production_rollout_authorized": false,
             "sponsor_identity": common.sponsor_identity,
             "request_sha256": request.request_sha256,
@@ -145,9 +152,6 @@ fn prepare(common: &Common) -> Result<(), String> {
 }
 
 fn verify(common: &Common, request_path: &Path, signature: &Path) -> Result<(), String> {
-    if common.output.is_some() {
-        return Err("verify does not accept --output".into());
-    }
     let request_bytes = read_regular_bounded(request_path, MAX_JSON_BYTES, "request")?;
     let signature_inputs_before = live_inputs(common)?;
     verify_signature(common, signature, &request_bytes)?;
@@ -158,7 +162,7 @@ fn verify(common: &Common, request_path: &Path, signature: &Path) -> Result<(), 
     let signed: AdmissionRequest = serde_json::from_slice(&request_bytes)
         .map_err(|error| format!("decode signed admission request: {error}"))?;
     verify_request_digest(&signed)?;
-    let expected = qualified_payload(common)?;
+    let expected = qualified_payload(common, &signed.payload.decision)?;
     if expected.trust_policy_sha256 != signature_inputs_after.trust_policy
         || expected.revocation_policy_sha256 != signature_inputs_after.revocation_policy
     {
@@ -167,24 +171,36 @@ fn verify(common: &Common, request_path: &Path, signature: &Path) -> Result<(), 
     if signed.payload != expected {
         return Err("signed request does not match the live review packet and policies".into());
     }
+    let (status, boundary) = match signed.payload.decision.as_str() {
+        ADMIT_DECISION => (
+            "bounded-smith-target-admitted",
+            "bounded non-production Smith admission only; production rollout, effects, authority settlement, invoked children, choice, and cross-platform claims remain unauthorized",
+        ),
+        RETURN_DECISION => (
+            "smith-admission-returned",
+            "the candidate is not admitted; remediation and a new accountable review are required before any bounded use or rollout",
+        ),
+        _ => return Err("signed request contains an unknown decision".into()),
+    };
     println!(
         "{}",
         serde_json::to_string_pretty(&json!({
-            "status": "bounded-smith-target-admitted",
+            "status": status,
             "decision": signed.payload.decision,
             "production_rollout_authorized": false,
             "sponsor_identity": signed.payload.sponsor_identity,
             "candidate_commit": signed.payload.candidate_commit,
             "request_sha256": signed.request_sha256,
             "signature_namespace": SIGNATURE_NAMESPACE,
-            "boundary": "bounded non-production Smith admission only; production rollout, effects, authority settlement, invoked children, choice, and cross-platform claims remain unauthorized"
+            "boundary": boundary
         }))
         .unwrap()
     );
     Ok(())
 }
 
-fn qualified_payload(common: &Common) -> Result<AdmissionPayload, String> {
+fn qualified_payload(common: &Common, decision: &str) -> Result<AdmissionPayload, String> {
+    require_decision(decision)?;
     validate_identity(&common.sponsor_identity)?;
     let before = live_inputs(common)?;
     verify_packet_checksums(&common.review, &common.checksums)?;
@@ -196,7 +212,7 @@ fn qualified_payload(common: &Common) -> Result<AdmissionPayload, String> {
     Ok(AdmissionPayload {
         format: FORMAT.into(),
         version: 1,
-        decision: DECISION.into(),
+        decision: decision.into(),
         production_rollout_authorized: false,
         sponsor_identity: common.sponsor_identity.clone(),
         candidate_commit: review.candidate_commit,
@@ -307,7 +323,7 @@ fn validate_review(path: &Path) -> Result<ReviewFacts, String> {
     require_exact_strings(
         &value,
         "allowed_decisions",
-        &[DECISION, "return-for-remediation"],
+        &[ADMIT_DECISION, RETURN_DECISION],
     )?;
     require_exact_strings(
         &value,
@@ -432,17 +448,25 @@ fn request(payload: AdmissionPayload) -> Result<AdmissionRequest, String> {
 fn verify_request_digest(request: &AdmissionRequest) -> Result<(), String> {
     if request.payload.format != FORMAT
         || request.payload.version != 1
-        || request.payload.decision != DECISION
         || request.payload.production_rollout_authorized
         || !valid_digest(&request.request_sha256)
     {
         return Err("admission request violates the closed decision profile".into());
     }
+    require_decision(&request.payload.decision)?;
     let bytes = serde_json::to_vec(&request.payload).map_err(|error| error.to_string())?;
     if request.request_sha256 != sha256(&bytes) {
         return Err("admission request self-digest is invalid".into());
     }
     Ok(())
+}
+
+fn require_decision(decision: &str) -> Result<(), String> {
+    if matches!(decision, ADMIT_DECISION | RETURN_DECISION) {
+        Ok(())
+    } else {
+        Err("decision must be admit-bounded-native-smith-target or return-for-remediation".into())
+    }
 }
 
 fn verify_signature(common: &Common, signature: &Path, request: &[u8]) -> Result<(), String> {

@@ -78,7 +78,9 @@ common=(
   --sponsor-identity "$identity"
 )
 
-"$tool" prepare "${common[@]}" --output "$work/request.json" \
+"$tool" prepare "${common[@]}" \
+  --decision admit-bounded-native-smith-target \
+  --output "$work/request.json" \
   >"$work/prepare.json"
 jq -e '.status == "prepared-unsigned" and
   .decision == "admit-bounded-native-smith-target" and
@@ -91,9 +93,31 @@ jq -e '.status == "bounded-smith-target-admitted" and
   .decision == "admit-bounded-native-smith-target" and
   .production_rollout_authorized == false' "$work/admitted.json" >/dev/null
 
-if "$tool" prepare "${common[@]}" --output "$work/request.json" \
+"$tool" prepare "${common[@]}" --decision return-for-remediation \
+  --output "$work/return.json" >"$work/prepare-return.json"
+jq -e '.status == "prepared-unsigned" and
+  .decision == "return-for-remediation" and
+  .production_rollout_authorized == false' \
+  "$work/prepare-return.json" >/dev/null
+ssh-keygen -q -Y sign -f "$work/sponsor-key" -n "$namespace" \
+  "$work/return.json"
+"$tool" verify "${common[@]}" --request "$work/return.json" \
+  --signature "$work/return.json.sig" >"$work/returned.json"
+jq -e '.status == "smith-admission-returned" and
+  .decision == "return-for-remediation" and
+  .production_rollout_authorized == false' "$work/returned.json" >/dev/null
+
+if "$tool" prepare "${common[@]}" \
+  --decision admit-bounded-native-smith-target \
+  --output "$work/request.json" \
   >/dev/null 2>&1; then
   echo 'admission tool overwrote an existing request' >&2
+  exit 1
+fi
+
+if "$tool" prepare "${common[@]}" --decision production-rollout \
+  --output "$work/unknown-decision.json" >/dev/null 2>&1; then
+  echo 'admission tool prepared an unknown human decision' >&2
   exit 1
 fi
 
@@ -148,7 +172,9 @@ jq '.build_environment.hermetic = true' "$work/review.backup" \
   cd "$packet"
   shasum -a 256 "${packet_files[@]}" >SHA256SUMS
 )
-if "$tool" prepare "${common[@]}" --output "$work/false-hermetic.json" \
+if "$tool" prepare "${common[@]}" \
+  --decision admit-bounded-native-smith-target \
+  --output "$work/false-hermetic.json" \
   >/dev/null 2>&1; then
   echo 'admission tool accepted a false hermeticity claim' >&2
   exit 1
@@ -161,6 +187,7 @@ jq -n \
     request_sha256:$request_sha256,candidate_commit:$candidate_commit,
     decision:"admit-bounded-native-smith-target",
     checks:{exact_packet_bound:true,closed_decision:true,
+      human_return_path:true,unknown_decision_refused:true,
       production_rollout_false:true,no_overwrite:true,
       live_policy_rechecked_around_signature:true,
       broadened_signed_decision_refused:true,revoked_sponsor_refused:true,
