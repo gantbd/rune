@@ -97,6 +97,7 @@ jq -e '.status == "bounded-smith-target-admitted" and
   --output "$work/return.json" >"$work/prepare-return.json"
 jq -e '.status == "prepared-unsigned" and
   .decision == "return-for-remediation" and
+  (.boundary | contains("cannot admit the target")) and
   .production_rollout_authorized == false' \
   "$work/prepare-return.json" >/dev/null
 ssh-keygen -q -Y sign -f "$work/sponsor-key" -n "$namespace" \

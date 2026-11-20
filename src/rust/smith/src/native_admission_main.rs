@@ -135,6 +135,11 @@ fn prepare(common: &Common, decision: &str, output: &Path) -> Result<(), String>
     require_decision(decision)?;
     let request = request(qualified_payload(common, decision)?)?;
     write_durable_new(output, &request)?;
+    let boundary = match decision {
+        ADMIT_DECISION => "the exact human signature may admit this bounded Smith target only; it cannot authorize production rollout or excluded semantics",
+        RETURN_DECISION => "the exact human signature records return for remediation; it cannot admit the target or authorize production rollout or excluded semantics",
+        _ => return Err("prepared request contains an unknown decision".into()),
+    };
     println!(
         "{}",
         serde_json::to_string_pretty(&json!({
@@ -144,7 +149,7 @@ fn prepare(common: &Common, decision: &str, output: &Path) -> Result<(), String>
             "sponsor_identity": common.sponsor_identity,
             "request_sha256": request.request_sha256,
             "signature_namespace": SIGNATURE_NAMESPACE,
-            "boundary": "the exact human signature may admit this bounded Smith target only; it cannot authorize production rollout or excluded semantics"
+            "boundary": boundary
         }))
         .unwrap()
     );
