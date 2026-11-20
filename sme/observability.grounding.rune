@@ -30,6 +30,7 @@
     (entry reference "OpenTelemetry Specification and semantic conventions")
     (entry reference "W3C Trace Context")
     (entry reference "Sigelman et al., Dapper"))
+  (concern system-observability causal-attribution)
   (foundations
     (citation "Sigelman-et-al-2010 — Dapper, a Large-Scale Distributed Systems Tracing Infrastructure (Google technical report)")
     (citation "Newman-2015 — Building Microservices"))
