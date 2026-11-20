@@ -22,6 +22,7 @@ mod codegen_typescript;
 mod fmt;
 mod lifecycle;
 mod lsp;
+mod semantic_compatibility;
 
 #[cfg(test)]
 mod semantic_baseline;
@@ -57,6 +58,18 @@ enum Command {
         target: TargetKind,
         /// Override path to the scry binary. Resolution precedence
         /// (ADR-0041): this flag → $SMITH_SCRY → `scry` on $PATH.
+        #[arg(long, env = "SMITH_SCRY")]
+        scry: Option<PathBuf>,
+    },
+    /// Inspect which authored semantics an executable target currently
+    /// preserves or cannot enforce. This is read-only and does not emit code.
+    Compatibility {
+        /// Path to the .rune source.
+        file: PathBuf,
+        /// Executable codegen target to assess.
+        #[arg(long, value_enum)]
+        target: TargetKind,
+        /// Override path to the scry binary.
         #[arg(long, env = "SMITH_SCRY")]
         scry: Option<PathBuf>,
     },
@@ -246,17 +259,17 @@ fn main() {
     match cli.command {
         Command::Parse { file } => cmd_parse(&file),
         Command::Codegen { target } => match target {
-            Target::Rust { file } => cmd_codegen(&file, codegen_rust::render),
-            Target::Erlang { file } => cmd_codegen(&file, codegen_erlang::render),
-            Target::Gleam { file } => cmd_codegen(&file, codegen_gleam::render),
-            Target::Nif { file } => cmd_codegen(&file, codegen_nif::render),
-            Target::Elixir { file } => cmd_codegen(&file, codegen_elixir::render),
-            Target::Typescript { file } => cmd_codegen(&file, codegen_typescript::render),
-            Target::Markdown { file } => cmd_codegen(&file, codegen_markdown::render),
-            Target::Mermaid { file } => cmd_codegen(&file, codegen_mermaid::render),
-            Target::Plantuml { file } => cmd_codegen(&file, codegen_plantuml::render),
-            Target::D2 { file } => cmd_codegen(&file, codegen_d2::render),
-            Target::Nl { file } => cmd_codegen(&file, codegen_nl::render),
+            Target::Rust { file } => cmd_codegen(&file, TargetKind::Rust),
+            Target::Erlang { file } => cmd_codegen(&file, TargetKind::Erlang),
+            Target::Gleam { file } => cmd_codegen(&file, TargetKind::Gleam),
+            Target::Nif { file } => cmd_codegen(&file, TargetKind::Nif),
+            Target::Elixir { file } => cmd_codegen(&file, TargetKind::Elixir),
+            Target::Typescript { file } => cmd_codegen(&file, TargetKind::Typescript),
+            Target::Markdown { file } => cmd_codegen(&file, TargetKind::Markdown),
+            Target::Mermaid { file } => cmd_codegen(&file, TargetKind::Mermaid),
+            Target::Plantuml { file } => cmd_codegen(&file, TargetKind::Plantuml),
+            Target::D2 { file } => cmd_codegen(&file, TargetKind::D2),
+            Target::Nl { file } => cmd_codegen(&file, TargetKind::Nl),
         },
         Command::Compile {
             file,
@@ -265,6 +278,10 @@ fn main() {
         } => {
             let scry = resolve_scry(scry);
             cmd_compile(&file, &scry, target);
+        }
+        Command::Compatibility { file, target, scry } => {
+            let scry = resolve_scry(scry);
+            cmd_compatibility(&file, &scry, target);
         }
         Command::Build { manifest, scry } => {
             let scry = resolve_scry(scry);
@@ -430,7 +447,82 @@ fn actor_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::ir::Actor {
 
 fn cmd_compile(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
     let actor = actor_from_rune(file, scry);
+    enforce_semantic_compatibility(&actor, target, "compile");
     print!("{}", target.render()(&actor));
+}
+
+fn executable_target(target: TargetKind) -> bool {
+    matches!(
+        target,
+        TargetKind::Rust
+            | TargetKind::Erlang
+            | TargetKind::Gleam
+            | TargetKind::Nif
+            | TargetKind::Elixir
+            | TargetKind::Typescript
+    )
+}
+
+fn compatibility_report(
+    actor: &shared::ir::Actor,
+    target: TargetKind,
+) -> semantic_compatibility::Report {
+    semantic_compatibility::analyze(actor, target == TargetKind::Gleam)
+}
+
+fn enforce_semantic_compatibility(actor: &shared::ir::Actor, target: TargetKind, operation: &str) {
+    if !executable_target(target) {
+        return;
+    }
+    let report = compatibility_report(actor, target);
+    if report.unsupported.is_empty() {
+        return;
+    }
+    eprintln!(
+        "smith {operation}: executable target {} refused for {} — unsupported semantics: {}",
+        format!("{target:?}").to_lowercase(),
+        actor.name,
+        report.unsupported.join(", ")
+    );
+    eprintln!(
+        "next: run `smith compatibility <source.rune> --target {} --scry <scry>` for versioned decision evidence; implement and qualify the missing semantics rather than removing source obligations",
+        format!("{target:?}").to_lowercase()
+    );
+    process::exit(3);
+}
+
+fn cmd_compatibility(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
+    if matches!(
+        target,
+        TargetKind::Markdown
+            | TargetKind::Mermaid
+            | TargetKind::Plantuml
+            | TargetKind::D2
+            | TargetKind::Nl
+    ) {
+        eprintln!(
+            "smith compatibility: {:?} is a presentation target, not an executable transition authority",
+            target
+        );
+        process::exit(1);
+    }
+
+    let actor = actor_from_rune(file, scry);
+    let report = compatibility_report(&actor, target);
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&serde_json::json!({
+            "version": 1,
+            "source": file.display().to_string(),
+            "actor": actor.name,
+            "target": format!("{target:?}").to_lowercase(),
+            "status": if report.unsupported.is_empty() { "complete" } else { "incomplete" },
+            "preserved": report.preserved,
+            "unsupported": report.unsupported,
+            "boundary": "read-only compatibility evidence; not code generation, authority, or runtime qualification"
+        }))
+        .expect("smith compatibility JSON serialization")
+    );
 }
 
 /// One craft order: a rune (blueprint) and the materials it is projected into.
@@ -479,6 +571,26 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
             process::exit(1);
         }
     };
+
+    // Validate the complete material set before writing any output. A semantic
+    // refusal or unknown material therefore leaves no partial generated set.
+    for order in &orders {
+        let actor = actor_from_rune(&root.join(&order.rune), scry);
+        for (material, _) in &order.outputs {
+            let target = match TargetKind::from_material(material) {
+                Some(target) => target,
+                None => {
+                    eprintln!(
+                        "smith build: unstocked material '{}' for {} — forge must stock it (skip-not, ADR-0203/0218)",
+                        material,
+                        order.rune.display()
+                    );
+                    process::exit(2);
+                }
+            };
+            enforce_semantic_compatibility(&actor, target, "build");
+        }
+    }
 
     println!("==> smith build ({} crafts from {})", orders.len(), manifest_path.display());
     for order in &orders {
@@ -747,7 +859,7 @@ fn cmd_language(file: &PathBuf, scry: &PathBuf) {
     }
 }
 
-fn cmd_codegen(file: &PathBuf, render: fn(&shared::ir::Actor) -> String) {
+fn cmd_codegen(file: &PathBuf, target: TargetKind) {
     let value = match shared::parse_file(file) {
         Ok(v) => v,
         Err(e) => {
@@ -762,5 +874,6 @@ fn cmd_codegen(file: &PathBuf, render: fn(&shared::ir::Actor) -> String) {
             process::exit(2);
         }
     };
-    print!("{}", render(&actor));
+    enforce_semantic_compatibility(&actor, target, "codegen");
+    print!("{}", target.render()(&actor));
 }

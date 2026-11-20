@@ -7,8 +7,13 @@ This is the first executable baseline required by
 records current Smith behavior without treating missing semantics as acceptable.
 The characterization test is
 `src/rust/smith/src/semantic_baseline.rs`.
-The complementary public-entry target gate is
-`src/rust/smith/test/run_executable_target_compile.sh`.
+The current public-entry refusal gate is
+`src/rust/smith/test/run_executable_target_refusal.sh`.
+The read-only `smith compatibility` command projects the same current support
+boundary as versioned JSON without emitting an artifact. Compile, typed-IR
+codegen and build consume that same analyzer to determine success or refusal.
+The human decision packet is
+[`codegen-semantic-compatibility-decision.md`](codegen-semantic-compatibility-decision.md).
 
 | Executable target | Structural transition | Guard enforced | Invoke enforced | Effects enumerated | Precondition enforced | Postcondition enforced | Authority enforced | Executable provenance |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -39,15 +44,15 @@ absorption, or mutation-test every obligation. Those remain the acceptance
 boundary of the governing preservation requirement and the Pantheon Chronos
 work `rune-compiler-supervisor-semantic-parity`.
 
-The public-entry gate does execute the structural J1 machine through
-`smith compile` and the real `scry` binary, then compiles and runs its generated
-Rust, Erlang, Elixir, TypeScript and Gleam artifacts with their installed target
-toolchains. NIF-shaped Rust is compiled and run by `rustc` using a local no-op
-derive stub; this proves the generated Rust surface is accepted but explicitly
-does not qualify rustler or the BEAM NIF boundary. Each probe proves one authored
-transition advances and one invalid state/event pair refuses. This closes target
-syntax and structural execution only; it does not upgrade any `no` in the
-semantic matrix above.
+Commit `5c1f9ec` executed the structural J1 machine through `smith compile`,
+real Scry and the installed Rust, Erlang, Elixir, TypeScript and Gleam
+toolchains; NIF-shaped Rust crossed `rustc` with a local no-op derive stub. That
+historical characterization proved target syntax and exposed that an authored
+precondition still advanced without evidence. After the human fail-closed
+decision, current public compiler behavior no longer emits those artifacts.
+The refusal gate proves all six executable targets stop before bytes are
+written, typed-IR `codegen` uses the same law, a mixed `build` leaves no partial
+material set, and presentation projection remains available.
 
 The gate builds Smith from the current locked checkout and invokes that exact
 artifact. Its first dogfood run deliberately refused the ambient `bin/smith`

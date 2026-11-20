@@ -100,6 +100,42 @@ binds. It is not bolted alongside the value where an older path can bypass it.
    change requires a versioned migration and an explicit human decision when a
    current consumer can be affected.
 
+## Design-proof and lineage contract
+
+The machine is an economical design artifact before it is a production
+runtime. Its deterministic transition and obligation model should let a team
+falsify a design, shape tests and define instrumentation before paying the cost
+of target implementation. That does not make a machine self-validating: SME
+grounding, adversarial examples, owner evidence and named-human decisions remain
+distinct inputs to the governed fold.
+
+Every qualified executable projection will therefore belong to one immutable,
+verifiable lineage bundle containing at least:
+
+- the canonical machine bytes, semantic version and content digest;
+- the typed-IR bytes and digest produced from that exact machine;
+- Scry and Smith build identities plus the selected target identity;
+- the executable projection digest and its compatibility-report version;
+- the test-oracle and instrumentation-contract identities used to qualify it;
+  and
+- an authorized signature over the bundle, with signer identity and applicable
+  trust policy explicit rather than inferred from possession of a file.
+
+A signature attests provenance and authorization under its stated policy; it
+does not prove that the design is correct. Runtime events, logs, metrics and
+traces should carry the lineage identity so Oculus can distinguish evidence
+from different machine or projection versions. A source, IR, executable, test
+result or telemetry stream whose lineage cannot be joined exactly is
+inconclusive and cannot satisfy a release gate.
+
+This creates an explicit drift rail: source evolution yields a new machine
+identity; compiler evolution yields a new projection identity; test or
+instrumentation evolution yields new qualification evidence. None may borrow a
+green verdict from a different bundle. The bundle format, signing authority,
+key lifecycle, verification boundary and telemetry propagation are subsequent
+implementation slices; until they are qualified, executable provenance remains
+unsupported and Smith refuses executable emission.
+
 ## Qualification matrix
 
 Every executable Smith target—currently Rust, Erlang, Gleam, NIF, Elixir and
