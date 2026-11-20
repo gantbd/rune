@@ -1,0 +1,330 @@
+(machine task-agent-journey
+  (rosetta
+    (intent "advance one human-confirmed task into bounded, supervised agent work without collapsing sovereign owner facts")
+    (values owner-truth bounded-context grounded-stakeholders explicit-uncertainty human-accountability)
+    (outcomes "each durable frontier is reached only from exact owner evidence" "each delegated transition carries a task Rosetta that fits one context window" "demand-driven grounded SMEs may enrich a transition without rewriting this machine" "lost replies reconcile owner truth before another dispatch")
+    (who "an accountable human sponsor, one deterministic Moira supervisor, bounded workers or stakeholder ensembles, and the sovereign Pantheon component owners")
+    (what "the reusable task-to-agent journey activity algebra")
+    (when "after a human confirms an exact journey preview and until the supervised work is settled, cancelled, failed, or fenced for reconciliation")
+    (where "the durable Moira journey instance linked to Chronos, Agora, Dendrite, Tellus, Aegis, Daimon, Vellum, Hermes, and Oculus owner evidence")
+    (why "a model or presentation client must not invent identities, authority, progress, completion, or retry safety while coordinating cross-owner work")
+    (how "bind each transition to a revisioned task Rosetta; read Dendrite on demand and monadically fold grounded stakeholders plus provenance into that bounded work unit without changing the machine; authorize exact effects freshly; dispatch once; retain typed receipts; advance only through compiled transition and owner laws")
+    (extent "one journey instance; child work uses independently bounded Chronos tasks and joins only through typed acceptance evidence")
+    (examples "a ticket creates a shared agent room, admits one exact participation, opens a bounded local-agent session, and returns proposals for human review"))
+  (initial admitted)
+
+  (state admitted
+    (rosetta
+      (intent "retain the human-confirmed journey and task compass before peer effects")
+      (values informed-consent)
+      (outcomes "the exact template, accountable human, task Rosetta, budgets, and consequence are durable")
+      (who "the Moira journey owner")
+      (what "durable admission")
+      (when "after exact preview confirmation")
+      (where "the journey checkpoint")
+      (why "peer effects require a stable accountable origin")
+      (how "retain owner-issued identity and immutable admission references")
+      (extent "no task claim, room, participation, session, or provider effect")
+      (examples "journey zero is admitted without claiming agent readiness")))
+
+  (state task-attempt-ready
+    (rosetta
+      (intent "bind one exact current Chronos attempt")
+      (values work-truth)
+      (outcomes "task key, incarnation, attempt, revision, and claim receipt are durable")
+      (who "Chronos and the Moira trusted worker")
+      (what "attempt owner evidence")
+      (when "Chronos selects the work")
+      (where "the journey checkpoint")
+      (why "agent work must address the current work item")
+      (how "accept only the trusted exact claim receipt")
+      (extent "claim evidence, not room or model authority")
+      (examples "attempt three at incarnation zero is retained")))
+
+  (state room-ready
+    (rosetta
+      (intent "bind the exact shared-context room and relationship")
+      (values shared-context)
+      (outcomes "the owner-issued room and task-room relationship receipt are durable")
+      (who "Agora and the selected relationship owner")
+      (what "collaboration-space readiness")
+      (when "the task attempt is current")
+      (where "the journey checkpoint")
+      (why "participants need one addressed shared context")
+      (how "prepare, authorize, dispatch, observe, and bind the exact room effect")
+      (extent "room existence, not participant or session readiness")
+      (examples "the task room is ready for the accountable human and selected ensemble")))
+
+  (state participation-prepared
+    (rosetta
+      (intent "retain one exact owner-derived participation blueprint before dispatch")
+      (values prepare-before-effect ensemble-equity)
+      (outcomes "workflow, deliberation, stakeholder member, method, grounding, persona, profile, task attempt, participation, and session bindings are exact")
+      (who "Moira using trusted relationship, deliberation, Dendrite, Tellus, Chronos, and profile observations")
+      (what "dispatch blueprint")
+      (when "the room is ready and the right-ensemble gate is affirmative")
+      (where "the journey checkpoint")
+      (why "a UI or model must not fill missing identity or context")
+      (how "derive from exact owner facts and retain before fresh Aegis authorization")
+      (extent "prepared intent and non-bearer attribution only")
+      (examples "one researcher participation is bound to the exact attempt and grounded method")))
+
+  (state participation-admitted
+    (rosetta
+      (intent "bind the definitive participation-owner result")
+      (values exact-reconciliation)
+      (outcomes "the full prepared binding, owner revision and phase, and non-bearer Aegis decision attribution are durable")
+      (who "the participation owner and Moira supervisor")
+      (what "participation admission")
+      (when "the owner reports the exact binding after dispatch or recovery")
+      (where "the journey checkpoint")
+      (why "dispatch success cannot be inferred from a sent request")
+      (how "observe the owner and advance only on exact equality")
+      (extent "participation admission, not an opened Daimon session")
+      (examples "revision zero in admitted phase is bound without redispatch")))
+
+  (state fenced-unknown
+    (rosetta
+      (intent "preserve uncertainty after a possibly applied owner effect")
+      (values no-blind-retry)
+      (outcomes "the exact pending operation, attribution, and reconciliation target remain visible")
+      (who "the Moira supervisor")
+      (what "outcome-unknown fence")
+      (when "dispatch or settlement loses a definitive reply")
+      (where "the journey checkpoint and operator attention surface")
+      (why "retry could duplicate a consequential effect")
+      (how "stop dispatch and query the sovereign owner by exact identity")
+      (extent "one fenced effect until exact presence, absence, or conflict is observed")
+      (examples "participation admission reply is lost after possible commit")))
+
+  (edge
+    (from admitted)
+    (to task-attempt-ready)
+    (emit task-attempt-observed)
+
+    (rosetta
+      (intent "advance exact selected work")
+      (values owner-evidence)
+      (outcomes "the attempt is current and durable")
+      (who "Chronos and Moira")
+      (what "attempt transition")
+      (when "a trusted claim receipt is available")
+      (where "journey journal")
+      (why "downstream work needs exact task identity")
+      (how "bind the receipt")
+      (extent "one exact attempt")
+      (examples "bind attempt three"))
+    (precondition "admitted's outcomes hold and the trusted Chronos receipt is exact and newer"))
+
+  (edge
+    (from task-attempt-ready)
+    (to room-ready)
+    (emit room-observed)
+
+    (rosetta
+      (intent "advance exact collaboration space")
+      (values owner-evidence)
+      (outcomes "the task-room relationship is durable")
+      (who "Agora, relationship owner, and Moira")
+      (what "room transition")
+      (when "the exact room owner receipt settles")
+      (where "journey journal")
+      (why "shared context requires one owner room")
+      (how "bind the exact receipt")
+      (extent "one room relationship")
+      (examples "bind room sequence zero"))
+    (precondition "task-attempt-ready's outcomes hold and the Agora relationship receipt matches"))
+
+  (edge
+    (from room-ready)
+    (to participation-prepared)
+    (emit participation-blueprint-prepared)
+
+    (rosetta
+      (intent "freeze exact participation intent before effect")
+      (values prepare-before-effect)
+      (outcomes "one complete blueprint is durable")
+      (who "Moira and grounded stakeholder owners")
+      (what "prepare transition")
+      (when "all owner observations and ensemble equity evidence are current")
+      (where "journey journal")
+      (why "dispatch must not invent missing facts")
+      (how "derive and retain the blueprint")
+      (extent "one exact participation")
+      (examples "prepare the researcher binding"))
+    (precondition "room-ready's outcomes hold and the task Rosetta plus exact owner evidence fit the bounded transition"))
+
+  (edge
+    (from participation-prepared)
+    (to participation-admitted)
+    (emit participation-owner-observed)
+
+    (rosetta
+      (intent "advance a definitively admitted participation")
+      (values exact-reconciliation)
+      (outcomes "the owner result is bound once")
+      (who "participation owner and Moira")
+      (what "admission transition")
+      (when "fresh authorization preceded dispatch and exact owner presence is observed")
+      (where "journey journal")
+      (why "request delivery is not admission truth")
+      (how "bind exact owner revision and phase")
+      (extent "one participation")
+      (examples "bind admitted revision zero"))
+    (precondition "participation-prepared's outcomes hold and exact owner binding plus non-bearer decision attribution are retained"))
+
+  (edge
+    (from participation-prepared)
+    (to fenced-unknown)
+    (emit participation-outcome-unknown)
+
+    (rosetta
+      (intent "fence an unsettled participation effect")
+      (values no-blind-retry)
+      (outcomes "dispatch stops pending reconciliation")
+      (who Moira)
+      (what "uncertainty transition")
+      (when "the owner effect may have applied without a definitive reply")
+      (where "journey journal")
+      (why "another admission could conflict or duplicate")
+      (how "retain pending identity and require owner observation")
+      (extent "one unresolved effect")
+      (examples "transport closes after admission submission"))
+    (precondition "participation dispatch was attempted but its owner outcome is not definitive"))
+
+  (edge
+    (from fenced-unknown)
+    (to participation-admitted)
+    (emit exact-owner-reconciled)
+
+    (rosetta
+      (intent "recover a previously applied participation")
+      (values recovery-without-retry)
+      (outcomes "the existing owner fact advances the journey")
+      (who "participation owner and Moira")
+      (what "presence reconciliation")
+      (when "exact owner lookup finds the prepared binding")
+      (where "journey journal")
+      (why "the prior effect must be reused")
+      (how "bind without another dispatch")
+      (extent "one exact owner result")
+      (examples "restart finds the participation already admitted"))
+    (precondition "fenced-unknown's outcomes hold and exact owner presence matches the prepared blueprint"))
+
+  (edge
+    (from fenced-unknown)
+    (to participation-prepared)
+    (emit owner-absence-reconciled)
+
+    (rosetta
+      (intent "permit a fresh authorization cycle only after proven absence")
+      (values safe-recovery)
+      (outcomes "the blueprint remains stable and a new decision may be sought")
+      (who "participation owner and Moira")
+      (what "absence reconciliation")
+      (when "exact owner lookup definitively reports absence")
+      (where "journey journal")
+      (why "absence, not timeout, is the retry precondition")
+      (how "return to prepared state without reusing prior grant")
+      (extent "one fresh authorization opportunity")
+      (examples "owner reopen proves no participation exists"))
+    (precondition "fenced-unknown's outcomes hold and the exact sovereign owner definitively reports absence"))
+
+  (signal task-attempt-observed
+    (rosetta
+      (intent "announce exact task selection")
+      (values work-truth)
+      (outcomes "room preparation may begin")
+      (who "journey observers")
+      (what "attempt signal")
+      (when "attempt binds")
+      (where "Hermes and Oculus")
+      (why "frontier changes must be observable")
+      (how "emit the typed receipt reference")
+      (extent "one per transition")
+      (examples "attempt three observed")))
+
+  (signal room-observed
+    (rosetta
+      (intent "announce exact room readiness")
+      (values shared-context)
+      (outcomes "participation preparation may begin")
+      (who "journey observers")
+      (what "room signal")
+      (when "room binds")
+      (where "Hermes and Oculus")
+      (why "collaboration readiness is distinct")
+      (how "emit the typed receipt reference")
+      (extent "one per transition")
+      (examples "room zero ready")))
+
+  (signal participation-blueprint-prepared
+    (rosetta
+      (intent "announce durable participation intent")
+      (values prepare-before-effect)
+      (outcomes "authorization may be requested")
+      (who "journey observers")
+      (what "prepare signal")
+      (when "blueprint persists")
+      (where "Hermes and Oculus")
+      (why "intent and effect must be distinguishable")
+      (how "emit blueprint identity")
+      (extent "one per blueprint")
+      (examples "researcher blueprint prepared")))
+
+  (signal participation-owner-observed
+    (rosetta
+      (intent "announce definitive admission")
+      (values owner-truth)
+      (outcomes "session preparation may follow")
+      (who "journey observers")
+      (what "admission signal")
+      (when "owner result binds")
+      (where "Hermes and Oculus")
+      (why "only owner truth advances readiness")
+      (how "emit owner revision and phase reference")
+      (extent "one per transition")
+      (examples "participation admitted")))
+
+  (signal participation-outcome-unknown
+    (rosetta
+      (intent "announce an uncertainty fence")
+      (values no-false-success)
+      (outcomes "operator and supervisor reconcile before retry")
+      (who "journey observers")
+      (what "uncertainty signal")
+      (when "dispatch settlement is unknown")
+      (where "Hermes, Oculus, and the attention agenda")
+      (why "unknown must remain visible")
+      (how "emit pending operation reference")
+      (extent "one per fence")
+      (examples "admission outcome unknown")))
+
+  (signal exact-owner-reconciled
+    (rosetta
+      (intent "announce recovered exact presence")
+      (values recovery)
+      (outcomes "journey advances without duplicate effect")
+      (who "journey observers")
+      (what "presence signal")
+      (when "owner lookup matches")
+      (where "Hermes and Oculus")
+      (why "recovery provenance must be visible")
+      (how "emit reconciliation receipt")
+      (extent "one per recovery")
+      (examples "existing admission recovered")))
+
+  (signal owner-absence-reconciled
+    (rosetta
+      (intent "announce proven effect absence")
+      (values safe-retry)
+      (outcomes "fresh authorization may be sought")
+      (who "journey observers")
+      (what "absence signal")
+      (when "owner definitively reports absence")
+      (where "Hermes and Oculus")
+      (why "timeouts do not prove absence")
+      (how "emit absence receipt")
+      (extent "one per reconciliation")
+      (examples "admission absent after restart")))
+  (epistemic-tier bool))
