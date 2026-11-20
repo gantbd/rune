@@ -19,7 +19,7 @@ trap cleanup EXIT HUP INT TERM
 "$corpus_check" "$root/sme/triggers.fold.rune" "$root/sme" "$machine"
 "$path_check" "$machine" accepted \
   ensemble-fit-reviewed machine-validated changeset-proposed \
-  verification-recorded human-review
+  candidate-frozen verification-recorded human-review
 
 "$smith" compile "$machine" --target markdown --scry "$scry" \
   >"$scratch/machine.md"
