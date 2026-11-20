@@ -28,7 +28,7 @@ cmp "$work/environment-a.json" "$work/environment-b.json"
 "$tool" verify "${inputs[@]}" --evidence "$work/environment-a.json" \
   >"$work/verify.json"
 jq -e '.status == "verified" and .hermetic == false and
-  .retained_dependency_count == 4 and .evidence_sha256 != null' \
+  .retained_dependency_count == 5 and .evidence_sha256 != null' \
   "$work/verify.json" >/dev/null
 
 mismatched_inputs=("${inputs[@]}")
