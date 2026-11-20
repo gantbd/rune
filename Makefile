@@ -134,6 +134,7 @@ test-native-aot-spike:
 	bash $(RUST_DIR)/smith/test/run_native_aot_reproducibility.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_build_environment.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_transparency.sh
+	bash $(RUST_DIR)/smith/test/run_native_aot_admission.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_benchmark.sh
 
 link:

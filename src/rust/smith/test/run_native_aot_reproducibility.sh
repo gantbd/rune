@@ -15,6 +15,7 @@ build_projection() {
       --package smith --release --bin smith-native-spike \
       --bin smith-native-verify-spike --bin smith-native-continuation-spike \
       --bin smith-native-authorize-spike --bin smith-native-release-spike \
+      --bin smith-native-admission-spike \
       --locked --offline --quiet
   "$target/release/smith-native-spike" compile "$fixture" --scry "$root/bin/scry" \
     --object "$work/$label/kernel.o" --manifest "$work/$label/manifest.json" \
@@ -34,6 +35,7 @@ for name in \
   target/release/smith-native-verify-spike \
   target/release/smith-native-continuation-spike \
   target/release/smith-native-authorize-spike \
+  target/release/smith-native-admission-spike \
   target/release/smith-native-release-spike; do
   cmp "$work/a/$name" "$work/b/$name"
   identical=$((identical + 1))

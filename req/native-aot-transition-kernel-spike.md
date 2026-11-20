@@ -461,3 +461,25 @@ Admission is a no-go if any identity fails re-verification, the sponsor is
 revoked or outside policy validity, the evidence claims hermeticity, the local
 chain is not externally checkpointed in the packet, unsupported semantics emit
 bytes, or the requested decision is broader than bounded Smith admission.
+
+### Closed sponsor-decision control
+
+`smith-native-admission-spike` projects the governing machine's
+`human-review → admitted` edge into one closed cryptographic operation. Prepare
+revalidates the exact packet checksum schema and every packet entry, requires
+the retained non-hermeticity and known gaps, binds the candidate commit,
+machine, typed IR, qualification bundle, build evidence, transparency head,
+live trust policy, live revocation policy, protected signature verifier and the
+admission tool itself, then emits an immutable unsigned request for exactly
+`admit-bounded-native-smith-target` in the dedicated
+`rune.native.smith-admission.v1` signature namespace.
+
+Verification checks the human signature against both the live allowed-signers
+and revocation policies, revalidates the packet and requires exact payload
+equality. Qualification proves refusal of overwrite, a cryptographically valid
+signature over a broadened production decision, a revoked sponsor, another
+signature namespace, a mutated packet entry and a recomputed packet that
+falsely claims hermeticity. The automated identity is ephemeral and does not
+admit the real candidate. Only the accountable sponsor can cross the real
+human-review edge; production rollout and excluded semantics remain separate
+no-go decisions.

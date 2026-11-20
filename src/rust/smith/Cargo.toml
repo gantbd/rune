@@ -40,6 +40,10 @@ path = "src/native_transparency_main.rs"
 name = "smith-native-build-environment-spike"
 path = "src/native_build_environment_main.rs"
 
+[[bin]]
+name = "smith-native-admission-spike"
+path = "src/native_admission_main.rs"
+
 [dependencies]
 shared = { path = "../shared" }
 clap = { version = "4", features = ["derive", "env"] }

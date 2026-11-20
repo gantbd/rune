@@ -22,6 +22,7 @@ cargo build --manifest-path "$root/src/rust/Cargo.toml" --package smith \
   --bin smith-native-release-spike \
   --bin smith-native-transparency-spike \
   --bin smith-native-build-environment-spike \
+  --bin smith-native-admission-spike \
   --release --locked --offline --quiet
 "$emitter" compile "$fixture" --scry "$root/bin/scry" \
   --object "$work/kernel.o" --manifest "$work/manifest.json" \
