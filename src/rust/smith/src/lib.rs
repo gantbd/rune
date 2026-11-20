@@ -5,3 +5,4 @@
 //! not clone Rune layout and atom-escaping rules.
 
 pub mod fmt;
+pub mod native_aot;

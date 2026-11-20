@@ -393,3 +393,63 @@ The archived copy was reverified against that external policy and every archived
 checksum passed. This human decision closes the bounded-experiment gate only;
 Smith admission, effect settlement and production rollout remain explicitly
 unauthorized.
+
+## Smith admission candidate — 2026-11-20
+
+The bounded compiler is now exposed through `smith native-candidate`. This is a
+deliberately narrow Smith surface, not an alias for production code generation.
+It requires an explicit `--non-production` acknowledgement, retains canonical
+source, typed IR and normalized execution IR, and refuses unsupported semantics
+before publishing any output. `run_native_aot_smith_candidate.sh` compares all
+64 transition-kernel outcomes with the independently exercised spike, proves
+the retained semantic representations are identical, and proves refusal is
+zero-output both without the acknowledgement and for an invoked child.
+
+The admission candidate also closes two operational trust gaps without changing
+the signed version-1 release-bundle format:
+
+- release verification can apply a separately managed SSH revocation file;
+  qualification proves that a previously valid sponsor signature is refused
+  after revocation and that a correctly signed request is refused outside the
+  allowed-signers validity interval;
+- `smith-native-build-environment-spike` captures a durable, self-digested
+  statement of the exact Rust, Cargo, C compiler, Scry, lockfile, target and
+  reproducibility profile and re-verifies it against the live environment.
+
+The build evidence says `hermetic: false`. Locked, offline dependency use and
+same-host byte reproducibility are proven, but the Rust toolchain and registry
+cache, Apple compiler/linker/SDK/ABI/loader, and host kernel/CPU remain external
+dependencies. This is an explicit machine-checkable limit, not a hermeticity
+claim.
+
+`smith-native-transparency-spike` maintains a durable, no-overwrite local hash
+chain. Before recording, it re-verifies the release bundle under the exact
+trust and revocation policies and binds the candidate commit, release verifier,
+build-environment evidence and sponsor decision. Qualification proves refusal
+of duplicate bundles, entry tampering, and a revoked sponsor. The resulting
+head is independently copyable and signable, but the local ledger alone cannot
+detect deletion or rollback; admission requires the head to be included in the
+human review packet and retained outside the ledger directory.
+
+### Admission decision boundary
+
+The accountable sponsor may make exactly one next decision: admit or return
+this bounded, non-production Smith target. A go decision means only that the
+qualified `smith native-candidate` surface may be used for further controlled
+development. It does **not** authorize production rollout, effect settlement,
+ambient authority, semantic fallback, cross-platform claims, or weakening a
+refusal. Those require their own evidence and later human gates.
+
+The admission packet must bind:
+
+1. the candidate Git commit and exact qualification commands/results;
+2. the release bundle and signed bounded-experiment request identities;
+3. the external trust policy and current revocation policy;
+4. the build-environment evidence and its retained nonclaims;
+5. the transparency-chain head retained outside the ledger; and
+6. known gaps, dissent, and an explicit production-rollout no-go.
+
+Admission is a no-go if any identity fails re-verification, the sponsor is
+revoked or outside policy validity, the evidence claims hermeticity, the local
+chain is not externally checkpointed in the packet, unsupported semantics emit
+bytes, or the requested decision is broader than bounded Smith admission.

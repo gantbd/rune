@@ -9,7 +9,7 @@ use std::process::Stdio;
 use std::{
     collections::BTreeSet,
     io::{Read, Write},
-    path::{Component, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 mod codegen_d2;
@@ -74,6 +74,34 @@ enum Command {
         /// (ADR-0041): this flag → $SMITH_SCRY → `scry` on $PATH.
         #[arg(long, env = "SMITH_SCRY")]
         scry: Option<PathBuf>,
+    },
+    /// Compile the bounded arm64 native admission candidate. This surface is
+    /// explicitly non-production and emits an object plus exact lineage files.
+    NativeCandidate {
+        /// Path to the .rune source.
+        file: PathBuf,
+        /// Override path to the Scry binary.
+        #[arg(long, env = "SMITH_SCRY")]
+        scry: Option<PathBuf>,
+        /// Native Mach-O object output.
+        #[arg(long)]
+        object: PathBuf,
+        /// Verified lineage manifest output.
+        #[arg(long)]
+        manifest: PathBuf,
+        /// Canonical Rune source output.
+        #[arg(long)]
+        source_output: PathBuf,
+        /// Exact decoded Scry typed-IR output.
+        #[arg(long)]
+        typed_ir_output: PathBuf,
+        /// Exact normalized execution-IR output.
+        #[arg(long)]
+        execution_ir_output: PathBuf,
+        /// Required acknowledgement that this is an admission candidate, not
+        /// an admitted target or production authorization.
+        #[arg(long, required = true)]
+        non_production: bool,
     },
     /// Inspect which authored semantics an executable target currently
     /// preserves or cannot enforce. This is read-only and does not emit code.
@@ -300,6 +328,28 @@ fn main() {
             let scry = resolve_scry(scry);
             cmd_compile(&file, &scry, target);
         }
+        Command::NativeCandidate {
+            file,
+            scry,
+            object,
+            manifest,
+            source_output,
+            typed_ir_output,
+            execution_ir_output,
+            non_production,
+        } => {
+            let scry = resolve_scry(scry);
+            cmd_native_candidate(
+                &file,
+                &scry,
+                &object,
+                &manifest,
+                &source_output,
+                &typed_ir_output,
+                &execution_ir_output,
+                non_production,
+            );
+        }
         Command::Compatibility { file, target, scry } => {
             let scry = resolve_scry(scry);
             cmd_compatibility(&file, &scry, target);
@@ -347,6 +397,7 @@ fn command_observation_labels(command: &Command) -> (&'static str, &'static str)
         Command::Parse { .. } => ("parse", "none"),
         Command::Codegen { target } => ("codegen", target_label(target)),
         Command::Compile { target, .. } => ("compile", target_kind_label(*target)),
+        Command::NativeCandidate { .. } => ("native-candidate", "arm64-macos"),
         Command::Compatibility { target, .. } => ("compatibility", target_kind_label(*target)),
         Command::Build { .. } => ("build", "multiple"),
         Command::Roundtrip { target, .. } => ("roundtrip", target_kind_label(*target)),
@@ -423,8 +474,10 @@ fn cmd_fmt(file: &PathBuf, check: bool, stdout: bool) {
 }
 
 /// Resolve the scry binary. Precedence (ADR-0041):
+///
 ///   1. `--scry <path>` flag or $SMITH_SCRY env (already merged by clap)
 ///   2. `scry` on $PATH
+///
 /// Exits non-zero with a clear message if neither resolves.
 fn resolve_scry(explicit: Option<PathBuf>) -> PathBuf {
     if let Some(p) = explicit {
@@ -1370,4 +1423,50 @@ fn cmd_codegen(file: &PathBuf, target: TargetKind) {
     observability::candidate(candidate.len());
     observability::stage("projected");
     emit_stdout(&candidate);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn cmd_native_candidate(
+    file: &Path,
+    scry: &Path,
+    object: &Path,
+    manifest: &Path,
+    source_output: &Path,
+    typed_ir_output: &Path,
+    execution_ir_output: &Path,
+    non_production: bool,
+) {
+    if !non_production {
+        observability::category("admission-boundary-refused");
+        eprintln!("smith native-candidate: refused — --non-production acknowledgement is required");
+        process::exit(3);
+    }
+    observability::stage("non-production-acknowledged");
+    if let Err(error) = smith::native_aot::compile(
+        file,
+        scry,
+        object,
+        manifest,
+        Some(source_output),
+        Some(typed_ir_output),
+        Some(execution_ir_output),
+    ) {
+        observability::category("native-candidate-refused");
+        eprintln!("smith native-candidate: refused before emission: {error}");
+        process::exit(3);
+    }
+    match std::fs::metadata(object) {
+        Ok(metadata) => {
+            observability::candidate(usize::try_from(metadata.len()).unwrap_or(usize::MAX))
+        }
+        Err(error) => {
+            observability::category("published-artifact-unreadable");
+            eprintln!(
+                "smith native-candidate: emitted object cannot be measured at {}: {error}",
+                object.display()
+            );
+            process::exit(4);
+        }
+    }
+    observability::stage("native-candidate-emitted");
 }

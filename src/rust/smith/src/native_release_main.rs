@@ -56,6 +56,10 @@ enum ReleaseCommand {
         bundle: PathBuf,
         #[arg(long)]
         trusted_policy: PathBuf,
+        /// External OpenSSH KRL or revoked-keys file. This is a monotonic
+        /// operational control and is intentionally not supplied by the bundle.
+        #[arg(long)]
+        revocation_policy: Option<PathBuf>,
     },
 }
 
@@ -139,7 +143,8 @@ fn main() {
         ReleaseCommand::Verify {
             bundle,
             trusted_policy,
-        } => verify_file(&bundle, &trusted_policy),
+            revocation_policy,
+        } => verify_file(&bundle, &trusted_policy, revocation_policy.as_deref()),
     };
     if let Err(error) = result {
         eprintln!("smith-native-release-spike: refused: {error}");
@@ -155,21 +160,25 @@ fn assemble(inputs: &Inputs, output: &Path) -> Result<(), String> {
         ));
     }
     let entries = input_entries(inputs)?;
-    let result = verify_entries(&entries, &inputs.trust_policy)?;
+    let result = verify_entries(&entries, &inputs.trust_policy, None)?;
     let bytes = encode_bundle(&entries)?;
     write_durable_new(output, &bytes)?;
     print_result("assembled", &bytes, &entries, &result);
     Ok(())
 }
 
-fn verify_file(bundle: &Path, trusted_policy: &Path) -> Result<(), String> {
+fn verify_file(
+    bundle: &Path,
+    trusted_policy: &Path,
+    revocation_policy: Option<&Path>,
+) -> Result<(), String> {
     let bytes =
         fs::read(bundle).map_err(|error| format!("read bundle {}: {error}", bundle.display()))?;
     if bytes.len() > MAX_BUNDLE_BYTES {
         return Err("bundle exceeds the bounded size".into());
     }
     let entries = decode_bundle(&bytes)?;
-    let result = verify_entries(&entries, trusted_policy)?;
+    let result = verify_entries(&entries, trusted_policy, revocation_policy)?;
     print_result("verified", &bytes, &entries, &result);
     Ok(())
 }
@@ -178,11 +187,13 @@ struct VerifiedAuthorization {
     sponsor_identity: String,
     decision: String,
     request_sha256: String,
+    revocation_policy_sha256: Option<String>,
 }
 
 fn verify_entries(
     entries: &BTreeMap<String, Vec<u8>>,
     trusted_policy: &Path,
+    revocation_policy: Option<&Path>,
 ) -> Result<VerifiedAuthorization, String> {
     require_exact_names(entries)?;
     let external_policy = fs::read(trusted_policy).map_err(|error| {
@@ -209,6 +220,7 @@ fn verify_entries(
         &request.payload.sponsor_identity,
         entry(entries, "authorization-signature")?,
         request_bytes,
+        revocation_policy,
     )?;
     let payload_bytes = serde_json::to_vec(&request.payload)
         .map_err(|error| format!("canonicalize authorization payload: {error}"))?;
@@ -260,6 +272,7 @@ fn verify_entries(
         sponsor_identity: request.payload.sponsor_identity,
         decision: request.payload.decision,
         request_sha256: request.request_sha256,
+        revocation_policy_sha256: revocation_policy.map(sha256_file).transpose()?,
     })
 }
 
@@ -379,6 +392,7 @@ fn verify_signature(
     identity: &str,
     signature: &[u8],
     request: &[u8],
+    revocation_policy: Option<&Path>,
 ) -> Result<(), String> {
     let temporary = std::env::temp_dir().join(format!(
         "rune-native-signature.{}.{}",
@@ -387,9 +401,12 @@ fn verify_signature(
     ));
     write_durable_new(&temporary, signature)?;
     let result = (|| {
-        let mut child = Command::new(SIGNATURE_VERIFIER)
-            .args(["-Y", "verify", "-f"])
-            .arg(policy)
+        let mut command = Command::new(SIGNATURE_VERIFIER);
+        command.args(["-Y", "verify", "-f"]).arg(policy);
+        if let Some(revocation_policy) = revocation_policy {
+            command.arg("-r").arg(revocation_policy);
+        }
+        let mut child = command
             .args(["-I", identity, "-n", SIGNATURE_NAMESPACE, "-s"])
             .arg(&temporary)
             .stdin(Stdio::piped())
@@ -438,6 +455,8 @@ fn print_result(
             "decision": authorization.decision,
             "sponsor_identity": authorization.sponsor_identity,
             "request_sha256": authorization.request_sha256,
+            "revocation_checked": authorization.revocation_policy_sha256.is_some(),
+            "revocation_policy_sha256": authorization.revocation_policy_sha256,
             "boundary": "self-contained integrity and sponsor authorization for continued bounded experimentation on the qualified platform only; no Smith admission, effect settlement, production rollout, or correctness proof"
         }))
         .unwrap()

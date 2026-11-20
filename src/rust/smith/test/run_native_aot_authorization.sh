@@ -91,6 +91,20 @@ if "$authorizer" verify "${foreign_common[@]}" --request "$work/foreign-request.
   exit 1
 fi
 
+printf '%s valid-before="20200101Z" %s\n' "$identity" \
+  "$(cat "$work/sponsor-key.pub")" >"$work/expired-policy"
+expired_common=("${common[@]}")
+expired_common[${#expired_common[@]}-3]="$work/expired-policy"
+"$authorizer" prepare "${expired_common[@]}" --output "$work/expired-request.json" \
+  >/dev/null
+ssh-keygen -q -Y sign -f "$work/sponsor-key" -n "$namespace" \
+  "$work/expired-request.json"
+if "$authorizer" verify "${expired_common[@]}" --request "$work/expired-request.json" \
+  --signature "$work/expired-request.json.sig" >/dev/null 2>&1; then
+  echo 'authorization verifier accepted a sponsor key outside its validity window' >&2
+  exit 1
+fi
+
 cp "$work/request.json" "$work/wrong-namespace-request.json"
 ssh-keygen -q -Y sign -f "$work/sponsor-key" -n "rune.native.unrelated.v1" \
   "$work/wrong-namespace-request.json"
@@ -123,6 +137,7 @@ jq -n \
       broadened_signed_decision_refused:true,
       replacement_policy_rebinding_refused:true,
       wrong_signature_namespace_refused:true,
+      expired_sponsor_policy_refused:true,
       degraded_qualification_refused:true},
     nonclaims:["not Smith admission","not production rollout",
       "not effect settlement","not proof of correctness",

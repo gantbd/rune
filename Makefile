@@ -127,10 +127,13 @@ test-smith-grounding-roundtrip:
 test-native-aot-spike:
 	bash $(RUST_DIR)/smith/test/run_native_aot_spike.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_hypothesis.sh
+	bash $(RUST_DIR)/smith/test/run_native_aot_smith_candidate.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_trust_closure.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_authorization.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_release_bundle.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_reproducibility.sh
+	bash $(RUST_DIR)/smith/test/run_native_aot_build_environment.sh
+	bash $(RUST_DIR)/smith/test/run_native_aot_transparency.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_benchmark.sh
 
 link:

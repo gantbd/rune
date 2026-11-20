@@ -2,8 +2,13 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../../.." && pwd)
-work=$(mktemp -d /private/tmp/rune-native-release.XXXXXX)
-trap 'rm -rf "$work"' EXIT
+if test -n "${RUNE_NATIVE_RELEASE_WORK:-}"; then
+  work=$RUNE_NATIVE_RELEASE_WORK
+  mkdir -p "$work"
+else
+  work=$(mktemp -d /private/tmp/rune-native-release.XXXXXX)
+  trap 'rm -rf "$work"' EXIT
+fi
 export RUNE_NATIVE_TRUST_WORK="$work/trust"
 bash "$root/src/rust/smith/test/run_native_aot_trust_closure.sh" \
   >"$work/trust.stdout"
@@ -39,6 +44,7 @@ authorization_common=(
 "$authorizer" prepare "${authorization_common[@]}" --output "$work/request.json" \
   >"$work/prepare.json"
 ssh-keygen -q -Y sign -f "$work/sponsor-key" -n "$namespace" "$work/request.json"
+: >"$work/revoked-keys"
 
 bundle_inputs=(
   --source "$RUNE_NATIVE_TRUST_WORK/source.rune"
@@ -65,11 +71,21 @@ bundle_inputs=(
   >"$work/assemble-b.json"
 cmp "$work/release-a.rnb" "$work/release-b.rnb"
 "$release" verify --bundle "$work/release-a.rnb" \
-  --trusted-policy "$work/allowed-signers" >"$work/verify.json"
+  --trusted-policy "$work/allowed-signers" \
+  --revocation-policy "$work/revoked-keys" >"$work/verify.json"
 jq -e '.status == "verified" and .entries == 16 and
   .decision == "continue-bounded-experiment" and
-  .bundle_sha256 != null and .format_overhead_bytes > 0' \
+  .bundle_sha256 != null and .format_overhead_bytes > 0 and
+  .revocation_checked == true and .revocation_policy_sha256 != null' \
   "$work/verify.json" >/dev/null
+
+cp "$work/sponsor-key.pub" "$work/revoked-sponsor"
+if "$release" verify --bundle "$work/release-a.rnb" \
+  --trusted-policy "$work/allowed-signers" \
+  --revocation-policy "$work/revoked-sponsor" >/dev/null 2>&1; then
+  echo 'release verifier accepted a signature from a revoked sponsor key' >&2
+  exit 1
+fi
 
 if "$release" assemble "${bundle_inputs[@]}" --output "$work/release-a.rnb" \
   >/dev/null 2>&1; then
@@ -116,6 +132,7 @@ jq -n \
     checks:{byte_identical_reassembly:true,path_independent_verification:true,
       exact_external_trust_anchor:true,no_overwrite_publication:true,
       corruption_refused:true,foreign_trust_anchor_refused:true,
+      empty_revocation_policy_passed:true,revoked_sponsor_refused:true,
       unsigned_source_substitution_refused:true,
       canonical_source_preserved:true,typed_ir_preserved:true,
       scry_and_emitter_identities_preserved:true},
