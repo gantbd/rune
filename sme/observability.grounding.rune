@@ -17,11 +17,15 @@
     (entry signals-have-distinct-jobs guidance "use traces for flow, metrics for aggregate behavior, and logs for discrete contextual events without pretending one substitutes for all three")
     (entry bounded-low-cardinality guidance "keep metric dimensions bounded and move high-cardinality identity into traces or structured logs")
     (entry instrumentation-not-control-flow hazard "telemetry observes behavior and must not become the condition that makes application behavior correct")
+    (entry evidence-integrity guidance "when path evidence gates a security claim, test whether an attacker can produce forged, suppressed, reordered, or duplicated evidence; corroborate consequential facts against a separately observed protected result or state")
+    (entry evidence-provenance guidance "bind source, operation identity, clock/order assumptions, completeness or loss indicators, and collection boundary to each security-relevant path claim")
+    (entry evidence-confidentiality guidance "treat trace attributes, logs, and correlation identifiers as data flows with access, minimization, retention, and secret-redaction constraints")
     (entry attribution-question question "could emitted evidence attribute a concrete failure to its owning branch and boundary without adding instrumentation afterward?"))
   (surface activated
     (entry question "which decision, retry, fallback, fan-out, queue, or ownership transfer is invisible in the current signals?")
     (entry probe "correlate one successful and one failing operation end to end and identify every missing span or event")
-    (entry probe "force the suspected branch and verify telemetry distinguishes it without relying on exact incidental event order"))
+    (entry probe "force the suspected branch and verify telemetry distinguishes it without relying on exact incidental event order")
+    (entry probe "drop, duplicate, reorder, or forge a security-relevant event in an isolated fixture and verify the pathway assessment fails or becomes explicitly inconclusive"))
   (surface reference
     (entry reference "OpenTelemetry Specification and semantic conventions")
     (entry reference "W3C Trace Context")

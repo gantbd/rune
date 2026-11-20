@@ -30,7 +30,7 @@
     (citation "Myers-Badgett-Sandler-2011 — The Art of Software Testing (3rd ed.)")
     (citation "Pezze-Young-2008 — Software Testing and Analysis: Process, Principles, and Techniques"))
   (standards
-    (citation "ISO/IEC/IEEE 29119-3:2013 — Software Testing"
-      (rationale "Test Documentation (supersedes IEEE 829-2008)"))
+    (citation "ISO/IEC/IEEE 29119-3:2021 — Software testing — Part 3: Test documentation"
+      (rationale "current test-documentation edition; a documented test is not by itself an adequate oracle"))
     (citation "ISO/IEC/IEEE 12207:2017 — Systems and software engineering"
       (rationale "Software life cycle processes"))))

@@ -2,8 +2,13 @@
 
 Status: **Implemented.** The canonical pair is
 `rune/fsm/test-driven-change.machine.rune` for explicitly low-path-value TDD
-and `rune/fsm/instrumented-tdd.machine.rune` for ITDD; ITDD's domain-grounding
-route is `instrumenting-test-pathways -> tester, observability` in
+and `rune/fsm/instrumented-tdd.machine.rune` for ITDD. Its domain-grounding
+routes are `test-oracle-design -> tester`,
+`instrumenting-test-pathways -> observability`,
+`security-test-design -> security, security.stride`, and
+`adversarial-security-validation -> adversarial-tester`,
+`architecture-flow-review -> architecture, network, identity, data`, and
+`instrumentation-fortification -> security` in
 `rune/sme/triggers.fold.rune`.
 
 ## Statement of practice
@@ -20,14 +25,54 @@ A green test is necessary but may conceal an unintended route. A plausible
 trace is informative but cannot prove the required result. ITDD therefore
 requires both claims to pass and forbids either from waiving the other.
 
+## Security tests for any code change
+
+At framing, inventory the code and data-flow elements the change touches:
+inputs, outputs, state, dependencies, effects, actors, and trust boundaries.
+Apply all six STRIDE categories to each affected element: Spoofing, Tampering,
+Repudiation, Information Disclosure, Denial of Service, and Elevation of
+Privilege. This applies to parsers, workers, libraries, CLI tools, persistence,
+and local processes as well as HTTP endpoints. A category with no credible
+threat for a particular element gets a short reason, not a fabricated test.
+
+For each identified threat, name the owning countermeasure and write a
+falsifiable regression test at the cheapest faithful boundary. Prove a test
+red where the defense is missing; a test for a defense already present may
+start green. Validation checks the threat tests independently of telemetry,
+and a missing or unjustified threat case returns to framing. An identified
+vulnerability introduced by the change blocks ITDD completion until its
+countermeasure and regression evidence pass; it does not become routine
+cleanup debt. A distinct adversarial Check stage then attempts to break every
+applicable introduced control at an authorized, bounded real boundary. A bypass
+returns to implementation; an incorrect threat model returns to framing;
+missing or compromised attack-path evidence returns to instrumentation. An unattempted or
+inconclusive introduced threat blocks completion.
+The adversary maps actor, entry, authority, crossings, controls, evidence,
+and protected effect. The telemetry used to judge the route is itself
+fortified: source/correlation binding, emitter and reader authority, loss
+indicators, secret minimization, and forged/suppressed/reordered/duplicated
+signal tests. A trace cannot attest to its own integrity; corroborate a
+security-relevant path claim against protected effects or trusted boundary
+records. If evidence integrity or completeness fails, the path verdict is
+inconclusive rather than green.
+The general STRIDE role permits an explicit accepted-risk disposition; this
+ITDD completion gate is stricter for vulnerabilities introduced by the change.
+
 ## Why this is an FSM, not an SME
 
 ITDD governs activity ordering and revision: frame, establish red, implement,
-instrument, execute, validate, live-verify, complete. That is FSM territory.
-The tester and observability SMEs supply domain grounding inside the relevant
-states: test-oracle quality, trace/event design, correlation, sampling,
-cardinality, privacy, and operational hazards. They do not perform or order the
+instrument, execute, validate, live-verify, adversarially challenge, triage
+findings, complete.
+That is FSM territory. Tester owns the outcome oracle; observability owns path
+evidence; security and STRIDE own control design and threat categorization;
+adversarial-tester owns attack attempts. These roles do not perform or order the
 work.
+Framing also consults architecture, network, identity, and data grounding to
+map affected flows or record why a flow is not applicable. This is an
+architectural complement, not a new language or HTTP prerequisite. Triage
+repairs findings critical to the current ask, including introduced
+vulnerabilities and false path verdicts, and retains adjacent discoveries in
+the project's durable backlog with evidence, owner, and priority.
 
 The machine grew out of repeated experience with ordinary TDD: end-state tests
 could be green while the system reached the result through a non-optimal,
@@ -84,7 +129,8 @@ References:
 ## Verification
 
 `make test-itdd` verifies both canonical TDD machines, their selection contract,
-ITDD's three revision paths, Scry validity, and live fold resolution to both
-domain roles. Dendrite's real operational configuration loads `rune/fsm` at
+ITDD's three revision paths, six-category security test gate, Scry validity,
+and live fold resolution to the testing, observability, security, and STRIDE
+roles. Dendrite's real operational configuration loads `rune/fsm` at
 bootstrap so the machines are independently addressable as
 `rune/fsm/test-driven-change` and `rune/fsm/instrumented-tdd`.

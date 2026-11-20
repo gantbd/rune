@@ -5,8 +5,12 @@
 //! contract at the smith boundary; scry is invoked as a subprocess.
 
 use clap::{Parser, Subcommand, ValueEnum};
-use std::path::PathBuf;
-use std::process::{self, Stdio};
+use std::process::Stdio;
+use std::{
+    collections::BTreeSet,
+    io::{Read, Write},
+    path::{Component, PathBuf},
+};
 
 mod codegen_d2;
 mod codegen_elixir;
@@ -22,7 +26,17 @@ mod codegen_typescript;
 mod fmt;
 mod lifecycle;
 mod lsp;
+mod observability;
 mod semantic_compatibility;
+
+// Keep legacy command bodies fail-fast while ensuring every explicit exit
+// crosses the same terminal observation boundary.
+mod process {
+    pub fn exit(code: i32) -> ! {
+        super::observability::finish(code);
+        std::process::exit(code)
+    }
+}
 
 #[cfg(test)]
 mod semantic_baseline;
@@ -255,7 +269,18 @@ enum Target {
 }
 
 fn main() {
-    let cli = Cli::parse();
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(error) => {
+            observability::begin("cli", "none");
+            observability::category("argument-refused");
+            let code = error.exit_code();
+            let _ = error.print();
+            smith_exit(code);
+        }
+    };
+    let (command, target) = command_observation_labels(&cli.command);
+    observability::begin(command, target);
     match cli.command {
         Command::Parse { file } => cmd_parse(&file),
         Command::Codegen { target } => match target {
@@ -271,11 +296,7 @@ fn main() {
             Target::D2 { file } => cmd_codegen(&file, TargetKind::D2),
             Target::Nl { file } => cmd_codegen(&file, TargetKind::Nl),
         },
-        Command::Compile {
-            file,
-            target,
-            scry,
-        } => {
+        Command::Compile { file, target, scry } => {
             let scry = resolve_scry(scry);
             cmd_compile(&file, &scry, target);
         }
@@ -287,11 +308,7 @@ fn main() {
             let scry = resolve_scry(scry);
             cmd_build(manifest, &scry);
         }
-        Command::Roundtrip {
-            file,
-            target,
-            scry,
-        } => {
+        Command::Roundtrip { file, target, scry } => {
             let scry = resolve_scry(scry);
             cmd_roundtrip(&file, &scry, target);
         }
@@ -307,11 +324,68 @@ fn main() {
             let scry = resolve_scry(scry);
             cmd_put(&target, &source, &scry);
         }
-        Command::Fmt { file, check, stdout } => cmd_fmt(&file, check, stdout),
+        Command::Fmt {
+            file,
+            check,
+            stdout,
+        } => cmd_fmt(&file, check, stdout),
         Command::Lsp { scry } => {
             let scry = resolve_scry(scry);
             lsp::run(scry);
         }
+    }
+    observability::stage("done");
+    observability::finish(0);
+}
+
+fn smith_exit(code: i32) -> ! {
+    process::exit(code)
+}
+
+fn command_observation_labels(command: &Command) -> (&'static str, &'static str) {
+    match command {
+        Command::Parse { .. } => ("parse", "none"),
+        Command::Codegen { target } => ("codegen", target_label(target)),
+        Command::Compile { target, .. } => ("compile", target_kind_label(*target)),
+        Command::Compatibility { target, .. } => ("compatibility", target_kind_label(*target)),
+        Command::Build { .. } => ("build", "multiple"),
+        Command::Roundtrip { target, .. } => ("roundtrip", target_kind_label(*target)),
+        Command::Language { .. } => ("language", "none"),
+        Command::Put { .. } => ("put", "none"),
+        Command::Fmt { .. } => ("fmt", "none"),
+        Command::Lsp { .. } => ("lsp", "none"),
+    }
+}
+
+fn target_label(target: &Target) -> &'static str {
+    match target {
+        Target::Rust { .. } => "rust",
+        Target::Erlang { .. } => "erlang",
+        Target::Gleam { .. } => "gleam",
+        Target::Nif { .. } => "nif",
+        Target::Elixir { .. } => "elixir",
+        Target::Typescript { .. } => "typescript",
+        Target::Markdown { .. } => "markdown",
+        Target::Mermaid { .. } => "mermaid",
+        Target::Plantuml { .. } => "plantuml",
+        Target::D2 { .. } => "d2",
+        Target::Nl { .. } => "nl",
+    }
+}
+
+fn target_kind_label(target: TargetKind) -> &'static str {
+    match target {
+        TargetKind::Rust => "rust",
+        TargetKind::Erlang => "erlang",
+        TargetKind::Gleam => "gleam",
+        TargetKind::Nif => "nif",
+        TargetKind::Elixir => "elixir",
+        TargetKind::Typescript => "typescript",
+        TargetKind::Markdown => "markdown",
+        TargetKind::Mermaid => "mermaid",
+        TargetKind::Plantuml => "plantuml",
+        TargetKind::D2 => "d2",
+        TargetKind::Nl => "nl",
     }
 }
 
@@ -410,11 +484,12 @@ fn decode_ocaml_byte_escapes(s: &str) -> String {
 }
 
 fn scry_value_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::Value {
-    let output = match std::process::Command::new(scry)
-        .arg(file)
-        .stderr(Stdio::inherit())
-        .output()
-    {
+    let mut command = std::process::Command::new(scry);
+    command.arg(file).stderr(Stdio::inherit());
+    if file.as_os_str() == "-" {
+        command.stdin(Stdio::inherit());
+    }
+    let output = match command.output() {
         Ok(o) => o,
         Err(e) => {
             eprintln!("smith: failed to spawn scry at {}: {}", scry.display(), e);
@@ -445,10 +520,258 @@ fn actor_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::ir::Actor {
     }
 }
 
+struct ValidatedActor {
+    actor: shared::ir::Actor,
+    canonical_source: Vec<u8>,
+    typed_ir: Vec<u8>,
+}
+
+fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
+    observability::stage("validated");
+    let source = if file.as_os_str() == "-" {
+        let mut source = String::new();
+        match std::io::stdin().read_to_string(&mut source) {
+            Ok(_) => source,
+            Err(e) => {
+                eprintln!("smith: cannot read source from stdin: {e}");
+                process::exit(1);
+            }
+        }
+    } else {
+        match std::fs::read_to_string(file) {
+            Ok(source) => source,
+            Err(e) => {
+                eprintln!("smith: cannot read source {}: {e}", file.display());
+                process::exit(1);
+            }
+        }
+    };
+    let canonical_source = match fmt::format_source(&source) {
+        Ok(source) => source,
+        Err(e) => {
+            eprintln!("smith: cannot canonicalize source {}: {e}", file.display());
+            process::exit(2);
+        }
+    };
+
+    let output = if file.as_os_str() == "-" {
+        let mut child = match std::process::Command::new(scry)
+            .arg("-")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+        {
+            Ok(child) => child,
+            Err(e) => {
+                eprintln!("smith: failed to spawn scry at {}: {e}", scry.display());
+                process::exit(127);
+            }
+        };
+        match child.stdin.take() {
+            Some(mut stdin) => {
+                if stdin.write_all(source.as_bytes()).is_err() {
+                    eprintln!("smith: failed to stream exact source bytes to scry");
+                    process::exit(2);
+                }
+            }
+            None => {
+                eprintln!("smith: failed to stream exact source bytes to scry");
+                process::exit(2);
+            }
+        }
+        match child.wait_with_output() {
+            Ok(output) => output,
+            Err(e) => {
+                eprintln!("smith: failed to observe scry at {}: {e}", scry.display());
+                process::exit(127);
+            }
+        }
+    } else {
+        match std::process::Command::new(scry)
+            .arg(file)
+            .stderr(Stdio::inherit())
+            .output()
+        {
+            Ok(output) => output,
+            Err(e) => {
+                eprintln!("smith: failed to spawn scry at {}: {e}", scry.display());
+                process::exit(127);
+            }
+        }
+    };
+    if !output.status.success() {
+        process::exit(output.status.code().unwrap_or(1));
+    }
+    let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
+    let value = match shared::parse(&typed_ir) {
+        Ok(value) => value,
+        Err(e) => {
+            eprintln!("smith: scry emitted unparseable IR: {e}");
+            process::exit(2);
+        }
+    };
+    let actor = match shared::ir::parse_actor(&value) {
+        Ok(actor) => actor,
+        Err(e) => {
+            eprintln!("smith: scry IR malformed: {e}");
+            process::exit(2);
+        }
+    };
+    let echoed_source = match actor.source_override.as_deref() {
+        Some(source) => source,
+        None => {
+            eprintln!(
+                "smith: executable provenance refused for {} — Scry IR carries no authoritative rune-source",
+                actor.name
+            );
+            process::exit(3);
+        }
+    };
+    let canonical_echo = match fmt::format_source(echoed_source) {
+        Ok(source) => source,
+        Err(e) => {
+            eprintln!("smith: Scry's authoritative rune-source is malformed: {e}");
+            process::exit(2);
+        }
+    };
+    if canonical_source != canonical_echo {
+        eprintln!(
+            "smith: executable provenance refused for {} — canonical source differs from Scry's authoritative rune-source",
+            actor.name
+        );
+        process::exit(3);
+    }
+
+    ValidatedActor {
+        actor,
+        canonical_source: canonical_source.into_bytes(),
+        typed_ir: typed_ir.into_bytes(),
+    }
+}
+
+fn running_smith_bytes() -> Vec<u8> {
+    let executable = match std::env::current_exe() {
+        Ok(path) => path,
+        Err(e) => {
+            eprintln!("smith: cannot resolve running executable for provenance: {e}");
+            process::exit(3);
+        }
+    };
+    match std::fs::read(&executable) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            eprintln!(
+                "smith: cannot read running executable {} for provenance: {e}",
+                executable.display()
+            );
+            process::exit(3);
+        }
+    }
+}
+
+fn render_validated_target(target: TargetKind, validated: &ValidatedActor) -> String {
+    if target == TargetKind::Rust {
+        observability::stage("lineage-bound");
+        let smith = running_smith_bytes();
+        let lineage =
+            codegen_rust::Lineage::bound(&validated.canonical_source, &validated.typed_ir, &smith);
+        observability::lineage(
+            &lineage.source_sha256,
+            &lineage.typed_ir_sha256,
+            &lineage.smith_sha256,
+        );
+        let candidate = codegen_rust::render_with_lineage(&validated.actor, &lineage);
+        observability::candidate(candidate.len());
+        verify_rust_candidate(&candidate);
+        observability::stage("projected");
+        candidate
+    } else {
+        let candidate = target.render()(&validated.actor);
+        observability::candidate(candidate.len());
+        observability::stage("projected");
+        candidate
+    }
+}
+
+fn verify_rust_candidate(candidate: &str) {
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let directory = std::env::temp_dir().join(format!(
+        "smith-rust-verify-{}-{nonce:x}",
+        std::process::id()
+    ));
+    if std::fs::create_dir(&directory).is_err() {
+        observability::category("temporary-storage-refused");
+        observability::resource_error();
+        process::exit(3);
+    }
+    let source = directory.join("candidate.rs");
+    let metadata = directory.join("candidate.rmeta");
+    let verified = std::fs::write(&source, candidate).is_ok()
+        && std::process::Command::new("rustc")
+            .args(["--edition=2021", "--crate-type=lib", "--emit=metadata"])
+            .arg(&source)
+            .arg("-o")
+            .arg(&metadata)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success());
+    let source_removed = std::fs::remove_file(&source).is_ok() || !source.exists();
+    let metadata_removed = std::fs::remove_file(&metadata).is_ok() || !metadata.exists();
+    let directory_removed = std::fs::remove_dir(&directory).is_ok();
+    let cleanup_complete = source_removed && metadata_removed && directory_removed;
+    if !verified || !cleanup_complete {
+        if !cleanup_complete {
+            observability::resource_error();
+        }
+        let category = if verified {
+            eprintln!("smith compile: temporary verification cleanup refused before emission");
+            "temporary-storage-cleanup-refused"
+        } else {
+            eprintln!(
+                "smith compile: Rust target verification refused before emission; ensure rustc is available and the candidate is valid"
+            );
+            "target-verification-refused"
+        };
+        observability::category(category);
+        process::exit(3);
+    }
+}
+
+fn emit_stdout(candidate: &str) {
+    observability::stage("output-commit");
+    let mut stdout = std::io::stdout().lock();
+    if stdout
+        .write_all(candidate.as_bytes())
+        .and_then(|()| stdout.flush())
+        .is_err()
+    {
+        observability::category("output-commit-refused");
+        observability::resource_error();
+        process::exit(3);
+    }
+    observability::output_committed();
+}
+
 fn cmd_compile(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
-    let actor = actor_from_rune(file, scry);
-    enforce_semantic_compatibility(&actor, target, "compile");
-    print!("{}", target.render()(&actor));
+    if target == TargetKind::Rust {
+        let validated = validated_actor_from_rune(file, scry);
+        observability::stage("compatibility-assessed");
+        enforce_semantic_compatibility(&validated.actor, target, "compile");
+        emit_stdout(&render_validated_target(target, &validated));
+    } else {
+        let actor = actor_from_rune(file, scry);
+        observability::stage("compatibility-assessed");
+        enforce_semantic_compatibility(&actor, target, "compile");
+        let candidate = target.render()(&actor);
+        observability::candidate(candidate.len());
+        emit_stdout(&candidate);
+    }
 }
 
 fn executable_target(target: TargetKind) -> bool {
@@ -467,7 +790,12 @@ fn compatibility_report(
     actor: &shared::ir::Actor,
     target: TargetKind,
 ) -> semantic_compatibility::Report {
-    semantic_compatibility::analyze(actor, target == TargetKind::Gleam)
+    let support = match target {
+        TargetKind::Rust => semantic_compatibility::TargetSupport::Rust,
+        TargetKind::Gleam => semantic_compatibility::TargetSupport::Gleam,
+        _ => semantic_compatibility::TargetSupport::Structural,
+    };
+    semantic_compatibility::analyze(actor, support)
 }
 
 fn enforce_semantic_compatibility(actor: &shared::ir::Actor, target: TargetKind, operation: &str) {
@@ -478,6 +806,7 @@ fn enforce_semantic_compatibility(actor: &shared::ir::Actor, target: TargetKind,
     if report.unsupported.is_empty() {
         return;
     }
+    observability::category("unsupported-semantics");
     eprintln!(
         "smith {operation}: executable target {} refused for {} — unsupported semantics: {}",
         format!("{target:?}").to_lowercase(),
@@ -533,6 +862,18 @@ struct Order {
     outputs: Vec<(String, PathBuf)>,
 }
 
+struct PreparedOutput {
+    rune: PathBuf,
+    material: String,
+    destination: PathBuf,
+    bytes: String,
+}
+
+struct StagedOutput {
+    prepared: PreparedOutput,
+    temporary: PathBuf,
+}
+
 /// `smith build` — craft the whole order book (workspace.smith): scry each rune
 /// once, then apply the functor for each declared material and write the output
 /// (ADR-0216/0218). Equivalent to forge's old per-output `smith compile … >
@@ -575,7 +916,21 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
     // Validate the complete material set before writing any output. A semantic
     // refusal or unknown material therefore leaves no partial generated set.
     for order in &orders {
-        let actor = actor_from_rune(&root.join(&order.rune), scry);
+        let requires_lineage = order
+            .outputs
+            .iter()
+            .any(|(material, _)| TargetKind::from_material(material) == Some(TargetKind::Rust));
+        let validated =
+            requires_lineage.then(|| validated_actor_from_rune(&root.join(&order.rune), scry));
+        let presentation_actor;
+        let actor = if let Some(validated) = validated.as_ref() {
+            &validated.actor
+        } else {
+            // Presentation-only builds retain the existing Scry → Actor path;
+            // executable provenance is required only when bytes can execute.
+            presentation_actor = actor_from_rune(&root.join(&order.rune), scry);
+            &presentation_actor
+        };
         for (material, _) in &order.outputs {
             let target = match TargetKind::from_material(material) {
                 Some(target) => target,
@@ -588,17 +943,31 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
                     process::exit(2);
                 }
             };
-            enforce_semantic_compatibility(&actor, target, "build");
+            enforce_semantic_compatibility(actor, target, "build");
         }
     }
 
-    println!("==> smith build ({} crafts from {})", orders.len(), manifest_path.display());
+    // Render and target-verify the complete candidate set in memory before the
+    // first filesystem effect. A later semantic or target-verification refusal
+    // therefore cannot leave an earlier material visible.
+    let mut prepared = Vec::new();
     for order in &orders {
-        // scry the rune once; render each material from the one Actor.
-        let actor = actor_from_rune(&root.join(&order.rune), scry);
+        let requires_lineage = order
+            .outputs
+            .iter()
+            .any(|(material, _)| TargetKind::from_material(material) == Some(TargetKind::Rust));
+        let validated =
+            requires_lineage.then(|| validated_actor_from_rune(&root.join(&order.rune), scry));
+        let presentation_actor;
+        let actor = if let Some(validated) = validated.as_ref() {
+            &validated.actor
+        } else {
+            presentation_actor = actor_from_rune(&root.join(&order.rune), scry);
+            &presentation_actor
+        };
         for (material, out) in &order.outputs {
-            let render = match TargetKind::from_material(material) {
-                Some(t) => t.render(),
+            let target = match TargetKind::from_material(material) {
+                Some(target) => target,
                 None => {
                     eprintln!(
                         "smith build: unstocked material '{}' for {} — forge must stock it (skip-not, ADR-0203/0218)",
@@ -608,20 +977,119 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
                     process::exit(2);
                 }
             };
-            let text = render(&actor);
-            let dest = root.join(out);
-            if let Some(parent) = dest.parent() {
-                if let Err(e) = std::fs::create_dir_all(parent) {
-                    eprintln!("smith build: create {}: {}", parent.display(), e);
-                    process::exit(1);
-                }
+            let text = match validated.as_ref() {
+                Some(validated) => render_validated_target(target, validated),
+                None => target.render()(actor),
+            };
+            if validated.is_none() {
+                observability::candidate(text.len());
             }
-            if let Err(e) = std::fs::write(&dest, &text) {
-                eprintln!("smith build: write {}: {}", dest.display(), e);
-                process::exit(1);
+            if out.as_os_str().is_empty()
+                || out.is_absolute()
+                || out
+                    .components()
+                    .any(|component| !matches!(component, Component::Normal(_)))
+            {
+                observability::category("output-path-refused");
+                eprintln!(
+                    "smith build: output path for {} must be a relative normal path",
+                    order.rune.display()
+                );
+                process::exit(2);
             }
-            println!("    {} -> {} ({})", order.rune.display(), out.display(), material);
+            prepared.push(PreparedOutput {
+                rune: order.rune.clone(),
+                material: material.clone(),
+                destination: root.join(out),
+                bytes: text,
+            });
         }
+    }
+
+    let mut destinations = BTreeSet::new();
+    if prepared
+        .iter()
+        .any(|output| !destinations.insert(output.destination.clone()))
+    {
+        observability::category("duplicate-output-refused");
+        eprintln!("smith build: duplicate output destination refused");
+        process::exit(2);
+    }
+
+    // Stage every complete candidate beside its destination. A preparation or
+    // write failure removes all staged bytes before any destination is renamed.
+    let mut staged: Vec<StagedOutput> = Vec::with_capacity(prepared.len());
+    for (index, output) in prepared.into_iter().enumerate() {
+        let dest = &output.destination;
+        let Some(parent) = dest.parent() else {
+            observability::category("output-path-refused");
+            process::exit(2);
+        };
+        if let Err(error) = std::fs::create_dir_all(parent) {
+            cleanup_staged(&staged);
+            observability::category("output-staging-refused");
+            observability::resource_error();
+            eprintln!("smith build: create {}: {error}", parent.display());
+            process::exit(1);
+        }
+        let file_name = dest
+            .file_name()
+            .expect("normal output path has a file name")
+            .to_string_lossy();
+        let temporary = parent.join(format!(
+            ".{file_name}.smith-stage-{}-{index}",
+            std::process::id()
+        ));
+        let staged_result = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)
+            .and_then(|mut file| {
+                file.write_all(output.bytes.as_bytes())?;
+                file.sync_all()
+            });
+        if let Err(error) = staged_result {
+            let _ = std::fs::remove_file(&temporary);
+            cleanup_staged(&staged);
+            observability::category("output-staging-refused");
+            observability::resource_error();
+            eprintln!("smith build: stage output: {error}");
+            process::exit(1);
+        }
+        staged.push(StagedOutput {
+            prepared: output,
+            temporary,
+        });
+    }
+
+    println!(
+        "==> smith build ({} crafts from {})",
+        orders.len(),
+        manifest_path.display()
+    );
+    observability::stage("output-commit");
+    while !staged.is_empty() {
+        let output = staged.remove(0);
+        if let Err(error) = std::fs::rename(&output.temporary, &output.prepared.destination) {
+            cleanup_staged(&staged);
+            observability::category("output-commit-refused");
+            observability::resource_error();
+            eprintln!("smith build: commit output: {error}");
+            process::exit(1);
+        }
+        observability::output_committed();
+        println!(
+            "    {} -> {} ({})",
+            output.prepared.rune.display(),
+            output.prepared.destination.display(),
+            output.prepared.material
+        );
+    }
+}
+
+fn cleanup_staged(staged: &[StagedOutput]) {
+    for output in staged {
+        let _ = std::fs::remove_file(&output.temporary);
     }
 }
 
@@ -632,7 +1100,10 @@ fn parse_order_book(v: &shared::Value) -> Result<Vec<Order>, String> {
     if head != "smith" {
         return Err(format!("expected (smith …), got ({} …)", head));
     }
-    let _name = iter.next().and_then(ob_sym).ok_or("order book missing name")?;
+    let _name = iter
+        .next()
+        .and_then(ob_sym)
+        .ok_or("order book missing name")?;
     let mut orders = Vec::new();
     for form in iter {
         let items: Vec<&shared::Value> = form
@@ -710,14 +1181,20 @@ fn cmd_roundtrip(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
         if s.starts_with("(machine") || s.starts_with("(state") || s.starts_with("(gate") {
             let tmp = std::env::temp_dir().join("smith-roundtrip.rune");
             if std::fs::write(&tmp, &src).is_err() {
-                eprintln!("roundtrip FAILED: {} via {:?} — could not stage the embedded node", actor.name, target);
+                eprintln!(
+                    "roundtrip FAILED: {} via {:?} — could not stage the embedded node",
+                    actor.name, target
+                );
                 process::exit(1);
             }
             let recovered = actor_from_rune(&tmp, scry); // re-scry: node → this actor
             if recovered == actor {
                 println!("roundtrip ok: {} via {:?} — node source re-scrys to the same actor (lossless; presentation only is lossy)", actor.name, target);
             } else {
-                eprintln!("roundtrip DRIFT: {} via {:?} — re-scried node differs", actor.name, target);
+                eprintln!(
+                    "roundtrip DRIFT: {} via {:?} — re-scried node differs",
+                    actor.name, target
+                );
                 process::exit(1);
             }
             return;
@@ -725,10 +1202,16 @@ fn cmd_roundtrip(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
     }
     match shared::ir::reparse_source(&projected) {
         Ok(recovered) if recovered == actor => {
-            println!("roundtrip ok: {} via {:?} — semantics preserved (presentation only is lossy)", actor.name, target);
+            println!(
+                "roundtrip ok: {} via {:?} — semantics preserved (presentation only is lossy)",
+                actor.name, target
+            );
         }
         Ok(recovered) => {
-            eprintln!("roundtrip DRIFT: {} via {:?} — recovered FSM differs", actor.name, target);
+            eprintln!(
+                "roundtrip DRIFT: {} via {:?} — recovered FSM differs",
+                actor.name, target
+            );
             eprintln!("  source:    {:?}", actor);
             eprintln!("  recovered: {:?}", recovered);
             process::exit(1);
@@ -860,6 +1343,14 @@ fn cmd_language(file: &PathBuf, scry: &PathBuf) {
 }
 
 fn cmd_codegen(file: &PathBuf, target: TargetKind) {
+    if executable_target(target) {
+        observability::category("provenance-refused");
+        eprintln!(
+            "smith codegen: executable target {} refused — raw typed IR has no independently verifiable Scry/source provenance; use `smith compile` or a future signed provenance bundle",
+            format!("{target:?}").to_lowercase()
+        );
+        process::exit(3);
+    }
     let value = match shared::parse_file(file) {
         Ok(v) => v,
         Err(e) => {
@@ -875,5 +1366,8 @@ fn cmd_codegen(file: &PathBuf, target: TargetKind) {
         }
     };
     enforce_semantic_compatibility(&actor, target, "codegen");
-    print!("{}", target.render()(&actor));
+    let candidate = target.render()(&actor);
+    observability::candidate(candidate.len());
+    observability::stage("projected");
+    emit_stdout(&candidate);
 }

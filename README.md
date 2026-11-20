@@ -61,9 +61,24 @@ that consumes it — same failure mode, one grain up.
 
 ### FSMs (`fsm/`)
 Executable finite state machines in the `.machine.rune` format.
+The shared development activities include TDD, instrumented TDD, BDD,
+instrumented BDD, and user-acceptance-driven development (UADD). BDD
+discovers an observable behavior through concrete examples; its instrumented
+variant also verifies consequential execution pathways. UADD requires the
+named user to act as the adversary and then explicitly accept the delivered
+version. Every frame has a separate adversarial STRIDE gate for any code
+boundary, not just HTTP. Attack routes and supporting instrumentation are
+checked as security surfaces; findings blocking the current ask are repaired,
+while adjacent discoveries are durably tracked. Network, identity, and data
+flows receive complementary architecture grounding. The SME division and
+method selection are in
+`req/development-method-grounding.md`.
 
 ### SMEs (`sme/`)
 Subject Matter Experts that provide domain knowledge and guidance for agent operations.
+The invocable [`theory` domain](req/theory-grounding.md) helps ground or
+challenge ambient SME entries without conflating theoretical warrants with
+source search or general rigor review.
 
 ### OCaml toolchain (`src/ocaml/`)
 The OCaml validator/prover workspace centered on `scry`, plus related proof tooling and tests.
@@ -72,11 +87,25 @@ The OCaml validator/prover workspace centered on `scry`, plus related proof tool
 The Rust tool family workspace: `smith`, `forge`, `ley`, shared support crates, and terminal helpers.
 ## Grammar
 
-The DSL syntax is defined in `lang/rune/README.md` in the pies repository.
+Rune's executable grammar and validation rules live here in
+[`src/ocaml/scry.ml`](src/ocaml/scry.ml). The local
+[`req/language-surface.md`](req/language-surface.md) is the entry-point guide
+to its current dialects and typed filename rule. The old grammar under Pies
+describes a superseded actor form and is historical material, not a prerequisite
+or authority for using Rune.
+
+`make self-assess` runs Rune-owned corpus checks without Pies or Dendrite.
+Its exact scope and the semantic questions it cannot decide are in
+[`req/self-assessment.md`](req/self-assessment.md).
+
+Typed [`flow` runes](req/flow-graphs.md) provide a domain-neutral graph with
+validated endpoints and boundaries. `bin/flow_export` projects that one model
+to Mermaid, PlantUML, or RDF/Turtle and emits companion SHACL Core shapes for
+the RDF graph; these outputs are not separate sources of truth.
 
 ## Status
 
-- DSL syntax: stable (sexp-based, per ADRs 0042/0043/0044)
+- DSL syntax: S-expression based; current accepted forms are enforced locally by `scry`
 - FSM validator: `scry` (OCaml)
 - Codegen: `smith` to Rust/Erlang/Gleam/NIF targets
 

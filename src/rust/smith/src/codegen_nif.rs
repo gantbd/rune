@@ -90,8 +90,12 @@ mod tests {
             states: vec!["closed".into(), "open".into(), "locked".into()],
             initial: "closed".into(),
             events: vec![
-                shared::ir::Event { name: "open".into() },
-                shared::ir::Event { name: "close".into() },
+                shared::ir::Event {
+                    name: "open".into(),
+                },
+                shared::ir::Event {
+                    name: "close".into(),
+                },
             ],
             compass: None,
             narrative: Vec::new(),

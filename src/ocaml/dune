@@ -7,7 +7,11 @@
 
 (executable
  (name scry)
- (libraries parsexp sexplib0))
+ (libraries parsexp sexplib0 flow_model))
+
+(executable
+ (name flow_export)
+ (libraries parsexp sexplib0 flow_model))
 
 ; lattice_check — resolves an ensemble's role names to their real
 ; rune/sme/*.grounding.rune files, reads each (concern A B), and computes
@@ -15,7 +19,7 @@
 ; Second half of the gap scry's own validate_lattice closed the structural
 ; half of (see lattice_check.ml's own header comment for the full account).
 ; Deliberately a separate tool, not a scry subcommand — scry stays
-; single-file/surface-grammar-only by existing precedent (pies' ADR-0260).
+; single-file/surface-grammar-only; cross-file resolution is separate.
 
 (executable
  (name lattice_check)
@@ -30,6 +34,18 @@
 
 (executable
  (name fold_check)
+ (libraries parsexp sexplib0))
+
+; corpus_check — Rune-owned cross-file context/fold/role integrity check.
+; Complements scry's single-file checks; it does not claim semantic adequacy.
+(executable
+ (name corpus_check)
+ (libraries parsexp sexplib0))
+
+; machine_path_check — Rune-owned graph checks for a named terminal and
+; required stages. Prose outcome equivalence stays outside this verifier.
+(executable
+ (name machine_path_check)
  (libraries parsexp sexplib0))
 
 ; ref_resolve — resolves one namespace-qualified (ref RELATION TARGET)

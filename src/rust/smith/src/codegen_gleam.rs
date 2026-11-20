@@ -23,11 +23,7 @@ pub fn render(actor: &Actor) -> String {
     let state_variant = |s: &str| format!("{state_ty}{}", to_upper_camel(s));
     let event_variant = |e: &str| format!("{event_ty}{}", to_upper_camel(e));
 
-    let events: BTreeSet<&str> = actor
-        .transitions
-        .iter()
-        .map(|t| t.event.as_str())
-        .collect();
+    let events: BTreeSet<&str> = actor.transitions.iter().map(|t| t.event.as_str()).collect();
 
     let mut out = String::new();
     out.push_str(&actor.context_comment("//")); // lens get (ADR-0150); empty if no context
@@ -72,10 +68,7 @@ pub fn render(actor: &Actor) -> String {
     // invoke. Ungated FSMs keep the plain signature (door/signal byte-identical).
     let guarded = actor.transitions.iter().any(|t| t.guard.is_some());
     let composed = actor.transitions.iter().any(|t| t.invoke.is_some());
-    let mut params = vec![
-        format!("state: {state_ty}"),
-        format!("event: {event_ty}"),
-    ];
+    let mut params = vec![format!("state: {state_ty}"), format!("event: {event_ty}")];
     if guarded {
         params.push("holds: fn(String) -> Bool".to_string());
     }
@@ -247,7 +240,12 @@ pub fn render(actor: &Actor) -> String {
                 .collect::<Vec<_>>()
                 .join(", ");
             writeln!(out).unwrap();
-            writeln!(out, "pub fn gate_{}() -> authz.Dnf {{", gc.gate.replace('-', "_")).unwrap();
+            writeln!(
+                out,
+                "pub fn gate_{}() -> authz.Dnf {{",
+                gc.gate.replace('-', "_")
+            )
+            .unwrap();
             writeln!(out, "  [{clauses}]").unwrap();
             writeln!(out, "}}").unwrap();
         }
@@ -267,8 +265,12 @@ mod tests {
             states: vec!["closed".into(), "open".into(), "locked".into()],
             initial: "closed".into(),
             events: vec![
-                shared::ir::Event { name: "open".into() },
-                shared::ir::Event { name: "close".into() },
+                shared::ir::Event {
+                    name: "open".into(),
+                },
+                shared::ir::Event {
+                    name: "close".into(),
+                },
             ],
             compass: None,
             narrative: Vec::new(),

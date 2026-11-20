@@ -1,0 +1,433 @@
+(machine smith
+  (rosetta
+    (intent "run one Smith command as a fail-closed, provenance-bound Rune→Lang projection whose obligations remain executable at every recursive depth")
+    (values compilation-as-proof functorial-fidelity semantic-preservation fail-closed-projection holofractal-recursion observable-outcomes crash-only)
+    (outcomes "a presentation target is recoverably bound to its authoritative Rune, or an executable target enforces every admitted source obligation and carries executable lineage" "unsupported semantics, incomplete lineage, invalid input, or target verification failure emits zero target bytes and a named non-zero refusal" "content-free lineage-correlated RED, USE and golden-signal evidence distinguishes traffic, latency, stage and semantic refusal, resource error, utilization and saturation without becoming compilation control flow")
+    (who "an invoker (a human, forge, or the loom) and the smith driver")
+    (what "one smith run: dispatch, validate, classify obligations, bind lineage, prepare and verify a target in memory, then emit once or refuse")
+    (when "from process start to process exit, one invocation")
+    (where "the smith CLI, over scry as a subprocess and stdout/stderr")
+    (why "Smith is the functor Rune→Lang, so weakening one precondition, postcondition, rung, authority, effect, child refusal, or identity at any projection depth falsifies the entire compilation claim")
+    (how "invoked → dispatched → validated → compatibility-assessed → lineage-bound → projected → done; every incomplete or contradictory stage transitions to failed before output commit")
+    (extent "one process; one subcommand; one source rune")
+    (examples "compile a .rune to Rust" "round-trip through markdown" "fmt in place"))
+  (initial invoked)
+
+  (state invoked
+    (rosetta
+      (intent "parse the args and select the subcommand")
+      (values argument-correctness)
+      (outcomes "a subcommand chosen, or a usage failure")
+      (who "the smith driver at process start")
+      (what "the pre-dispatch entry — clap parsing the CLI")
+      (when "from process start until a subcommand is selected")
+      (where "smith's main, before any functor runs")
+      (why "nothing projects until the invocation names a valid subcommand")
+      (how "clap parses; on success dispatch, on bad args fail")
+      (extent "one state per process")
+      (examples "smith compile foo.rune --target rust" "smith fmt foo.rune")))
+
+  (state dispatched
+    (rosetta
+      (intent "run the selected subcommand")
+      (values functorial-fidelity)
+      (outcomes "the selected handler has bounded inputs and no target bytes have been emitted")
+      (who "the smith driver inside the chosen command handler")
+      (what "the selected subcommand before source or typed-IR admission")
+      (when "after dispatch, before the target is emitted")
+      (where "smith's command handler, spawning scry as a subprocess")
+      (why "the functor must scry the rune to typed IR before it can project")
+      (how "resolve the exact source, typed-IR and target inputs without rendering or writing output")
+      (extent "dispatch and input binding only")
+      (examples "binding compile to one source path and target" "binding codegen to one typed-IR input")))
+
+  (state validated
+    (rosetta
+      (intent "obtain one closed, Scry-accepted typed IR and its exact authoritative source identity")
+      (values closed-schema source-authority fail-closed-validation)
+      (outcomes "compile and build bind Scry output to the exact source bytes; codegen accepts only typed IR carrying a verifiable authoritative source; unknown sections, malformed identity, or unproved IR refuse before rendering")
+      (who "Scry owns source validation; Smith owns closed IR consumption and exact input binding")
+      (what "the admitted source and typed-IR boundary")
+      (when "after dispatch and before semantic compatibility assessment")
+      (where "the Scry subprocess result or provenance-bearing typed-IR input")
+      (why "raw or ambiguously sourced IR can bypass the proof and cannot support executable provenance")
+      (how "retain canonical source bytes and typed-IR bytes, parse the closed schema, and compute identities without treating a familiar path as evidence")
+      (extent "one exact source/IR pair; no target rendering")
+      (examples "compile retains both file bytes and Scry stdout" "raw codegen IR without source lineage refuses")))
+
+  (state compatibility-assessed
+    (rosetta
+      (intent "prove the selected target can preserve every obligation present in the admitted IR")
+      (values no-silent-erasure target-specific-strength refusal-absorption)
+      (outcomes "every authored transition constraint, emitted-signal direction, authority gate, invoked child settlement, effect obligation, precondition, destination postcondition, rung and lineage requirement is either target-enforced or causes a named refusal; a caller cannot select an emitted signal as if it were an input; a child refusal cannot become parent success")
+      (who "Smith's shared semantic compatibility analyzer and target implementation")
+      (what "the executable semantic preservation gate")
+      (when "after validation and before lineage binding or rendering")
+      (where "the exact actor, selected target and recursive obligation graph")
+      (why "structural code that omits an obligation is a weaker machine, not a successful projection")
+      (how "compare the actor's complete obligation set, including compelled-edge and emitted-signal causality, with qualified target capabilities and require the unsupported set to be empty")
+      (extent "all obligations at every nested depth; presentation targets retain their separate lossless-source contract")
+      (examples "Rust must require a runtime verdict for a free-form precondition" "an unresolved invoked child blocks its parent transition")))
+
+  (state lineage-bound
+    (rosetta
+      (intent "bind the candidate target to the exact source, IR, compiler and target identities before rendering")
+      (values executable-provenance immutable-lineage non-forgeability)
+      (outcomes "the candidate carries machine/source digest, typed-IR digest, Smith build identity, target identity and projection format version as executable data; comments or paths alone do not satisfy lineage")
+      (who "Smith constructs lineage; the generated target exposes it; qualification verifies it")
+      (what "the immutable source-to-artifact identity spine")
+      (when "after semantic compatibility passes and before target preparation")
+      (where "the in-memory projection context and generated executable constants")
+      (why "tests and telemetry cannot be joined honestly when source, IR, compiler or target identity is inferred")
+      (how "hash exact canonical inputs, bind versioned target/compiler identifiers, and pass one immutable lineage value through rendering and verification")
+      (extent "identity and provenance only; a digest does not prove semantic correctness or authorize rollout")
+      (examples "generated Rust exposes a typed lineage constant whose digests match the compile inputs")))
+
+  (state projected
+    (rosetta
+      (intent "prepare and target-verify the complete candidate before any public output commit")
+      (values atomic-emission target-validity semantic-preservation)
+      (outcomes "one complete in-memory candidate parses or compiles for its target, contains its exact lineage, derives lawful eligible edges from runtime evidence, emits the selected edge's signal as output, and refuses absent, false, mismatched or unresolved obligation evidence before state advancement")
+      (who "the target renderer and target-specific verifier")
+      (what "the prepared projection awaiting one atomic emission")
+      (when "after lineage binding and before stdout or build output commit")
+      (where "Smith-owned memory and the target parser/compiler boundary")
+      (why "syntax-shaped output and inert obligation metadata do not preserve executable semantics")
+      (how "render from typed IR plus lineage, parse or compile the candidate, mutation-test obligation enforcement in qualification, then make bytes eligible for one commit")
+      (extent "one target candidate; no rollout or external effect settlement")
+      (examples "Rust parses through syn and its generated advance API returns a typed refusal when precondition evidence is absent rather than accepting red-confirmed as a caller command")))
+
+  (state done
+    (rosetta
+      (intent "the run finished cleanly")
+      (values crash-only)
+      (outcomes "exit 0 with one terminal content-free success observation contributing to RED rate and duration plus golden-signal traffic and latency")
+      (who "the now-finished smith process")
+      (what "the terminal success state")
+      (when "after the verified target bytes were emitted exactly once or the round-trip verified")
+      (where "smith's lifecycle end, exit code 0")
+      (why "a completed projection has nothing left to do")
+      (how "no transitions leave this state")
+      (extent "the absorbing success end of a run")
+      (examples "a compiled target written" "a passing round-trip")))
+
+  (state failed
+    (rosetta
+      (intent "the run aborted")
+      (values crash-only)
+      (outcomes "non-zero exit with one terminal content-free refusal observation classified by stage and semantic category for RED errors and duration; zero candidate bytes remain observable independently")
+      (who "the aborting smith process")
+      (what "the terminal failure state")
+      (when "after bad args, validation rejection, unsupported semantics, incomplete lineage, rendering failure, target-verification failure, or output-commit failure")
+      (where "smith's lifecycle end, a non-zero exit code")
+      (why "an incomplete proof must remain an absorbing refusal and must never leak partial target bytes")
+      (how "name the failing stage and unsupported semantics, retain decision evidence, emit zero candidate bytes, and expose no success transition")
+      (extent "the absorbing failure end of a run")
+      (examples "unrecognized command" "Scry rejected the Rune" "Rust lacks effect-owner settlement" "lineage digest mismatch" "round-trip drift")))
+
+  (edge
+    (from invoked)
+    (to dispatched)
+    (emit dispatch)
+
+    (rosetta
+      (intent "parse args and select the subcommand")
+      (values argument-correctness)
+      (outcomes "a subcommand is dispatched")
+      (who "the smith driver, having parsed valid CLI arguments")
+      (what "the invoked-to-dispatched motion")
+      (when "once clap confirms the subcommand is recognized and args are valid")
+      (where "smith's main, at the clap dispatch boundary")
+      (why "a valid invocation must proceed into the chosen command handler immediately")
+      (how "emit dispatch, enter the command handler, begin the functor")
+      (extent "the single entry motion from parsed args into execution")
+      (examples "smith compile foo.rune --target rust dispatched" "smith fmt dispatched"))
+    (precondition "Clap accepted one known subcommand and every required argument is present"))
+
+  (edge
+    (from invoked)
+    (to failed)
+    (emit fail)
+
+    (rosetta
+      (intent "reject an unrecognized command or bad args")
+      (values crash-only)
+      (outcomes "non-zero exit before any projection")
+      (who "the smith driver after clap returns a usage error")
+      (what "the invoked-to-failed motion on bad arguments")
+      (when "when the subcommand is unrecognized or required args are missing")
+      (where "smith's main, at the clap parse boundary")
+      (why "a bad invocation must fail immediately before any functor runs")
+      (how "emit fail, print the usage error, exit non-zero")
+      (extent "the single early-exit motion from the invoked state")
+      (examples "smith unknown-cmd exits 1" "smith compile with no path argument"))
+    (precondition "argument parsing definitively rejected the invocation and no target bytes were emitted"))
+
+  (edge
+    (from dispatched)
+    (to validated)
+    (emit validate)
+
+    (rosetta
+      (intent "admit one exact source and closed typed IR before compatibility analysis")
+      (values closed-schema source-authority)
+      (outcomes "the source/IR pair and their exact bytes are available for hashing and obligation analysis")
+      (who "the smith driver inside the command handler")
+      (what "the dispatched-to-validated motion")
+      (when "once Scry accepts the exact Rune or a provenance-bearing typed IR is independently verified")
+      (where "Smith's source and IR admission boundary")
+      (why "compatibility and lineage must operate on proved, exact inputs")
+      (how "retain exact bytes, parse the closed actor schema, emit validate")
+      (extent "one source/IR identity; no rendering")
+      (examples "compile binds foo.rune bytes to Scry stdout"))
+    (precondition "the exact input passed Scry or carries independently verifiable Scry provenance, the typed IR schema is closed, and no target bytes were emitted"))
+
+  (edge
+    (from validated)
+    (to compatibility-assessed)
+    (emit assess)
+
+    (rosetta
+      (intent "prove that the chosen target preserves the complete recursive obligation set")
+      (values semantic-preservation refusal-absorption)
+      (outcomes "the unsupported semantic set is empty for this exact actor and target")
+      (who "Smith's shared compatibility analyzer")
+      (what "the validated-to-compatibility-assessed motion")
+      (when "after all obligations and nested invocations have been enumerated")
+      (where "the exact actor and target capability boundary")
+      (why "rendering before compatibility would permit partial or weaker output")
+      (how "compare every obligation with qualified target capabilities and emit assess only for the empty difference")
+      (extent "one exact actor-target pair")
+      (examples "Rust proves precondition, postcondition, rung and provenance enforcement"))
+    (precondition "every source and nested obligation, including edge-compulsion and emitted-signal directionality, has a qualified target enforcement path and no child refusal or unknown settlement remains"))
+
+  (edge
+    (from validated)
+    (to failed)
+    (emit fail)
+
+    (rosetta
+      (intent "refuse a target whose semantic support is incomplete")
+      (values no-silent-erasure crash-only)
+      (outcomes "the unsupported set is named and zero target bytes are emitted")
+      (who "Smith's compatibility gate")
+      (what "the compatibility-refusal motion")
+      (when "any required semantic lacks qualified enforcement")
+      (where "before lineage binding and rendering")
+      (why "a smaller successful machine would falsify compilation-as-proof")
+      (how "retain the versioned report, emit fail, exit non-zero")
+      (extent "one actor-target decision")
+      (examples "Rust refuses missing effect-owner settlement"))
+    (precondition "the compatibility analyzer found at least one unsupported or unresolved semantic and no target bytes were emitted"))
+
+  (edge
+    (from compatibility-assessed)
+    (to lineage-bound)
+    (emit bind-lineage)
+
+    (rosetta
+      (intent "construct one immutable lineage spine for the candidate")
+      (values executable-provenance immutable-identity)
+      (outcomes "source, IR, Smith build, target and format identities are bound as executable data")
+      (who "Smith's provenance constructor")
+      (what "the compatibility-to-lineage motion")
+      (when "after complete semantic compatibility")
+      (where "the in-memory projection context")
+      (why "semantic evidence cannot be joined across inferred identities")
+      (how "hash exact bytes and bind versioned compiler and target identifiers")
+      (extent "one candidate identity")
+      (examples "the Rust lineage constant binds both source and IR SHA-256"))
+    (precondition "the source and IR bytes remain exact, compiler and target identities are known, and the compatibility report is complete"))
+
+  (edge
+    (from compatibility-assessed)
+    (to failed)
+    (emit fail)
+
+    (rosetta
+      (intent "refuse when complete executable lineage cannot be constructed")
+      (values provenance-honesty crash-only)
+      (outcomes "the missing or contradictory identity is named and zero target bytes are emitted")
+      (who "Smith's provenance constructor")
+      (what "the lineage-refusal motion")
+      (when "any required identity is absent, stale, ambiguous or contradictory")
+      (where "before rendering")
+      (why "a comment or path is not executable provenance")
+      (how "emit fail with the exact identity defect")
+      (extent "one candidate identity")
+      (examples "typed IR digest does not match the Scry output"))
+    (precondition "at least one required lineage identity is unavailable or contradictory and no target bytes were emitted"))
+
+  (edge
+    (from lineage-bound)
+    (to projected)
+    (emit project)
+
+    (rosetta
+      (intent "render and target-verify the provenance-bound candidate in memory")
+      (values compilation-as-proof functorial-fidelity atomic-emission)
+      (outcomes "the complete candidate is target-valid and obligation enforcement remains on its public transition path")
+      (who "the Smith target renderer and target verifier")
+      (what "the lineage-bound-to-projected motion")
+      (when "after immutable lineage exists")
+      (where "Smith-owned memory and the target parser or compiler")
+      (why "only a complete verified candidate may become externally visible")
+      (how "render from typed IR plus lineage, parse or compile, verify the enforcement surface, emit project")
+      (extent "one complete candidate; still no public output commit")
+      (examples "syn accepts Rust whose step API refuses missing precondition evidence"))
+    (precondition "the candidate renders completely, target verification succeeds, its executable lineage matches the exact inputs, its public API derives eligible edges and returns signals as outputs, and no obligation can be bypassed"))
+
+  (edge
+    (from lineage-bound)
+    (to failed)
+    (emit fail)
+
+    (rosetta
+      (intent "refuse a rendering or target-verification failure before emission")
+      (values atomic-emission crash-only)
+      (outcomes "no partial candidate bytes escape and the failed verification stage is named")
+      (who "the Smith renderer and target verifier")
+      (what "the projection-refusal motion")
+      (when "rendering, parsing, compilation, lineage verification or enforcement verification fails")
+      (where "the in-memory candidate boundary")
+      (why "syntax-shaped or semantically bypassable output is not a projection")
+      (how "discard the candidate, emit fail, retain diagnostics")
+      (extent "one candidate attempt")
+      (examples "mutation removes a postcondition check and qualification fails"))
+    (precondition "candidate preparation or verification definitively failed and zero target bytes were committed"))
+
+  (edge
+    (from dispatched)
+    (to failed)
+    (emit fail)
+
+    (rosetta
+      (intent "abort when scry rejects the rune or the subcommand fails")
+      (values crash-only)
+      (outcomes "non-zero exit, no target emitted")
+      (who "the smith driver after scry exits non-zero or a subcommand error")
+      (what "the dispatched-to-failed motion on execution failure")
+      (when "when Scry rejects the source, typed IR provenance is absent, the schema is malformed, or the handler fails before admission")
+      (where "smith's command handler, at the error boundary")
+      (why "a rejected rune or failing subcommand must not silently produce a target")
+      (how "emit fail, propagate scry's error or the command error, exit non-zero")
+      (extent "the single execution-failure exit from the dispatched state")
+      (examples "Scry rejects the Rune, Smith exits non-zero" "raw typed IR lacks source provenance" "a failing round-trip"))
+    (precondition "input validation or command execution failed before a validated source/IR identity existed and no target bytes were emitted"))
+
+  (edge
+    (from projected)
+    (to done)
+    (emit complete)
+
+    (rosetta
+      (intent "the target emitted, or the round-trip verified")
+      (values compilation-as-proof)
+      (outcomes "exit 0")
+      (who "the smith driver after a successful projection")
+      (what "the projected-to-done motion")
+      (when "once the rendered target is on stdout or the round-trip holds")
+      (where "smith's lifecycle end")
+      (why "the functor's work is done; exit cleanly")
+      (how "commit the complete prepared bytes once, emit complete, exit 0; no further transitions")
+      (extent "the single terminal success motion")
+      (examples "Rust FSM written once, Smith exits 0" "roundtrip verified, Smith exits 0"))
+    (precondition "the exact prepared candidate passed target and semantic verification and its complete bytes were committed exactly once"))
+
+  (signal dispatch
+    (rosetta
+      (intent "a valid subcommand was selected")
+      (values argument-correctness)
+      (outcomes "the chosen command handler runs")
+      (who "smith and whoever invoked it")
+      (what "the subcommand-selected event")
+      (when "as smith moves from invoked to dispatched")
+      (where "emitted at the clap dispatch boundary")
+      (why "the invoker must know the subcommand was recognized and is running")
+      (how "raised on entering the dispatched state")
+      (extent "one event per successful dispatch")
+      (examples "smith: compile dispatched" "smith: fmt dispatched")))
+
+  (signal validate
+    (rosetta
+      (intent "announce admission of one exact source and typed IR")
+      (values source-authority closed-schema)
+      (outcomes "compatibility analysis receives proved and identity-bound input")
+      (who "Smith and evidence consumers")
+      (what "the source-and-IR-validated signal")
+      (when "as Smith enters validated")
+      (where "the compilation evidence stream")
+      (why "later verdicts must name the exact input they concern")
+      (how "raise only after Scry or independently verifiable IR provenance succeeds")
+      (extent "one event per admitted source/IR pair")
+      (examples "smith: source and typed IR validated")))
+
+  (signal assess
+    (rosetta
+      (intent "announce complete target semantic compatibility")
+      (values semantic-preservation)
+      (outcomes "lineage binding may begin with an empty unsupported set")
+      (who "Smith and evidence consumers")
+      (what "the compatibility-assessed signal")
+      (when "as Smith enters compatibility-assessed")
+      (where "the compilation evidence stream")
+      (why "rendering requires affirmative preservation, not absence of diagnostics")
+      (how "raise only when every recursive obligation has qualified enforcement")
+      (extent "one actor-target verdict")
+      (examples "smith: Rust semantic compatibility complete")))
+
+  (signal bind-lineage
+    (rosetta
+      (intent "announce construction of the immutable executable lineage")
+      (values executable-provenance)
+      (outcomes "rendering receives exact source, IR, compiler and target identities")
+      (who "Smith and evidence consumers")
+      (what "the lineage-bound signal")
+      (when "as Smith enters lineage-bound")
+      (where "the compilation evidence stream")
+      (why "generated artifacts and their evidence must join exactly")
+      (how "raise with one immutable lineage identity after all digests are bound")
+      (extent "one candidate lineage")
+      (examples "smith: lineage sha256 identity bound")))
+
+  (signal project
+    (rosetta
+      (intent "run the Rune→Lang functor on the source")
+      (values compilation-as-proof functorial-fidelity)
+      (outcomes "the rune projects, proof-preserving, to the target")
+      (who "smith and the downstream consumer of the rendered target")
+      (what "the functor-ran event")
+      (when "as Smith moves from lineage-bound to projected")
+      (where "emitted after the in-memory candidate passes target verification and before public commit")
+      (why "the invoker must know the proof-preserving candidate is complete before emission")
+      (how "raised on entering projected without yet implying rollout or external effect settlement")
+      (extent "one event per successful projection")
+      (examples "smith: Rust candidate projected and verified" "smith: round-trip verified")))
+
+  (signal complete
+    (rosetta
+      (intent "the projection settled — target emitted or round-trip held")
+      (values compilation-as-proof)
+      (outcomes "the run ends successfully")
+      (who "smith and whoever invoked it")
+      (what "the run-completed event")
+      (when "as smith moves from projected to done")
+      (where "emitted at the lifecycle end, exit 0")
+      (why "the invoker must learn the run completed cleanly")
+      (how "raised on entering the done state")
+      (extent "one event per successful run")
+      (examples "smith: complete, exit 0" "forge noting a codegen step finished")))
+
+  (signal fail
+    (rosetta
+      (intent "bad args, a rejected rune, or a failing subcommand")
+      (values crash-only)
+      (outcomes "the run aborts with a non-zero exit")
+      (who "smith and whoever invoked it")
+      (what "the run-aborted event")
+      (when "as Smith moves from any pre-commit stage into failed")
+      (where "emitted at the lifecycle end, non-zero exit")
+      (why "the invoker must learn the failure immediately and know which stage aborted")
+      (how "raised on entering failed with the stage and exact refusal reason")
+      (extent "one event per failed run")
+      (examples "smith: fail — scry rejected foo.rune" "smith: fail — unrecognized command"))))

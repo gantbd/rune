@@ -26,6 +26,7 @@
     (entry reference "Lamport, Time, Clocks, and the Ordering of Events in a Distributed System")
     (entry reference "Kleppmann, Designing Data-Intensive Applications")
     (entry reference "the active protocol's delivery, retry, and consistency guarantees"))
+  (concern distributed-systems fault-tolerance-and-consistency)
   (foundations
     (citation "Lamport-1978 — Time, Clocks, and the Ordering of Events")
     (citation "Lamport-Shostak-Pease-1982 — The Byzantine Generals Problem")

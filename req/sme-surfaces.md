@@ -17,6 +17,13 @@ non-portable and would give application runtimes ownership of corpus semantics.
 Rune owns authored SME content. Dendrite may expose that content to any client.
 The client—not Rune or Dendrite—decides which depth its current activity needs.
 
+When an ambient entry's theoretical warrant or transfer scope materially
+affects its use, the caller can resolve `grounding-ambient-sme` through the
+canonical fold. This brings in `theory` for the entry-to-warrant mapping,
+`researcher` for primary-source discovery, and `rigor` for challenge. It does
+not automatically append theory prose to every ambient entry or replace the
+subject SME's own judgment; see [`theory-grounding.md`](theory-grounding.md).
+
 ## Grounding grammar
 
 A grounding may add zero to three repeatable clauses:

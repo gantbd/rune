@@ -9,11 +9,14 @@ use shared::ir::{Actor, EffectDecl, Event, Gate, Transition};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Preservation {
     structural_transition: bool,
+    emitted_signal_directionality: bool,
+    compelled_edge_causality: bool,
     guard_enforced: bool,
     invoke_enforced: bool,
     effects_enumerated: bool,
     precondition_enforced: bool,
     postcondition_enforced: bool,
+    rung_enforced: bool,
     authority_enforced: bool,
     executable_provenance: bool,
 }
@@ -61,6 +64,12 @@ fn observed(output: &str) -> Preservation {
     Preservation {
         structural_transition: output.contains("Ready") && output.contains("Done")
             || output.contains("ready") && output.contains("done"),
+        emitted_signal_directionality: output.contains("pub fn advance")
+            && output.contains("pub signal:")
+            && !output.contains("pub fn step(self, event:"),
+        compelled_edge_causality: output.contains("eligible.len() == 1")
+            && output.contains("CompelledCardinality")
+            && output.contains("chooser.choose"),
         guard_enforced: output.contains("holds(\"evidence-current\")"),
         invoke_enforced: output.contains("invoked(\"child-work-unit\")"),
         effects_enumerated: output.contains("effects_of") && output.contains("\"retain-receipt\""),
@@ -70,6 +79,8 @@ fn observed(output: &str) -> Preservation {
         // inert metadata.
         precondition_enforced: output.contains("named human gate is current"),
         postcondition_enforced: output.contains("receipt retained"),
+        rung_enforced: output.contains("CompelledCardinality")
+            && output.contains("ChoiceOutOfRange"),
         // Publishing a gate table is not enforcing it on the transition path.
         authority_enforced: output.contains("accountable-owner")
             && (output.contains("authorized(") || output.contains("authorize(")),
@@ -91,11 +102,14 @@ fn executable_target_semantic_preservation_baseline() {
 
     let structural_only = Preservation {
         structural_transition: true,
+        emitted_signal_directionality: false,
+        compelled_edge_causality: false,
         guard_enforced: false,
         invoke_enforced: false,
         effects_enumerated: false,
         precondition_enforced: false,
         postcondition_enforced: false,
+        rung_enforced: false,
         authority_enforced: false,
         executable_provenance: false,
     };
@@ -105,12 +119,21 @@ fn executable_target_semantic_preservation_baseline() {
         effects_enumerated: true,
         ..structural_only
     };
+    let rust_current = Preservation {
+        emitted_signal_directionality: true,
+        compelled_edge_causality: true,
+        precondition_enforced: true,
+        postcondition_enforced: true,
+        rung_enforced: true,
+        executable_provenance: true,
+        ..structural_only
+    };
 
     for (target, output) in cases {
-        let expected = if target == "gleam" {
-            gleam_current
-        } else {
-            structural_only
+        let expected = match target {
+            "rust" => rust_current,
+            "gleam" => gleam_current,
+            _ => structural_only,
         };
         assert_eq!(
             observed(&output),

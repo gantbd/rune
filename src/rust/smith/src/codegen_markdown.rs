@@ -93,7 +93,12 @@ pub fn render(actor: &Actor) -> String {
     {
         writeln!(out, "## Policy\n").unwrap();
         if !actor.permits.is_empty() {
-            writeln!(out, "- **Permits (effect lattice):** {}", actor.permits.join("; ")).unwrap();
+            writeln!(
+                out,
+                "- **Permits (effect lattice):** {}",
+                actor.permits.join("; ")
+            )
+            .unwrap();
         }
         for (state, rung) in &actor.rungs {
             writeln!(out, "- **Rung** `{state}`: {rung}").unwrap();
@@ -158,8 +163,12 @@ mod tests {
             states: vec!["closed".into(), "open".into()],
             initial: "closed".into(),
             events: vec![
-                shared::ir::Event { name: "open".into() },
-                shared::ir::Event { name: "close".into() },
+                shared::ir::Event {
+                    name: "open".into(),
+                },
+                shared::ir::Event {
+                    name: "close".into(),
+                },
             ],
             compass: Some(shared::ir::Compass {
                 intent: "let people through, safely".into(),

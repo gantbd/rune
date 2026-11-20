@@ -35,23 +35,17 @@ impl SmithLspState {
     pub fn step(self, event: SmithLspEvent) -> Option<Self> {
         match (self, event) {
             (Self::Uninitialized, SmithLspEvent::Initialize) => Some(Self::Initialized),
-            (Self::Initialized, SmithLspEvent::InitializedNotif) => {
-                Some(Self::Initialized)
-            }
+            (Self::Initialized, SmithLspEvent::InitializedNotif) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::DidOpen) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::DidChange) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::DidClose) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::Formatting) => Some(Self::Initialized),
-            (Self::Initialized, SmithLspEvent::OnTypeFormatting) => {
-                Some(Self::Initialized)
-            }
+            (Self::Initialized, SmithLspEvent::OnTypeFormatting) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::DocumentSymbol) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::Hover) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::Completion) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::References) => Some(Self::Initialized),
-            (Self::Initialized, SmithLspEvent::WorkspaceSymbol) => {
-                Some(Self::Initialized)
-            }
+            (Self::Initialized, SmithLspEvent::WorkspaceSymbol) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::Rename) => Some(Self::Initialized),
             (Self::Initialized, SmithLspEvent::Shutdown) => Some(Self::ShuttingDown),
             (Self::Uninitialized, SmithLspEvent::Exit) => Some(Self::Exited),

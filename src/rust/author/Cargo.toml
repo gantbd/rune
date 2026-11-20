@@ -1,0 +1,16 @@
+[package]
+name = "rune-author"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Closed, review-first request front end for legal Rune machine candidates."
+
+[[bin]]
+name = "rune-author"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.10"
+smith = { path = "../smith" }
+

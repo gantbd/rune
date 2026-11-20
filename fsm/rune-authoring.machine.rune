@@ -1,0 +1,423 @@
+(machine rune-authoring
+  (rosetta
+    (intent "turn one reviewed, versioned Rosetta and explicit machine topology into a legal Rune candidate, validate it with Scry, and prepare a semantics-preserving Smith projection without inventing missing law or publishing workspace changes")
+    (values semantic-preservation typed-uncertainty closed-grammar compilation-as-proof least-authority human-review)
+    (outcomes "missing intent, ownership, authority, outcome, scope, example, dialect, or topology becomes a typed question rather than guessed syntax" "the candidate contains only clauses admitted by the selected Rune dialect and retains an exact mapping from reviewed intent to concrete syntax and typed IR" "Scry rejection and Smith incompatibility preserve the reviewed obligations, emit zero admitted artifact bytes, and name the revision required" "a successful run prepares exact source, typed IR, validation, compatibility, compiler, and projection identities for human review without publishing or authorizing the candidate")
+    (who "an accountable human design authority, a Dendrite-grounded stakeholder-SME ensemble, the Rune authoring service, Scry, Smith, and a separate Vellum publication owner")
+    (what "one bounded authoring transaction from reviewed structured intent to a privately prepared Rune and Rust projection candidate")
+    (when "after task prose has been interpreted into a reviewable Rosetta and explicit holes, and before any canonical source or generated artifact is published")
+    (where "a closed Rune-authoring component that may call Scry and a qualified Smith projection but has no ambient shell, filesystem mutation, task mutation, approval, or rollout authority")
+    (why "free-form model generation can invent contracts while hand-authored syntax churn wastes frontier attention; a typed compiler-front-end boundary can mechanize syntax without weakening semantic authority")
+    (how "inspect a closed request; return typed questions for absent semantics; lower an admitted Rosetta and topology into legal concrete syntax; validate exact bytes with Scry; bind typed IR and source identities; require Smith compatibility and target verification; expose one review packet")
+    (extent "version-one machine authoring for one bounded candidate and one Rust projection; raw-prose interpretation, stakeholder standing, canonical publication, workspace mutation, approval, and rollout remain outside")
+    (examples "a reviewed state-and-edge draft becomes a Scry-valid machine plus a privately compiled Rust controller" "an invented postcondition clause is refused with the legal destination-state outcome pattern identified" "an absent authority owner becomes a typed question and no candidate is admitted"))
+  (initial request-received)
+
+  (state request-received
+    (context architecture-decision engineering-decision access-control-decision user-experience-decision)
+
+    (rosetta
+      (intent "bind one bounded authoring request without interpreting silence as permission")
+      (values exact-input typed-uncertainty)
+      (outcomes "the request version, dialect, reviewed Rosetta, topology, explicit holes, authority boundary, and requested projection are either all present or their absence is classified")
+      (who "the Rune authoring service at its admission boundary")
+      (what "the exact inert request bytes and their closed schema")
+      (when "before syntax construction or tool invocation")
+      (where "service-owned memory")
+      (why "syntax generation from incomplete prose would turn model inference into machine law")
+      (how "parse the closed request schema, reject unknown fields, retain exact bytes, and enumerate missing or contradictory semantics")
+      (extent "one request; no Rune, IR, projection, or external mutation")
+      (examples "version one with an explicit initial state is admitted for review" "missing outcome ownership is classified as a question")))
+
+  (state questions-pending
+    (context user-experience-decision human-impact-decision)
+
+    (rosetta
+      (intent "make unresolved design semantics actionable without filling them in")
+      (values human-agency epistemic-honesty)
+      (outcomes "each unresolved item has a stable request-local location, semantic category, reason, and concrete question; no candidate bytes are represented as admitted")
+      (who "the accountable design authority receiving questions from the authoring service")
+      (what "a typed clarification packet")
+      (when "the request lacks or contradicts a required semantic")
+      (where "the review boundary, not the Rune corpus")
+      (why "a human can resolve intent while the service cannot legitimately invent it")
+      (how "group holes by Rosetta field, topology element, authority, dialect, example, or requested target and retain the source location")
+      (extent "questions only; no syntax repair, projection, publication, or approval")
+      (examples "who owns the file-write effect?" "is failed a terminal state or a recoverable revision state?")))
+
+  (state rosetta-reviewed
+    (context stating-a-design-decision reviewing-ensemble-convergence)
+
+    (rosetta
+      (intent "admit exactly the structured meaning a human has reviewed")
+      (values accountable-design stakeholder-challenge)
+      (outcomes "the exact Rosetta, topology, explicit nonclaims, ensemble-fit answer, dissent, and human reviewer identity are bound to the request digest")
+      (who "the accountable human design authority after grounded stakeholder challenge")
+      (what "the semantic input eligible for deterministic lowering")
+      (when "all blocking questions are answered and review is attributable")
+      (where "the authoring transaction journal")
+      (why "grammar correctness cannot substitute for fitness or accountable meaning")
+      (how "bind the reviewed request digest, review receipt, ensemble evidence identities, retained gaps, and explicit nonclaims")
+      (extent "semantic admission for one candidate; not syntax validity, implementation approval, publication, or rollout")
+      (examples "the reviewer admits one seven-state topology while retaining a disputed recovery edge")))
+
+  (state candidate-constructed
+    (context formal-methods rust-code)
+
+    (rosetta
+      (intent "lower reviewed meaning into legal concrete Rune syntax without semantic deletion")
+      (values closed-grammar traceable-lowering no-silent-erasure)
+      (outcomes "every source semantic maps to a legal syntax node or a named typed refusal; the concrete syntax tree is canonical, bounded, and paired with a source-to-node map")
+      (who "the deterministic Rune authoring core")
+      (what "one in-memory concrete syntax candidate and mapping table")
+      (when "after semantic review and before Scry validation")
+      (where "service-owned private memory")
+      (why "mechanical grammar construction should be reproducible and inspectable")
+      (how "construct only dialect-versioned nodes, order canonical clauses, escape text, preserve every reviewed obligation, and refuse unknown constructs")
+      (extent "one machine candidate; no filesystem publication and no claim that Scry accepts it")
+      (examples "destination outcomes encode postconditions because the dialect has no postcondition clause")))
+
+  (state candidate-validated
+    (context formal-methods test-oracle-design)
+
+    (rosetta
+      (intent "bind exact Scry acceptance and typed IR to the candidate source")
+      (values executable-authority exact-lineage)
+      (outcomes "Scry accepts the exact candidate bytes under the selected dialect and the exact typed IR, source digest, validator identity, and source-to-node map agree")
+      (who "Scry as grammar authority and the authoring service as lineage binder")
+      (what "one structurally valid source and typed IR pair")
+      (when "after candidate construction and before target compatibility")
+      (where "a bounded private Scry invocation")
+      (why "a syntax-shaped string is not a legal Rune until the executable grammar accepts it")
+      (how "invoke the deployment-fixed Scry capability over exact buffered bytes, parse its closed result, and bind identities without rewriting rejected input")
+      (extent "structural and typed-IR validity only; not design fitness, target compatibility, publication, or approval")
+      (examples "Scry accepts the machine and returns typed actor IR tied to its source digest")))
+
+  (state projection-qualified
+    (context changing-existing-behavior instrumenting-test-pathways claiming-completion)
+
+    (rosetta
+      (intent "prepare one semantics-preserving projection and complete review packet without publishing it")
+      (values compilation-as-proof atomic-preparation observable-outcomes)
+      (outcomes "Smith reports an empty unsupported-obligation set, target-verifies the complete buffered Rust candidate, and the packet binds request, review, source, IR, Scry, Smith, target, projection, test, and instrumentation identities" "no workspace, task, approval, sign-off, or rollout mutation has occurred")
+      (who "qualified Smith, the authoring service, and the human reviewer who will receive the packet")
+      (what "one privately prepared source-plus-projection review packet")
+      (when "after exact Scry validation and complete semantic compatibility")
+      (where "private buffers and the human review surface")
+      (why "generation must remain separate from publication and human authority")
+      (how "run compatibility first, render and target-verify in memory, retain RED, USE, and golden-signal evidence, then expose exact bytes and lineage for review")
+      (extent "preparation only; Vellum publication and all downstream acceptance remain separate")
+      (examples "a Rust controller compiles privately and awaits review with all lineage digests")))
+
+  (state refused
+    (context diagnosing-failure reproducing-failure)
+
+    (rosetta
+      (intent "retain an actionable fail-closed result without weakening reviewed intent")
+      (values refusal-absorption semantic-preservation)
+      (outcomes "the failing stage, exact diagnostic, source location, preserved obligations, owner, and next action are retained; zero candidate or projection bytes are admitted or published")
+      (who "the authoring service after Scry, lineage, compatibility, or target-verification refusal")
+      (what "one terminal-for-this-attempt refusal packet")
+      (when "a deterministic stage cannot preserve or prove the reviewed request")
+      (where "the authoring transaction journal and operator feedback surface")
+      (why "editing around a refusal would weaken the compiler contract and hide the actual gap")
+      (how "classify the stage and owner, retain exact diagnostics and identities, discard unadmitted output, and require a new reviewed request or qualified tool evidence")
+      (extent "one failed attempt; no automatic retry, mutation, publication, or obligation deletion")
+      (examples "Scry rejects an unknown clause" "Smith names an unsupported authority settlement")))
+
+  (edge
+    (from request-received)
+    (to questions-pending)
+    (emit clarification-required)
+
+    (rosetta
+      (intent "surface every blocking semantic hole")
+      (values typed-uncertainty)
+      (outcomes "an actionable clarification packet exists")
+      (who "the authoring service")
+      (what "request-to-questions transition")
+      (when "a required field is missing or contradictory")
+      (where "the admission boundary")
+      (why "silence is not design authority")
+      (how "classify all blocking holes in one pass")
+      (extent "one request")
+      (examples "missing effect owner becomes a question"))
+    (precondition "the closed request parser found at least one missing or contradictory required semantic and produced no candidate bytes"))
+
+  (edge
+    (from questions-pending)
+    (to request-received)
+    (emit clarification-received)
+
+    (rosetta
+      (intent "reassess a fully attributable clarification revision")
+      (values reviewability)
+      (outcomes "one new exact request revision is eligible for admission")
+      (who "the accountable design authority and authoring service")
+      (what "questions-to-request transition")
+      (when "answers arrive")
+      (where "the admission boundary")
+      (why "answers must be rebound to the full request")
+      (how "construct a new request revision while retaining prior questions and answers")
+      (extent "one revision")
+      (examples "revision two names the effect owner"))
+    (precondition "an accountable reviewer supplied answers bound to every blocking question and a complete new request digest"))
+
+  (edge
+    (from request-received)
+    (to rosetta-reviewed)
+    (emit reviewed-intent-admitted)
+
+    (rosetta
+      (intent "admit complete reviewed meaning")
+      (values accountable-design)
+      (outcomes "deterministic lowering may begin")
+      (who "the accountable human design authority")
+      (what "request-to-review transition")
+      (when "the request is complete")
+      (where "the transaction journal")
+      (why "machine law needs attributable semantic authority")
+      (how "bind review and ensemble evidence to the request digest")
+      (extent "one candidate intent")
+      (examples "the exact topology is admitted"))
+    (precondition "the request schema is closed and complete, all explicit holes are resolved, the right-ensemble question and dissent are retained, and the accountable human admits the exact request digest"))
+
+  (edge
+    (from rosetta-reviewed)
+    (to candidate-constructed)
+    (emit syntax-candidate-constructed)
+
+    (rosetta
+      (intent "lower reviewed semantics into legal nodes")
+      (values deterministic-construction)
+      (outcomes "one canonical concrete syntax candidate and mapping exist")
+      (who "the Rune authoring core")
+      (what "review-to-candidate transition")
+      (when "every semantic has a known legal representation")
+      (where "private memory")
+      (why "known grammar work is mechanical")
+      (how "construct and format versioned nodes")
+      (extent "one candidate")
+      (examples "states and edges are emitted in reviewed order"))
+    (precondition "every reviewed semantic maps to an admitted node in the selected dialect, the mapping is total, and no obligation was deleted, rewritten, or inferred"))
+
+  (edge
+    (from rosetta-reviewed)
+    (to refused)
+    (emit lowering-refused)
+
+    (rosetta
+      (intent "refuse an unrepresentable reviewed semantic")
+      (values no-weakening)
+      (outcomes "the unsupported semantic and dialect owner are named")
+      (who "the Rune authoring core")
+      (what "lowering refusal")
+      (when "the grammar has no lawful representation")
+      (where "before candidate construction")
+      (why "output is not worth semantic loss")
+      (how "retain the total mapping failure and emit zero candidate bytes")
+      (extent "one attempt")
+      (examples "an invented clause has no dialect node"))
+    (precondition "at least one reviewed semantic lacks an admitted representation in the selected dialect and no candidate bytes were admitted"))
+
+  (edge
+    (from candidate-constructed)
+    (to candidate-validated)
+    (emit scry-validation-recorded)
+
+    (rosetta
+      (intent "advance only exact Scry-accepted bytes")
+      (values executable-authority)
+      (outcomes "source and typed IR identities are bound")
+      (who "Scry and the authoring service")
+      (what "candidate-to-validation transition")
+      (when "Scry accepts")
+      (where "the private validator boundary")
+      (why "grammar authority is executable")
+      (how "validate exact bytes and retain typed IR")
+      (extent "one source/IR pair")
+      (examples "the candidate passes the closed grammar"))
+    (precondition "Scry accepted the exact buffered candidate, returned closed typed IR, and source, map, validator, and IR identities are internally consistent"))
+
+  (edge
+    (from candidate-constructed)
+    (to refused)
+    (emit scry-refusal-recorded)
+
+    (rosetta
+      (intent "retain an exact grammar refusal without repair by deletion")
+      (values fail-closed-validation)
+      (outcomes "the diagnostic and source location are actionable")
+      (who "Scry and the authoring service")
+      (what "validation refusal")
+      (when "Scry rejects")
+      (where "the private validator boundary")
+      (why "the compiler must never be weakened")
+      (how "bind stderr or structured diagnostics and discard unadmitted output")
+      (extent "one attempt")
+      (examples "unknown postcondition clause is rejected"))
+    (precondition "Scry definitively rejected the exact candidate and no source, IR, or projection bytes were admitted or published"))
+
+  (edge
+    (from candidate-validated)
+    (to projection-qualified)
+    (emit projection-prepared)
+
+    (rosetta
+      (intent "prepare a fully compatible private projection")
+      (values semantic-preservation)
+      (outcomes "the complete review packet is ready")
+      (who "qualified Smith and the authoring service")
+      (what "validation-to-projection transition")
+      (when "compatibility and target verification succeed")
+      (where "private buffers")
+      (why "a weaker executable is not the same machine")
+      (how "assess every obligation, bind lineage, render, verify, and expose the packet")
+      (extent "one Rust target")
+      (examples "the generated controller compiles with exact lineage"))
+    (precondition "Smith reports complete Rust semantic compatibility for the exact source and IR, target verification succeeds before emission, and every required lineage and instrumentation identity is present"))
+
+  (edge
+    (from candidate-validated)
+    (to refused)
+    (emit projection-refusal-recorded)
+
+    (rosetta
+      (intent "stop when Smith cannot preserve or prove the machine")
+      (values refusal-absorption)
+      (outcomes "the exact unsupported obligation or verification failure is named")
+      (who "qualified Smith and the authoring service")
+      (what "projection refusal")
+      (when "compatibility, lineage, rendering, or verification fails")
+      (where "before review-packet admission")
+      (why "projection cannot weaken source law")
+      (how "retain the compatibility report and emit zero admitted projection bytes")
+      (extent "one attempt")
+      (examples "authority settlement is unsupported"))
+    (precondition "Smith reports an unsupported or unresolved semantic, incomplete lineage, or target-verification failure and no projection bytes were admitted or published"))
+
+  (signal clarification-required
+    (rosetta
+      (intent "announce typed unresolved semantics")
+      (values honesty)
+      (outcomes "a reviewer can answer without reading compiler noise")
+      (who "design reviewers")
+      (what "clarification signal")
+      (when "admission finds holes")
+      (where "review surface")
+      (why "questions are better than invented law")
+      (how "emit categories and locations")
+      (extent "one request")
+      (examples "authority owner missing")))
+
+  (signal clarification-received
+    (rosetta
+      (intent "announce a complete clarification revision")
+      (values provenance)
+      (outcomes "admission can repeat")
+      (who "transaction observers")
+      (what "clarification response signal")
+      (when "answers are bound")
+      (where "transaction journal")
+      (why "revisions need identity")
+      (how "emit old and new request digests")
+      (extent "one revision")
+      (examples "revision two received")))
+
+  (signal reviewed-intent-admitted
+    (rosetta
+      (intent "announce accountable semantic admission")
+      (values accountability)
+      (outcomes "lowering may begin")
+      (who "transaction observers")
+      (what "review signal")
+      (when "review settles")
+      (where "transaction journal")
+      (why "meaning precedes syntax")
+      (how "emit request and receipt identities")
+      (extent "one request")
+      (examples "version one admitted")))
+
+  (signal syntax-candidate-constructed
+    (rosetta
+      (intent "announce deterministic concrete syntax")
+      (values traceability)
+      (outcomes "Scry may validate exact bytes")
+      (who "transaction observers")
+      (what "construction signal")
+      (when "lowering completes")
+      (where "private authoring boundary")
+      (why "construction and validation are distinct")
+      (how "emit source and map digests")
+      (extent "one candidate")
+      (examples "candidate digest recorded")))
+
+  (signal lowering-refused
+    (rosetta
+      (intent "announce an unrepresentable reviewed semantic")
+      (values no-weakening)
+      (outcomes "dialect work or redesign is required")
+      (who "design and Rune owners")
+      (what "lowering refusal signal")
+      (when "mapping is not total")
+      (where "operator feedback")
+      (why "unknown syntax must not be invented")
+      (how "emit semantic and dialect identities")
+      (extent "one attempt")
+      (examples "unsupported clause refused")))
+
+  (signal scry-validation-recorded
+    (rosetta
+      (intent "announce exact grammar acceptance")
+      (values proof)
+      (outcomes "target assessment may begin")
+      (who "transaction observers")
+      (what "validation signal")
+      (when "Scry accepts")
+      (where "transaction journal")
+      (why "typed IR needs provenance")
+      (how "emit source, IR, and validator identities")
+      (extent "one candidate")
+      (examples "Scry identity recorded")))
+
+  (signal scry-refusal-recorded
+    (rosetta
+      (intent "announce exact grammar refusal")
+      (values fail-closed)
+      (outcomes "revision is actionable")
+      (who "design and Rune owners")
+      (what "Scry refusal signal")
+      (when "Scry rejects")
+      (where "operator feedback")
+      (why "compiler refusal is evidence")
+      (how "emit diagnostic identity and location")
+      (extent "one attempt")
+      (examples "unknown clause at line twelve")))
+
+  (signal projection-prepared
+    (rosetta
+      (intent "announce a privately verified projection packet")
+      (values compilation-as-proof)
+      (outcomes "human review may begin")
+      (who "transaction observers and reviewer")
+      (what "projection signal")
+      (when "Smith completes")
+      (where "review surface")
+      (why "preparation is not publication")
+      (how "emit complete lineage and nonclaims")
+      (extent "one target")
+      (examples "Rust packet ready")))
+
+  (signal projection-refusal-recorded
+    (rosetta
+      (intent "announce a fail-closed projection result")
+      (values semantic-preservation)
+      (outcomes "the owning capability or design revision is clear")
+      (who "design and Smith owners")
+      (what "projection refusal signal")
+      (when "Smith refuses")
+      (where "operator feedback")
+      (why "unsupported semantics must remain visible")
+      (how "emit compatibility report identity")
+      (extent "one attempt")
+      (examples "target lacks authority settlement"))))

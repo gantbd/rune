@@ -1,6 +1,6 @@
 # Code-generation semantic preservation
 
-Status: **required; implementation not yet qualified**.
+Status: **required; Rust self-hosting slice qualified, broader implementation incomplete**.
 
 ## Intent
 
@@ -12,11 +12,14 @@ lawful.
 
 This requirement was driven by compiling
 `fsm/task-agent-journey.machine.rune`: Scry's typed IR retains every edge
-precondition, while the current Rust and Erlang projections emit an
-unconditional state transition. Gleam retains guard and invoked-machine
-evaluation, but does not enforce the same complete set of preconditions and
-effects. That is an open compiler defect, not permission to reduce Gleam to the
-least-capable target.
+precondition, while the historical Rust and current Erlang projections emitted
+an unconditional state transition. Rust now qualifies emitted-signal
+directionality, compelled/choose causality, preconditions, destination
+postconditions, rungs, executable lineage, pre-emission target verification and
+content-free runtime observation. Gleam retains guard and
+invoked-machine evaluation, but does not enforce the same complete set of
+preconditions and effects. The remaining gaps are open compiler defects, not
+permission to reduce any target to a common denominator.
 
 ## Preservation law
 
@@ -131,10 +134,13 @@ inconclusive and cannot satisfy a release gate.
 This creates an explicit drift rail: source evolution yields a new machine
 identity; compiler evolution yields a new projection identity; test or
 instrumentation evolution yields new qualification evidence. None may borrow a
-green verdict from a different bundle. The bundle format, signing authority,
-key lifecycle, verification boundary and telemetry propagation are subsequent
-implementation slices; until they are qualified, executable provenance remains
-unsupported and Smith refuses executable emission.
+green verdict from a different bundle. The signed bundle format, signing
+authority and key lifecycle remain subsequent implementation slices. Rust's
+current qualified slice carries exact source, typed-IR and executing-Smith
+digests and emits bounded command/runtime observations; it does not claim a
+signature, external trust policy, or cross-target provenance. Other executable
+targets continue to refuse wherever their required provenance or semantics are
+unsupported.
 
 ## Qualification matrix
 

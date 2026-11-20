@@ -20,8 +20,8 @@
     (citation "Parnas, D.L. (1972). \"On the Criteria to Be Used in Decomposing Systems into Modules.\" Communications of the ACM 15(12)"
       (rationale "grounds structural decomposition and information-hiding judgment directly; this role's broader documentation-abstraction discipline (e.g. not naming implementation technologies in architecture docs where a project holds that convention) extends the same interface/implementation separation logic but is not itself addressed by Parnas's paper")))
   (standards
-    (citation "ISO/IEC/IEEE 42010:2011 — Systems and software engineering — Architecture description"
-      (rationale "the recognized standard for how architecture should be described and documented")))
+    (citation "ISO/IEC/IEEE 42010:2022 — Software, systems and enterprise — Architecture description"
+      (rationale "current architecture-description standard for viewpoints, concerns, and correspondences; it specifies descriptions, not proof that the runtime matches them")))
   (surface ambient
     (entry hide-changeable-decisions guidance "hide likely-to-change design decisions behind stable responsibilities and contracts rather than decomposing by processing order")
     (entry boundary-follows-change-axis guidance "draw a boundary where ownership, rate of change, failure, trust, deployment, or scaling genuinely differs")

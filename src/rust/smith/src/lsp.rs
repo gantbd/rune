@@ -154,38 +154,41 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
         "initialize" => {
             state.workspace_root = workspace_root_from_initialize(msg);
             vec![json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "result": {
-                "capabilities": {
-                    "textDocumentSync": 1,
-                    "diagnosticProvider": {
-                        "interFileDependencies": false,
-                        "workspaceDiagnostics": false
+                "jsonrpc": "2.0",
+                "id": id,
+                "result": {
+                    "capabilities": {
+                        "textDocumentSync": 1,
+                        "diagnosticProvider": {
+                            "interFileDependencies": false,
+                            "workspaceDiagnostics": false
+                        },
+                        "documentFormattingProvider": true,
+                        "documentOnTypeFormattingProvider": {
+                            "firstTriggerCharacter": "\n",
+                            "moreTriggerCharacter": [")"]
+                        },
+                        "documentSymbolProvider": true,
+                        "hoverProvider": true,
+                        "completionProvider": {
+                            "triggerCharacters": [" ", "("]
+                        },
+                        "referencesProvider": true,
+                        "workspaceSymbolProvider": true,
+                        "renameProvider": true
                     },
-                    "documentFormattingProvider": true,
-                    "documentOnTypeFormattingProvider": {
-                        "firstTriggerCharacter": "\n",
-                        "moreTriggerCharacter": [")"]
-                    },
-                    "documentSymbolProvider": true,
-                    "hoverProvider": true,
-                    "completionProvider": {
-                        "triggerCharacters": [" ", "("]
-                    },
-                    "referencesProvider": true,
-                    "workspaceSymbolProvider": true,
-                    "renameProvider": true
-                },
-                "serverInfo": { "name": "smith", "version": env!("CARGO_PKG_VERSION") }
-            }
-        })]
+                    "serverInfo": { "name": "smith", "version": env!("CARGO_PKG_VERSION") }
+                }
+            })]
         }
         "initialized" => Vec::new(),
         "shutdown" => vec![json!({"jsonrpc": "2.0", "id": id, "result": Value::Null})],
         "exit" => Vec::new(),
         "textDocument/didOpen" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u.to_string(),
                 None => return Vec::new(),
             };
@@ -198,7 +201,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![publish_diagnostics(&uri, &text, scry)]
         }
         "textDocument/didChange" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u.to_string(),
                 None => return Vec::new(),
             };
@@ -219,13 +225,19 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             }
         }
         "textDocument/didClose" => {
-            if let Some(uri) = msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            if let Some(uri) = msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 state.documents.remove(uri);
             }
             Vec::new()
         }
         "textDocument/formatting" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return Vec::new(),
             };
@@ -237,7 +249,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![json!({ "jsonrpc": "2.0", "id": id, "result": edits })]
         }
         "textDocument/onTypeFormatting" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return Vec::new(),
             };
@@ -253,7 +268,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![json!({ "jsonrpc": "2.0", "id": id, "result": edits })]
         }
         "textDocument/documentSymbol" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return vec![json!({ "jsonrpc": "2.0", "id": id, "result": [] })],
             };
@@ -265,7 +283,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![json!({ "jsonrpc": "2.0", "id": id, "result": symbols })]
         }
         "textDocument/hover" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return vec![json!({ "jsonrpc": "2.0", "id": id, "result": Value::Null })],
             };
@@ -285,7 +306,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![json!({ "jsonrpc": "2.0", "id": id, "result": result })]
         }
         "textDocument/completion" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return vec![json!({ "jsonrpc": "2.0", "id": id, "result": [] })],
             };
@@ -305,7 +329,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![json!({ "jsonrpc": "2.0", "id": id, "result": items })]
         }
         "textDocument/references" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return vec![json!({ "jsonrpc": "2.0", "id": id, "result": [] })],
             };
@@ -337,7 +364,10 @@ fn handle_message(msg: &Value, scry: &PathBuf, state: &mut State) -> Vec<Value> 
             vec![json!({ "jsonrpc": "2.0", "id": id, "result": symbols })]
         }
         "textDocument/rename" => {
-            let uri = match msg.pointer("/params/textDocument/uri").and_then(|v| v.as_str()) {
+            let uri = match msg
+                .pointer("/params/textDocument/uri")
+                .and_then(|v| v.as_str())
+            {
                 Some(u) => u,
                 None => return vec![json!({ "jsonrpc": "2.0", "id": id, "result": Value::Null })],
             };
@@ -368,10 +398,7 @@ fn publish_diagnostics(uri: &str, text: &str, scry: &PathBuf) -> Value {
     // Write the buffer to a temp file and run scry against it. scry
     // doesn't speak streaming stdin yet; the temp file path goes away
     // as soon as the call returns.
-    let tmp = std::env::temp_dir().join(format!(
-        "smith-lsp-{}.rune",
-        std::process::id()
-    ));
+    let tmp = std::env::temp_dir().join(format!("smith-lsp-{}.rune", std::process::id()));
     let _ = std::fs::write(&tmp, text);
 
     let diagnostics = match Command::new(scry)
@@ -547,7 +574,10 @@ fn indent_for_line(text: &str, line_index: usize) -> usize {
 
 /// Build a TextEdit that replaces a line's leading whitespace.
 fn replace_indent_edit(line_text: &str, line_index: usize, want: usize) -> Value {
-    let current = line_text.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+    let current = line_text
+        .chars()
+        .take_while(|c| *c == ' ' || *c == '\t')
+        .count();
     json!({
         "range": {
             "start": { "line": line_index, "character": 0 },
@@ -564,7 +594,10 @@ fn reindent_line(text: &str, line_index: usize) -> Vec<Value> {
         None => return Vec::new(),
     };
     let want = indent_for_line(text, line_index);
-    let current = line_text.chars().take_while(|c| *c == ' ' || *c == '\t').count();
+    let current = line_text
+        .chars()
+        .take_while(|c| *c == ' ' || *c == '\t')
+        .count();
     if current == want {
         Vec::new()
     } else {
@@ -635,8 +668,7 @@ fn document_symbols(text: &str) -> Vec<Value> {
 
     let states_group = symbol_group("states", 2, text, &actor.name, state_children);
     let events_group = symbol_group("events", 2, text, &actor.name, event_children);
-    let transitions_group =
-        symbol_group("transitions", 2, text, &actor.name, transition_children);
+    let transitions_group = symbol_group("transitions", 2, text, &actor.name, transition_children);
 
     let actor_range = locate_name_range(text, &actor.name);
     vec![json!({

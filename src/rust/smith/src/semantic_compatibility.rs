@@ -12,9 +12,34 @@ pub struct Report {
     pub unsupported: Vec<&'static str>,
 }
 
-pub fn analyze(actor: &Actor, gleam: bool) -> Report {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetSupport {
+    Rust,
+    Gleam,
+    Structural,
+}
+
+pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
     let mut preserved = vec!["structural-transition", "invalid-pair-refusal"];
-    let mut unsupported = vec!["executable-source-ir-provenance"];
+    let mut unsupported = Vec::new();
+
+    if target == TargetSupport::Rust {
+        preserved.extend([
+            "executable-source-ir-provenance",
+            "emitted-signal-directionality",
+            "compelled-edge-causality",
+            "content-free-runtime-observation",
+            "target-verification-before-emission",
+        ]);
+    } else {
+        unsupported.extend([
+            "executable-source-ir-provenance",
+            "emitted-signal-directionality",
+            "compelled-edge-causality",
+            "content-free-runtime-observation",
+            "target-verification-before-emission",
+        ]);
+    }
 
     let has_guard = actor
         .transitions
@@ -34,30 +59,38 @@ pub fn analyze(actor: &Actor, gleam: bool) -> Report {
         .any(|transition| transition.precondition.is_some());
 
     if has_guard {
-        if gleam {
+        if target == TargetSupport::Gleam {
             preserved.push("guard-evaluation");
         } else {
             unsupported.push("guard-evaluation");
         }
     }
     if has_invoke {
-        if gleam {
+        if target == TargetSupport::Gleam {
             preserved.push("invoked-machine-evaluation");
         } else {
             unsupported.push("invoked-machine-evaluation");
         }
     }
     if has_effect {
-        if gleam {
+        if target == TargetSupport::Gleam {
             preserved.push("effect-enumeration");
         }
         unsupported.push("effect-owner-settlement");
     }
     if has_precondition {
-        unsupported.push("transition-precondition-evaluation");
+        if target == TargetSupport::Rust {
+            preserved.push("transition-precondition-evaluation");
+        } else {
+            unsupported.push("transition-precondition-evaluation");
+        }
     }
     if !actor.postconditions.is_empty() {
-        unsupported.push("destination-postcondition-evaluation");
+        if target == TargetSupport::Rust {
+            preserved.push("destination-postcondition-evaluation");
+        } else {
+            unsupported.push("destination-postcondition-evaluation");
+        }
     }
     if !actor.gates.is_empty() || !actor.criteria.is_empty() {
         unsupported.push("transition-authority-enforcement");
@@ -69,7 +102,11 @@ pub fn analyze(actor: &Actor, gleam: bool) -> Report {
         unsupported.push("world-condition-evaluation");
     }
     if !actor.rungs.is_empty() {
-        unsupported.push("rung-enforcement");
+        if target == TargetSupport::Rust {
+            preserved.push("rung-enforcement");
+        } else {
+            unsupported.push("rung-enforcement");
+        }
     }
 
     Report {
@@ -108,7 +145,7 @@ mod tests {
 
     #[test]
     fn gleam_preserves_existing_strength_without_overclaiming_settlement() {
-        let report = analyze(&actor(), true);
+        let report = analyze(&actor(), TargetSupport::Gleam);
         assert!(report.preserved.contains(&"guard-evaluation"));
         assert!(report.preserved.contains(&"invoked-machine-evaluation"));
         assert!(report.preserved.contains(&"effect-enumeration"));
@@ -126,7 +163,7 @@ mod tests {
 
     #[test]
     fn structural_targets_disclose_every_richer_obligation() {
-        let report = analyze(&actor(), false);
+        let report = analyze(&actor(), TargetSupport::Structural);
         assert_eq!(
             report.preserved,
             ["structural-transition", "invalid-pair-refusal"]
@@ -139,6 +176,46 @@ mod tests {
             "destination-postcondition-evaluation",
             "rung-enforcement",
             "executable-source-ir-provenance",
+        ] {
+            assert!(report.unsupported.contains(&obligation), "{obligation}");
+        }
+    }
+
+    #[test]
+    fn executable_targets_disclose_signal_direction_and_edge_compulsion() {
+        let report = analyze(&actor(), TargetSupport::Structural);
+        assert!(
+            report
+                .unsupported
+                .contains(&"emitted-signal-directionality"),
+            "an executable target must not accept a Rune's emitted signal as caller authority"
+        );
+        assert!(
+            report.unsupported.contains(&"compelled-edge-causality"),
+            "an executable target must derive eligible edges from evidence before applying the rung law"
+        );
+    }
+
+    #[test]
+    fn rust_preserves_the_self_hosting_slice_without_overclaiming_other_semantics() {
+        let report = analyze(&actor(), TargetSupport::Rust);
+        for obligation in [
+            "executable-source-ir-provenance",
+            "emitted-signal-directionality",
+            "compelled-edge-causality",
+            "content-free-runtime-observation",
+            "target-verification-before-emission",
+            "transition-precondition-evaluation",
+            "destination-postcondition-evaluation",
+            "rung-enforcement",
+        ] {
+            assert!(report.preserved.contains(&obligation), "{obligation}");
+            assert!(!report.unsupported.contains(&obligation), "{obligation}");
+        }
+        for obligation in [
+            "guard-evaluation",
+            "invoked-machine-evaluation",
+            "effect-owner-settlement",
         ] {
             assert!(report.unsupported.contains(&obligation), "{obligation}");
         }

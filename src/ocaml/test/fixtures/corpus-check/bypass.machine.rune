@@ -1,0 +1,10 @@
+(machine bypass-fixture
+  (initial framing)
+  (state framing)
+  (state adversarial-validation)
+  (state finding-triage)
+  (state completion)
+  (edge (from framing) (to adversarial-validation))
+  (edge (from framing) (to completion))
+  (edge (from adversarial-validation) (to finding-triage))
+  (edge (from finding-triage) (to completion)))

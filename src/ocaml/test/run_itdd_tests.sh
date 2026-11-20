@@ -8,6 +8,7 @@ ROOT="$(cd "$HERE/../../.." && pwd)"
 MACHINE="${ITDD_MACHINE:-$ROOT/fsm/instrumented-tdd.machine.rune}"
 TDD_MACHINE="${TDD_MACHINE:-$ROOT/fsm/test-driven-change.machine.rune}"
 TRIGGERS="${TRIGGERS:-$ROOT/sme/triggers.fold.rune}"
+STRIDE_ROLE="${STRIDE_ROLE:-$ROOT/sme/security.stride.grounding.rune}"
 SCRY="${SCRY:-$ROOT/bin/scry}"
 FOLD_CHECK="${FOLD_CHECK:-$ROOT/bin/fold_check}"
 PASS=0
@@ -59,8 +60,36 @@ expect_contains "unexpected valid paths reframe the model" "$MACHINE" \
   "(from validation) (to framing) (emit path-reframe)"
 expect_contains "completion requires end-state and pathway evidence" "$MACHINE" \
   "both the end-state assertion and the pathway assessment pass"
-expect_contains "declares the narrow tester plus observability route" "$TRIGGERS" \
-  "(rule instrumenting-test-pathways tester observability)"
+expect_contains "declares the narrow observability route" "$TRIGGERS" \
+  "(rule instrumenting-test-pathways observability)"
+expect_contains "declares a separate tester oracle route" "$TRIGGERS" \
+  "(rule test-oracle-design tester)"
+expect_contains "ITDD framing routes security test design for any code" "$MACHINE" \
+  "(context architecture-flow-review test-oracle-design instrumenting-test-pathways security-test-design)"
+expect_contains "ITDD validation revisits security tests" "$MACHINE" \
+  "(context claiming-completion test-oracle-design instrumenting-test-pathways security-test-design)"
+expect_contains "framing checks all six STRIDE categories" "$MACHINE" \
+  "Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege"
+expect_contains "red tests include identified security threats" "$MACHINE" \
+  "threat-derived regression tests"
+expect_contains "completion bars unresolved introduced threats" "$MACHINE" \
+  "no introduced threat lacks a passing countermeasure test and adversarial challenge"
+expect_contains "a missing threat returns to framing" "$MACHINE" \
+  "validation classified a framing or threat-model failure"
+expect_contains "security evidence gates live verification" "$MACHINE" \
+  "validation's outcomes hold and end-state, path, and security claims pass"
+expect_contains "live verification exercises applicable threat cases" "$MACHINE" \
+  "applicable threat-derived tests through the real entry point"
+expect_contains "security test design routes security and STRIDE grounding" "$TRIGGERS" \
+  "(rule security-test-design security security.stride)"
+
+if [ -f "$STRIDE_ROLE" ] && "$SCRY" "$STRIDE_ROLE" >/dev/null 2>&1; then
+  PASS=$((PASS + 1))
+  printf '  ok  STRIDE grounding is present and scry-valid\n'
+else
+  FAIL=$((FAIL + 1))
+  FAILS="${FAILS}\n  FAIL STRIDE grounding is absent or scry-invalid"
+fi
 
 if [ -f "$TDD_MACHINE" ] && "$SCRY" "$TDD_MACHINE" >/dev/null 2>&1; then
   PASS=$((PASS + 1))
@@ -68,6 +97,16 @@ if [ -f "$TDD_MACHINE" ] && "$SCRY" "$TDD_MACHINE" >/dev/null 2>&1; then
 else
   FAIL=$((FAIL + 1))
   FAILS="${FAILS}\n  FAIL canonical TDD machine is absent or scry-invalid"
+fi
+
+out="$($FOLD_CHECK "$TRIGGERS" security-test-design --roles-dir "$ROOT/sme" 2>&1)"
+rc=$?
+if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -Fq "security.stride" && printf '%s' "$out" | grep -Fq "security"; then
+  PASS=$((PASS + 1))
+  printf '  ok  live fold_check resolves security and STRIDE\n'
+else
+  FAIL=$((FAIL + 1))
+  FAILS="${FAILS}\n  FAIL security-test-design route: exit ${rc}; output: ${out}"
 fi
 
 expect_contains "names the canonical TDD machine" "$TDD_MACHINE" \
@@ -79,9 +118,9 @@ expect_contains "ITDD is presumptive when pathway uncertainty is material" "$MAC
 
 out="$($FOLD_CHECK "$TRIGGERS" instrumenting-test-pathways --roles-dir "$ROOT/sme" 2>&1)"
 rc=$?
-if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -Fq "tester" && printf '%s' "$out" | grep -Fq "observability"; then
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -Fxq "instrumenting-test-pathways: observability"; then
   PASS=$((PASS + 1))
-  printf '  ok  live fold_check resolves tester and observability\n'
+  printf '  ok  live fold_check resolves observability only\n'
 else
   FAIL=$((FAIL + 1))
   FAILS="${FAILS}\n  FAIL ITDD route: exit ${rc}; output: ${out}"

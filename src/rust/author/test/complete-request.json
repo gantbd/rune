@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "dialect": {"kind": "machine", "version": 1},
+  "review": {
+    "human": "accountable-human-design-authority",
+    "ensemble_fit": "yes",
+    "evidence": ["sha256:14fad3a0af935394c7484e88304d7e2d9636ff76ff7517301808c638b4d31be8"],
+    "dissent": ["structured formal-methods, agent-systems, and operator surfaces remain absent"]
+  },
+  "holes": [],
+  "projection": "rust",
+  "machine": {
+    "name": "one",
+    "rosetta": {
+      "intent": "retain one reviewed terminal outcome",
+      "values": ["semantic-preservation"],
+      "outcomes": ["the exact reviewed outcome is present"],
+      "who": "the accountable design authority",
+      "what": "one terminal machine",
+      "when": "after exact review",
+      "where": "the private authoring boundary",
+      "why": "the smallest complete case proves deterministic construction",
+      "how": "construct one legal state and no invented transitions",
+      "extent": "one terminal state; no effects or publication",
+      "examples": ["a reviewed terminal state becomes legal Rune syntax"]
+    },
+    "initial": "start",
+    "states": [
+      {
+        "name": "start",
+        "context": ["stating-a-design-decision"],
+        "rosetta": {
+          "intent": "hold the reviewed input before completion",
+          "values": ["reviewability"],
+          "outcomes": ["the reviewed input is ready to complete"],
+          "who": "the machine operator",
+          "what": "one initial state",
+          "when": "before completion",
+          "where": "the fixture machine",
+          "why": "one transition exercises generated obligations",
+          "how": "retain the input until its precondition passes",
+          "extent": "initial state only",
+          "examples": ["start emits finish when reviewed"]
+        }
+      },
+      {
+        "name": "done",
+        "context": ["claiming-completion"],
+        "rosetta": {
+          "intent": "represent the reviewed terminal outcome",
+          "values": ["exactness"],
+          "outcomes": ["the terminal outcome is observable"],
+          "who": "the machine observer",
+          "what": "one terminal state",
+          "when": "after construction",
+          "where": "the machine",
+          "why": "a terminal result needs an explicit state",
+          "how": "retain the reviewed outcome",
+          "extent": "terminal state only",
+          "examples": ["done has no outgoing edge"]
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "done",
+        "signal": "finish",
+        "precondition": "the exact reviewed input is admitted",
+        "rosetta": {
+          "intent": "advance the exact reviewed input to its terminal outcome",
+          "values": ["semantic-preservation"],
+          "outcomes": ["done's observable outcome holds"],
+          "who": "the machine operator",
+          "what": "the start-to-done transition",
+          "when": "after exact input admission",
+          "where": "the fixture machine",
+          "why": "the projection must enforce one real obligation",
+          "how": "evaluate the precondition and derive the emitted signal",
+          "extent": "one transition",
+          "examples": ["admitted input advances to done"]
+        }
+      }
+    ],
+    "signals": [
+      {
+        "name": "finish",
+        "rosetta": {
+          "intent": "announce the terminal transition",
+          "values": ["observability"],
+          "outcomes": ["observers can distinguish advancement"],
+          "who": "machine observers",
+          "what": "one emitted signal",
+          "when": "the transition advances",
+          "where": "the fixture observation boundary",
+          "why": "signals are outputs rather than caller commands",
+          "how": "derive finish from the admitted edge",
+          "extent": "one signal",
+          "examples": ["finish is returned after advancement"]
+        }
+      }
+    ]
+  }
+}

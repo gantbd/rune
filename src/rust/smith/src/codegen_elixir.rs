@@ -17,11 +17,7 @@ use std::fmt::Write as _;
 pub fn render(actor: &Actor) -> String {
     let module = format!("{}.Fsm", shared::case::to_upper_camel(&actor.name));
 
-    let events: BTreeSet<&str> = actor
-        .transitions
-        .iter()
-        .map(|t| t.event.as_str())
-        .collect();
+    let events: BTreeSet<&str> = actor.transitions.iter().map(|t| t.event.as_str()).collect();
 
     let mut out = String::new();
     out.push_str(&actor.context_comment("#")); // lens get (ADR-0150); empty if no context
@@ -95,8 +91,12 @@ mod tests {
             states: vec!["closed".into(), "open".into(), "locked".into()],
             initial: "closed".into(),
             events: vec![
-                shared::ir::Event { name: "open".into() },
-                shared::ir::Event { name: "close".into() },
+                shared::ir::Event {
+                    name: "open".into(),
+                },
+                shared::ir::Event {
+                    name: "close".into(),
+                },
             ],
             compass: None,
             narrative: Vec::new(),

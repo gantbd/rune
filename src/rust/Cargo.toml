@@ -8,6 +8,7 @@ resolver = "2"
 members = [
     "shared",
     "smith",
+    "author",
     "forge",
     "ley",
     "term",

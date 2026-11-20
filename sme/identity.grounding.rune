@@ -16,7 +16,7 @@
     (citation "Saltzer and Schroeder (1975). The Protection of Information in Computer Systems" (rationale "grounds least privilege, complete mediation, and separation of privilege"))
     (citation "Lampson, B.W. (1974). Protection" (rationale "grounds subjects, objects, access rights, and protection domains")))
   (standards
-    (citation "NIST SP 800-63-3 — Digital Identity Guidelines")
+    (citation "NIST SP 800-63-4 (2025) — Digital Identity Guidelines" (rationale "current NIST guidance for identity proofing, authentication, federation, and assertion lifecycle; supersedes SP 800-63-3"))
     (citation "ISO/IEC 24760-1:2019 — IT Security and Privacy — A framework for identity management")
     (citation "RFC 7644 — System for Cross-domain Identity Management: Protocol"))
   (surface ambient

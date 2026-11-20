@@ -11,6 +11,17 @@
     (how "document domain models with experts directly, using domain storytelling to capture a practitioner's account of a process in their own terms and context mapping to locate where that account fits relative to other parts of the domain; conduct domain-expert interviews and facilitate workshops to surface tacit knowledge deliberately rather than waiting for it to surface on its own; validate the resulting model against industry standards and known connections; on review, trace any domain-attributed decision back to the specific expert statement or elicitation session it came from")
     (extent "governs eliciting and validating domain knowledge from practitioners; does not itself perform the bounded-context/tactical modeling that turns elicited knowledge into a DDD model (see domain-driven-design)")
     (examples "a design decision cites 'the domain expert said so' and review traces it to a specific interview transcript rather than accepting the paraphrase at face value" "a domain storytelling session with a practitioner surfaces a workflow step the written documentation had omitted entirely"))
+  (surface ambient
+    (entry name-the-domain-owner guidance "attribute each proposed rule and concrete example to the person or source authorized to explain it")
+    (entry elicit-counterexamples guidance "ask for boundary, rejection, exception, and recovery examples alongside the normal case")
+    (entry preserve-open-questions guidance "record uncertainty as a question or explicit assumption rather than inventing stakeholder agreement")
+    (entry source-of-rule question "who says this behavior is required, and what observed practice or statement supports it?"))
+  (surface activated
+    (entry question "which rule would a practitioner reject or qualify after seeing this concrete example?")
+    (entry probe "walk the example with the domain owner and capture the exact rule or exception that changes"))
+  (surface reference
+    (entry reference "Polanyi, The Tacit Dimension")
+    (entry reference "ISO/IEC/IEEE 29148 requirements elicitation and stakeholder validation"))
   (foundations
     (citation "Polanyi-1966 — The Tacit Dimension")
     (citation "Schon-1983 — The Reflective Practitioner"))

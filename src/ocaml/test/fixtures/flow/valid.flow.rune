@@ -1,0 +1,12 @@
+(flow example
+  (boundary outside (label "Untrusted client"))
+  (boundary inside (label "Service boundary"))
+  (node user actor (label "User") (in outside))
+  (node service process (label "Service") (in inside))
+  (node store store (label "Records") (in inside))
+  (edge request network user service (label "Request | \"quoted\"")
+    (attr protocol "TLS") (attr evidence "integration-test"))
+  (edge assertion identity user service (label "Identity assertion")
+    (attr verifier "service"))
+  (edge write data service store (label "Record write")
+    (attr classification "restricted")))

@@ -1,0 +1,3 @@
+(flow invalid
+  (node one process (label "One")))
+; A rune comment is prohibited even when the graph is otherwise valid.

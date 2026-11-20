@@ -6,10 +6,18 @@
       "given a context tag, fold_check names exactly which roles fold in, and re-running against the same tag always names the same roles"
       "an FSM stage tagged (context data-handling) and a dialogue agent asking fold_check TAG.fold.rune data-handling get the identical answer — one table, two consumers, per rune/req/folding.md's own settled scope"
       "a tag with no rule is a normal, informative outcome — nothing folds in beyond the default ensemble, not an error"
-      "instrumenting-test-pathways supplies tester and observability domain grounding to authored ITDD states without making either SME own the activity ordering"
+      "instrumenting-test-pathways supplies observability grounding for pathway measurement while test-oracle-design separately supplies tester grounding"
+      "security-test-design supplies security-by-design and STRIDE grounding to ITDD framing and validation for any code change, while the selected FSM retains test ordering and completion gates"
+      "behavior-example-design supplies domain-owner and user-task grounding while test-oracle-design separately supplies falsifiable executable-example grounding"
+      "test-oracle-design supplies tester grounding for the observable end-state claim in every development method"
+      "adversarial-security-validation supplies independent adversarial-test execution after implementation checks, distinct from security design and STRIDE categorization"
+      "user-acceptance-review supplies UX task-review grounding without replacing the user's own UADD acceptance authority"
+      "architecture-flow-review composes architecture, network, identity, and data grounding to map relevant cross-boundary flows without making method FSMs own domain architecture"
+      "instrumentation-fortification adds security grounding beside the observability role already supplied by instrumenting-test-pathways when attack-path evidence needs integrity, completeness, and confidentiality checks"
       "choosing-fsm-cycle-shape supplies PDCA/SDCA grounding at the narrow decision point where an FSM author determines whether a machine is a bounded generative cycle or a continuous standard-maintenance loop"
       "curating-model-context supplies context-engineering grounding when a real decision selects, projects, compresses, invalidates, or reconstructs finite model context"
       "designing-test-harness supplies test-harness-engineering grounding when evidence depends on constructing and owning a synchronized, isolated, live or simulated execution environment"
+      "formal-methods supplies specification, model-checking, and proof-method grounding where an authored state must preserve formal obligations"
       "release-packaging-decision supplies packaging grounding only when constructing or selecting an immutable distributable artifact"
       "strategy, architecture, engineering, operations, SRE, data, network, identity, privacy, cost, effectiveness/efficiency, planning, user-experience, humanism, creativity, refactoring, and maintainability doctrine is selected by the decision being made rather than loaded as a ceremonial author canon")
     (who "any consumer resolving what to fold in for a given context — an FSM-stage extraction tool walking a machine rune's own (context …) states, or a free-form agent mid-conversation supplying tags ad hoc; rune/sme/folding.grounding.rune's own methodology, whose mechanism this rule table is the real instance of")
@@ -46,16 +54,25 @@
       "fold_check triggers.fold.rune creative-exploration -> creativity"
       "fold_check triggers.fold.rune refactoring-change -> refactoring, maintainability, additive-change"
       "fold_check triggers.fold.rune reviewing-implementation-history -> historian"
-      "fold_check triggers.fold.rune instrumenting-test-pathways -> tester, observability"
+      "fold_check triggers.fold.rune instrumenting-test-pathways -> observability"
+      "fold_check triggers.fold.rune security-test-design -> security, security.stride"
+      "fold_check triggers.fold.rune behavior-example-design -> domain-expert, user-experience"
+      "fold_check triggers.fold.rune test-oracle-design -> tester"
+      "fold_check triggers.fold.rune adversarial-security-validation -> adversarial-tester"
+      "fold_check triggers.fold.rune user-acceptance-review -> user-experience"
+      "fold_check triggers.fold.rune architecture-flow-review -> architecture, network, identity, data"
+      "fold_check triggers.fold.rune instrumentation-fortification -> security"
       "fold_check triggers.fold.rune choosing-fsm-cycle-shape -> pdca-sdca"
       "fold_check triggers.fold.rune curating-model-context -> context-engineering"
       "fold_check triggers.fold.rune designing-test-harness -> test-harness-engineering"
+      "fold_check triggers.fold.rune formal-methods -> formal-methods"
       "fold_check triggers.fold.rune privacy-impact-decision -> privacy-engineering, data, identity, security, humanism"
       "fold_check triggers.fold.rune cost-governance-decision -> cost-engineering"
       "fold_check triggers.fold.rune effectiveness-efficiency-review -> effectiveness-efficiency"
       "fold_check triggers.fold.rune diagnosing-failure -> observability"
       "fold_check triggers.fold.rune reproducing-failure -> test-harness-engineering, tester"
-      "fold_check triggers.fold.rune migration-decision -> additive-change, operations"))
+      "fold_check triggers.fold.rune migration-decision -> additive-change, operations"
+      "fold_check triggers.fold.rune grounding-ambient-sme -> theory, researcher, rigor"))
   (rule data-handling data security)
   (rule external-calls network distributed-systems)
   (rule stating-a-design-decision rigor)
@@ -93,13 +110,22 @@
   (rule terminal-ui-code ui.tui)
   (rule data-lifecycle-decision data data-lifecycle)
   (rule reviewing-implementation-history historian)
-  (rule instrumenting-test-pathways tester observability)
+  (rule instrumenting-test-pathways observability)
+  (rule security-test-design security security.stride)
+  (rule behavior-example-design domain-expert user-experience)
+  (rule test-oracle-design tester)
+  (rule adversarial-security-validation adversarial-tester)
+  (rule user-acceptance-review user-experience)
+  (rule architecture-flow-review architecture network identity data)
+  (rule instrumentation-fortification security)
   (rule choosing-fsm-cycle-shape pdca-sdca)
   (rule curating-model-context context-engineering)
   (rule designing-test-harness test-harness-engineering)
+  (rule formal-methods formal-methods)
   (rule privacy-impact-decision privacy-engineering data identity security humanism)
   (rule cost-governance-decision cost-engineering)
   (rule effectiveness-efficiency-review effectiveness-efficiency)
   (rule diagnosing-failure observability)
   (rule reproducing-failure test-harness-engineering tester)
-  (rule migration-decision additive-change operations))
+  (rule migration-decision additive-change operations)
+  (rule grounding-ambient-sme theory researcher rigor))

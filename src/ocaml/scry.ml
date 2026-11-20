@@ -66,6 +66,7 @@ type error =
   | Config_error of string
   (* Node grammar (ADR-0186/0188/0191): the (machine|state|gate …) front. *)
   | Node_error of string
+  | Flow_error of string
   (* a located node error (ADR-0191 §3): message + a token to locate in source. *)
   | Node_error_at of string * string
 
@@ -91,6 +92,8 @@ let error_message = function
     Printf.sprintf "config rune: %s (ADR-0174)" s
   | Node_error s ->
     Printf.sprintf "node rune: %s" s
+  | Flow_error s ->
+    Printf.sprintf "flow rune: %s" s
   | Node_error_at (s, _) ->
     Printf.sprintf "node rune: %s" s
 
@@ -333,12 +336,27 @@ let validate_workspace_or_forge ~(head : string) (s : Sexp.t) : (unit, error lis
      add (Printf.sprintf "a %s rune must be (%s NAME …)" head head));
   match !errs with [] -> Ok () | es -> Error (List.rev es)
 
+(* Read incrementally rather than seeking for a length. Besides regular files,
+   this admits an explicit `-` stdin capability for bounded service adapters.
+   The parser and every validation rail remain identical; only the transport
+   stops assuming its input is seekable. *)
+let read_channel ic =
+  let buffer = Buffer.create 4096 in
+  let chunk = Bytes.create 4096 in
+  let rec loop () =
+    match input ic chunk 0 (Bytes.length chunk) with
+    | 0 -> Buffer.contents buffer
+    | count ->
+      Buffer.add_subbytes buffer chunk 0 count;
+      loop ()
+  in
+  loop ()
+
 let read_file path =
-  let ic = open_in path in
-  let n = in_channel_length ic in
-  let s = really_input_string ic n in
-  close_in ic;
-  s
+  if String.equal path "-" then read_channel stdin
+  else
+    let ic = open_in_bin path in
+    Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () -> read_channel ic)
 
 (* ---- Filename shape-suffix gate (ADR-0280) --------------------------------
    Typed runes may carry a shape-typed filename suffix `.<shape>.rune` whose
@@ -355,7 +373,7 @@ let read_file path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -2383,6 +2401,10 @@ let () =
             path shape (String.concat ", " recognized_suffixes));
        exit 3);
     (match head with
+     | "flow" ->
+       (match Flow_model.parse sexp with
+        | Ok _ -> print_endline (Sexp.to_string_hum sexp)
+        | Error errors -> report (List.map (fun e -> Flow_error e) errors))
      | "world" ->
        (match validate_world sexp with
         | Ok () -> print_endline (Sexp.to_string_hum sexp)

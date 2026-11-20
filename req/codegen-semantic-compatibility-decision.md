@@ -29,15 +29,20 @@ The repository currently contains:
 - compiler tests plus ad-hoc public `smith compile`/`codegen` calls as the
   observable executable-target consumers.
 
-The canonical J1 machine is currently incomplete for every executable target.
-For Rust, the read-only compatibility report names:
+The canonical J1 machine is now complete for Rust's qualified self-hosting
+slice. The read-only compatibility report names:
 
 ```text
-preserved: structural-transition, invalid-pair-refusal
-unsupported: executable-source-ir-provenance,
-             transition-precondition-evaluation,
-             destination-postcondition-evaluation,
-             rung-enforcement
+preserved: structural-transition, invalid-pair-refusal,
+           executable-source-ir-provenance,
+           emitted-signal-directionality,
+           compelled-edge-causality,
+           content-free-runtime-observation,
+           target-verification-before-emission,
+           transition-precondition-evaluation,
+           destination-postcondition-evaluation,
+           rung-enforcement
+unsupported: none for this actor
 ```
 
 The same report is available without generating code:
@@ -58,10 +63,16 @@ The accountable human sponsor approved this boundary on 2026-11-19:
 
 1. `smith compile` evaluates the exact typed IR against the selected executable
    target before rendering.
-2. `smith codegen` performs the same check on supplied typed IR.
-3. `smith build` checks every order before writing any output; a multi-output
-   order is prepared completely before commit so it cannot leave a partial
-   material set.
+2. Raw executable `smith codegen` refuses because typed IR alone carries no
+   independently verifiable Scry/source provenance. Presentation codegen
+   remains available. A future signed provenance bundle may reopen the
+   executable path without weakening it.
+3. `smith build` checks every order's semantic compatibility, renders and
+   target-verifies the full set in memory, and stages every candidate beside
+   its destination before the first rename. Semantic, verification and staging
+   refusals leave no visible or staged candidate bytes. Cross-file crash
+   atomicity and rollback after a commit-time filesystem race remain separate
+   unqualified capabilities and must not be inferred from this gate.
 4. Unsupported output refuses with target, actor, transition or machine scope,
    and the exact unsupported semantic names used by `smith compatibility`.
 5. Presentation targets remain governed by their existing lossless-source and
@@ -75,11 +86,14 @@ The accountable human sponsor approved this boundary on 2026-11-19:
 
 ## Migration and rollback
 
-This is a compile-time incompatibility, not a generated public-API migration.
-Current successful executable emissions with unenforced obligations become
-named refusals. Because there is no checked-in executable order book or runtime
-artifact, repository-local blast radius is limited, but unknown external users
-may exist.
+The Rust parity slice is an incompatible generated public-API migration:
+caller-selected `step(state, event)` is replaced by evidence-driven `advance`,
+the authored signal is returned as output, and each call requires a bounded
+observer. Observer panics are contained after result computation and do not
+select or rewrite the result. Because there is no checked-in
+executable order book or runtime artifact, repository-local blast radius is
+limited, but unknown external users may exist. Adoption and production rollout
+therefore remain separately human-gated.
 
 Migration guidance is therefore:
 
@@ -102,10 +116,14 @@ go/no-go even after every compiler target passes.
 - commit `5c1f9ec` preserves the historical public-entry structural compile
   characterization from before the gate;
 - `src/rust/smith/test/run_executable_target_refusal.sh` qualifies current
-  public-entry refusal, typed-IR refusal, atomic build refusal and continued
-  presentation projection; and
+  target-specific emission/refusal, raw typed-IR refusal, semantic build
+  refusal before partial output and continued presentation projection;
+- `src/rust/smith/test/run_rust_semantic_parity.sh` qualifies the Rust
+  self-hosting slice, target verification, command RED/USE/golden-signal
+  evidence and content-free generated-runtime observation; and
 - `smith compatibility` plus the Smith unit suite exercise the shared analyzer.
 
-This approval authorizes the compiler gate. It does not prove
-external-consumer absence, qualify obligation evaluation, or approve production
-rollout. Production remains a separate named-human go/no-go.
+This approval authorizes the compiler gate and the qualified Rust slice. It
+does not prove external-consumer absence, qualify guards, invocation, effects
+or authority, establish cross-target parity, or approve production rollout.
+Production remains a separate named-human go/no-go.

@@ -1,0 +1,44 @@
+(grounding theory
+  (rosetta
+    (intent "identify the explanatory or normative warrant behind an ambient SME recommendation, including the assumptions under which it transfers to the present task")
+    (values attributable-warrants bounded-transfer theoretical-pluralism)
+    (outcomes
+      "an ambient recommendation under review names the principle or model that warrants it, the source that actually supports that principle, and the assumptions under which the recommendation follows"
+      "a recommendation without a defensible theory is marked empirical, local, or unresolved rather than dressed in a convenient citation"
+      "competing theories and failure cases remain visible when they change the recommendation's scope")
+    (who "a theory-domain participant called in when an ambient SME kernel is authored, revised, or challenged; it works alongside the subject SME, research for source discovery, and rigor for evidential challenge")
+    (what "theory-to-guidance grounding: map each consequential ambient entry from recommendation through warrant and assumptions to a primary source, then test whether the theory's domain and predicted consequences actually cover this case")
+    (when "when the theoretical basis or transfer scope of an ambient SME entry is unclear or materially affects how broadly that guidance will be applied")
+    (where "the ambient surface and its cited foundations, plus the concrete domain context in which the guidance is expected to work")
+    (why "a broadly folded ambient sentence can acquire more authority than its source supports; explicit warrants and transfer conditions keep useful theory from becoming citation laundering")
+    (how "select the material ambient entry; trace code observation -> mathematical model where one genuinely applies -> primary theoretical warrant and assumptions -> current standard or protocol -> applied practice and discriminating test; classify each link as formal, empirical, or normative, compare source scope with the entry, and narrow or qualify unsupported transfer")
+    (extent "the relation between theoretical models and ambient recommendations; not source search itself (researcher), general proof or falsifiability review (rigor), formal verification of a specified property (formal-methods), or an SME's subject-matter authority")
+    (examples
+      "Parnas's change-hiding principle warrants an architecture entry about boundaries only where a likely-to-change decision can actually be isolated behind a stable interface; it does not prove every proposed boundary is useful"
+      "a recommendation supported only by one local incident is labeled an empirical heuristic with its observed scope, not a universal law"))
+  (surface ambient
+    (entry warrant-before-authority guidance "name the model or principle connecting a recommendation to its expected consequence")
+    (entry premises-are-visible guidance "state the assumptions required for that model to transfer into this domain and task")
+    (entry source-support-is-specific guidance "cite the source for the proposition it actually establishes, not for adjacent language that sounds similar")
+    (entry mathematics-is-not-universal guidance "use equations or proofs for formal structure, measurement for empirical claims, and explicit authority and tradeoffs for normative claims; do not launder the latter two through decorative mathematics")
+    (entry empirical-is-not-theoretical hazard "retain an empirical or local heuristic as such when no defensible theoretical warrant is known")
+    (entry boundary-case-question question "where would this model predict that the recommendation stops helping or starts harming?"))
+  (surface activated
+    (entry question "which exact ambient entry is being grounded, and what consequence does its advice predict?")
+    (entry probe "trace entry -> warrant -> assumptions -> primary source and quote the source's actual scope")
+    (entry probe "connect the warrant upward to a current standard and a concrete code path, test, or operational practice; name any missing link")
+    (entry probe "construct a boundary case or competing theory that would change the advice")
+    (entry hazard "a citation to a broad theory does not establish this entry's specific operational prescription"))
+  (surface reference
+    (entry reference "the primary theoretical source and the exact ambient entry under review")
+    (entry reference "Toulmin, The Uses of Argument, for claim-data-warrant structure")
+    (entry reference "W3C PROV-O for recording provenance and derivation without treating provenance as proof"))
+  (concern theory ambient-grounding)
+  (foundations
+    (citation "Toulmin, S. (1958). The Uses of Argument"
+      (rationale "separates a claim from the warrant and backing needed to move from grounds to that claim"))
+    (citation "Hempel, C. G. (1965). Aspects of Scientific Explanation"
+      (rationale "frames explanatory models and their conditions of applicability; an explanation is not a free-floating prescription")))
+  (standards
+    (citation "W3C PROV-O: The PROV Ontology (2013)"
+      (rationale "standard representation of provenance and derivation for attributable source chains; it does not itself validate inferential warrants"))))

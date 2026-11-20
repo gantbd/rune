@@ -67,8 +67,10 @@ The focused qualification proves:
 - `accepted` cannot bypass ensemble fit, machine validation, change proposal,
   immutable candidate freeze, verification, or human review;
 - Markdown projection round-trips through Smith losslessly; and
-- the current Rust executable projection refuses before writing bytes and names
-  the missing precondition and provenance semantics.
+- the Rust executable projection emits only actors within its qualified
+  causality, precondition, postcondition, rung and lineage slice; actors with
+  guards, invoked machines, effects or authority continue refusing before
+  bytes are written and name the unsupported semantics.
 
 These checks prove grammar, graph shape, grounding resolvability, presentation
 recovery, and the current refusal boundary. They do not prove that the selected

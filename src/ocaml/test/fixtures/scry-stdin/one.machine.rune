@@ -1,0 +1,28 @@
+(machine one
+  (rosetta
+    (intent "validate one exact Rune through a non-seekable input")
+    (values exact-bytes closed-grammar)
+    (outcomes "file and stdin validation produce byte-identical typed IR")
+    (who "Scry's transport adapter and parser")
+    (what "one terminal machine fixture")
+    (when "during focused stdin qualification")
+    (where "Scry's input boundary")
+    (why "service callers should not need a caller-selected filesystem path")
+    (how "read a bounded pipe incrementally and pass the same bytes to the same parser")
+    (extent "input transport only; grammar and validation are unchanged")
+    (examples "cat one.machine.rune | scry -"))
+  (initial done)
+
+  (state done
+    (rosetta
+      (intent "represent successful terminal validation")
+      (values exactness)
+      (outcomes "the terminal state is present")
+      (who "the fixture observer")
+      (what "one terminal state")
+      (when "after parsing")
+      (where "the fixture machine")
+      (why "the smallest legal machine isolates the transport")
+      (how "declare no outgoing transitions")
+      (extent "one state")
+      (examples "done"))))

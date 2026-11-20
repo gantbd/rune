@@ -62,12 +62,7 @@ pub fn render(actor: &Actor) -> String {
     }
 
     // The machine's shape.
-    writeln!(
-        out,
-        "The machine begins in the {} state.",
-        actor.initial
-    )
-    .unwrap();
+    writeln!(out, "The machine begins in the {} state.", actor.initial).unwrap();
     writeln!(
         out,
         "It has {} states: {}.",
@@ -106,7 +101,11 @@ pub fn render(actor: &Actor) -> String {
     }
 
     // The authoritative source, for the verifiable round-trip (ADR-0183 §5).
-    writeln!(out, "\n---\nSource (authoritative — the rune this prose projects):").unwrap();
+    writeln!(
+        out,
+        "\n---\nSource (authoritative — the rune this prose projects):"
+    )
+    .unwrap();
     out.push_str(&actor.rune_source_block(""));
     out
 }
@@ -122,8 +121,12 @@ mod tests {
             states: vec!["watching".into(), "alarmed".into(), "sealing".into()],
             initial: "watching".into(),
             events: vec![
-                shared::ir::Event { name: "alarm".into() },
-                shared::ir::Event { name: "seal".into() },
+                shared::ir::Event {
+                    name: "alarm".into(),
+                },
+                shared::ir::Event {
+                    name: "seal".into(),
+                },
             ],
             compass: Some(shared::ir::Compass {
                 intent: "contain a breach".into(),

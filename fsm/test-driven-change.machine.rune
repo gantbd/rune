@@ -1,30 +1,31 @@
 (machine test-driven-change
   (rosetta
-    (intent "frame one bounded behavior change as an explicit red-test, implementation, validation, and real-verification cycle")
+    (intent "frame one bounded behavior change as an explicit red-test, implementation, validation, real-verification, and adversarial challenge cycle")
     (values test-first falsifiability bounded-revision real-verification)
-    (outcomes "the change has a named behavioral boundary and expected failure before code is edited" "implementation begins only after a test fails for the intended reason" "unit validation and applicable real-entry-point verification both pass before completion")
+    (outcomes "the change has a named behavioral boundary, expected failure, and STRIDE dispositions before code is edited" "implementation begins only after a test fails for the intended reason" "unit, applicable real-entry, and adversarial security checks pass before completion")
     (who "an agent implementing or repairing one bounded behavior change whose correctness can be decided from its end state without material pathway uncertainty")
     (what "the low-path-value profile of a PDCA-shaped TDD activity, distinct from both instrumented-tdd's pathway evidence and implement-from-spec's narrower machine-derived workflow")
     (when "only when a bounded behavior change has no meaningful execution-path question and pathway evidence would not affect a decision; ITDD is the presumptive frame when pathway uncertainty is material")
     (where "the development workflow around one cohesive repository slice")
     (why "TDD sequencing, revision, and completion gates are activity structure and belong in an FSM, but end-state-only tests have repeatedly left non-optimal or misunderstood pathways undisclosed; this lighter frame is therefore a deliberate exception to ITDD, not the ambient default")
-    (how "state why pathway evidence cannot change a decision; frame the boundary; establish a falsifiable red test; implement the smallest change; validate; prove the real entry point when applicable; revise on modeled failure and reframe when real verification disproves the boundary")
-    (extent "one bounded, low-path-value change ending only after modeled and applicable real verification pass; if retries, branches, ordering, fan-out, fallbacks, state transitions, or component crossings become consequential, reframe under instrumented-tdd")
+    (how "state why pathway evidence cannot change a decision; map applicable network, identity, and data flows and STRIDE cases; establish a falsifiable red test; implement minimally; validate and prove the real entry point; challenge the attack path and protected effect; repair current-slice findings and retain adjacent discoveries")
+    (extent "one bounded, low-path-value, language- and interface-neutral change ending only after modeled, real, and adversarial verification pass; if retries, branches, ordering, fan-out, fallbacks, state transitions, or component crossings become consequential, reframe under instrumented-tdd")
     (examples "extracting one class of inline TUI effects behind an AppEffect boundary" "repairing one backend behavior with a regression test and reusable live scenario"))
   (epistemic-tier bool)
   (initial framing)
 
   (state framing
+    (context architecture-flow-review test-oracle-design security-test-design)
     (rosetta
       (intent "name the behavior boundary, owner, invariant, and evidence required for one change")
       (values bounded-scope)
-      (outcomes "one cohesive behavior boundary, owning component, expected invariant, applicable domain tags, and unit/live evidence are named")
+      (outcomes "one cohesive behavior boundary, owning component, expected invariant, applicable domain tags, and unit/live evidence are named; affected elements have six-category STRIDE dispositions and introduced threats have countermeasure and test plans")
       (who "the implementing agent")
       (what "the Plan stage")
       (when "before the first test is written, and whenever real verification invalidates the boundary")
       (where "the repository's real production entry path")
       (why "a red test without a bounded claim can encode the wrong behavior precisely")
-      (how "inspect the real caller and owner, select domain tags, consume applicable SME grounding, and state the cheapest falsifiable proof")
+      (how "inspect the real caller and owner; map relevant network, identity, and data flows or record non-applicability; select domain tags and the cheapest falsifiable proof; assess all six STRIDE categories for every affected element regardless of language or interface")
       (extent "planning only; no production edit")
       (examples "naming scheduled-job commands as the next inline TUI effect boundary")))
 
@@ -32,7 +33,7 @@
     (rosetta
       (intent "establish a test that fails for the intended missing behavior")
       (values falsifiability test-first)
-      (outcomes "a focused test exists, runs through the intended boundary, and fails for the expected reason")
+      (outcomes "a focused test exists, runs through the intended boundary, and fails for the expected reason; introduced threat controls have falsifiable tests, with intended red evidence when the defense is absent")
       (who "the implementing agent")
       (what "the test-first half of Plan")
       (when "after framing and before production implementation")
@@ -57,11 +58,11 @@
       (examples "returning a scheduled-job AppEffect while leaving reducer settlement unchanged")))
 
   (state validation
-    (context claiming-completion)
+    (context claiming-completion test-oracle-design security-test-design)
     (rosetta
       (intent "check the implementation against focused and broader deterministic tests")
       (values correctness bounded-revision)
-      (outcomes "focused tests, relevant broader tests, formatting, and static gates have recorded results")
+      (outcomes "focused behavior and threat-derived tests, relevant broader tests, formatting, and static gates have recorded results")
       (who "the implementing agent and deterministic test runners")
       (what "the modeled Check stage")
       (when "after the implementation compiles")
@@ -72,11 +73,11 @@
       (examples "effect-harness tests pass, then the TUI library suite and format checks pass")))
 
   (state live-verification
-    (context claiming-completion)
+    (context claiming-completion security-test-design)
     (rosetta
       (intent "exercise the real compiled entry point and inspect its external effect")
       (values reality-contact reusable-proof)
-      (outcomes "an applicable reusable live scenario passes through the real entry point, or a recorded reason establishes that no live surface applies")
+      (outcomes "an applicable reusable live behavior and abuse scenario passes through the real entry point, or a recorded reason establishes that no live surface applies")
       (who "the implementing agent driving the real system")
       (what "the real-world Check stage")
       (when "after deterministic validation passes and before completion")
@@ -86,11 +87,30 @@
       (extent "the applicable real behavior for this slice, not an unrelated whole-system tour")
       (examples "a compiled TUI scenario proves the command changes the scratch repository or scheduled-job list")))
 
+  (state adversarial-validation
+    (context claiming-completion adversarial-security-validation)
+    (rosetta
+      (intent "independently try to break the STRIDE countermeasures after the implementation's own checks")
+      (values falsifiability bounded-risk independence)
+      (outcomes "every applicable introduced threat has a recorded authorized attack attempt and protected-effect observation; bypasses and inconclusive attempts are not marked passed")
+      (who "an authorized adversarial reviewer, independent of the implementer where available")
+      (what "the adversarial Check stage")
+      (when "after modeled and applicable real verification, before completion")
+      (where "the affected real code or data-flow boundary in any language or interface")
+      (why "the author's regression can miss a plausible bypass")
+      (how "map actor, entry, authority, crossings, controls, evidence, and protected effect; use the STRIDE rows to attempt bounded, non-destructive misuse; inspect protected effects independently of any trace, record a minimal reproduction, and classify failure as a wrong defense or threat model")
+      (extent "the introduced threat set, not unrestricted penetration testing")
+      (examples "a forged local message fails to mutate state")))
+
+  (state finding-triage
+    (context claiming-completion)
+    (rosetta (intent "separate delivery-blocking findings from adjacent discoveries without discarding either") (values accountability bounded-scope) (outcomes "current-slice critical path findings, including introduced vulnerabilities and false verdicts, are repaired before closure; adjacent findings are durably recorded with owner, evidence, and priority") (who "the implementing agent and reviewer") (what "finding disposition in Check") (when "after the adversarial attempt and before completion") (where "the current change record and the project's durable backlog") (why "a new defect cannot be deferred as incidental, while unrelated discoveries must not disappear") (how "classify each finding by causal relation to this ask, affected invariant, severity, and urgency; return critical failures to their owner; retain adjacent items with reproduction and follow-up, escalating urgent unrelated risk") (extent "all findings discovered in the bounded slice") (examples "fix a new authorization bypass now; record an unrelated pre-existing parser limit with owner and reproduction")))
+
   (state completion
     (rosetta
       (intent "close the bounded change with traceable evidence and observation telemetry")
       (values earned-completion learning)
-      (outcomes "the framed claim is supported by red-to-green and applicable live evidence, and FSM/SME/interaction telemetry is recorded")
+      (outcomes "the framed claim is supported by red-to-green, applicable live, and adversarial evidence; no introduced threat lacks a passing countermeasure test and challenge; critical findings are resolved and adjacent discoveries retained; FSM/SME/interaction telemetry is recorded")
       (who "the implementing agent and reviewer")
       (what "the Act/terminal stage")
       (when "only after validation and real verification succeed")
@@ -118,9 +138,27 @@
   (edge (from live-verification) (to framing) (emit reframe)
     (rosetta (intent "restart planning when real behavior disproves the assumed boundary") (values reality-contact) (outcomes "the live finding becomes a revised claim rather than a local patch") (who "the implementing agent") (what "Check-to-Plan loop") (when "live verification fails or exposes a wrong boundary") (where "the PDCA loop") (why "a reality mismatch may invalidate the test model itself") (how "emit reframe and return to framing") (extent "repeat until the claim is correct or disclosed as blocked") (examples "the real terminal never forwards the tested key chord"))
     (precondition "live-verification recorded a failure or boundary contradiction"))
-  (edge (from live-verification) (to completion) (emit verified)
-    (rosetta (intent "close only after applicable real proof") (values earned-completion) (outcomes "the bounded change may be reported complete") (who "the implementing agent") (what "Check-to-Act transition") (when "live-verification outcomes hold") (where "the terminal edge") (why "completion must be earned by the strongest applicable evidence") (how "emit verified and enter completion") (extent "one terminal transition") (examples "the reusable compiled-TUI scenario passes"))
+  (edge (from live-verification) (to adversarial-validation) (emit verified)
+    (rosetta (intent "advance real proof to independent adversarial challenge") (values earned-completion) (outcomes "the bounded change is ready for attack attempts") (who "the implementing agent") (what "real-to-adversarial Check transition") (when "live-verification outcomes hold") (where "the Check stage") (why "real success does not prove resistance to misuse") (how "emit verified and enter adversarial-validation") (extent "one per verified attempt") (examples "the compiled scenario passes before forged-message challenge"))
     (precondition "live-verification's outcomes hold"))
+  (edge (from adversarial-validation) (to implementation) (emit defense-revise)
+    (rosetta (intent "repair an adversary-discovered bypass") (values bounded-revision) (outcomes "the control is fixed and regression evidence is added") (who "the agent") (what "adversarial Check-to-Do loop") (when "a bounded attempt bypasses a valid control") (where "the owning implementation") (why "a real bypass is not an acceptable completion debt") (how "emit defense-revise") (extent "repeat as needed") (examples "reject the forged message"))
+    (precondition "adversarial-validation recorded a control bypass"))
+  (edge (from adversarial-validation) (to framing) (emit threat-reframe)
+    (rosetta (intent "revise a missing or incorrect STRIDE threat model") (values learning) (outcomes "new threat and test plans enter framing") (who "the agent and reviewer") (what "adversarial Check-to-Plan loop") (when "an attack reveals a wrong boundary or missing threat") (where "framing") (why "a model error cannot be repaired by code alone") (how "emit threat-reframe") (extent "repeat as needed") (examples "identify a second message origin"))
+    (precondition "adversarial-validation recorded a threat-model failure"))
+  (edge (from adversarial-validation) (to finding-triage) (emit challenged)
+    (rosetta (intent "hand conclusive challenge evidence to finding disposition") (values accountability) (outcomes "all discovered findings are ready for classification") (who "the agent and adversarial reviewer") (what "adversarial-to-triage Check") (when "all applicable attacks and countermeasure tests pass, with no inconclusive introduced threat") (where "Check") (why "a passed challenge does not make adjacent discoveries vanish") (how "emit challenged") (extent "one per challenged attempt") (examples "forgery failed but an unrelated parser limit was found"))
+    (precondition "adversarial-validation's outcomes hold and no introduced threat is unchallenged or inconclusive"))
+  (edge (from finding-triage) (to implementation) (emit critical-revise)
+    (rosetta (intent "repair a current-slice critical finding") (values no-debt) (outcomes "the blocking defect re-enters implementation") (who "the agent") (what "Check-to-Do") (when "triage finds a current-slice defect") (where "the owning code") (why "introduced defects do not become backlog") (how "emit critical-revise") (extent "repeat as needed") (examples "fix the newly introduced bypass"))
+    (precondition "finding-triage recorded an unresolved current-slice implementation defect"))
+  (edge (from finding-triage) (to framing) (emit critical-reframe)
+    (rosetta (intent "reframe a critical boundary or threat-model finding") (values learning) (outcomes "the plan includes the missed invariant") (who "the agent") (what "Check-to-Plan") (when "triage finds a current-slice model defect") (where "framing") (why "a model gap cannot be treated as adjacent") (how "emit critical-reframe") (extent "repeat as needed") (examples "add the missing message origin"))
+    (precondition "finding-triage recorded an unresolved current-slice model defect"))
+  (edge (from finding-triage) (to completion) (emit disposition-recorded)
+    (rosetta (intent "close with blocking findings resolved and adjacent discoveries retained") (values earned-completion) (outcomes "the bounded change may be reported complete") (who "the agent and reviewer") (what "Check-to-Act") (when "no current-slice critical finding remains and adjacent items have durable owner, evidence, and priority") (where "terminal edge") (why "neither silent deferral nor silent loss is acceptable") (how "emit disposition-recorded") (extent "one terminal transition") (examples "the bypass is fixed and unrelated parser issue is tracked"))
+    (precondition "finding-triage's outcomes hold"))
 
   (signal framed (rosetta (intent "announce a bounded claim") (values clarity) (outcomes "a red-test target is visible") (who "workflow observers") (what "framing signal") (when "leaving framing") (where "the activity journal") (why "scope changes should be observable") (how "raised by the framing edge") (extent "one event") (examples "scheduled-job boundary framed")))
   (signal red-confirmed (rosetta (intent "announce intended red evidence") (values falsifiability) (outcomes "implementation is authorized") (who "workflow observers") (what "red signal") (when "leaving red-test") (where "the activity journal") (why "test-first claims need evidence") (how "raised by the red-test edge") (extent "one event") (examples "planner test fails as expected")))
@@ -128,4 +166,10 @@
   (signal revise (rosetta (intent "announce modeled validation failure") (values bounded-revision) (outcomes "implementation is re-entered") (who "workflow observers") (what "revision signal") (when "validation fails") (where "the activity journal") (why "failure loops should be explicit") (how "raised by the revision edge") (extent "one per failed validation") (examples "coverage test fails")))
   (signal validated (rosetta (intent "announce green modeled evidence") (values real-verification) (outcomes "live proof may begin") (who "workflow observers") (what "validation signal") (when "leaving green validation") (where "the activity journal") (why "modeled and live evidence differ") (how "raised by the validated edge") (extent "one per green attempt") (examples "unit suite passes")))
   (signal reframe (rosetta (intent "announce a reality-driven scope revision") (values learning) (outcomes "planning restarts with the live finding") (who "workflow observers") (what "reframe signal") (when "live verification contradicts the claim") (where "the activity journal") (why "wrong models must be revisable") (how "raised by the reframe edge") (extent "one per contradiction") (examples "terminal transport changes the input")))
-  (signal verified (rosetta (intent "announce earned completion evidence") (values earned-completion) (outcomes "the slice reaches its terminal state") (who "workflow observers") (what "verification signal") (when "live evidence passes") (where "the activity journal") (why "completion should be explicit") (how "raised by the completion edge") (extent "one terminal event") (examples "compiled-client scenario passes"))))
+  (signal verified (rosetta (intent "announce real-entry evidence") (values reality-contact) (outcomes "adversarial challenge begins") (who "workflow observers") (what "verification signal") (when "live evidence passes") (where "the activity journal") (why "real success is not an attack attempt") (how "raised by verified") (extent "one per pass") (examples "compiled-client scenario passes")))
+  (signal defense-revise (rosetta (intent "announce a bypass") (values bounded-revision) (outcomes "implementation resumes") (who "observers") (what "adversary failure signal") (when "a control fails") (where "activity record") (why "bypasses block closure") (how "raised by defense-revise") (extent "one per finding") (examples "forged message accepted")))
+  (signal threat-reframe (rosetta (intent "announce an incorrect threat model") (values learning) (outcomes "framing resumes") (who "observers") (what "adversary model signal") (when "a boundary was missing") (where "activity record") (why "the model must learn") (how "raised by threat-reframe") (extent "one per finding") (examples "second origin found")))
+  (signal challenged (rosetta (intent "announce adversarial evidence") (values earned-completion) (outcomes "finding triage begins") (who "observers") (what "challenge signal") (when "all introduced threats were challenged successfully") (where "activity record") (why "findings still need disposition") (how "raised by challenged") (extent "one per challenge") (examples "forgery attempt denied")))
+  (signal critical-revise (rosetta (intent "announce a blocking implementation finding") (values no-debt) (outcomes "implementation resumes") (who "observers") (what "triage signal") (when "critical code defect found") (where "activity record") (why "blocking issues cannot be deferred") (how "raised by critical-revise") (extent "one per finding") (examples "bypass repaired")))
+  (signal critical-reframe (rosetta (intent "announce a blocking model finding") (values learning) (outcomes "framing resumes") (who "observers") (what "triage signal") (when "critical model gap found") (where "activity record") (why "the boundary must be corrected") (how "raised by critical-reframe") (extent "one per finding") (examples "origin added")))
+  (signal disposition-recorded (rosetta (intent "announce complete findings disposition") (values earned-completion) (outcomes "the slice reaches completion") (who "observers") (what "terminal signal") (when "critical findings are resolved and adjacent findings retained") (where "activity record") (why "no discovery is discarded") (how "raised by disposition-recorded") (extent "one terminal event") (examples "adjacent issue has owner"))))

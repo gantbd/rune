@@ -19,7 +19,7 @@ if [ "${GROUNDINGS+x}" != x ]; then
   } | sort -u)"
 fi
 GROUNDING="$ROOT/sme/context-engineering.grounding.rune"
-MACHINES="${MACHINES:-$ROOT/fsm/test-driven-change.machine.rune $ROOT/fsm/instrumented-tdd.machine.rune $ROOT/fsm/idea-storming.machine.rune $ROOT/fsm/safe-refactoring.machine.rune $ROOT/fsm/refinement.machine.rune $ROOT/fsm/diagnose-and-localize.machine.rune $ROOT/fsm/decision-cycle.machine.rune $ROOT/fsm/migration-cutover.machine.rune $ROOT/fsm/incident-learning.machine.rune}"
+MACHINES="${MACHINES:-$ROOT/fsm/test-driven-change.machine.rune $ROOT/fsm/instrumented-tdd.machine.rune $ROOT/fsm/behavior-driven-development.machine.rune $ROOT/fsm/instrumented-bdd.machine.rune $ROOT/fsm/user-acceptance-driven-development.machine.rune $ROOT/fsm/idea-storming.machine.rune $ROOT/fsm/safe-refactoring.machine.rune $ROOT/fsm/refinement.machine.rune $ROOT/fsm/diagnose-and-localize.machine.rune $ROOT/fsm/decision-cycle.machine.rune $ROOT/fsm/migration-cutover.machine.rune $ROOT/fsm/incident-learning.machine.rune}"
 PASS=0
 FAIL=0
 FAILS=""

@@ -52,7 +52,10 @@ fn bluf_rank(child: &Value) -> u8 {
 fn needs_quotes(s: &str) -> bool {
     s.is_empty()
         || s.chars().any(|c| {
-            c.is_whitespace() || c.is_control() || !c.is_ascii() || matches!(c, '(' | ')' | '"' | ';')
+            c.is_whitespace()
+                || c.is_control()
+                || !c.is_ascii()
+                || matches!(c, '(' | ')' | '"' | ';')
         })
 }
 
