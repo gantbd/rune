@@ -23,6 +23,9 @@ mod fmt;
 mod lifecycle;
 mod lsp;
 
+#[cfg(test)]
+mod semantic_baseline;
+
 #[derive(Parser, Debug)]
 #[command(
     name = "smith",
