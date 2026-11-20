@@ -40,6 +40,10 @@ enum EnvironmentCommand {
 #[derive(Args)]
 struct Inputs {
     #[arg(long)]
+    git: PathBuf,
+    #[arg(long)]
+    repository: PathBuf,
+    #[arg(long)]
     rustc: PathBuf,
     #[arg(long)]
     cargo: PathBuf,
@@ -59,7 +63,9 @@ struct EnvironmentPayload {
     version: u32,
     profile: String,
     source_commit: String,
+    source_tree: String,
     target: String,
+    git: VersionedTool,
     rustc: VersionedTool,
     cargo: VersionedTool,
     c_compiler: VersionedTool,
@@ -130,6 +136,22 @@ fn observe(inputs: &Inputs) -> Result<EnvironmentPayload, String> {
     if !valid_commit(&inputs.source_commit) {
         return Err("source commit must be 40 or 64 lowercase hexadecimal characters".into());
     }
+    let actual_commit = git_output(inputs, &["rev-parse", "HEAD"], "source commit")?;
+    if actual_commit != inputs.source_commit {
+        return Err(format!(
+            "source commit does not match repository HEAD: expected {}, observed {actual_commit}",
+            inputs.source_commit
+        ));
+    }
+    let source_tree = git_output(inputs, &["rev-parse", "HEAD^{tree}"], "source tree")?;
+    let worktree = git_output(
+        inputs,
+        &["status", "--porcelain=v1", "--untracked-files=all"],
+        "worktree status",
+    )?;
+    if !worktree.is_empty() {
+        return Err("repository has tracked or untracked changes outside the source commit".into());
+    }
     let rustc_version = command_output(&inputs.rustc, &["-vV"], "rustc version")?;
     let target = rustc_version
         .lines()
@@ -141,7 +163,12 @@ fn observe(inputs: &Inputs) -> Result<EnvironmentPayload, String> {
         version: 1,
         profile: PROFILE.into(),
         source_commit: inputs.source_commit.clone(),
+        source_tree,
         target,
+        git: VersionedTool {
+            sha256: sha256_file(&inputs.git)?,
+            version_output: command_output(&inputs.git, &["--version"], "Git version")?,
+        },
         rustc: VersionedTool {
             sha256: sha256_file(&inputs.rustc)?,
             version_output: rustc_version,
@@ -164,12 +191,23 @@ fn observe(inputs: &Inputs) -> Result<EnvironmentPayload, String> {
         target_path_remapped: true,
         hermetic: false,
         retained_dependencies: vec![
+            "installed Git executable and repository object database".into(),
             "installed Rust toolchain".into(),
             "local Cargo registry source cache".into(),
             "Apple C compiler, linker, SDK, ABI, and Mach-O loader".into(),
             "macOS kernel and arm64 CPU".into(),
         ],
     })
+}
+
+fn git_output(inputs: &Inputs, args: &[&str], label: &str) -> Result<String, String> {
+    let repository = inputs
+        .repository
+        .to_str()
+        .ok_or("repository path is not UTF-8")?;
+    let mut command_args = vec!["-C", repository];
+    command_args.extend_from_slice(args);
+    command_output(&inputs.git, &command_args, label)
 }
 
 fn command_output(program: &Path, args: &[&str], label: &str) -> Result<String, String> {

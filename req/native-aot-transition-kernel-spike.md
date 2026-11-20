@@ -396,6 +396,12 @@ unauthorized.
 
 ## Smith admission candidate — 2026-11-20
 
+The governing journey is
+[`fsm/native-smith-admission.machine.rune`](../fsm/native-smith-admission.machine.rune).
+Scry validates its exact source before the candidate can advance from admitted
+intent to immutable freeze, qualification, provenance, transparency checkpoint,
+and accountable human review.
+
 The bounded compiler is now exposed through `smith native-candidate`. This is a
 deliberately narrow Smith surface, not an alias for production code generation.
 It requires an explicit `--non-production` acknowledgement, retains canonical
@@ -413,14 +419,16 @@ the signed version-1 release-bundle format:
   after revocation and that a correctly signed request is refused outside the
   allowed-signers validity interval;
 - `smith-native-build-environment-spike` captures a durable, self-digested
-  statement of the exact Rust, Cargo, C compiler, Scry, lockfile, target and
-  reproducibility profile and re-verifies it against the live environment.
+  statement of the exact committed Git tree, Git, Rust, Cargo, C compiler,
+  Scry, lockfile, target and reproducibility profile and re-verifies it against
+  the live environment. Capture and verification refuse a mismatched commit or
+  a worktree containing tracked or untracked changes.
 
 The build evidence says `hermetic: false`. Locked, offline dependency use and
-same-host byte reproducibility are proven, but the Rust toolchain and registry
-cache, Apple compiler/linker/SDK/ABI/loader, and host kernel/CPU remain external
-dependencies. This is an explicit machine-checkable limit, not a hermeticity
-claim.
+same-host byte reproducibility are proven, but Git and its object database, the
+Rust toolchain and registry cache, Apple compiler/linker/SDK/ABI/loader, and
+host kernel/CPU remain external dependencies. This is an explicit
+machine-checkable limit, not a hermeticity claim.
 
 `smith-native-transparency-spike` maintains a durable, no-overwrite local hash
 chain. Before recording, it re-verifies the release bundle under the exact

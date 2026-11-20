@@ -11,8 +11,10 @@ cargo build --manifest-path "$root/src/rust/Cargo.toml" --package smith \
   --bin smith-native-build-environment-spike --locked --offline --quiet
 rustc_path=$(rustup which rustc)
 cargo_path=$(command -v cargo)
+git_path=$(command -v git)
 source_commit=$(git -C "$root" rev-parse HEAD)
 inputs=(
+  --git "$git_path" --repository "$root"
   --rustc "$rustc_path" --cargo "$cargo_path" --cc /usr/bin/cc
   --scry "$root/bin/scry" --cargo-lock "$root/src/rust/Cargo.lock"
   --source-commit "$source_commit"
@@ -29,11 +31,28 @@ jq -e '.status == "verified" and .hermetic == false and
   .retained_dependency_count == 4 and .evidence_sha256 != null' \
   "$work/verify.json" >/dev/null
 
+mismatched_inputs=("${inputs[@]}")
+mismatched_inputs[15]="0000000000000000000000000000000000000000"
+if "$tool" capture "${mismatched_inputs[@]}" \
+  --output "$work/mismatched-commit.json" >/dev/null 2>&1; then
+  echo 'build-environment capture accepted a commit other than repository HEAD' >&2
+  exit 1
+fi
+
+touch "$root/native-build-environment-untracked-sentinel"
+if "$tool" verify "${inputs[@]}" --evidence "$work/environment-a.json" \
+  >/dev/null 2>&1; then
+  rm -f "$root/native-build-environment-untracked-sentinel"
+  echo 'build-environment verifier accepted an uncommitted worktree' >&2
+  exit 1
+fi
+rm -f "$root/native-build-environment-untracked-sentinel"
+
 cp "$root/bin/scry" "$work/foreign-scry"
 chmod u+wx "$work/foreign-scry"
 printf '\000' >>"$work/foreign-scry"
 foreign_inputs=("${inputs[@]}")
-foreign_inputs[7]="$work/foreign-scry"
+foreign_inputs[11]="$work/foreign-scry"
 if "$tool" verify "${foreign_inputs[@]}" --evidence "$work/environment-a.json" \
   >/dev/null 2>&1; then
   echo 'build-environment verifier accepted a different Scry binary' >&2
@@ -47,9 +66,11 @@ jq -n \
   '{status:"native-build-environment-qualified",
     evidence_sha256:$evidence_sha256,source_commit:$source_commit,target:$target,
     checks:{byte_identical_capture:true,live_tools_reverified:true,
-      foreign_scry_refused:true,locked:true,offline:true,
+      exact_head_required:true,clean_committed_tree_required:true,
+      foreign_scry_refused:true,
+      locked:true,offline:true,
       stripped_release:true,paths_remapped:true},
-    hermetic:false,retained_dependency_count:4,
+    hermetic:false,retained_dependency_count:5,
     nonclaims:["Apple SDK and local Cargo registry remain external",
       "same-host evidence is not cross-toolchain reproducibility",
       "not Smith admission or production rollout"]}'

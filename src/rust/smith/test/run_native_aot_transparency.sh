@@ -16,6 +16,7 @@ trust_policy="$work/release/allowed-signers"
 revocation_policy="$work/release/revoked-keys"
 candidate_commit=$(git -C "$root" rev-parse HEAD)
 environment_inputs=(
+  --git "$(command -v git)" --repository "$root"
   --rustc "$(rustup which rustc)" --cargo "$(command -v cargo)" --cc /usr/bin/cc
   --scry "$root/bin/scry" --cargo-lock "$root/src/rust/Cargo.lock"
   --source-commit "$candidate_commit"
