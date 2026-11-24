@@ -1,0 +1,7 @@
+(domain RejectUnknownType
+  (version 1)
+  (module reject_unknown_type)
+  (types (record Value (field missing Absent)))
+  (ports (port Store (method load (args) (returns Value))))
+  (functions (function identity (args (arg value Value)) (returns Value) (body (arg value))))
+  (codecs (codec Value (encode encode_value) (decode decode_value))))

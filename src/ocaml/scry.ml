@@ -373,7 +373,7 @@ let read_file path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"; "domain"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -2332,6 +2332,117 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
    | _ -> add (Node_error "a fold rune is (fold NAME (rosetta …) (rule TAG role …)*)"));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
+(* A domain artifact is a closed, non-Turing schema/program.  Scry emits the
+   validated form as typed IR; Smith performs reference/type compatibility and
+   deterministic material lowering.  There is deliberately no raw target text. *)
+let validate_domain (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add message = errs := Node_error message :: !errs in
+  let valid_name value =
+    String.length value > 0
+    && let c = value.[0] in
+       ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c = '_')
+    && String.for_all (fun c ->
+         (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+         || (c >= '0' && c <= '9') || c = '_') value
+  in
+  let rec valid_type = function
+    | Sexp.Atom name -> valid_name name
+    | Sexp.List [ Sexp.Atom "option"; inner ] -> valid_type inner
+    | Sexp.List [ Sexp.Atom "result"; ok; err ] -> valid_type ok && valid_type err
+    | Sexp.List [ Sexp.Atom "array"; inner; Sexp.Atom bound ] ->
+      valid_type inner && (try let n = int_of_string bound in n > 0 && n <= 1_048_576 with Failure _ -> false)
+    | _ -> false
+  in
+  let rec valid_expr = function
+    | Sexp.List [ Sexp.Atom "arg"; Sexp.Atom _ ] -> true
+    | Sexp.List [ Sexp.Atom "bool"; Sexp.Atom ("true" | "false") ] -> true
+    | Sexp.List [ Sexp.Atom "u64"; Sexp.Atom n ] -> (try ignore (Int64.of_string n); true with Failure _ -> false)
+    | Sexp.List (Sexp.Atom "construct" :: Sexp.Atom _ :: fields) ->
+      fields <> [] && List.for_all (function Sexp.List [ Sexp.Atom "field"; Sexp.Atom _; e ] -> valid_expr e | _ -> false) fields
+    | Sexp.List [ Sexp.Atom "get"; e; Sexp.Atom _ ] -> valid_expr e
+    | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom _; Sexp.Atom _ ] -> true
+    | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom _; Sexp.Atom _; e ] -> valid_expr e
+    | Sexp.List [ Sexp.Atom ("eq" | "checked-add"); a; b ] -> valid_expr a && valid_expr b
+    | Sexp.List [ Sexp.Atom ("not" | "some" | "ok" | "err"); e ] -> valid_expr e
+    | Sexp.List [ Sexp.Atom "none" ] -> true
+    | Sexp.List (Sexp.Atom ("and" | "or") :: es) -> es <> [] && List.for_all valid_expr es
+    | _ -> false
+  in
+  let names = Hashtbl.create 32 in
+  let declare kind name =
+    if not (valid_name name) then add (Printf.sprintf "domain: invalid %s name '%s'" kind name)
+    else if Hashtbl.mem names name then add (Printf.sprintf "domain: duplicate declaration '%s'" name)
+    else Hashtbl.add names name kind
+  in
+  let valid_field head = function
+    | Sexp.List [ Sexp.Atom h; Sexp.Atom name; ty ] when h = head && valid_name name && valid_type ty -> true
+    | _ -> false
+  in
+  let validate_decl = function
+    | Sexp.List [ Sexp.Atom "newtype"; Sexp.Atom name; ty ] when valid_type ty -> declare "type" name
+    | Sexp.List [ Sexp.Atom "fixed-bytes"; Sexp.Atom name; Sexp.Atom width ] ->
+      declare "type" name;
+      (try let n = int_of_string width in if n <= 0 || n > 1_048_576 then add "domain: fixed-bytes bound is outside 1..=1048576"
+       with Failure _ -> add "domain: fixed-bytes width must be an integer")
+    | Sexp.List (Sexp.Atom "record" :: Sexp.Atom name :: fields) ->
+      declare "type" name;
+      if fields = [] || not (List.for_all (valid_field "field") fields) then
+        add (Printf.sprintf "domain: record %s needs (field NAME TYPE)+" name)
+    | Sexp.List (Sexp.Atom "enum" :: Sexp.Atom name :: variants) ->
+      declare "type" name;
+      if variants = [] || not (List.for_all (function
+        | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom v ] -> valid_name v
+        | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom v; ty ] -> valid_name v && valid_type ty
+        | _ -> false) variants) then add (Printf.sprintf "domain: enum %s has malformed variants" name)
+    | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom name; ty;
+                  Sexp.List [ Sexp.Atom "u64"; Sexp.Atom value ] ] when valid_type ty ->
+      declare "constant" name; (try ignore (Int64.of_string value) with Failure _ -> add "domain: invalid u64 constant")
+    | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom name; ty;
+                  Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom _ ] ] when valid_type ty -> declare "constant" name
+    | _ -> add "domain: unsupported type declaration"
+  in
+  let validate_port = function
+    | Sexp.List (Sexp.Atom "port" :: Sexp.Atom name :: methods) ->
+      declare "port" name;
+      if methods = [] || not (List.for_all (function
+        | Sexp.List [ Sexp.Atom "method"; Sexp.Atom m; Sexp.List (Sexp.Atom "args" :: args); Sexp.List [ Sexp.Atom "returns"; ty ] ] ->
+          valid_name m && valid_type ty && List.for_all (valid_field "arg") args
+        | _ -> false) methods) then add (Printf.sprintf "domain: port %s has malformed methods" name)
+    | _ -> add "domain: malformed port"
+  in
+  let validate_function = function
+    | Sexp.List [ Sexp.Atom "function"; Sexp.Atom name; Sexp.List (Sexp.Atom "args" :: args);
+                  Sexp.List [ Sexp.Atom "returns"; ty ]; Sexp.List [ Sexp.Atom "body"; body ] ]
+      when valid_name name && valid_type ty && List.for_all (valid_field "arg") args && valid_expr body -> declare "function" name
+    | Sexp.List [ Sexp.Atom "method"; Sexp.Atom owner; Sexp.Atom name; Sexp.List (Sexp.Atom "args" :: args);
+                  Sexp.List [ Sexp.Atom "returns"; ty ]; Sexp.List [ Sexp.Atom "body"; body ] ]
+      when valid_name owner && valid_name name && valid_type ty && List.for_all (valid_field "arg") args && valid_expr body ->
+      declare "method" (owner ^ "__" ^ name)
+    | _ -> add "domain: function uses unsupported or malformed syntax"
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "domain" :: Sexp.Atom name :: clauses) when valid_name name ->
+     let seen = Hashtbl.create 8 in
+     List.iter (function
+       | Sexp.List [ Sexp.Atom "version"; Sexp.Atom "1" ] -> Hashtbl.replace seen "version" true
+       | Sexp.List [ Sexp.Atom "module"; Sexp.Atom name ] when valid_name name -> Hashtbl.replace seen "module" true
+       | Sexp.List (Sexp.Atom "types" :: decls) -> Hashtbl.replace seen "types" true; List.iter validate_decl decls
+       | Sexp.List (Sexp.Atom "ports" :: ports) -> Hashtbl.replace seen "ports" true; List.iter validate_port ports
+       | Sexp.List (Sexp.Atom "functions" :: functions) -> Hashtbl.replace seen "functions" true; List.iter validate_function functions
+       | Sexp.List (Sexp.Atom "codecs" :: codecs) ->
+         Hashtbl.replace seen "codecs" true;
+         List.iter (function
+           | Sexp.List [ Sexp.Atom "codec"; ty; Sexp.List [ Sexp.Atom "encode"; Sexp.Atom en ]; Sexp.List [ Sexp.Atom "decode"; Sexp.Atom de ] ]
+             when valid_type ty && valid_name en && valid_name de -> ()
+           | _ -> add "domain: codec must be (codec TYPE (encode NAME) (decode NAME))") codecs
+       | Sexp.List (Sexp.Atom h :: _) -> add (Printf.sprintf "domain: unknown section '%s'" h)
+       | _ -> add "domain: malformed section") clauses;
+     List.iter (fun required -> if not (Hashtbl.mem seen required) then add ("domain: missing " ^ required ^ " section"))
+       [ "version"; "module"; "types"; "ports"; "functions"; "codecs" ]
+   | _ -> add "a domain rune is (domain NAME (version 1) (module NAME) (types ...) (ports ...) (functions ...) (codecs ...))");
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
 (* ADR-0201 (canonical/invariant): comments are forbidden in a rune — the rosetta
    is the sole carrier of context. Find the first `;` outside a string literal;
    return its 1-based line:col so the rejection is located. *)
@@ -2473,6 +2584,10 @@ let () =
        (match validate_fold sexp with
         | Ok () -> print_endline (Sexp.to_string_hum sexp)
         | Error errs -> report errs)
+     | "domain" ->
+       (match validate_domain sexp with
+        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Error errs -> report errs)
      | "machine" | "state" | "gate" ->
        (* the node grammar (ADR-0186/0188/0191) — honest constructors: parse +
           core validation (rosetta demand, structure, reachability, the effect
@@ -2486,7 +2601,7 @@ let () =
        report
          [ Node_error
              (Printf.sprintf
-                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, or fold"
+                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, fold, or domain"
                 other) ])
   | _ ->
     prerr_endline "usage: scry [--lean] <file.rune>";

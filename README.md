@@ -107,7 +107,9 @@ the RDF graph; these outputs are not separate sources of truth.
 
 - DSL syntax: S-expression based; current accepted forms are enforced locally by `scry`
 - FSM validator: `scry` (OCaml)
-- Codegen: `smith` to Rust/Erlang/Gleam/NIF targets
+- Codegen: `smith` to Rust/Erlang/Gleam/NIF targets plus the separately typed
+  closed `domain-rust` material described in
+  [`req/domain-artifacts.md`](req/domain-artifacts.md)
 
 ## Vision
 

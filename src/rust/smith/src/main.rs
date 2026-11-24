@@ -23,6 +23,7 @@ mod codegen_nl;
 mod codegen_plantuml;
 mod codegen_rust;
 mod codegen_typescript;
+mod domain;
 mod fmt;
 mod lifecycle;
 mod lsp;
@@ -186,6 +187,7 @@ enum Command {
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 enum TargetKind {
+    DomainRust,
     Rust,
     Erlang,
     Gleam,
@@ -202,6 +204,9 @@ enum TargetKind {
 impl TargetKind {
     fn render(self) -> fn(&shared::ir::Actor) -> String {
         match self {
+            TargetKind::DomainRust => {
+                unreachable!("domain artifacts use their typed domain renderer")
+            }
             TargetKind::Rust => codegen_rust::render,
             TargetKind::Erlang => codegen_erlang::render,
             TargetKind::Gleam => codegen_gleam::render,
@@ -220,6 +225,7 @@ impl TargetKind {
     /// (smith build screams rather than silently skipping — ADR-0203/0218).
     fn from_material(name: &str) -> Option<TargetKind> {
         Some(match name {
+            "domain-rust" => TargetKind::DomainRust,
             "rust" => TargetKind::Rust,
             "erlang" => TargetKind::Erlang,
             "gleam" => TargetKind::Gleam,
@@ -426,6 +432,7 @@ fn target_label(target: &Target) -> &'static str {
 
 fn target_kind_label(target: TargetKind) -> &'static str {
     match target {
+        TargetKind::DomainRust => "domain-rust",
         TargetKind::Rust => "rust",
         TargetKind::Erlang => "erlang",
         TargetKind::Gleam => "gleam",
@@ -571,6 +578,106 @@ fn actor_from_rune(file: &PathBuf, scry: &PathBuf) -> shared::ir::Actor {
             process::exit(2);
         }
     }
+}
+
+struct ValidatedDomain {
+    domain: domain::Domain,
+    canonical_source: Vec<u8>,
+    typed_ir: Vec<u8>,
+}
+
+fn validated_domain_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomain {
+    observability::stage("validated");
+    if file.as_os_str() == "-" {
+        observability::category("domain-stdin-refused");
+        eprintln!("smith: domain executable provenance requires a stable source file");
+        process::exit(3);
+    }
+    let source = match std::fs::read_to_string(file) {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!(
+                "smith: cannot read domain source {}: {error}",
+                file.display()
+            );
+            process::exit(1);
+        }
+    };
+    let canonical_source = match fmt::format_source(&source) {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!("smith: cannot canonicalize domain source: {error}");
+            process::exit(2);
+        }
+    };
+    let output = match std::process::Command::new(scry)
+        .arg(file)
+        .stderr(Stdio::inherit())
+        .output()
+    {
+        Ok(output) => output,
+        Err(error) => {
+            eprintln!("smith: failed to spawn scry at {}: {error}", scry.display());
+            process::exit(127);
+        }
+    };
+    if !output.status.success() {
+        process::exit(output.status.code().unwrap_or(1));
+    }
+    let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
+    let source_value = match shared::parse(&canonical_source) {
+        Ok(value) => value,
+        Err(error) => {
+            eprintln!("smith: canonical domain source is invalid: {error}");
+            process::exit(2);
+        }
+    };
+    let ir_value = match shared::parse(&typed_ir) {
+        Ok(value) => value,
+        Err(error) => {
+            eprintln!("smith: scry emitted invalid domain IR: {error}");
+            process::exit(2);
+        }
+    };
+    if source_value != ir_value {
+        observability::category("domain-lineage-refused");
+        eprintln!("smith: domain source and Scry typed IR are not the same canonical value");
+        process::exit(3);
+    }
+    let domain = match domain::parse(&ir_value) {
+        Ok(domain) => domain,
+        Err(error) => {
+            observability::category("unsupported-domain-semantics");
+            eprintln!("smith: domain compatibility refused: {error}");
+            process::exit(3);
+        }
+    };
+    ValidatedDomain {
+        domain,
+        canonical_source: canonical_source.into_bytes(),
+        typed_ir: typed_ir.into_bytes(),
+    }
+}
+
+fn render_validated_domain(validated: &ValidatedDomain) -> String {
+    let smith = running_smith_bytes();
+    let lineage =
+        codegen_rust::Lineage::bound(&validated.canonical_source, &validated.typed_ir, &smith);
+    observability::lineage(
+        &lineage.source_sha256,
+        &lineage.typed_ir_sha256,
+        &lineage.smith_sha256,
+    );
+    let candidate = domain::render(
+        &validated.domain,
+        &lineage.source_sha256,
+        &lineage.typed_ir_sha256,
+        &lineage.smith_sha256,
+    );
+    observability::candidate(candidate.len());
+    verify_rust_candidate(&candidate);
+    observability::stage("domain-projected");
+    candidate
 }
 
 struct ValidatedActor {
@@ -812,7 +919,11 @@ fn emit_stdout(candidate: &str) {
 }
 
 fn cmd_compile(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
-    if target == TargetKind::Rust {
+    if target == TargetKind::DomainRust {
+        let validated = validated_domain_from_rune(file, scry);
+        observability::stage("compatibility-assessed");
+        emit_stdout(&render_validated_domain(&validated));
+    } else if target == TargetKind::Rust {
         let validated = validated_actor_from_rune(file, scry);
         observability::stage("compatibility-assessed");
         enforce_semantic_compatibility(&validated.actor, target, "compile");
@@ -830,7 +941,8 @@ fn cmd_compile(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
 fn executable_target(target: TargetKind) -> bool {
     matches!(
         target,
-        TargetKind::Rust
+        TargetKind::DomainRust
+            | TargetKind::Rust
             | TargetKind::Erlang
             | TargetKind::Gleam
             | TargetKind::Nif
@@ -844,6 +956,7 @@ fn compatibility_report(
     target: TargetKind,
 ) -> semantic_compatibility::Report {
     let support = match target {
+        TargetKind::DomainRust => unreachable!("domain compatibility uses the domain analyzer"),
         TargetKind::Rust => semantic_compatibility::TargetSupport::Rust,
         TargetKind::Gleam => semantic_compatibility::TargetSupport::Gleam,
         _ => semantic_compatibility::TargetSupport::Structural,
@@ -874,6 +987,15 @@ fn enforce_semantic_compatibility(actor: &shared::ir::Actor, target: TargetKind,
 }
 
 fn cmd_compatibility(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
+    if target == TargetKind::DomainRust {
+        let validated = validated_domain_from_rune(file, scry);
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&domain::compatibility(&validated.domain))
+                .expect("domain compatibility JSON serialization")
+        );
+        return;
+    }
     if matches!(
         target,
         TargetKind::Markdown
@@ -969,6 +1091,20 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
     // Validate the complete material set before writing any output. A semantic
     // refusal or unknown material therefore leaves no partial generated set.
     for order in &orders {
+        let domain_material = order.outputs.iter().any(|(material, _)| {
+            TargetKind::from_material(material) == Some(TargetKind::DomainRust)
+        });
+        if domain_material {
+            if order.outputs.iter().any(|(material, _)| {
+                TargetKind::from_material(material) != Some(TargetKind::DomainRust)
+            }) {
+                observability::category("cross-kind-material-refused");
+                eprintln!("smith build: a domain rune may produce only domain-rust materials");
+                process::exit(3);
+            }
+            let _ = validated_domain_from_rune(&root.join(&order.rune), scry);
+            continue;
+        }
         let requires_lineage = order
             .outputs
             .iter()
@@ -1005,6 +1141,27 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
     // therefore cannot leave an earlier material visible.
     let mut prepared = Vec::new();
     for order in &orders {
+        let domain_material = order.outputs.iter().any(|(material, _)| {
+            TargetKind::from_material(material) == Some(TargetKind::DomainRust)
+        });
+        if domain_material {
+            let validated = validated_domain_from_rune(&root.join(&order.rune), scry);
+            let text = render_validated_domain(&validated);
+            for (material, out) in &order.outputs {
+                if TargetKind::from_material(material) != Some(TargetKind::DomainRust) {
+                    observability::category("cross-kind-material-refused");
+                    process::exit(3);
+                }
+                validate_output_path(&order.rune, out);
+                prepared.push(PreparedOutput {
+                    rune: order.rune.clone(),
+                    material: material.clone(),
+                    destination: root.join(out),
+                    bytes: text.clone(),
+                });
+            }
+            continue;
+        }
         let requires_lineage = order
             .outputs
             .iter()
@@ -1037,19 +1194,7 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
             if validated.is_none() {
                 observability::candidate(text.len());
             }
-            if out.as_os_str().is_empty()
-                || out.is_absolute()
-                || out
-                    .components()
-                    .any(|component| !matches!(component, Component::Normal(_)))
-            {
-                observability::category("output-path-refused");
-                eprintln!(
-                    "smith build: output path for {} must be a relative normal path",
-                    order.rune.display()
-                );
-                process::exit(2);
-            }
+            validate_output_path(&order.rune, out);
             prepared.push(PreparedOutput {
                 rune: order.rune.clone(),
                 material: material.clone(),
@@ -1137,6 +1282,22 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
             output.prepared.destination.display(),
             output.prepared.material
         );
+    }
+}
+
+fn validate_output_path(rune: &Path, out: &Path) {
+    if out.as_os_str().is_empty()
+        || out.is_absolute()
+        || out
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        observability::category("output-path-refused");
+        eprintln!(
+            "smith build: output path for {} must be a relative normal path",
+            rune.display()
+        );
+        process::exit(2);
     }
 }
 

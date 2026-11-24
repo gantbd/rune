@@ -1,0 +1,83 @@
+{
+  "schema": "rune.domain-artifact.qualification.v1",
+  "recorded_at": "2026-11-24",
+  "base_commit": "b00c3e545599fc5a6fad40afa5d45b47754b3a9e",
+  "status": "offline_component_qualified",
+  "artifact_kind": "domain",
+  "target": "domain-rust",
+  "acceptance": {
+    "aegis_shape": {
+      "protocol": 10,
+      "wire": 8,
+      "owner_service": 9,
+      "client": 7,
+      "total": 34
+    },
+    "closed_non_turing_language": true,
+    "canonical_codec_roundtrip": true,
+    "typed_effect_ports_without_implementations": true,
+    "multifile_material_bound_lowering": true,
+    "cross_kind_build_refusal": true,
+    "red_use_golden_receipt": true,
+    "stride_linddun_contract": true
+  },
+  "tests": [
+    {
+      "command": "make test-domain-artifact",
+      "result": "pass",
+      "real_seconds": 2.45,
+      "user_seconds": 2.02,
+      "sys_seconds": 0.34
+    },
+    {
+      "command": "cargo test --manifest-path src/rust/smith/Cargo.toml",
+      "result": "pass",
+      "passed": 34,
+      "failed": 0
+    },
+    {
+      "command": "make self-assess",
+      "result": "pass",
+      "corpus_runes": 117,
+      "real_seconds": 7.25,
+      "user_seconds": 4.99,
+      "sys_seconds": 4.77
+    },
+    {
+      "command": "git diff --check",
+      "result": "pass"
+    }
+  ],
+  "sha256": {
+    "fsm/domain-artifact.machine.rune": "d4756ae8d06361dfe167a1c93789eb755ee2821a0227a6e13f2720f2cf877181",
+    "fsm/domain-artifact-tests.machine.rune": "ddb31459a919ba457cd332563937edd5bfb936044a3067b074fe36fcf0a58a7f",
+    "src/ocaml/scry.ml": "ebecc28e003c0c9762a09727f042196bc1f01b49ce0c42eaf96239f234c58b8d",
+    "src/rust/smith/src/domain.rs": "62decdc15cc127a1bd9c342b75277102ba2887954e81969b90e57c8b8b4492f3",
+    "src/rust/smith/src/main.rs": "18e39b6b81cc997c701f10f5b6e45174d2f9fcfe01cf2fe57dd5a218d6105a0e",
+    "src/rust/smith/test/fixtures/domain/aegis-v2-acceptance.domain.rune": "00e7f3b77b14e9b57051c705e80dde6891333154353eb089db615e2d97411149",
+    "src/rust/smith/test/fixtures/domain/ledger.domain.rune": "be15b6b4418deb748a8d7bde1f747aa4b7eb5c0c42f897981d32aac09e96f3b9",
+    "src/ocaml/test/fixtures/domain/reject-duplicate.domain.rune": "37d63e281f53c4d9fff3b1e726184099374ece26ab13bb3cdc55adc1a2923193",
+    "src/ocaml/test/fixtures/domain/reject-template.domain.rune": "458bc37885d6175e56f4490ced775f0dde05b58d24d264743169994d5d65d73b",
+    "src/ocaml/test/fixtures/domain/reject-unknown-type.domain.rune": "ea50191717233c0a04cb004bafdd9d9052b03938a8df33b7cbdef3ecee3ebe29",
+    "src/rust/smith/test/run_domain_artifact.sh": "00539afd79ff4d0c4f55b7d4e7baa96b99a7d5c311d28aea9f3312a0416ac99f",
+    "req/domain-artifacts.md": "14c8f2fb8d07af8d1969fa4680df41b679336a76ff698e3a59178d9dd42617c7"
+  },
+  "effects": {
+    "provider_calls": 0,
+    "model_calls": 0,
+    "network_calls": 0,
+    "live_owner_effects": 0,
+    "aegis_runtime_writes": 0,
+    "pushes": 0
+  },
+  "nonclaims": [
+    "No native AOT lowering for domain artifacts.",
+    "No Aegis runtime implementation or component admission.",
+    "The Aegis fixture proves exact 34-item shape and codec/boundary capability, not complete Aegis business semantics.",
+    "Effect ports are typed traits; domain functions do not invoke ports and Smith never synthesizes implementations.",
+    "No general pattern-matching expression, dynamic sequence, string, recursion, loop, template, raw target text, or host-language escape."
+  ],
+  "friction": [
+    "An earlier exact-phrase authority gate produced an avoidable Andon; direct sponsor authorization cleared it without retaining any held-period semantic change."
+  ]
+}

@@ -1,0 +1,7 @@
+(domain RejectDuplicate
+  (version 1)
+  (module reject_duplicate)
+  (types (record Value (field number u64) (field number u64)))
+  (ports (port Store (method load (args) (returns Value))))
+  (functions (function identity (args (arg value Value)) (returns Value) (body (arg value))))
+  (codecs (codec Value (encode encode_value) (decode decode_value))))

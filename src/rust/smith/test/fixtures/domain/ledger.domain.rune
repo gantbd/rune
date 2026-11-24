@@ -1,0 +1,15 @@
+(domain Ledger
+  (version 1)
+  (module ledger)
+  (types
+    (newtype EntryId u64)
+    (record Entry (field id EntryId) (field value u64))
+    (enum AppendResult (variant Appended EntryId) (variant Duplicate EntryId)))
+  (ports
+    (port LedgerStore
+      (method compare_and_swap (args (arg expected u64) (arg entry Entry)) (returns (result u64 AppendResult)))))
+  (functions
+    (function same_id (args (arg left EntryId) (arg right EntryId)) (returns bool)
+      (body (eq (arg left) (arg right)))))
+  (codecs
+    (codec Entry (encode encode_entry) (decode decode_entry))))

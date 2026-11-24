@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-grounding test-sme-surfaces test-routed-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-bdd test-uadd test-development-adversary test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip test-native-aot-spike clean clean-links
+.PHONY: help build rust ocaml link self-assess test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-grounding test-sme-surfaces test-routed-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-bdd test-uadd test-development-adversary test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip test-domain-artifact test-native-aot-spike clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -38,13 +38,14 @@ help:
 	@echo "  make test-operational-decision-disciplines  verify privacy/cost/outcome doctrine plus activity FSMs"
 	@echo "  make test-release-packaging-routing  verify release decisions recall packaging grounding"
 	@echo "  make test-smith-grounding-roundtrip  verify lossless grounding Markdown roundtrip"
+	@echo "  make test-domain-artifact  qualify the closed non-Turing domain artifact and domain-rust material"
 	@echo "  make test-native-aot-spike  qualify the native kernel, trust/authorization, reproducible bundle, and benchmark"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-sme-surfaces test-routed-sme-surfaces test-development-adversary test-itdd test-bdd test-uadd test-fsm-cycle-routing test-smith-grounding-roundtrip
+	$(MAKE) test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-sme-surfaces test-routed-sme-surfaces test-development-adversary test-itdd test-bdd test-uadd test-fsm-cycle-routing test-smith-grounding-roundtrip test-domain-artifact
 
 test-scry-stdin:
 	sh $(OCAML_DIR)/test/run_scry_stdin_tests.sh
@@ -123,6 +124,9 @@ test-release-packaging-routing:
 
 test-smith-grounding-roundtrip:
 	sh $(OCAML_DIR)/test/run_smith_grounding_roundtrip_tests.sh
+
+test-domain-artifact:
+	bash $(RUST_DIR)/smith/test/run_domain_artifact.sh
 
 test-native-aot-spike:
 	bash $(RUST_DIR)/smith/test/run_native_aot_spike.sh

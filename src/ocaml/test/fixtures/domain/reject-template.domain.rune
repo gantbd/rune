@@ -1,0 +1,7 @@
+(domain RejectTemplate
+  (version 1)
+  (module reject_template)
+  (types (record Value (field number u64)))
+  (ports (port Store (method load (args) (returns Value))))
+  (functions (function leak (args) (returns u64) (body (rust "std::process::Command"))))
+  (codecs (codec Value (encode encode_value) (decode decode_value))))
