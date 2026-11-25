@@ -178,7 +178,7 @@ else bad "fifth source IR/identity mismatch: $(cat "$TMP/p2p7.id")"; fi
 if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P8_TEST" \
     >"$TMP/p2p8.ir" 2>"$TMP/p2p8.id" \
    && cmp -s "$TMP/p2p8.ir" "$P2P8_FREEZE/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp" \
-   && grep -q 'semantic-ir-id 7b78e27ef22a90ff41fc0508dfb0ee4d90fc102b395e23153c1faca143806c7a' "$TMP/p2p8.id"; then
+   && grep -q 'semantic-ir-id 78f3497421a757d740f4c36bba39e756ecb54c12681ee20d0f9d77fb06b14196' "$TMP/p2p8.id"; then
   ok "sixth source canonical IR and SemanticIrId"
 else bad "sixth source IR/identity mismatch: $(cat "$TMP/p2p8.id")"; fi
 

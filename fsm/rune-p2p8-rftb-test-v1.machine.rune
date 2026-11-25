@@ -173,7 +173,6 @@
   (state q166 (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))
   (state q167 (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))
   (state q168 (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))
-  (state refused (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))
   (signal test-passed (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))
   (edge (from q0) (to q1) (on-symbol p2p8-rftb-evidence-chunk-v1 32:503250384531000400636f6465340100005246544201005da6527ab2714c0c79) (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))
   (edge (from q1) (to q2) (on-symbol p2p8-rftb-evidence-chunk-v1 32:240aa5baabd16f563d1f066e2d56a9bbe060c10d5142615da6527ab2714c0c79) (rosetta(intent i)(values v)(outcomes o)(who w)(what x)(when n)(where r)(why y)(how h)(extent e)(examples a)))

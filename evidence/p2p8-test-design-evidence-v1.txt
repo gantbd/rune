@@ -15,8 +15,8 @@ hostile-structures 34-refused-0-survived
 test-symbols 168
 test-word-bytes 5369
 test-word-sha256 c1578eb32a64a827ee49f8f64e09f7bf44609a01f19107093cb1767cbbb500f2
-test-source-sha256 1b3233862689d931c5cd7ab6230104a5c4f45615f22376a8a265daa2100661ed
-test-source-id 3d3b5204058c1df474872c0deaf0e6e9a3a03148b22ed9b76a8c75d39da76239
+test-source-sha256 a94d1bb6d35fec591f5a8473895a7b5dd0b9fda4a96cac78c83ef2ef4d5ec9a8
+test-source-id 73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b
 current-stage0-result RED-exact-source-not-authorized
 one-rune-kind true
 artifact-id-external true

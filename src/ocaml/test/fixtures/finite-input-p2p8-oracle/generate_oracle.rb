@@ -150,7 +150,6 @@ source << "  (input-stream (vector #{chunks.length} p2p8-rftb-evidence-chunk-v1)
 source << "  (input-cost (on-symbol 33) (on-end 1) (transition 1) (emit 1))\n"
 source << "  (initial q0)\n"
 (0..chunks.length).each { |index| source << "  (state q#{index} #{rosetta})\n" }
-source << "  (state refused #{rosetta})\n"
 source << "  (signal test-passed #{rosetta})\n"
 chunks.each_with_index do |chunk, index|
   source << "  (edge (from q#{index}) (to q#{index + 1}) (on-symbol p2p8-rftb-evidence-chunk-v1 #{chunk.bytesize}:#{chunk.unpack1('H*')}) #{rosetta})\n"

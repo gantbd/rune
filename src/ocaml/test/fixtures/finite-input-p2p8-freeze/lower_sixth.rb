@@ -16,8 +16,8 @@ eval(prefix, TOPLEVEL_BINDING, snapshot_path)
 
 source_relative = "fsm/rune-p2p8-rftb-test-v1.machine.rune"
 source = File.binread(File.join(root, source_relative))
-source_sha = "1b3233862689d931c5cd7ab6230104a5c4f45615f22376a8a265daa2100661ed"
-source_id = "3d3b5204058c1df474872c0deaf0e6e9a3a03148b22ed9b76a8c75d39da76239"
+source_sha = "a94d1bb6d35fec591f5a8473895a7b5dd0b9fda4a96cac78c83ef2ef4d5ec9a8"
+source_id = "73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b"
 raise "sixth source changed" unless Digest::SHA256.hexdigest(source) == source_sha
 raise "sixth source identity changed" unless framed("rune-source-bytes-v1", source) == source_id
 
