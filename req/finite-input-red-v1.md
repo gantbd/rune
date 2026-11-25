@@ -9,12 +9,12 @@ Baseline commit: `2c8d649ede86be4fbe7a9e231120505b2af2e973`.
 | Candidate | bytes | raw SHA-256 | SourceBytesId |
 |---|---:|---|---|
 | `fsm/rune-finite-input-advanced-test.machine.rune` | 17988 | `c672bff7867f6ef224458b276d1f31cbac0e61bf31e7abb4b82c7b7e5e815734` | `c9ccb14c1bca52ec1bfe693f9f89abb6f2a75c35ec531b68fd09d9fc2f2b3571` |
-| `fsm/rune-finite-input-result-oracle-test.machine.rune` | 91928 | `ad213bab6290dd105c6d6eb4c76f776bfbb08b5e96277bb5b8ab185d6b08ac7e` | `a3c7df0cebc9568595ece7a72513d8ab80f5ff2cbd3e4ece3ee806070b7c2c5b` |
+| `fsm/rune-finite-input-result-oracle-test.machine.rune` | 91928 | `91c29ef10c79f09fb3a5b0bba5f43bc5f9ccd7d6175743dc69719f17ea1ba25e` | `8f3b2d1b05f284fda6987a6169247e34a49bfeb18c0fa1c0a0cbc8956d861863` |
 | `fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune` | 17988 | `23c9031e4a8e7167a19b24dd4c73562b29924c962569c4c76f91c39057536890` | `9c7825492f19ac4de49baaa9d9c23c7673aa82a3bcce9c605166fc1651a1cd06` |
 
 `SourceBytesId = SHA-256(U16LE(domain-byte-length) || UTF8("rune-source-bytes-v1") || U16LE(1) || U8(1) || U32LE(source-byte-length) || exact-source-bytes)`.
 
-Reproducible incumbent identity: source parent commit `2c8d649ede86be4fbe7a9e231120505b2af2e973`; build command `cd src/ocaml && opam exec -- dune build scry.exe`; opam switch `default`; OCaml `5.4.1`; dune `3.22.2`; resulting `_build/default/scry.exe` raw SHA-256 `5368b1fb92be0967e79bf8da7af4e9a271a2299a1879dd0daa13fde33bcf0b06`. Two isolated builds produced those same bytes. The separately installed `/Users/brian/.bin/scry` is not a custody identity for this packet.
+Reproducible incumbent identity: source parent commit `2c8d649ede86be4fbe7a9e231120505b2af2e973`; build command `cd src/ocaml && opam exec -- dune build scry.exe`; opam switch `default`; OCaml `5.4.1`; dune `3.22.2`; resulting `_build/default/scry.exe` raw SHA-256 `5368b1fb92be0967e79bf8da7af4e9a271a2299a1879dd0daa13fde33bcf0b06`. The manifest-bound `evidence/g0-scry-rebuilds.txt` records two clean local builds with identical bytes and explicitly limits the claim. The separately installed `/Users/brian/.bin/scry` is not a custody identity for this packet.
 
 Each exact candidate returns exit status 3 and no stdout. The advanced and mutant sources return:
 
@@ -39,10 +39,12 @@ The ordinary result-oracle candidate consumes, per case, six 32-byte symbols: Tu
 
 Success output is UTF-8 `test-passed`; its OutputDigest is `f73d3920eea5c3bd771389c5d804355622859d082f3d770949108091349b397a`. Empty OutputDigest is `05e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c7`.
 
+`fsm/fixtures/rune-finite-input-preprojection-cases-v1.json` is the independently authored, manifest-bound literal preimage ledger. It contains every exact case source path and hash, encoded input byte, ordinal, case ID, operation, expected result byte, cursor byte, output byte, OutputDigest, cost byte, proposed-codec byte string, finite derivation statement, and recomputed TupleDigest. Its authority is only the explicit codec and finite transition-table algebra written there; no candidate execution or projected output was used to derive an expectation.
+
 | # | case | TupleDigest | expected-result bytes | cursor | output | decode/semantic cost |
 |---:|---|---|---|---:|---|---:|
 | 1 | exact-success | `8f0bc4909df8ccf731c056f482f9e802a603865d52de42281aca193920c96189` | `400b` | 10 | `test-passed` | 375/409 |
-| 2 | element-31 | `b9f0c091ea1d39883088acdd490e52e04aab76f2099304803817eb9cd76a34e6` | `430c7801` | 0 | empty | 46/66 |
+| 2 | element-31 | `a2665c41da09fbcf63529eeaab322dfdc76ada1d47d67bfcb1785f405025fbec` | `430c7801` | 0 | empty | 41/66 |
 | 3 | element-33 | `9444eaa98091e413f9e0c09960a75ace748f1b5c62492203fa9273178e359f46` | `430c7807` | 0 | empty | 10/0 |
 | 4 | vector-9 | `13b833af35e09ddfd261a6bd1c8c0884a4ddbfbeac671f66b69d41d47c1188be` | `430c7817` | 9 | empty | 338/373 |
 | 5 | vector-11 | `fda5348d2be74cc7d5e5bd7a06bd4f351fa128125f20d28d4cc0177a467a8840` | `430c7818` | 10 | empty | 412/407 |
