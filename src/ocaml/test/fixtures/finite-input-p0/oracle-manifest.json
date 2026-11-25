@@ -1,0 +1,92 @@
+{
+  "schema": "p0-independent-oracle-v1",
+  "method": "bounded independent Ruby S-expression parser, finite-input actor-IR lowerer, canonical compact serializer, and independent SHA-256 framing",
+  "candidateScryInvoked": false,
+  "g0Commit": "0ee68684393e1c4b75d293995ab78605e395706b",
+  "g1DesignSha256": "12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a",
+  "g2CodeSourceSha256": "237ed4ca370def33d364b352bcef0074057a4753cd70e865b071569512275bc6",
+  "expected": [
+    {
+      "source": "fsm/rune-finite-input-code-v1.machine.rune",
+      "sourceRawSha256": "237ed4ca370def33d364b352bcef0074057a4753cd70e865b071569512275bc6",
+      "fixture": "expected/rune-finite-input-code-v1.semantic-ir.sexp",
+      "fixtureBytes": 6347,
+      "fixtureRawSha256": "98494144583dc99750934f1171cffa39a9c79dfe6ba54b93ff2682bea8c88f5a",
+      "semanticIrId": "66a213634320af1eba59ade6fc6466345bc91a19fb5f075a46bf8acb67fabe6c"
+    },
+    {
+      "source": "fsm/rune-finite-input-advanced-test.machine.rune",
+      "sourceRawSha256": "c672bff7867f6ef224458b276d1f31cbac0e61bf31e7abb4b82c7b7e5e815734",
+      "fixture": "expected/rune-finite-input-advanced-test.semantic-ir.sexp",
+      "fixtureBytes": 21222,
+      "fixtureRawSha256": "68006e88db711eceb8c3902343b1b53aa55cd4910ec2edd2f7bb71afb214d5da",
+      "semanticIrId": "8e7a2968db6c157a2c9dcb3e9d3d9c28336a0a3647052c0ae01d4d9754ce68a8"
+    },
+    {
+      "source": "fsm/rune-finite-input-result-oracle-test.machine.rune",
+      "sourceRawSha256": "3fc3c1cb68b9f45e705c6c97ad22cd55792349b855111764464950e478919e74",
+      "fixture": "expected/rune-finite-input-result-oracle-test.semantic-ir.sexp",
+      "fixtureBytes": 105398,
+      "fixtureRawSha256": "4c58b8c4824c00eb522fb36807e06c9c1d284658d3a5e8169e326e710c5d8043",
+      "semanticIrId": "352710aa69d6e4e870b02c92311ce90f335d1499b571d98f9e6c89cb9910f713"
+    },
+    {
+      "source": "fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune",
+      "sourceRawSha256": "23c9031e4a8e7167a19b24dd4c73562b29924c962569c4c76f91c39057536890",
+      "fixture": "expected/rune-finite-input-overlap-mutant.semantic-ir.sexp",
+      "fixtureBytes": 21222,
+      "fixtureRawSha256": "de462690c67843d89ce94bfcd7aee3293f44031a87f44945f010d3633ff97797",
+      "semanticIrId": "912523f97db4c2cd369da3d137374438759f6bd68c0fd0d57292e34484003768"
+    }
+  ],
+  "hostile": [
+    {
+      "fixture": "hostile/trailing-byte.semantic-ir.sexp",
+      "rawSha256": "18ad6bf40dc5fae95b1e50df24987a8f15b40074a3a236215d52d6b6a6a62a2b",
+      "expectedRefusal": {
+        "reason": "CodecMalformed",
+        "tag": 9
+      }
+    },
+    {
+      "fixture": "hostile/malformed-unclosed.semantic-ir.sexp",
+      "rawSha256": "080d8761e6166f862e3ef3d84870a3b93521e5e84296422f47dea45269ae9417",
+      "expectedRefusal": {
+        "reason": "CodecMalformed",
+        "tag": 9
+      }
+    },
+    {
+      "fixture": "hostile/reordered-input-fields.semantic-ir.sexp",
+      "rawSha256": "587de4d943eba316f1d663fa673e1a217654af0c0c370276654fb6af6bb9259d",
+      "expectedRefusal": {
+        "reason": "CodecNoncanonical",
+        "tag": 10
+      }
+    },
+    {
+      "fixture": "hostile/missing-input-cost.semantic-ir.sexp",
+      "rawSha256": "9542c03bd22311a556b882d5bb2f9305c3ea210ebdca87f58d1734cac4c39300",
+      "expectedRefusal": {
+        "reason": "MissingRequiredEntry",
+        "tag": 23
+      }
+    },
+    {
+      "fixture": "hostile/duplicate-input-symbol.semantic-ir.sexp",
+      "rawSha256": "8996af89b60d3e5c94c7962efb2eb7131f488818eb3af396e9155a35b684700b",
+      "expectedRefusal": {
+        "reason": "DuplicateDeclaration",
+        "tag": 19
+      }
+    },
+    {
+      "fixture": "hostile/legacy-on-in-finite-transition.semantic-ir.sexp",
+      "rawSha256": "3cdd940e9e36240d79c68953f2944853cd1132133cd87a6fba672f236078dda4",
+      "expectedRefusal": {
+        "reason": "UnsupportedSemantic",
+        "tag": 16
+      }
+    }
+  ]
+}

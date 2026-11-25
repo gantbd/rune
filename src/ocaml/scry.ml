@@ -1087,6 +1087,11 @@ let parse_finite_input clauses =
   else if symbol_count <> 1 || stream_count <> 1 || cost_count <> 1 then
     Error (Node_error "finite input requires exactly one input-symbol, input-stream, and input-cost declaration")
   else
+    let* () =
+      match Finite_input_order.validate_machine clauses with
+      | Ok () -> Ok ()
+      | Error message -> Error (Node_error message)
+    in
     let* fi_symbol_type, fi_width =
       match find_clause "input-symbol" clauses with
       | Some [Sexp.Atom ty; Sexp.List [Sexp.Atom "bytes"; Sexp.Atom width]]
@@ -1107,6 +1112,11 @@ let parse_finite_input clauses =
       | Some cost_clauses ->
         let allowed = ["on-symbol"; "on-end"; "transition"; "emit"] in
         let* () = reject_unknown_clauses ~ctx:"input-cost" ~allowed cost_clauses in
+        let* () =
+          match Finite_input_order.validate_cost cost_clauses with
+          | Ok () -> Ok ()
+          | Error message -> Error (Node_error message)
+        in
         let single name =
           if clause_count name cost_clauses <> 1 then
             Error (Node_error ("input-cost requires exactly one " ^ name))
@@ -2800,8 +2810,8 @@ let has_finite_input_source = function
 
 let canonical_ir_bytes sexp =
   let bytes = Sexp.to_string sexp ^ "\n" in
-  match Parsexp.Single.parse_string bytes with
-  | Error _ -> Error "canonical IR failed its own full-consumption decode"
+  match Finite_input_ir.decode bytes with
+  | Error message -> Error ("canonical finite-input IR refused: " ^ message)
   | Ok decoded ->
     let encoded = Sexp.to_string decoded ^ "\n" in
     if String.equal bytes encoded then Ok bytes

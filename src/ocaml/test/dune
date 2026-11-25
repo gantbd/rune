@@ -13,6 +13,16 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_0280_suffix_tests.sh}")))
 
+(executable
+ (name finite_input_order_test)
+ (modules finite_input_order_test)
+ (libraries parsexp sexplib0 finite_input_order))
+
+(rule
+ (alias runtest)
+ (deps finite_input_order_test.exe (source_tree fixtures/finite-input-p0))
+ (action (run %{dep:finite_input_order_test.exe} fixtures/finite-input-p0)))
+
 ; citation-grammar tests (rune/req/citation-structuring.md) — TDD red by
 ; design. validate_grounding in scry.ml still accepts (foundations ...)/
 ; (standards ...) as flat opaque-string lists; this suite specifies the

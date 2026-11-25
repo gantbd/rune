@@ -1,0 +1,5 @@
+(library
+ (name finite_input_order)
+ (wrapped false)
+ (modules finite_input_order finite_input_ir)
+ (libraries parsexp sexplib0))

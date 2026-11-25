@@ -7,7 +7,8 @@
 
 (executable
  (name scry)
- (libraries parsexp sexplib0 flow_model))
+ (modules scry)
+ (libraries parsexp sexplib0 flow_model finite_input_order))
 
 (executable
  (name flow_export)

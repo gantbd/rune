@@ -10,8 +10,9 @@ SCRY="${SCRY:-$ROOT/src/ocaml/_build/default/scry.exe}"
 LAW="${FINITE_INPUT_LAW:-$ROOT/req/finite-input-design-v1.md}"
 CODE="$ROOT/fsm/rune-finite-input-code-v1.machine.rune"
 ADVANCED="$ROOT/fsm/rune-finite-input-advanced-test.machine.rune"
-ORACLE="$ROOT/fsm/rune-finite-input-result-oracle-test.machine.rune"
+RESULT_ORACLE="$ROOT/fsm/rune-finite-input-result-oracle-test.machine.rune"
 OVERLAP="$ROOT/fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune"
+REFERENCE="$ROOT/src/ocaml/test/fixtures/finite-input-p0"
 EXPECTED_LAW="12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a"
 
 TMP="$(mktemp -d)"
@@ -35,10 +36,12 @@ expect_reject() {
 }
 
 expect_accept() {
-  desc="$1"; file="$2"
+  desc="$1"; file="$2"; fixture="$3"
   if "$SCRY" --stage0-law "$LAW" "$file" >"$TMP/out" 2>"$TMP/err"; then
-    if [ -s "$TMP/out" ] && [ ! -s "$TMP/err" ]; then ok "$desc"
-    else bad "$desc: expected nonempty IR and empty stderr"
+    if [ ! -s "$TMP/out" ] || [ -s "$TMP/err" ]; then
+      bad "$desc: expected nonempty IR and empty stderr"
+    elif cmp -s "$TMP/out" "$REFERENCE/expected/$fixture"; then ok "$desc"
+    else bad "$desc: candidate IR differs from independent byte fixture"
     fi
   else
     bad "$desc: $(cat "$TMP/err")"
@@ -46,6 +49,10 @@ expect_accept() {
 }
 
 echo "finite-input P0 tests"
+
+if (cd "$REFERENCE" && shasum -a 256 -c SHA256SUMS >/dev/null); then
+  ok "independent oracle packet checksums"
+else bad "independent oracle packet checksum failure"; fi
 
 actual_law="$(shasum -a 256 "$LAW" | awk '{print $1}')"
 if [ "$actual_law" = "$EXPECTED_LAW" ]; then ok "exact authorized G1 law digest"
@@ -67,10 +74,14 @@ printf '\n' >>"$TMP/mutated.rune"
 expect_reject "changed source refuses the exact-byte allowlist" "source bytes are not authorized" \
   --stage0-law "$LAW" "$TMP/mutated.rune"
 
-expect_accept "G2 CODE source parses and lowers" "$CODE"
-expect_accept "frozen Advanced TEST parses and lowers" "$ADVANCED"
-expect_accept "frozen result-oracle TEST parses and lowers" "$ORACLE"
-expect_accept "frozen overlap TEST parses without deduplication" "$OVERLAP"
+expect_accept "G2 CODE source matches independent IR" "$CODE" \
+  "rune-finite-input-code-v1.semantic-ir.sexp"
+expect_accept "frozen Advanced TEST matches independent IR" "$ADVANCED" \
+  "rune-finite-input-advanced-test.semantic-ir.sexp"
+expect_accept "frozen result-oracle TEST matches independent IR" "$RESULT_ORACLE" \
+  "rune-finite-input-result-oracle-test.semantic-ir.sexp"
+expect_accept "frozen overlap TEST matches independent IR without deduplication" "$OVERLAP" \
+  "rune-finite-input-overlap-mutant.semantic-ir.sexp"
 
 if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$CODE" \
     >"$TMP/code.ir" 2>"$TMP/code.id"; then
@@ -99,7 +110,7 @@ expected_ir_id="$(ruby -ropenssl -e '
   b=File.binread(ARGV[0]); d="rune-semantic-ir-v1".b
   p=[d.bytesize].pack("v")+d+[1].pack("v")+[1].pack("C")+[b.bytesize].pack("V")+b
   print OpenSSL::Digest::SHA256.hexdigest(p)
-' "$TMP/code.ir")"
+' "$REFERENCE/expected/rune-finite-input-code-v1.semantic-ir.sexp")"
 actual_ir_id="$(sed -n 's/^semantic-ir-id //p' "$TMP/code.id")"
 if [ "$actual_ir_id" = "$expected_ir_id" ]; then ok "SemanticIrId recomputes from exact canonical IR bytes"
 else bad "SemanticIrId mismatch expected=$expected_ir_id actual=$actual_ir_id"; fi

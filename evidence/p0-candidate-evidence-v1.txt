@@ -5,17 +5,24 @@ status candidate-pending-independent-formal-composition-test-bootstrap-adversari
 
 tests-first-red 2-pass-9-fail
 tests-first-red-cause incumbent-cli-and-grammar-do-not-admit-stage0-or-finite-input
-focused-green 16-pass-0-fail
+focused-green 17-pass-0-fail
+parser-order-unit 4-pass-0-fail
+typed-ir-independent-fixtures 4-pass-0-fail
+typed-ir-hostile-fixtures 6-pass-0-fail
 full-ocaml-regression dune-runtest-force-exit-0
 legacy-differential 36-checked-0-mismatch
 
 law-digest-substitution-mutation 5-pass-8-fail
-law-digest-substitution-restoration 16-pass-0-fail
+law-digest-substitution-restoration pre-oracle-16-pass-0-fail
 finite-input-ir-section-omission-mutation 15-pass-1-fail
-finite-input-ir-section-restoration 16-pass-0-fail
+finite-input-ir-section-restoration pre-oracle-16-pass-0-fail
 source-byte-mutation zero-stdout-refusal-pass
 
-candidate-scry-sha256 8b01388281cbb672aebef188c5a28abe6c6426ad3a0de2b582f7ff731300dd18
+candidate-scry-sha256 a18251a05e93b980374caa1191bb1cf0df85943df80cbb9104f6cd1e25bab85b
+independent-oracle-sha256s e4f83a6b991fbbb4e5d4f0dcabe4524c79883f295d68bc95cd6887f4210f16f9
+independent-oracle-manifest-sha256 f5788eac3acfe9e971dc173826d94ef8635edef8a6162074dbd54e9fac320645
+independent-reference-lowerer-sha256 7cc1ed9365e3449601038d13dc4202daa7285c5ca78e6ee8514db53d0d222c67
+independent-reference-candidate-scry-invoked false
 
 source fsm/rune-finite-input-code-v1.machine.rune
 canonical-ir-bytes 6347
