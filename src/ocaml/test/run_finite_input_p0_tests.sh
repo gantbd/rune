@@ -72,6 +72,7 @@ expect_reject "oversized Stage0 law refuses before digest" "law exceeds 2097152 
   --stage0-law "$TMP/oversized.bin" "$CODE"
 expect_reject "Stage0 source refuses unbounded stdin transport" "not stdin" \
   --stage0-law "$LAW" -
+expect_reject "legacy source does not gain stdin transport" "not stdin" -
 
 cp "$LAW" "$TMP/wrong-law.md"
 printf '\n' >>"$TMP/wrong-law.md"

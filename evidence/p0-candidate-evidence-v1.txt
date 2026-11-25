@@ -5,8 +5,8 @@ status candidate-pending-independent-formal-composition-test-bootstrap-adversari
 
 tests-first-red 2-pass-9-fail
 tests-first-red-cause incumbent-cli-and-grammar-do-not-admit-stage0-or-finite-input
-focused-green 20-pass-0-fail
-bounded-stage0-transport source-overflow-law-overflow-stdin-refusal 3-pass-0-fail
+focused-green 21-pass-0-fail
+bounded-stage0-transport source-overflow-law-overflow-stage0-stdin-legacy-stdin-refusal 4-pass-0-fail
 parser-order-unit 4-pass-0-fail
 typed-ir-independent-fixtures 4-pass-0-fail
 typed-ir-hostile-fixtures 10-pass-0-fail
@@ -19,7 +19,7 @@ finite-input-ir-section-omission-mutation 15-pass-1-fail
 finite-input-ir-section-restoration pre-oracle-16-pass-0-fail
 source-byte-mutation zero-stdout-refusal-pass
 
-candidate-scry-sha256 ce8a00fa8fc72fd889a19c3c3dbb6b0700272d962868a30bb1cdc8d8c32a5689
+candidate-scry-sha256 f32ae4a47a3eaff5d3da3afb9f077c11bad9a3dd038f756809b2b6e0349bfe4b
 independent-oracle-sha256s 0cf93f836736318717a78363cba346b15c762e06d9668a05483b20ddbb047507
 independent-oracle-manifest-sha256 ac7dc1efeb12cd52449d020b39543c3e61713196be352482e57b5fceb1ea35ed
 independent-reference-lowerer-sha256 06bb4839b25e8958bc0482506bd937b6e24e392986e12d7a99335cd641572ba9
