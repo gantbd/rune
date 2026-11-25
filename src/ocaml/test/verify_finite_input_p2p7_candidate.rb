@@ -122,6 +122,10 @@ Dir.mktmpdir("p2p7-candidate") do |tmp|
   mutate.call("stage0-digest-claim-mismatch", code.fetch(:ir), [], "RequestMismatch", law, code.fetch(:semantic_id), "02#{g1[2..]}")
   mutate.call("candidate-expected-report-injection", code.fetch(:ir), ["--expected-report", "host.json"], "UnsupportedSemantic")
 
+  legacy = File.binread(File.join(root,
+    "src/ocaml/test/fixtures/finite-input-p0/hostile/legacy-on-in-finite-transition.semantic-ir.sexp"))
+  mutate.call("legacy-on-excluded-construct", legacy, [], "UnsupportedSemantic")
+
   stdout, stderr, status = invoke(candidate, ["--projection-allowed"])
   assert("hostile missing-law nonzero", !status.success?)
   assert("hostile missing-law zero target", stdout.empty?)
@@ -164,5 +168,5 @@ Dir.mktmpdir("p2p7-candidate") do |tmp|
   run_valid.call("code", "clean-rerun")
 end
 
-puts "PASS primitive-7 4 roundtrips + 4 reports + 4 refusals + 10 mutants + 10 restorations + clean rerun"
+puts "PASS primitive-7 4 roundtrips + 4 reports + 4 refusals + 10 oracle mutants + 1 G1 exclusion mutant + 11 restorations + clean rerun"
 

@@ -109,6 +109,8 @@ let parse_options () =
 let map_codec_reason = function
   | "MissingRequiredEntry" -> "MissingRequiredEntry"
   | "CodecNoncanonical" -> "CodecNoncanonical"
+  | "UnsupportedSemantic" -> "UnsupportedSemantic 16"
+  | "stream symbol type mismatch" | "transition symbol type mismatch" -> "TypeMismatch"
   | "noncanonical or out-of-range integer" -> "ArithmeticOverflow"
   | "finite-input IR cost witnesses mismatch" -> "ArithmeticOverflow"
   | _ -> "CodecMalformed"
