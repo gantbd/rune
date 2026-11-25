@@ -1,5 +1,6 @@
 G2 finite-input CODE Rune design subject
 g1-contract-commit 312e4ec687c5373ab52c5a31d9f993756587483a
+g1-design-sha256 c4b17ed85dde5d79b8d794dadd3c75b3fbd2afe692bf6245b0350a4e78d421f2
 g0-freeze-commit 0ee68684393e1c4b75d293995ab78605e395706b
 code-source fsm/rune-finite-input-code-v1.machine.rune
 code-source-bytes 4720
@@ -17,3 +18,6 @@ claim design-only
 semantic-ir-id absent-until-p0
 artifact-id absent-until-p2
 stage0-edit none
+sponsor-authority exact-g1-eight-primitives-temporary-expiring-nonprecedential
+p0-p1-p2 identity-gated
+g4 removal-byte-identical-or-hold

@@ -15,7 +15,17 @@ Incumbent Scry must remain RED before P0: exit `3`, empty stdout, and exact stde
 
 The source is the canonical finite-input v1 **instance and conformance anchor**. Its typed declarations and topology directly authorize only its nominal alphabet, W/N bounds, exact cost witnesses, ordered states/signals/transitions, initial state, input direction, literal, targets, and authored output order. Rosetta text is nonsemantic.
 
-The complete cursor, phase, Step, RunWord, decoder, atomicity, budget, overflow, ambiguity, refusal, IR-codec, identity, and RFTB behavior remains the closed intrinsic finite-input/RFTB-v1 dialect law unanimously passed at G1 commit `312e4ec687c5373ab52c5a31d9f993756587483a`. The source name or digest never supplies, dereferences, or defaults omitted semantics. This is the narrow resolution of `G2-LAW-AUTHORITY-001`; it adds no source form or semantic law and does not reopen G1.
+The source name or digest never supplies, dereferences, or defaults omitted semantics. It is not falsely claimed to encode the generic algorithms below.
+
+## Sponsor-authorized one-time Stage0 semantic authority
+
+The sponsor explicitly authorizes the exact closed G1 design bytes, SHA-256 `c4b17ed85dde5d79b8d794dadd3c75b3fbd2afe692bf6245b0350a4e78d421f2`, at commit `312e4ec687c5373ab52c5a31d9f993756587483a`, as temporary Stage0 semantic authority for exactly the eight primitives enumerated there. This is the explicit resolution of `G2-LAW-AUTHORITY-001`.
+
+The exception is narrow, expiring, and nonprecedential. It authorizes only the closed parser/validator/lowerer, IR encoder/decoder/identity, Symbol/Stream decoder, Step/RunWord reference law, Smith recognize-and-hard-refuse custody, and RFTB-v1 table projection already specified by G1. It authorizes no ninth primitive, alias, default, callback, source recovery, hidden helper, host choice, executable target, or interpretation of Rosetta prose. Any behavior not exactly represented in those G1 bytes is `UnsupportedSemantic`.
+
+The frozen G0 TEST bytes and this G2 source remain the conformance and exit authority. P0, P1, and P2 retain separate identity gates; independently authored expectations precede candidate results; exhaustive finite-domain or bounded-equivalence partitions, differential comparison, hostile codec cases, mutations, exact restoration, and clean rerun are mandatory. Smith must first round-trip and hard-refuse, then may project only the backend-neutral RFTB table after the preceding gates pass.
+
+The exception expires at G4. Every bootstrap-only allowlist, expectation table, private entry, fallback, and bypass must be removed, and the identical public corpus must reproduce every source, IR, artifact, result, state, phase, cursor, output, trace, refusal, cost, and identity byte before and after removal. Any mismatch returns to HOLD. Successful expiry creates no precedent for another prose or host semantic authority.
 
 ## Exact finite machine
 
@@ -34,7 +44,7 @@ No gate, precondition, invoke, effect, child, resume, nested machine, callback, 
 
 ## PreProjection rows
 
-These rows are independently derived from the frozen source plus the G1 intrinsic law. They are RED expectations, not results from candidate execution, and assert no `SemanticIrId`.
+These rows are independently derived from the frozen source plus the exact sponsor-authorized G1 Stage0 law bytes. They are RED expectations, not results from candidate execution, and assert no `SemanticIrId`.
 
 | operation | exact input/event | expected result | cursor | outputs | decode / semantic cost |
 |---|---|---|---:|---|---:|
@@ -74,7 +84,7 @@ All five reviewers must independently verify the exact same commit and manifest:
 2. source balance, exact bytes/hash/framed identity, and reproducible incumbent RED refusal;
 3. every admitted source constructor is one of the G1 forms and every excluded constructor refuses;
 4. topology, ordinals, literal, bounds, costs, and output order match this packet without consulting Rosetta;
-5. the intrinsic dialect/source boundary above makes no hash-dereference, prose, callback, host-default, or false machine-authority claim;
+5. the explicit one-time G1 Stage0 authority boundary makes no hash-dereference, Rosetta interpretation, callback, host-default, or false machine-authority claim and cannot admit behavior outside the exact eight primitives;
 6. exact rows and costs are independently recomputed; the full G0 corpus remains unchanged;
 7. termination measures and checked upper bound `1*(max(1,1)*1+1+1*1)+max(1,1)*1+1+1*1 = 6` are valid (exact successful cost is 5);
 8. missing/duplicate/reordered declaration, wrong type/W/N/cost, unresolved state/signal, wrong literal width, duplicate ordinal, overlap/first-match, consume-on-refusal, double consume, ambient EOF, repeated terminal, budget refill, overflow, partial output, source substitution, source/law-ID substitution, source-echo, callback, and trailing-codec mutants are required to die;
