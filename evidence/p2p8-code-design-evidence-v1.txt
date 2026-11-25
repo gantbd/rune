@@ -13,6 +13,7 @@ artifact-id external
 stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
 one-rune-kind true
 primitive8-implementation absent
+primitive7-custody live-gate-pass-before-projection
 codegen absent
 native absent
 interpreter absent
