@@ -32,6 +32,9 @@ RUNE_ROOT="$ROOT" FINITE_INPUT_P1="$P1" FINITE_INPUT_LAW="$LAW" \
 RUNE_ROOT="$ROOT" FINITE_INPUT_P1="$P1" FINITE_INPUT_LAW="$LAW" \
   ruby "$HERE/compare_fifth_finite_input_p1.rb"
 
+RUNE_ROOT="$ROOT" FINITE_INPUT_P1="$P1" FINITE_INPUT_LAW="$LAW" \
+  ruby "$HERE/compare_sixth_finite_input_p1.rb"
+
 FIFTH_IR="$IR_ROOT/rune-p2p7-smith-custody-test-v1.semantic-ir.sexp"
 cp "$FIFTH_IR" "$TMP/fifth-mutated.semantic-ir.sexp"
 printf x >>"$TMP/fifth-mutated.semantic-ir.sexp"
@@ -43,6 +46,18 @@ if printf '%s\n' '{"inputBytesHex":"0800000000","initialBudget":1}' | \
 fi
 test ! -s "$TMP/fifth-mutated.out"
 grep -q 'SemanticIrId is outside the frozen P0 allowlist' "$TMP/fifth-mutated.err"
+
+SIXTH_IR="$ROOT/src/ocaml/test/fixtures/finite-input-p2p8-freeze/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp"
+cp "$SIXTH_IR" "$TMP/sixth-mutated.semantic-ir.sexp"
+printf x >>"$TMP/sixth-mutated.semantic-ir.sexp"
+if printf '%s\n' '{"inputBytesHex":"0800000000","initialBudget":1}' | \
+    "$P1" run-word --stage0-law "$LAW" --ir "$TMP/sixth-mutated.semantic-ir.sexp" \
+    >"$TMP/sixth-mutated.out" 2>"$TMP/sixth-mutated.err"; then
+  echo "FAIL: mutated sixth SemanticIrId was accepted" >&2
+  exit 1
+fi
+test ! -s "$TMP/sixth-mutated.out"
+grep -q 'SemanticIrId is outside the frozen P0 allowlist' "$TMP/sixth-mutated.err"
 
 WRONG_LAW="${FINITE_INPUT_WRONG_LAW:-$ROOT/req/finite-input-code-v1.md}"
 for mode in decode run-word step decode-result-class decode-phase; do
@@ -169,4 +184,4 @@ do
   grep -q 'RequestMismatch' "$TMP/transport.err"
 done
 
-echo "PASS: P1 independent differential and exact fifth SemanticIrId gate"
+echo "PASS: P1 independent differential and exact fifth+sixth SemanticIrId gates"

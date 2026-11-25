@@ -1,0 +1,138 @@
+[
+  {
+    "id": "first-byte",
+    "stream": "p1/mutant-first-byte.stream.bin",
+    "expectedPrefixLength": 0,
+    "expectedTerminalStep": {
+      "kind": "Refuse",
+      "reason": "NoTransition",
+      "state": "q0",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 0,
+      "outputs": [
+
+      ],
+      "cost": 33,
+      "remainingBudget": 5682,
+      "charged": 33,
+      "selectedOrdinal": null
+    },
+    "expectedTopLevel": {
+      "kind": "Refused",
+      "reason": "NoTransition",
+      "state": "q0",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 0,
+      "outputs": [
+
+      ],
+      "decodeCost": 6214,
+      "semanticCost": 33,
+      "resultClassBytesHex": "430c7801"
+    }
+  },
+  {
+    "id": "middle-byte",
+    "stream": "p1/mutant-middle-byte.stream.bin",
+    "expectedPrefixLength": 83,
+    "expectedTerminalStep": {
+      "kind": "Refuse",
+      "reason": "NoTransition",
+      "state": "q83",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 83,
+      "outputs": [
+
+      ],
+      "cost": 2855,
+      "remainingBudget": 2860,
+      "charged": 33,
+      "selectedOrdinal": null
+    },
+    "expectedTopLevel": {
+      "kind": "Refused",
+      "reason": "NoTransition",
+      "state": "q83",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 83,
+      "outputs": [
+
+      ],
+      "decodeCost": 6214,
+      "semanticCost": 2855,
+      "resultClassBytesHex": "430c7801"
+    }
+  },
+  {
+    "id": "last-byte",
+    "stream": "p1/mutant-last-byte.stream.bin",
+    "expectedPrefixLength": 167,
+    "expectedTerminalStep": {
+      "kind": "Refuse",
+      "reason": "NoTransition",
+      "state": "q167",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 167,
+      "outputs": [
+
+      ],
+      "cost": 5711,
+      "remainingBudget": 4,
+      "charged": 33,
+      "selectedOrdinal": null
+    },
+    "expectedTopLevel": {
+      "kind": "Refused",
+      "reason": "NoTransition",
+      "state": "q167",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 167,
+      "outputs": [
+
+      ],
+      "decodeCost": 6214,
+      "semanticCost": 5711,
+      "resultClassBytesHex": "430c7801"
+    }
+  },
+  {
+    "id": "swap-middle",
+    "stream": "p1/mutant-swap-middle.stream.bin",
+    "expectedPrefixLength": 50,
+    "expectedTerminalStep": {
+      "kind": "Refuse",
+      "reason": "NoTransition",
+      "state": "q50",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 50,
+      "outputs": [
+
+      ],
+      "cost": 1733,
+      "remainingBudget": 3982,
+      "charged": 33,
+      "selectedOrdinal": null
+    },
+    "expectedTopLevel": {
+      "kind": "Refused",
+      "reason": "NoTransition",
+      "state": "q50",
+      "phase": "Refused",
+      "phaseBytesHex": "0301",
+      "cursor": 50,
+      "outputs": [
+
+      ],
+      "decodeCost": 6214,
+      "semanticCost": 1733,
+      "resultClassBytesHex": "430c7801"
+    }
+  }
+]

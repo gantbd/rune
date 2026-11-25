@@ -1,0 +1,8 @@
+{
+  "success": 1,
+  "mutants": 4,
+  "restorations": 4,
+  "refusals": 2,
+  "cleanRerun": 1,
+  "total": 12
+}

@@ -1,0 +1,13 @@
+d09881527e0b9eaf3903870c5838888b737e79ce04a48fcb117328683d8c7c44  src/ocaml/test/fixtures/finite-input-p2p8-freeze/generate_p1_oracle.rb
+cc2cde6163ecb301f69c14672c31949a1eb7032cf4e0ea5140760b6056edc881  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/denominators.json
+03cbab84f521b6944f5b048a333f063b5dae871916dcb19b4f8b06799d3c6f2c  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/expected-success.json
+fd7dd3ee5298f76d2a8e4dc208c772b71cfd75fc0bf861e2553aeb9df76325dc  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/mutant-first-byte.stream.bin
+1a6a6cd514e5f4218d220af0c088829b2ffa80a75adf2801d1b9365ef3b00460  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/mutant-last-byte.stream.bin
+a5b31e216850af10aac16855a628bd8967b7703d3ab05bc6a04686940ac53ae3  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/mutant-middle-byte.stream.bin
+bffcc4dcf8089a8083b0757894799d03b39fe2a9542c7e5806e2a01f352f5484  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/mutant-swap-middle.stream.bin
+6009d2a9a5612d61be271a8cbe710dbe64dd2cbcdcf5bb4805211339f838149e  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/mutants.json
+1ae1e0c9a8f99e4cce77489df20887d2f9338eba7b7d1559b69ddebb0a3133de  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/refusals.json
+3f1a7c1f2477aa28848d0352f166a02af7dbe20ad87d4b5f07973dddbe235db4  src/ocaml/test/fixtures/finite-input-p2p8-freeze/p1/success.stream.bin
+90de6b544d673435c48430324c5a42fd483f0b57280c9711d9f8de853f9dabe8  src/ocaml/test/compare_sixth_finite_input_p1.rb
+0b405dceba56b90d8052361a9f6c2a3d3789bc43d66bb419e58da1381d505f3c  src/ocaml/test/run_finite_input_p1_tests.sh
+23b72ca6b8127c3be0a2e307345d2e8ca7e66346d7483d8875d8fee9fac4332c  src/ocaml/test/fixtures/finite-input-p2p8-freeze/MANIFEST.sha256
