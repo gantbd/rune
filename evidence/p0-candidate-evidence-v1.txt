@@ -1,0 +1,43 @@
+P0 candidate evidence v1
+scope Stage0 primitives 1-4 only
+stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+status candidate-pending-independent-formal-composition-test-bootstrap-adversarial-gates
+
+tests-first-red 2-pass-9-fail
+tests-first-red-cause incumbent-cli-and-grammar-do-not-admit-stage0-or-finite-input
+focused-green 16-pass-0-fail
+full-ocaml-regression dune-runtest-force-exit-0
+legacy-differential 36-checked-0-mismatch
+
+law-digest-substitution-mutation 5-pass-8-fail
+law-digest-substitution-restoration 16-pass-0-fail
+finite-input-ir-section-omission-mutation 15-pass-1-fail
+finite-input-ir-section-restoration 16-pass-0-fail
+source-byte-mutation zero-stdout-refusal-pass
+
+candidate-scry-sha256 8b01388281cbb672aebef188c5a28abe6c6426ad3a0de2b582f7ff731300dd18
+
+source fsm/rune-finite-input-code-v1.machine.rune
+canonical-ir-bytes 6347
+canonical-ir-sha256 98494144583dc99750934f1171cffa39a9c79dfe6ba54b93ff2682bea8c88f5a
+semantic-ir-id 66a213634320af1eba59ade6fc6466345bc91a19fb5f075a46bf8acb67fabe6c
+
+source fsm/rune-finite-input-advanced-test.machine.rune
+canonical-ir-bytes 21222
+canonical-ir-sha256 68006e88db711eceb8c3902343b1b53aa55cd4910ec2edd2f7bb71afb214d5da
+semantic-ir-id 8e7a2968db6c157a2c9dcb3e9d3d9c28336a0a3647052c0ae01d4d9754ce68a8
+
+source fsm/rune-finite-input-result-oracle-test.machine.rune
+canonical-ir-bytes 105398
+canonical-ir-sha256 4c58b8c4824c00eb522fb36807e06c9c1d284658d3a5e8169e326e710c5d8043
+semantic-ir-id 352710aa69d6e4e870b02c92311ce90f335d1499b571d98f9e6c89cb9910f713
+
+source fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune
+canonical-ir-bytes 21222
+canonical-ir-sha256 de462690c67843d89ce94bfcd7aee3293f44031a87f44945f010d3633ff97797
+semantic-ir-id 912523f97db4c2cd369da3d137374438759f6bd68c0fd0d57292e34484003768
+
+identity-preimage semantic-ir-id=SHA256(U16LE(19)||UTF8(rune-semantic-ir-v1)||U16LE(1)||U8(1)||U32LE(ir-byte-length)||exact-canonical-ir-bytes)
+canonical-codec compact-sexplib-sexp-plus-one-terminal-newline-full-consumption-decode-byte-identical-reencode
+
+nonclaim no-Step-no-RunWord-no-Smith-no-RFTB-no-executable-target-no-artifact-id-no-P1-no-P2

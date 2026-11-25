@@ -1,0 +1,109 @@
+#!/bin/sh
+# P0 only: exact-law/source admission, finite-input parse/validate/lower,
+# canonical IR encode/decode/re-encode, and SemanticIrId.
+
+set -u
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../../.." && pwd)"
+SCRY="${SCRY:-$ROOT/src/ocaml/_build/default/scry.exe}"
+LAW="${FINITE_INPUT_LAW:-$ROOT/req/finite-input-design-v1.md}"
+CODE="$ROOT/fsm/rune-finite-input-code-v1.machine.rune"
+ADVANCED="$ROOT/fsm/rune-finite-input-advanced-test.machine.rune"
+ORACLE="$ROOT/fsm/rune-finite-input-result-oracle-test.machine.rune"
+OVERLAP="$ROOT/fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune"
+EXPECTED_LAW="12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a"
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+PASS=0
+FAIL=0
+FAILS=""
+
+ok() { PASS=$((PASS + 1)); printf '  ok  %s\n' "$1"; }
+bad() { FAIL=$((FAIL + 1)); FAILS="${FAILS}\n  FAIL $1"; }
+
+expect_reject() {
+  desc="$1"; needle="$2"; shift 2
+  : >"$TMP/stdout"; : >"$TMP/stderr"
+  "$SCRY" "$@" >"$TMP/stdout" 2>"$TMP/stderr"; rc=$?
+  if [ "$rc" -eq 0 ]; then bad "$desc: expected non-zero refusal"
+  elif [ -s "$TMP/stdout" ]; then bad "$desc: emitted output before refusal"
+  elif grep -Fq -- "$needle" "$TMP/stderr"; then ok "$desc"
+  else bad "$desc: missing refusal '$needle' ($(cat "$TMP/stderr"))"
+  fi
+}
+
+expect_accept() {
+  desc="$1"; file="$2"
+  if "$SCRY" --stage0-law "$LAW" "$file" >"$TMP/out" 2>"$TMP/err"; then
+    if [ -s "$TMP/out" ] && [ ! -s "$TMP/err" ]; then ok "$desc"
+    else bad "$desc: expected nonempty IR and empty stderr"
+    fi
+  else
+    bad "$desc: $(cat "$TMP/err")"
+  fi
+}
+
+echo "finite-input P0 tests"
+
+actual_law="$(shasum -a 256 "$LAW" | awk '{print $1}')"
+if [ "$actual_law" = "$EXPECTED_LAW" ]; then ok "exact authorized G1 law digest"
+else bad "authorized G1 digest mismatch: $actual_law"; fi
+
+expect_reject "finite input requires explicit law bytes" "requires --stage0-law" "$CODE"
+expect_reject "finite input refuses alternate lean IR" "--lean is not permitted" \
+  --stage0-law "$LAW" --lean "$CODE"
+expect_reject "missing law path refuses before output" "cannot read Stage0 law bytes" \
+  --stage0-law "$TMP/absent-law.md" "$CODE"
+
+cp "$LAW" "$TMP/wrong-law.md"
+printf '\n' >>"$TMP/wrong-law.md"
+expect_reject "substituted law refuses before output" "Stage0 law digest mismatch" \
+  --stage0-law "$TMP/wrong-law.md" "$CODE"
+
+cp "$CODE" "$TMP/mutated.rune"
+printf '\n' >>"$TMP/mutated.rune"
+expect_reject "changed source refuses the exact-byte allowlist" "source bytes are not authorized" \
+  --stage0-law "$LAW" "$TMP/mutated.rune"
+
+expect_accept "G2 CODE source parses and lowers" "$CODE"
+expect_accept "frozen Advanced TEST parses and lowers" "$ADVANCED"
+expect_accept "frozen result-oracle TEST parses and lowers" "$ORACLE"
+expect_accept "frozen overlap TEST parses without deduplication" "$OVERLAP"
+
+if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$CODE" \
+    >"$TMP/code.ir" 2>"$TMP/code.id"; then
+  lines="$(wc -l <"$TMP/code.ir" | tr -d ' ')"
+  if [ "$lines" = 1 ]; then ok "canonical IR is one compact line"
+  else bad "canonical IR expected one line, got $lines"; fi
+  if grep -Fq '(input(symbol finite-input-symbol-v1(bytes 0))(stream(vector 1 finite-input-symbol-v1))(cost(on-symbol 1)(on-end 1)(transition 1)(emit 1)))' "$TMP/code.ir"; then
+    ok "lossless finite-input IR section"
+  else bad "finite-input IR section missing or reordered"; fi
+  if grep -Fq '(input(symbol finite-input-symbol-v1 0:))(emits)' "$TMP/code.ir" \
+     && grep -Fq '(input end)(emits finite-input-accepted)' "$TMP/code.ir"; then
+    ok "typed transition inputs and authored emits lower losslessly"
+  else bad "finite-input transition lowering mismatch"; fi
+  if grep -Fq '(on ' "$TMP/code.ir"; then bad "finite-input IR contains forbidden derived (on EVENT)"
+  else ok "finite-input IR has no derived output-as-input event"; fi
+else
+  bad "CODE lowering with SemanticIrId failed: $(cat "$TMP/code.id")"
+fi
+
+if "$SCRY" --stage0-law "$LAW" "$CODE" >"$TMP/code2.ir" 2>"$TMP/code2.err" \
+   && [ -s "$TMP/code.ir" ] && cmp -s "$TMP/code.ir" "$TMP/code2.ir"; then
+  ok "canonical IR bytes reproduce"
+else bad "canonical IR reproduction failed or changed bytes"; fi
+
+expected_ir_id="$(ruby -ropenssl -e '
+  b=File.binread(ARGV[0]); d="rune-semantic-ir-v1".b
+  p=[d.bytesize].pack("v")+d+[1].pack("v")+[1].pack("C")+[b.bytesize].pack("V")+b
+  print OpenSSL::Digest::SHA256.hexdigest(p)
+' "$TMP/code.ir")"
+actual_ir_id="$(sed -n 's/^semantic-ir-id //p' "$TMP/code.id")"
+if [ "$actual_ir_id" = "$expected_ir_id" ]; then ok "SemanticIrId recomputes from exact canonical IR bytes"
+else bad "SemanticIrId mismatch expected=$expected_ir_id actual=$actual_ir_id"; fi
+
+echo "finite-input P0: $PASS passed, $FAIL failed"
+if [ "$FAIL" -gt 0 ]; then printf '%b\n' "$FAILS"; exit 1; fi
+exit 0

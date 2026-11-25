@@ -99,6 +99,120 @@ let error_message = function
 
 let ( let* ) = Result.bind
 
+(* Stage0's two content identities use SHA-256 directly.  This closed,
+   allocation-bounded implementation avoids an ambient executable or callback
+   becoming identity authority. *)
+module Sha256 = struct
+  let ( ++ ) = Int32.add
+  let rotr x n =
+    Int32.logor (Int32.shift_right_logical x n) (Int32.shift_left x (32 - n))
+
+  let k = [|
+    0x428a2f98l; 0x71374491l; 0xb5c0fbcfl; 0xe9b5dba5l;
+    0x3956c25bl; 0x59f111f1l; 0x923f82a4l; 0xab1c5ed5l;
+    0xd807aa98l; 0x12835b01l; 0x243185bel; 0x550c7dc3l;
+    0x72be5d74l; 0x80deb1fel; 0x9bdc06a7l; 0xc19bf174l;
+    0xe49b69c1l; 0xefbe4786l; 0x0fc19dc6l; 0x240ca1ccl;
+    0x2de92c6fl; 0x4a7484aal; 0x5cb0a9dcl; 0x76f988dal;
+    0x983e5152l; 0xa831c66dl; 0xb00327c8l; 0xbf597fc7l;
+    0xc6e00bf3l; 0xd5a79147l; 0x06ca6351l; 0x14292967l;
+    0x27b70a85l; 0x2e1b2138l; 0x4d2c6dfcl; 0x53380d13l;
+    0x650a7354l; 0x766a0abbl; 0x81c2c92el; 0x92722c85l;
+    0xa2bfe8a1l; 0xa81a664bl; 0xc24b8b70l; 0xc76c51a3l;
+    0xd192e819l; 0xd6990624l; 0xf40e3585l; 0x106aa070l;
+    0x19a4c116l; 0x1e376c08l; 0x2748774cl; 0x34b0bcb5l;
+    0x391c0cb3l; 0x4ed8aa4al; 0x5b9cca4fl; 0x682e6ff3l;
+    0x748f82eel; 0x78a5636fl; 0x84c87814l; 0x8cc70208l;
+    0x90befffal; 0xa4506cebl; 0xbef9a3f7l; 0xc67178f2l |]
+
+  let byte s i = Char.code s.[i]
+  let word_be s i =
+    Int32.logor (Int32.shift_left (Int32.of_int (byte s i)) 24)
+      (Int32.logor (Int32.shift_left (Int32.of_int (byte s (i + 1))) 16)
+         (Int32.logor (Int32.shift_left (Int32.of_int (byte s (i + 2))) 8)
+            (Int32.of_int (byte s (i + 3)))))
+
+  let digest input =
+    let len = String.length input in
+    let padded_len = ((len + 9 + 63) / 64) * 64 in
+    let padded = Bytes.make padded_len '\000' in
+    Bytes.blit_string input 0 padded 0 len;
+    Bytes.set padded len '\128';
+    let bit_len = Int64.mul (Int64.of_int len) 8L in
+    for i = 0 to 7 do
+      Bytes.set padded (padded_len - 1 - i)
+        (Char.chr (Int64.to_int (Int64.logand (Int64.shift_right_logical bit_len (8 * i)) 0xffL)))
+    done;
+    let h = [| 0x6a09e667l; 0xbb67ae85l; 0x3c6ef372l; 0xa54ff53al;
+               0x510e527fl; 0x9b05688cl; 0x1f83d9abl; 0x5be0cd19l |] in
+    let block = Bytes.unsafe_to_string padded in
+    let w = Array.make 64 0l in
+    for base = 0 to (padded_len / 64) - 1 do
+      let off = base * 64 in
+      for i = 0 to 15 do w.(i) <- word_be block (off + (4 * i)) done;
+      for i = 16 to 63 do
+        let s0 = Int32.logxor (Int32.logxor (rotr w.(i - 15) 7) (rotr w.(i - 15) 18))
+                   (Int32.shift_right_logical w.(i - 15) 3) in
+        let s1 = Int32.logxor (Int32.logxor (rotr w.(i - 2) 17) (rotr w.(i - 2) 19))
+                   (Int32.shift_right_logical w.(i - 2) 10) in
+        w.(i) <- w.(i - 16) ++ s0 ++ w.(i - 7) ++ s1
+      done;
+      let a = ref h.(0) and b = ref h.(1) and c = ref h.(2) and d = ref h.(3)
+      and e = ref h.(4) and f = ref h.(5) and g = ref h.(6) and hh = ref h.(7) in
+      for i = 0 to 63 do
+        let s1 = Int32.logxor (Int32.logxor (rotr !e 6) (rotr !e 11)) (rotr !e 25) in
+        let ch = Int32.logxor (Int32.logand !e !f) (Int32.logand (Int32.lognot !e) !g) in
+        let t1 = !hh ++ s1 ++ ch ++ k.(i) ++ w.(i) in
+        let s0 = Int32.logxor (Int32.logxor (rotr !a 2) (rotr !a 13)) (rotr !a 22) in
+        let maj = Int32.logxor (Int32.logxor (Int32.logand !a !b) (Int32.logand !a !c))
+                    (Int32.logand !b !c) in
+        let t2 = s0 ++ maj in
+        hh := !g; g := !f; f := !e; e := !d ++ t1;
+        d := !c; c := !b; b := !a; a := t1 ++ t2
+      done;
+      h.(0) <- h.(0) ++ !a; h.(1) <- h.(1) ++ !b;
+      h.(2) <- h.(2) ++ !c; h.(3) <- h.(3) ++ !d;
+      h.(4) <- h.(4) ++ !e; h.(5) <- h.(5) ++ !f;
+      h.(6) <- h.(6) ++ !g; h.(7) <- h.(7) ++ !hh
+    done;
+    let out = Bytes.create 32 in
+    Array.iteri
+      (fun i x ->
+        for j = 0 to 3 do
+          Bytes.set out ((4 * i) + j)
+            (Char.chr (Int32.to_int (Int32.logand (Int32.shift_right_logical x (24 - (8 * j))) 0xffl)))
+        done)
+      h;
+    Bytes.unsafe_to_string out
+
+  let hex raw =
+    let digits = "0123456789abcdef" in
+    String.init (2 * String.length raw) (fun i ->
+      let b = Char.code raw.[i / 2] in
+      digits.[if i mod 2 = 0 then b lsr 4 else b land 0xf])
+end
+
+let u16le n =
+  String.init 2 (fun i -> Char.chr ((n lsr (8 * i)) land 0xff))
+
+let u32le n =
+  let n = Int64.of_int n in
+  String.init 4 (fun i ->
+    Char.chr (Int64.to_int (Int64.logand (Int64.shift_right_logical n (8 * i)) 0xffL)))
+
+let hash_framed domain fields =
+  let b = Buffer.create 256 in
+  Buffer.add_string b (u16le (String.length domain));
+  Buffer.add_string b domain;
+  Buffer.add_string b (u16le (List.length fields));
+  List.iter
+    (fun (tag, value) ->
+      Buffer.add_char b (Char.chr tag);
+      Buffer.add_string b (u32le (String.length value));
+      Buffer.add_string b value)
+    fields;
+  Sha256.digest (Buffer.contents b)
+
 (* Find the body of a (key ...) section in a list of sexps. *)
 let rec section key = function
   | [] -> None
@@ -519,6 +633,18 @@ type conddecl = {
   cd_name : string;
   cd_rosetta : n_rosetta;
 }
+type finite_input = {
+  fi_symbol_type : string;
+  fi_width : int;
+  fi_max_count : int;
+  fi_on_symbol_cost : int64;
+  fi_on_end_cost : int64;
+  fi_transition_cost : int64;
+  fi_emit_cost : int64;
+}
+type finite_input_label =
+  | FSymbol of { fil_type : string; fil_literal : string; fil_bytes : string }
+  | FEnd
 (* an edge is MOTION (ADR-0191 §2): it carries the effect of the transition it
    is — the closed-verb (verb Domain)* — plus its emitted signals and an
    optional gateref. The effect lives on the edge; the state is immobile. *)
@@ -532,6 +658,7 @@ type n_edge = {
      obligation in every admitted target. *)
   e_invoke : string option;
   e_emits : string list;
+  e_input : finite_input_label option;
   e_effects : n_effect list;
   (* the motion's own rosetta delta (ADR-0192): the meaning of the crossing.
      Intent required; the rest folds from the containing machine (Reader-fold,
@@ -560,6 +687,7 @@ type n_body =
       n_edges : n_edge list;
       n_relations : reldecl list;
       n_conditions : conddecl list;
+      n_input : finite_input option;
     }
 and node = {
   n_name : string;
@@ -931,6 +1059,93 @@ let validate_typed_precondition ~(e_from : string) ~(e_to : string)
                 "edge %s→%s precondition: typed form expects a list (ADR-0287 §V3)"
                 e_from e_to, e_from))
 
+let parse_bounded_uint ~what ~max_value value =
+  let canonical =
+    String.length value > 0
+    && String.for_all (function '0'..'9' -> true | _ -> false) value
+    && (String.length value = 1 || value.[0] <> '0')
+  in
+  match canonical, int_of_string_opt value with
+  | true, Some n when n >= 0 && n <= max_value -> Ok n
+  | _ -> Error (Node_error (Printf.sprintf "%s must be an integer from 0 through %d" what max_value))
+
+let parse_u64 ~what value =
+  let canonical =
+    String.length value > 0
+    && String.for_all (function '0'..'9' -> true | _ -> false) value
+    && (String.length value = 1 || value.[0] <> '0')
+  in
+  match canonical, Int64.of_string_opt value with
+  | true, Some n when Int64.compare n 0L >= 0 -> Ok n
+  | _ -> Error (Node_error (what ^ " must be an unsigned 64-bit integer"))
+
+let parse_finite_input clauses =
+  let symbol_count = clause_count "input-symbol" clauses in
+  let stream_count = clause_count "input-stream" clauses in
+  let cost_count = clause_count "input-cost" clauses in
+  if symbol_count = 0 && stream_count = 0 && cost_count = 0 then Ok None
+  else if symbol_count <> 1 || stream_count <> 1 || cost_count <> 1 then
+    Error (Node_error "finite input requires exactly one input-symbol, input-stream, and input-cost declaration")
+  else
+    let* fi_symbol_type, fi_width =
+      match find_clause "input-symbol" clauses with
+      | Some [Sexp.Atom ty; Sexp.List [Sexp.Atom "bytes"; Sexp.Atom width]]
+        when semantic_tag ty ->
+        let* width = parse_bounded_uint ~what:"input-symbol width" ~max_value:32 width in
+        Ok (ty, width)
+      | _ -> Error (Node_error "input-symbol must be (input-symbol TYPE (bytes W)) with normalized TYPE and W=0..32")
+    in
+    let* fi_max_count =
+      match find_clause "input-stream" clauses with
+      | Some [Sexp.List [Sexp.Atom "vector"; Sexp.Atom count; Sexp.Atom ty]]
+        when String.equal ty fi_symbol_type ->
+        parse_bounded_uint ~what:"input-stream bound" ~max_value:65535 count
+      | _ -> Error (Node_error "input-stream must be (input-stream (vector N TYPE)) using the declared TYPE")
+    in
+    let* fi_on_symbol_cost, fi_on_end_cost, fi_transition_cost, fi_emit_cost =
+      match find_clause "input-cost" clauses with
+      | Some cost_clauses ->
+        let allowed = ["on-symbol"; "on-end"; "transition"; "emit"] in
+        let* () = reject_unknown_clauses ~ctx:"input-cost" ~allowed cost_clauses in
+        let single name =
+          if clause_count name cost_clauses <> 1 then
+            Error (Node_error ("input-cost requires exactly one " ^ name))
+          else
+            match find_clause name cost_clauses with
+            | Some [Sexp.Atom value] -> parse_u64 ~what:("input-cost " ^ name) value
+            | _ -> Error (Node_error ("input-cost " ^ name ^ " must have one integer"))
+        in
+        let* cs = single "on-symbol" in
+        let* ce = single "on-end" in
+        let* ct = single "transition" in
+        let* co = single "emit" in
+        Ok (cs, ce, ct, co)
+      | None -> assert false
+    in
+    if fi_on_symbol_cost <> Int64.of_int (1 + fi_width)
+       || fi_on_end_cost <> 1L || fi_transition_cost <> 1L || fi_emit_cost <> 1L
+    then Error (Node_error "input-cost witnesses must be on-symbol=1+W and on-end=transition=emit=1")
+    else
+      Ok (Some { fi_symbol_type; fi_width; fi_max_count; fi_on_symbol_cost;
+                 fi_on_end_cost; fi_transition_cost; fi_emit_cost })
+
+let decode_hex_literal atom =
+  match String.index_opt atom ':' with
+  | None -> Error (Node_error "on-symbol literal must be canonical L:lowercase-hex")
+  | Some colon ->
+    let declared = String.sub atom 0 colon in
+    let hex = String.sub atom (colon + 1) (String.length atom - colon - 1) in
+    let* length = parse_bounded_uint ~what:"on-symbol literal length" ~max_value:32 declared in
+    let lower_hex c = match c with '0'..'9' | 'a'..'f' -> true | _ -> false in
+    if String.length hex <> 2 * length || not (String.for_all lower_hex hex) then
+      Error (Node_error "on-symbol literal length/hex is noncanonical")
+    else
+      let byte i =
+        let nibble c = if c <= '9' then Char.code c - Char.code '0' else 10 + Char.code c - Char.code 'a' in
+        Char.chr ((nibble hex.[2 * i] lsl 4) lor nibble hex.[(2 * i) + 1])
+      in
+      Ok (length, String.init length byte)
+
 let parse_edge (s : Sexp.t) : (n_edge, error) result =
   match s with
   | Sexp.List (Sexp.Atom "edge" :: clauses) ->
@@ -963,6 +1178,23 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
                     e_from e_to, e_from))
     in
     let e_emits = all_atoms "emit" clauses in
+    let* e_input =
+      let symbol_count = clause_count "on-symbol" clauses in
+      let end_count = clause_count "on-end" clauses in
+      if symbol_count + end_count > 1 then
+        Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one finite input label" e_from e_to, e_from))
+      else if symbol_count = 1 then
+        (match find_clause "on-symbol" clauses with
+         | Some [Sexp.Atom fil_type; Sexp.Atom fil_literal] ->
+           let* _, fil_bytes = decode_hex_literal fil_literal in
+           Ok (Some (FSymbol { fil_type; fil_literal; fil_bytes }))
+         | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s on-symbol must be (on-symbol TYPE L:HEX)" e_from e_to, e_from)))
+      else if end_count = 1 then
+        (match find_clause "on-end" clauses with
+         | Some [] -> Ok (Some FEnd)
+         | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s on-end takes no arguments" e_from e_to, e_from)))
+      else Ok None
+    in
     let e_effects = parse_edge_effects clauses in
     let* e_rosetta =
       match section "rosetta" clauses with
@@ -1018,10 +1250,10 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     in
     let* () =
       reject_unknown_clauses ~ctx:(Printf.sprintf "edge %s→%s" e_from e_to)
-        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition" ]
+        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition"; "on-symbol"; "on-end" ]
         clauses
     in
-    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_effects; e_rosetta; e_precondition }
+    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition }
   | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
 
 (* a relation declaration (ADR-0202 §6): (relation NAME (rosetta …) (walks LABEL…)
@@ -1293,6 +1525,14 @@ and parse_node (s : Sexp.t) : (node, error) result =
       match head with
       | "machine" -> KMachine | "gate" -> KGate | "signal" -> KSignal | _ -> KState
     in
+    let* () =
+      if head <> "machine"
+         && (clause_count "input-symbol" rest > 0
+             || clause_count "input-stream" rest > 0
+             || clause_count "input-cost" rest > 0)
+      then Error (Node_error_at (Printf.sprintf "%s '%s': finite input declarations are valid only on a machine" head n_name, n_name))
+      else Ok ()
+    in
     (* the node clause-bag is CLOSED (skip not): every clause must be a recognized
        head. Kind-specific rules (immobility, etc.) are enforced below; this kills
        a stray/typo'd clause that the by-kind selectors would otherwise ignore. *)
@@ -1301,6 +1541,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
         ~allowed:
           [ "rosetta"; "permits"; "ref"; "initial"; "state"; "machine"; "gate";
             "signal"; "edge"; "relation"; "condition"; "criteria";
+            "input-symbol"; "input-stream"; "input-cost";
             (* ADR-0260: verb-rune may declare a recursive ensemble fold over
                role-rosettas (worker / validator / auditor / security /
                governance / reviewer …). Surface-grammar only; semantic
@@ -1381,6 +1622,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
                      head n_name n_name, n_name))
        else Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria; n_body = NAtom }
      | KMachine ->
+       let* n_input = parse_finite_input rest in
        let* n_initial =
          match find_clause "initial" rest with
          | Some [Sexp.Atom a] -> Ok a
@@ -1415,7 +1657,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
          conds [] (List.filter (function Sexp.List (Sexp.Atom "condition" :: _) -> true | _ -> false) rest)
        in
        Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria;
-            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions } })
+            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions; n_input } })
   | _ -> Error (Node_error "expected (machine|state|gate|signal NAME (rosetta …) …)")
 
 (* the effect lattice (ADR-0191 §2a): a capability is a verb-set; None is the
@@ -1497,6 +1739,36 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     let state_names = List.map (fun (s : node) -> s.n_name) c.n_states in
     let gate_names = List.map (fun (g : node) -> g.n_name) c.n_gates in
     let signal_names = List.map (fun (s : node) -> s.n_name) c.n_signals in
+    (match c.n_input with
+     | None ->
+       List.iter
+         (fun e ->
+           if e.e_input <> None then
+             add (Node_error_at
+                    (Printf.sprintf "edge %s→%s has a finite input label but its machine has no finite input declarations" e.e_from e.e_to, e.e_from)))
+         c.n_edges
+     | Some input ->
+       if c.n_gates <> [] || c.n_relations <> [] || c.n_conditions <> []
+          || List.exists (fun child -> child.n_kind = KMachine) c.n_states
+       then add (Node_error "finite-input P0 excludes gates, relations, conditions, and nested machines");
+       List.iter
+         (fun e ->
+           if e.e_gate <> None || e.e_invoke <> None || e.e_effects <> [] || e.e_precondition <> None then
+             add (Node_error_at
+                    (Printf.sprintf "finite-input edge %s→%s excludes gate, invoke, effect, and precondition clauses" e.e_from e.e_to, e.e_from));
+           match e.e_input with
+           | None ->
+             add (Node_error_at
+                    (Printf.sprintf "finite-input edge %s→%s requires exactly one on-symbol or on-end label" e.e_from e.e_to, e.e_from))
+           | Some FEnd -> ()
+           | Some (FSymbol label) ->
+             if not (String.equal label.fil_type input.fi_symbol_type) then
+               add (Node_error_at
+                      (Printf.sprintf "finite-input edge %s→%s symbol type does not match input-symbol" e.e_from e.e_to, e.e_from));
+             if String.length label.fil_bytes > input.fi_width then
+               add (Node_error_at
+                      (Printf.sprintf "finite-input edge %s→%s literal exceeds declared symbol width" e.e_from e.e_to, e.e_from)))
+         c.n_edges);
     (* tightness (ADR-0148): no duplicate child names within a node *)
     let dups names =
       let seen = Hashtbl.create 8 in
@@ -1692,7 +1964,11 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
       @ [ Sexp.List [ a "transitions" ] ])
   | NCompound c ->
     let event_of e = match e.e_emits with x :: _ -> x | [] -> e.e_from ^ "__" ^ e.e_to in
-    let events = List.sort_uniq compare (List.map event_of c.n_edges) in
+    let events =
+      match c.n_input with
+      | None -> List.sort_uniq compare (List.map event_of c.n_edges)
+      | Some _ -> List.sort_uniq compare (List.concat_map (fun e -> e.e_emits) c.n_edges)
+    in
     let gates_used = List.sort_uniq compare (List.filter_map (fun e -> e.e_gate) c.n_edges) in
     (* edge-borne effects (ADR-0191 §2) lower to the actor IR's named effects +
        per-transition (bears …). The synthesized name `verb-domain` is the
@@ -1717,17 +1993,33 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
                   all_effects) ]
     in
     let transition e =
-      Sexp.List
-        ([ a "transition";
-           Sexp.List [ a "from"; a e.e_from ];
-           Sexp.List [ a "to"; a e.e_to ];
-           Sexp.List [ a "on"; a (event_of e) ] ]
-         @ (match e.e_gate with Some g -> [ Sexp.List [ a "when"; a g ] ] | None -> [])
-         @ (match e.e_invoke with Some f -> [ Sexp.List [ a "invoke"; a f ] ] | None -> [])
-         @ (match e.e_precondition with
-            | Some p -> [ Sexp.List [ a "precondition"; a p ] ]
-            | None -> [])
-         @ List.map (fun eff -> Sexp.List [ a "bears"; a (eff_name eff) ]) e.e_effects)
+      match c.n_input, e.e_input with
+      | Some _, Some label ->
+        let input =
+          match label with
+          | FEnd -> Sexp.List [ a "input"; a "end" ]
+          | FSymbol symbol ->
+            Sexp.List [ a "input";
+                        Sexp.List [ a "symbol"; a symbol.fil_type; a symbol.fil_literal ] ]
+        in
+        Sexp.List
+          [ a "transition";
+            Sexp.List [ a "from"; a e.e_from ];
+            Sexp.List [ a "to"; a e.e_to ];
+            input;
+            Sexp.List (a "emits" :: List.map a e.e_emits) ]
+      | _ ->
+        Sexp.List
+          ([ a "transition";
+             Sexp.List [ a "from"; a e.e_from ];
+             Sexp.List [ a "to"; a e.e_to ];
+             Sexp.List [ a "on"; a (event_of e) ] ]
+           @ (match e.e_gate with Some g -> [ Sexp.List [ a "when"; a g ] ] | None -> [])
+           @ (match e.e_invoke with Some f -> [ Sexp.List [ a "invoke"; a f ] ] | None -> [])
+           @ (match e.e_precondition with
+              | Some p -> [ Sexp.List [ a "precondition"; a p ] ]
+              | None -> [])
+           @ List.map (fun eff -> Sexp.List [ a "bears"; a (eff_name eff) ]) e.e_effects)
     in
     let guards =
       if gates_used = [] then []
@@ -1745,6 +2037,7 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
     let rung_of (st : node) =
       match List.filter (fun e -> e.e_from = st.n_name) c.n_edges with
       | [] -> None
+      | _ when c.n_input <> None -> Some "compelled"
       | [ _ ] -> Some "compelled"
       | outs ->
         let dnfs = List.map edge_dnf outs in
@@ -1810,11 +2103,29 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
         [ Sexp.List
             (a "conditions" :: List.map (fun (cd : conddecl) -> Sexp.List [ a "condition"; a cd.cd_name ]) cs) ]
     in
+    let input_block =
+      match c.n_input with
+      | None -> []
+      | Some input ->
+        [ Sexp.List
+            [ a "input";
+              Sexp.List [ a "symbol"; a input.fi_symbol_type;
+                          Sexp.List [ a "bytes"; a (string_of_int input.fi_width) ] ];
+              Sexp.List [ a "stream";
+                          Sexp.List [ a "vector"; a (string_of_int input.fi_max_count); a input.fi_symbol_type ] ];
+              Sexp.List
+                [ a "cost";
+                  Sexp.List [ a "on-symbol"; a (Int64.to_string input.fi_on_symbol_cost) ];
+                  Sexp.List [ a "on-end"; a (Int64.to_string input.fi_on_end_cost) ];
+                  Sexp.List [ a "transition"; a (Int64.to_string input.fi_transition_cost) ];
+                  Sexp.List [ a "emit"; a (Int64.to_string input.fi_emit_cost) ] ] ] ]
+    in
     Sexp.List
       ([ a "actor"; a n.n_name;
          Sexp.List (a "states" :: List.map (fun (s : node) -> a s.n_name) c.n_states);
-         Sexp.List [ a "initial"; a c.n_initial ];
-         Sexp.List (a "events" :: List.map (fun e -> Sexp.List [ a "event"; a e ]) events) ]
+         Sexp.List [ a "initial"; a c.n_initial ] ]
+       @ input_block
+       @ [ Sexp.List (a "events" :: List.map (fun e -> Sexp.List [ a "event"; a e ]) events) ]
        @ (if lean then [] else compass n.n_rosetta :: narrative n.n_rosetta @ [ rune_source ])
        @ guards
        @ criteria_to_sexp c.n_gates
@@ -2465,6 +2776,59 @@ let find_comment (s : string) : (int * int) option =
   done;
   !result
 
+let stage0_law_digest =
+  "12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a"
+
+let stage0_source_ids =
+  [ "c9ccb14c1bca52ec1bfe693f9f89abb6f2a75c35ec531b68fd09d9fc2f2b3571";
+    "32eae325aba70e474a9cb31d6b9a318d1a0129cdba60f39a2fa12c72f3600fa0";
+    "9c7825492f19ac4de49baaa9d9c23c7673aa82a3bcce9c605166fc1651a1cd06";
+    "5da6527ab2714c0c79240aa5baabd16f563d1f066e2d56a9bbe060c10d514261" ]
+
+let source_bytes_id contents =
+  Sha256.hex (hash_framed "rune-source-bytes-v1" [ (1, contents) ])
+
+let semantic_ir_id bytes =
+  Sha256.hex (hash_framed "rune-semantic-ir-v1" [ (1, bytes) ])
+
+let has_finite_input_source = function
+  | Sexp.List (Sexp.Atom "machine" :: _name :: clauses) ->
+    clause_count "input-symbol" clauses > 0
+    || clause_count "input-stream" clauses > 0
+    || clause_count "input-cost" clauses > 0
+  | _ -> false
+
+let canonical_ir_bytes sexp =
+  let bytes = Sexp.to_string sexp ^ "\n" in
+  match Parsexp.Single.parse_string bytes with
+  | Error _ -> Error "canonical IR failed its own full-consumption decode"
+  | Ok decoded ->
+    let encoded = Sexp.to_string decoded ^ "\n" in
+    if String.equal bytes encoded then Ok bytes
+    else Error "canonical IR decode/re-encode changed bytes"
+
+type cli = {
+  cli_lean : bool;
+  cli_stage0_law : string option;
+  cli_emit_semantic_ir_id : bool;
+  cli_path : string option;
+}
+
+let parse_cli args =
+  let rec go cli = function
+    | [] -> Some cli
+    | "--lean" :: tl -> go { cli with cli_lean = true } tl
+    | "--emit-semantic-ir-id" :: tl ->
+      go { cli with cli_emit_semantic_ir_id = true } tl
+    | "--stage0-law" :: law :: tl when cli.cli_stage0_law = None ->
+      go { cli with cli_stage0_law = Some law } tl
+    | arg :: tl when String.length arg > 0 && arg.[0] <> '-' && cli.cli_path = None ->
+      go { cli with cli_path = Some arg } tl
+    | _ -> None
+  in
+  go { cli_lean = false; cli_stage0_law = None;
+       cli_emit_semantic_ir_id = false; cli_path = None } args
+
 let () =
   (* --lean (ADR-0264 earned-only: authored to close a named gap — measured
      on a real compiled file, the essay tier (compass/narrative/rune-source)
@@ -2476,10 +2840,9 @@ let () =
      rather than erroring — there's nothing wrong with passing it, it's
      simply a no-op for them. *)
   let args = List.tl (Array.to_list Sys.argv) in
-  let lean = List.mem "--lean" args in
-  let paths = List.filter (fun a -> a <> "--lean") args in
-  match paths with
-  | [path] ->
+  match parse_cli args with
+  | Some { cli_path = Some path; cli_lean = lean; cli_stage0_law;
+           cli_emit_semantic_ir_id } ->
     let contents = read_file path in
     (* ADR-0201 (canonical/invariant): comments are forbidden in *every* rune,
        in every dialect — the rosetta is the sole carrier of context. This is a
@@ -2513,6 +2876,44 @@ let () =
       exit 3
     in
     let head = match sexp with Sexp.List (Sexp.Atom h :: _) -> h | _ -> "" in
+    let finite_input_source = has_finite_input_source sexp in
+    (match finite_input_source, cli_stage0_law with
+     | true, None ->
+       prerr_endline "scry: finite-input Stage0 requires --stage0-law with the exact authorized G1 bytes";
+       exit 3
+     | true, Some law_path ->
+       if lean then begin
+         prerr_endline "scry: --lean is not permitted for canonical finite-input P0 IR";
+         exit 3
+       end;
+       let law_bytes =
+         try read_file law_path with
+         | Sys_error message ->
+           prerr_endline ("scry: cannot read Stage0 law bytes: " ^ message);
+           exit 3
+       in
+       let actual = Sha256.hex (Sha256.digest law_bytes) in
+       if not (String.equal actual stage0_law_digest) then begin
+         prerr_endline
+           (Printf.sprintf "scry: Stage0 law digest mismatch: expected %s, got %s"
+              stage0_law_digest actual);
+         exit 3
+       end;
+       let actual_source_id = source_bytes_id contents in
+       if not (List.mem actual_source_id stage0_source_ids) then begin
+         prerr_endline
+           (Printf.sprintf "scry: finite-input source bytes are not authorized by P0: %s"
+              actual_source_id);
+         exit 3
+       end
+     | false, Some _ ->
+       prerr_endline "scry: --stage0-law is valid only for an authorized finite-input source";
+       exit 3
+     | false, None ->
+       if cli_emit_semantic_ir_id then begin
+         prerr_endline "scry: --emit-semantic-ir-id is valid only for an authorized finite-input source";
+         exit 3
+       end);
     (* Filename shape-suffix gate (ADR-0280): if the path carries a typed
        `.<shape>.rune` suffix, the parsed top-level head MUST equal the
        suffix. Bare `.rune` is accepted during the transition window. An
@@ -2595,7 +2996,15 @@ let () =
           smith pipeline codegens it. *)
        (match validate_node sexp with
         | Ok n ->
-          print_endline (Sexp.to_string_hum (node_to_actor_sexp ~lean ~source:sexp n))
+          let ir = node_to_actor_sexp ~lean ~source:sexp n in
+          if finite_input_source then
+            (match canonical_ir_bytes ir with
+             | Error message -> report [ Node_error message ]
+             | Ok bytes ->
+               if cli_emit_semantic_ir_id then
+                 prerr_endline ("semantic-ir-id " ^ semantic_ir_id bytes);
+               print_string bytes)
+          else print_endline (Sexp.to_string_hum ir)
         | Error errs -> report errs)
      | other ->
        report
@@ -2604,5 +3013,5 @@ let () =
                 "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, fold, or domain"
                 other) ])
   | _ ->
-    prerr_endline "usage: scry [--lean] <file.rune>";
+    prerr_endline "usage: scry [--lean] [--stage0-law FILE] [--emit-semantic-ir-id] <file.rune>";
     exit 2
