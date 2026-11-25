@@ -1,5 +1,8 @@
 g0-red-commit 0ee68684393e1c4b75d293995ab78605e395706b
 g1-design-file req/finite-input-design-v1.md
-g1-design-sha256 c4b17ed85dde5d79b8d794dadd3c75b3fbd2afe692bf6245b0350a4e78d421f2
-status design-candidate-only
+g1-design-sha256 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+status sponsor-authorized-stage0-law-candidate-pending-unanimous-g2-gate
+stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+stage0-law-field rftb-v1-after-finite-input-law-source-bytes-id
+stage0-law-meaning semantic-identity-not-sealing-custody
 nonclaim Rune-source semantic-authority CODE implementation admission PASS

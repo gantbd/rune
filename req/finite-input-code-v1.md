@@ -19,7 +19,7 @@ The source name or digest never supplies, dereferences, or defaults omitted sema
 
 ## Sponsor-authorized one-time Stage0 semantic authority
 
-The sponsor explicitly authorizes the exact closed G1 design bytes, SHA-256 `c4b17ed85dde5d79b8d794dadd3c75b3fbd2afe692bf6245b0350a4e78d421f2`, at commit `312e4ec687c5373ab52c5a31d9f993756587483a`, as temporary Stage0 semantic authority for exactly the eight primitives enumerated there. This is the explicit resolution of `G2-LAW-AUTHORITY-001`.
+The sponsor explicitly authorizes the exact closed resealed G1 design bytes, SHA-256 `12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a`, as temporary Stage0 semantic authority for exactly the eight primitives enumerated there. This is the explicit resolution of `G2-LAW-AUTHORITY-001`. The digest is also the exact `Stage0LawDigest[32]` carried by RFTB-v1 immediately after `FiniteInputLawSourceBytesId`; because `ArtifactId` hashes all RFTB bytes, artifact identity binds the authorized law.
 
 The exception is narrow, expiring, and nonprecedential. It authorizes only the closed parser/validator/lowerer, IR encoder/decoder/identity, Symbol/Stream decoder, Step/RunWord reference law, Smith recognize-and-hard-refuse custody, and RFTB-v1 table projection already specified by G1. It authorizes no ninth primitive, alias, default, callback, source recovery, hidden helper, host choice, executable target, or interpretation of Rosetta prose. Any behavior not exactly represented in those G1 bytes is `UnsupportedSemantic`.
 
@@ -87,7 +87,7 @@ All five reviewers must independently verify the exact same commit and manifest:
 5. the explicit one-time G1 Stage0 authority boundary makes no hash-dereference, Rosetta interpretation, callback, host-default, or false machine-authority claim and cannot admit behavior outside the exact eight primitives;
 6. exact rows and costs are independently recomputed; the full G0 corpus remains unchanged;
 7. termination measures and checked upper bound `1*(max(1,1)*1+1+1*1)+max(1,1)*1+1+1*1 = 6` are valid (exact successful cost is 5);
-8. missing/duplicate/reordered declaration, wrong type/W/N/cost, unresolved state/signal, wrong literal width, duplicate ordinal, overlap/first-match, consume-on-refusal, double consume, ambient EOF, repeated terminal, budget refill, overflow, partial output, source substitution, source/law-ID substitution, source-echo, callback, and trailing-codec mutants are required to die;
+8. missing/duplicate/reordered declaration, wrong type/W/N/cost, unresolved state/signal, wrong literal width, duplicate ordinal, overlap/first-match, consume-on-refusal, double consume, ambient EOF, repeated terminal, budget refill, overflow, partial output, source substitution, source/law-ID substitution, Stage0-law-digest substitution/removal/mismatch at every P0–P2 entry and RFTB decode, source-echo, callback, and trailing-codec mutants are required to die;
 9. restoration reproduces the exact source identity and RED result;
 10. Stage0 remains P0 parse/lower, P1 codec/reference, and P2 Smith custody/table only, with G4 removal and no executable/native projection.
 

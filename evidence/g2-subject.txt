@@ -1,6 +1,8 @@
 G2 finite-input CODE Rune design subject
-g1-contract-commit 312e4ec687c5373ab52c5a31d9f993756587483a
-g1-design-sha256 c4b17ed85dde5d79b8d794dadd3c75b3fbd2afe692bf6245b0350a4e78d421f2
+g1-contract-parent-commit 312e4ec687c5373ab52c5a31d9f993756587483a
+g1-design-sha256 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+stage0-law-rftb-offset after-finite-input-law-source-bytes-id
 g0-freeze-commit 0ee68684393e1c4b75d293995ab78605e395706b
 code-source fsm/rune-finite-input-code-v1.machine.rune
 code-source-bytes 4720
