@@ -121,6 +121,33 @@ Canonical IR bytes are the existing deterministic S-expression serialization wit
 
 Smith must report the finite-input obligation as unsupported until a target preserves the input direction, explicit OnEnd, cursor, refusal class, bounds, costs, and canonical IR identity. Lowering an input label to an output event, source echo, comment, callback, or private helper is a hard refusal.
 
+## Expiring Stage0 bootstrap contract
+
+The G2 canonical CODE Rune is an exact future-valid source using the same one Rune syntax and the forms above. Like the frozen TEST sources, incumbent Scry may reject it before the authorized bootstrap. G2 review can prove its bytes, topology, and conformance to this design, but cannot claim incumbent Scry admission or a SemanticIrId. This is the explicit one-time circularity boundary authorized by the sponsor; host code never establishes expected semantics.
+
+The only temporarily trusted host primitives are these closed total operations:
+
+1. parse the three exact machine declarations and two exact edge labels;
+2. validate their arity/order/nominal types/bounds/cost witnesses and excluded combinations;
+3. lower them losslessly to the exact finite-input actor IR fields in this document;
+4. canonical-encode and full-consumption-decode those new IR fields and compute the framed SemanticIrId;
+5. decode the bounded Symbol/Stream wire;
+6. evaluate the exact typed Step and RunWord laws in this document;
+7. make Smith parse, retain, re-encode, and report the finite-input obligation; its first permitted behavior is recognition plus hard `UnsupportedSemantic` compatibility refusal, never code generation or semantic defaulting;
+8. after the exact IR identities are independently frozen, project only a backend-neutral finite transition-table artifact that retains every state, authored ordinal, input label, output signal, bound, cost, phase/refusal class, and SemanticIrId. Executable/native projection remains deferred.
+
+No other temporary primitive, general function evaluator, record language, callback, host chooser, ambient input, source-text lookup after lowering, source echo, defaulted/ignored IR field, private test helper, renamed compatibility alias, or consumer integration is permitted.
+
+Bootstrap proceeds in three separately gated subtranches:
+
+- **P0 parse/lower only.** Authorized inputs are G0 commit `0ee68684393e1c4b75d293995ab78605e395706b`, the exact G2 CODE `SourceBytesId`, and this G1 design hash. P0 may emit canonical IR bytes and diagnostics only; it may not execute Step/RunWord or project Smith output. Independent reviewers compare every IR field to the frozen source, require decode/re-encode identity, and freeze the resulting TEST/CODE SemanticIrIds. Any mismatch voids authorization.
+- **P1 codec/reference only.** Authorized inputs additionally include the independently frozen SemanticIrIds. P1 implements only primitives 5 and 6, runs the literal G0 corpus plus exhaustive finite rows, and may emit typed result bytes. It cannot modify parser/lowering expectations or derive expected results from itself.
+- **P2 Smith custody only.** Smith first implements primitive 7 and must hard-refuse projection while round-tripping the exact IR. Primitive 8 is separately enabled only after P0/P1 PASS and must produce a lossless backend-neutral table, not executable code.
+
+Every primitive/subtranche requires: an independently authored expected byte/trace/cost/refusal fixture; reference-versus-candidate differential comparison; at least one omission, substitution, reordering, bound, overflow, and host-authority mutant applicable to that primitive; failure under mutation; exact source restoration; clean rerun; and a local commit containing only that subtranche. A partial or changed source/IR identity returns to HOLD.
+
+The Stage0 exception expires only when all frozen TEST and CODE bytes pass ordinary public Scry; their canonical IR bytes/IDs reproduce; the independent reference and public implementation agree exhaustively on the admitted finite state × event domain; Smith publicly recognizes and round-trips every obligation and the backend-neutral artifact; all mutants/restoration pass; and the full ensemble unanimously re-gates. G4 then removes every bootstrap-only source-identity allowlist, private entry point, expectation table, fallback, and bypass. Re-running the public corpus before and after that removal must change no source, IR, artifact, result, trace, refusal, cursor, output, cost, or identity byte. This exits the exception and special Stage0 authority; it does not claim self-hosting, DDC, hermetic builds, native AOT, release, or supply-chain provenance.
+
 ## Determinism and finite composition
 
 Static admission permits overlapping symbol literals so runtime ambiguity can be tested, but transition ordinals are unique and authored order is canonical. Determinism is total-result determinism: each state/event pair yields exactly one `Continue`, `Accept`, or typed `Refuse`; ambiguity deterministically refuses rather than choosing. Finite machines may contain cycles because `RunWord` is bounded by N and consumes on every Continue. Composition, effects, children, resume, callbacks, and recursive input production are excluded.
