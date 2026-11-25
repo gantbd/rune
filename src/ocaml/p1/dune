@@ -1,0 +1,10 @@
+(library
+ (name finite_input_p1_lib)
+ (wrapped false)
+ (modules finite_input_sha256 finite_input_reference)
+ (libraries parsexp sexplib0 finite_input_order unix))
+
+(executable
+ (name finite_input_p1)
+ (modules finite_input_p1)
+ (libraries finite_input_p1_lib yojson))

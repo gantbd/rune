@@ -1,0 +1,2711 @@
+{
+  "schema": "p1-runword-cases-v1",
+  "cases": [
+    {
+      "id": "g0-01-exact-success",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "080a0000000620000000283a23756ee1db69f1040099eb5ed85358e52cbed77cc49381c35c1310e6972306200000002abadc36b74b4e0de1f4fb0cabc7547beac1ad09e1f3981cc29da7d35d7b409b0620000000ea3c31084a3856e1917c7ba0929ed86766cfd084105149086bf226c55828780206200000004ff287a084d22ec3f5a006d2d1b49676f4f5243486b0d745d8c311e1feb6c73706200000006692feda03fc555f33243e3ab38f305f7918ce199f36436635c726cf62a152560620000000caaf0c91e961f85837a41039678ce6604b86442292146a950163af923c10160006200000003c9287780ba2a0b2bc764e050fd79f2fae036065572afca7129bb425da6c89010620000000c045a4016c1189be32f7347ab9255efa998848ff693c317f04e998fc4fda6f3b062000000016520c3767d7a264bcfd1bdc0b1a01ed508bf50f5e07cb7e3e869ece10f783280620000000370a949796807a36a9660eeabb92a5fcd2fb8db0fd6273ebc5da345fac38e2e2",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Advanced",
+        "reason": null,
+        "state": "q11",
+        "phase": "Ended",
+        "phaseBytesHex": "02",
+        "cursor": 10,
+        "outputs": [
+          "test-passed"
+        ],
+        "decodeCost": 375,
+        "semanticCost": 409,
+        "resultClassBytesHex": "400b",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q1",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 67,
+            "remainingBudget": 18446744073709551548,
+            "charged": 67,
+            "selectedOrdinal": 1
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q2",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 2,
+            "outputs": [
+
+            ],
+            "cost": 134,
+            "remainingBudget": 18446744073709551481,
+            "charged": 67,
+            "selectedOrdinal": 3
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q3",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 3,
+            "outputs": [
+
+            ],
+            "cost": 168,
+            "remainingBudget": 18446744073709551447,
+            "charged": 34,
+            "selectedOrdinal": 4
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q4",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 4,
+            "outputs": [
+
+            ],
+            "cost": 202,
+            "remainingBudget": 18446744073709551413,
+            "charged": 34,
+            "selectedOrdinal": 5
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q5",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 5,
+            "outputs": [
+
+            ],
+            "cost": 236,
+            "remainingBudget": 18446744073709551379,
+            "charged": 34,
+            "selectedOrdinal": 6
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q6",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 6,
+            "outputs": [
+
+            ],
+            "cost": 270,
+            "remainingBudget": 18446744073709551345,
+            "charged": 34,
+            "selectedOrdinal": 7
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q7",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 7,
+            "outputs": [
+
+            ],
+            "cost": 304,
+            "remainingBudget": 18446744073709551311,
+            "charged": 34,
+            "selectedOrdinal": 8
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q8",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 8,
+            "outputs": [
+
+            ],
+            "cost": 338,
+            "remainingBudget": 18446744073709551277,
+            "charged": 34,
+            "selectedOrdinal": 9
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q9",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 372,
+            "remainingBudget": 18446744073709551243,
+            "charged": 34,
+            "selectedOrdinal": 10
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q10",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 406,
+            "remainingBudget": 18446744073709551209,
+            "charged": 34,
+            "selectedOrdinal": 11
+          },
+          {
+            "kind": "Accept",
+            "reason": null,
+            "state": "q11",
+            "phase": "Ended",
+            "phaseBytesHex": "02",
+            "cursor": 10,
+            "outputs": [
+              "test-passed"
+            ],
+            "cost": 409,
+            "remainingBudget": 18446744073709551206,
+            "charged": 3,
+            "selectedOrdinal": 12
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-02-element-31",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "0801000000061f00000000000000000000000000000000000000000000000000000000000000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 41,
+        "semanticCost": 66,
+        "resultClassBytesHex": "430c7801",
+        "trace": [
+          {
+            "kind": "Refuse",
+            "reason": "NoTransition",
+            "state": "q0",
+            "phase": "Refused",
+            "phaseBytesHex": "0301",
+            "cursor": 0,
+            "outputs": [
+
+            ],
+            "cost": 66,
+            "remainingBudget": 18446744073709551549,
+            "charged": 66,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-03-element-33",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "08010000000621000000000000000000000000000000000000000000000000000000000000000000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "BoundExceeded",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 10,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7807",
+        "trace": [
+
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-04-vector-9",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "08090000000620000000283a23756ee1db69f1040099eb5ed85358e52cbed77cc49381c35c1310e6972306200000002abadc36b74b4e0de1f4fb0cabc7547beac1ad09e1f3981cc29da7d35d7b409b0620000000ea3c31084a3856e1917c7ba0929ed86766cfd084105149086bf226c55828780206200000004ff287a084d22ec3f5a006d2d1b49676f4f5243486b0d745d8c311e1feb6c73706200000006692feda03fc555f33243e3ab38f305f7918ce199f36436635c726cf62a152560620000000caaf0c91e961f85837a41039678ce6604b86442292146a950163af923c10160006200000003c9287780ba2a0b2bc764e050fd79f2fae036065572afca7129bb425da6c89010620000000c045a4016c1189be32f7347ab9255efa998848ff693c317f04e998fc4fda6f3b062000000016520c3767d7a264bcfd1bdc0b1a01ed508bf50f5e07cb7e3e869ece10f78328",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "MissingRequiredEntry",
+        "state": "q9",
+        "phase": "Refused",
+        "phaseBytesHex": "0317",
+        "cursor": 9,
+        "outputs": [
+
+        ],
+        "decodeCost": 338,
+        "semanticCost": 373,
+        "resultClassBytesHex": "430c7817",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q1",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 67,
+            "remainingBudget": 18446744073709551548,
+            "charged": 67,
+            "selectedOrdinal": 1
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q2",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 2,
+            "outputs": [
+
+            ],
+            "cost": 134,
+            "remainingBudget": 18446744073709551481,
+            "charged": 67,
+            "selectedOrdinal": 3
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q3",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 3,
+            "outputs": [
+
+            ],
+            "cost": 168,
+            "remainingBudget": 18446744073709551447,
+            "charged": 34,
+            "selectedOrdinal": 4
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q4",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 4,
+            "outputs": [
+
+            ],
+            "cost": 202,
+            "remainingBudget": 18446744073709551413,
+            "charged": 34,
+            "selectedOrdinal": 5
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q5",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 5,
+            "outputs": [
+
+            ],
+            "cost": 236,
+            "remainingBudget": 18446744073709551379,
+            "charged": 34,
+            "selectedOrdinal": 6
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q6",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 6,
+            "outputs": [
+
+            ],
+            "cost": 270,
+            "remainingBudget": 18446744073709551345,
+            "charged": 34,
+            "selectedOrdinal": 7
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q7",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 7,
+            "outputs": [
+
+            ],
+            "cost": 304,
+            "remainingBudget": 18446744073709551311,
+            "charged": 34,
+            "selectedOrdinal": 8
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q8",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 8,
+            "outputs": [
+
+            ],
+            "cost": 338,
+            "remainingBudget": 18446744073709551277,
+            "charged": 34,
+            "selectedOrdinal": 9
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q9",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 372,
+            "remainingBudget": 18446744073709551243,
+            "charged": 34,
+            "selectedOrdinal": 10
+          },
+          {
+            "kind": "Refuse",
+            "reason": "MissingRequiredEntry",
+            "state": "q9",
+            "phase": "Refused",
+            "phaseBytesHex": "0317",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 373,
+            "remainingBudget": 18446744073709551242,
+            "charged": 1,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-05-vector-11",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "080b0000000620000000283a23756ee1db69f1040099eb5ed85358e52cbed77cc49381c35c1310e6972306200000002abadc36b74b4e0de1f4fb0cabc7547beac1ad09e1f3981cc29da7d35d7b409b0620000000ea3c31084a3856e1917c7ba0929ed86766cfd084105149086bf226c55828780206200000004ff287a084d22ec3f5a006d2d1b49676f4f5243486b0d745d8c311e1feb6c73706200000006692feda03fc555f33243e3ab38f305f7918ce199f36436635c726cf62a152560620000000caaf0c91e961f85837a41039678ce6604b86442292146a950163af923c10160006200000003c9287780ba2a0b2bc764e050fd79f2fae036065572afca7129bb425da6c89010620000000c045a4016c1189be32f7347ab9255efa998848ff693c317f04e998fc4fda6f3b062000000016520c3767d7a264bcfd1bdc0b1a01ed508bf50f5e07cb7e3e869ece10f783280620000000370a949796807a36a9660eeabb92a5fcd2fb8db0fd6273ebc5da345fac38e2e206200000000000000000000000000000000000000000000000000000000000000000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "UnexpectedEntry",
+        "state": "q10",
+        "phase": "Refused",
+        "phaseBytesHex": "0318",
+        "cursor": 10,
+        "outputs": [
+
+        ],
+        "decodeCost": 412,
+        "semanticCost": 439,
+        "resultClassBytesHex": "430c7818",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q1",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 67,
+            "remainingBudget": 18446744073709551548,
+            "charged": 67,
+            "selectedOrdinal": 1
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q2",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 2,
+            "outputs": [
+
+            ],
+            "cost": 134,
+            "remainingBudget": 18446744073709551481,
+            "charged": 67,
+            "selectedOrdinal": 3
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q3",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 3,
+            "outputs": [
+
+            ],
+            "cost": 168,
+            "remainingBudget": 18446744073709551447,
+            "charged": 34,
+            "selectedOrdinal": 4
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q4",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 4,
+            "outputs": [
+
+            ],
+            "cost": 202,
+            "remainingBudget": 18446744073709551413,
+            "charged": 34,
+            "selectedOrdinal": 5
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q5",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 5,
+            "outputs": [
+
+            ],
+            "cost": 236,
+            "remainingBudget": 18446744073709551379,
+            "charged": 34,
+            "selectedOrdinal": 6
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q6",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 6,
+            "outputs": [
+
+            ],
+            "cost": 270,
+            "remainingBudget": 18446744073709551345,
+            "charged": 34,
+            "selectedOrdinal": 7
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q7",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 7,
+            "outputs": [
+
+            ],
+            "cost": 304,
+            "remainingBudget": 18446744073709551311,
+            "charged": 34,
+            "selectedOrdinal": 8
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q8",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 8,
+            "outputs": [
+
+            ],
+            "cost": 338,
+            "remainingBudget": 18446744073709551277,
+            "charged": 34,
+            "selectedOrdinal": 9
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q9",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 372,
+            "remainingBudget": 18446744073709551243,
+            "charged": 34,
+            "selectedOrdinal": 10
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q10",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 406,
+            "remainingBudget": 18446744073709551209,
+            "charged": 34,
+            "selectedOrdinal": 11
+          },
+          {
+            "kind": "Refuse",
+            "reason": "UnexpectedEntry",
+            "state": "q10",
+            "phase": "Refused",
+            "phaseBytesHex": "0318",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 439,
+            "remainingBudget": 18446744073709551176,
+            "charged": 33,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-06-malformed-tag",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "ff",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "CodecMalformed",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0309",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 1,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7809",
+        "trace": [
+
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-07-codec-trailing",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "080000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "CodecMalformed",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0309",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 6,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7809",
+        "trace": [
+
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-08-wrong-symbol",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "080a0000000620000000000000000000000000000000000000000000000000000000000000000000000006200000002abadc36b74b4e0de1f4fb0cabc7547beac1ad09e1f3981cc29da7d35d7b409b0620000000ea3c31084a3856e1917c7ba0929ed86766cfd084105149086bf226c55828780206200000004ff287a084d22ec3f5a006d2d1b49676f4f5243486b0d745d8c311e1feb6c73706200000006692feda03fc555f33243e3ab38f305f7918ce199f36436635c726cf62a152560620000000caaf0c91e961f85837a41039678ce6604b86442292146a950163af923c10160006200000003c9287780ba2a0b2bc764e050fd79f2fae036065572afca7129bb425da6c89010620000000c045a4016c1189be32f7347ab9255efa998848ff693c317f04e998fc4fda6f3b062000000016520c3767d7a264bcfd1bdc0b1a01ed508bf50f5e07cb7e3e869ece10f783280620000000370a949796807a36a9660eeabb92a5fcd2fb8db0fd6273ebc5da345fac38e2e2",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 375,
+        "semanticCost": 66,
+        "resultClassBytesHex": "430c7801",
+        "trace": [
+          {
+            "kind": "Refuse",
+            "reason": "NoTransition",
+            "state": "q0",
+            "phase": "Refused",
+            "phaseBytesHex": "0301",
+            "cursor": 0,
+            "outputs": [
+
+            ],
+            "cost": 66,
+            "remainingBudget": 18446744073709551549,
+            "charged": 66,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-09-premature-end",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "0800000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "MissingRequiredEntry",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0317",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 5,
+        "semanticCost": 1,
+        "resultClassBytesHex": "430c7817",
+        "trace": [
+          {
+            "kind": "Refuse",
+            "reason": "MissingRequiredEntry",
+            "state": "q0",
+            "phase": "Refused",
+            "phaseBytesHex": "0317",
+            "cursor": 0,
+            "outputs": [
+
+            ],
+            "cost": 1,
+            "remainingBudget": 18446744073709551614,
+            "charged": 1,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-10-trailing-symbol",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "080b0000000620000000283a23756ee1db69f1040099eb5ed85358e52cbed77cc49381c35c1310e6972306200000002abadc36b74b4e0de1f4fb0cabc7547beac1ad09e1f3981cc29da7d35d7b409b0620000000ea3c31084a3856e1917c7ba0929ed86766cfd084105149086bf226c55828780206200000004ff287a084d22ec3f5a006d2d1b49676f4f5243486b0d745d8c311e1feb6c73706200000006692feda03fc555f33243e3ab38f305f7918ce199f36436635c726cf62a152560620000000caaf0c91e961f85837a41039678ce6604b86442292146a950163af923c10160006200000003c9287780ba2a0b2bc764e050fd79f2fae036065572afca7129bb425da6c89010620000000c045a4016c1189be32f7347ab9255efa998848ff693c317f04e998fc4fda6f3b062000000016520c3767d7a264bcfd1bdc0b1a01ed508bf50f5e07cb7e3e869ece10f783280620000000370a949796807a36a9660eeabb92a5fcd2fb8db0fd6273ebc5da345fac38e2e206200000000000000000000000000000000000000000000000000000000000000000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "UnexpectedEntry",
+        "state": "q10",
+        "phase": "Refused",
+        "phaseBytesHex": "0318",
+        "cursor": 10,
+        "outputs": [
+
+        ],
+        "decodeCost": 412,
+        "semanticCost": 439,
+        "resultClassBytesHex": "430c7818",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q1",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 67,
+            "remainingBudget": 18446744073709551548,
+            "charged": 67,
+            "selectedOrdinal": 1
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q2",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 2,
+            "outputs": [
+
+            ],
+            "cost": 134,
+            "remainingBudget": 18446744073709551481,
+            "charged": 67,
+            "selectedOrdinal": 3
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q3",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 3,
+            "outputs": [
+
+            ],
+            "cost": 168,
+            "remainingBudget": 18446744073709551447,
+            "charged": 34,
+            "selectedOrdinal": 4
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q4",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 4,
+            "outputs": [
+
+            ],
+            "cost": 202,
+            "remainingBudget": 18446744073709551413,
+            "charged": 34,
+            "selectedOrdinal": 5
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q5",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 5,
+            "outputs": [
+
+            ],
+            "cost": 236,
+            "remainingBudget": 18446744073709551379,
+            "charged": 34,
+            "selectedOrdinal": 6
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q6",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 6,
+            "outputs": [
+
+            ],
+            "cost": 270,
+            "remainingBudget": 18446744073709551345,
+            "charged": 34,
+            "selectedOrdinal": 7
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q7",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 7,
+            "outputs": [
+
+            ],
+            "cost": 304,
+            "remainingBudget": 18446744073709551311,
+            "charged": 34,
+            "selectedOrdinal": 8
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q8",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 8,
+            "outputs": [
+
+            ],
+            "cost": 338,
+            "remainingBudget": 18446744073709551277,
+            "charged": 34,
+            "selectedOrdinal": 9
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q9",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 372,
+            "remainingBudget": 18446744073709551243,
+            "charged": 34,
+            "selectedOrdinal": 10
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q10",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 406,
+            "remainingBudget": 18446744073709551209,
+            "charged": 34,
+            "selectedOrdinal": 11
+          },
+          {
+            "kind": "Refuse",
+            "reason": "UnexpectedEntry",
+            "state": "q10",
+            "phase": "Refused",
+            "phaseBytesHex": "0318",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 439,
+            "remainingBudget": 18446744073709551176,
+            "charged": 33,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-11-overlap-mutant",
+      "machine": "overlap",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "08010000000620000000283a23756ee1db69f1040099eb5ed85358e52cbed77cc49381c35c1310e69723",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "AmbiguousTransition",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0302",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 42,
+        "semanticCost": 66,
+        "resultClassBytesHex": "430c7802",
+        "trace": [
+          {
+            "kind": "Refuse",
+            "reason": "AmbiguousTransition",
+            "state": "q0",
+            "phase": "Refused",
+            "phaseBytesHex": "0302",
+            "cursor": 0,
+            "outputs": [
+
+            ],
+            "cost": 66,
+            "remainingBudget": 18446744073709551549,
+            "charged": 66,
+            "selectedOrdinal": null
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "g0-12-failed-probe",
+      "machine": "advanced",
+      "provenance": "literal frozen G0 ledger row",
+      "inputBytesHex": "080a0000000620000000283a23756ee1db69f1040099eb5ed85358e52cbed77cc49381c35c1310e6972306200000002abadc36b74b4e0de1f4fb0cabc7547beac1ad09e1f3981cc29da7d35d7b409b0620000000ea3c31084a3856e1917c7ba0929ed86766cfd084105149086bf226c55828780206200000004ff287a084d22ec3f5a006d2d1b49676f4f5243486b0d745d8c311e1feb6c73706200000006692feda03fc555f33243e3ab38f305f7918ce199f36436635c726cf62a152560620000000caaf0c91e961f85837a41039678ce6604b86442292146a950163af923c10160006200000003c9287780ba2a0b2bc764e050fd79f2fae036065572afca7129bb425da6c89010620000000c045a4016c1189be32f7347ab9255efa998848ff693c317f04e998fc4fda6f3b062000000016520c3767d7a264bcfd1bdc0b1a01ed508bf50f5e07cb7e3e869ece10f783280620000000370a949796807a36a9660eeabb92a5fcd2fb8db0fd6273ebc5da345fac38e2e2",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Advanced",
+        "reason": null,
+        "state": "q11",
+        "phase": "Ended",
+        "phaseBytesHex": "02",
+        "cursor": 10,
+        "outputs": [
+          "test-passed"
+        ],
+        "decodeCost": 375,
+        "semanticCost": 409,
+        "resultClassBytesHex": "400b",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q1",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 67,
+            "remainingBudget": 18446744073709551548,
+            "charged": 67,
+            "selectedOrdinal": 1
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q2",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 2,
+            "outputs": [
+
+            ],
+            "cost": 134,
+            "remainingBudget": 18446744073709551481,
+            "charged": 67,
+            "selectedOrdinal": 3
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q3",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 3,
+            "outputs": [
+
+            ],
+            "cost": 168,
+            "remainingBudget": 18446744073709551447,
+            "charged": 34,
+            "selectedOrdinal": 4
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q4",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 4,
+            "outputs": [
+
+            ],
+            "cost": 202,
+            "remainingBudget": 18446744073709551413,
+            "charged": 34,
+            "selectedOrdinal": 5
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q5",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 5,
+            "outputs": [
+
+            ],
+            "cost": 236,
+            "remainingBudget": 18446744073709551379,
+            "charged": 34,
+            "selectedOrdinal": 6
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q6",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 6,
+            "outputs": [
+
+            ],
+            "cost": 270,
+            "remainingBudget": 18446744073709551345,
+            "charged": 34,
+            "selectedOrdinal": 7
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q7",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 7,
+            "outputs": [
+
+            ],
+            "cost": 304,
+            "remainingBudget": 18446744073709551311,
+            "charged": 34,
+            "selectedOrdinal": 8
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q8",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 8,
+            "outputs": [
+
+            ],
+            "cost": 338,
+            "remainingBudget": 18446744073709551277,
+            "charged": 34,
+            "selectedOrdinal": 9
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q9",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 372,
+            "remainingBudget": 18446744073709551243,
+            "charged": 34,
+            "selectedOrdinal": 10
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q10",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 406,
+            "remainingBudget": 18446744073709551209,
+            "charged": 34,
+            "selectedOrdinal": 11
+          },
+          {
+            "kind": "Accept",
+            "reason": null,
+            "state": "q11",
+            "phase": "Ended",
+            "phaseBytesHex": "02",
+            "cursor": 10,
+            "outputs": [
+              "test-passed"
+            ],
+            "cost": 409,
+            "remainingBudget": 18446744073709551206,
+            "charged": 3,
+            "selectedOrdinal": 12
+          }
+        ]
+      },
+      "g0Checks": {
+        "kind": true,
+        "reason": true,
+        "resultBytes": true,
+        "cursor": true,
+        "decodeCost": true,
+        "semanticCost": true,
+        "outputBytes": true,
+        "outputDigest": true,
+        "tupleDigest": true
+      }
+    },
+    {
+      "id": "code-exact",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "08010000000600000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Advanced",
+        "reason": null,
+        "state": "accepted",
+        "phase": "Ended",
+        "phaseBytesHex": "02",
+        "cursor": 1,
+        "outputs": [
+          "finite-input-accepted"
+        ],
+        "decodeCost": 10,
+        "semanticCost": 5,
+        "resultClassBytesHex": "400b",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "awaiting-end",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 2,
+            "remainingBudget": 18446744073709551613,
+            "charged": 2,
+            "selectedOrdinal": 0
+          },
+          {
+            "kind": "Accept",
+            "reason": null,
+            "state": "accepted",
+            "phase": "Ended",
+            "phaseBytesHex": "02",
+            "cursor": 1,
+            "outputs": [
+              "finite-input-accepted"
+            ],
+            "cost": 5,
+            "remainingBudget": 18446744073709551610,
+            "charged": 3,
+            "selectedOrdinal": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "code-empty",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "0800000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "MissingRequiredEntry",
+        "state": "awaiting-symbol",
+        "phase": "Refused",
+        "phaseBytesHex": "0317",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 5,
+        "semanticCost": 1,
+        "resultClassBytesHex": "430c7817",
+        "trace": [
+          {
+            "kind": "Refuse",
+            "reason": "MissingRequiredEntry",
+            "state": "awaiting-symbol",
+            "phase": "Refused",
+            "phaseBytesHex": "0317",
+            "cursor": 0,
+            "outputs": [
+
+            ],
+            "cost": 1,
+            "remainingBudget": 18446744073709551614,
+            "charged": 1,
+            "selectedOrdinal": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "code-width-plus-one",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "08010000000601000000aa",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "BoundExceeded",
+        "state": "awaiting-symbol",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 10,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7807",
+        "trace": [
+
+        ]
+      }
+    },
+    {
+      "id": "code-malformed-tag",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "00",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "CodecMalformed",
+        "state": "awaiting-symbol",
+        "phase": "Refused",
+        "phaseBytesHex": "0309",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 1,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7809",
+        "trace": [
+
+        ]
+      }
+    },
+    {
+      "id": "code-trailing-byte",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "0801000000060000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Refused",
+        "reason": "CodecMalformed",
+        "state": "awaiting-symbol",
+        "phase": "Refused",
+        "phaseBytesHex": "0309",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 11,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7809",
+        "trace": [
+
+        ]
+      }
+    },
+    {
+      "id": "code-budget-zero",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "08010000000600000000",
+      "initialBudget": 0,
+      "expected": {
+        "kind": "Refused",
+        "reason": "CostExceeded",
+        "state": "awaiting-symbol",
+        "phase": "Refused",
+        "phaseBytesHex": "0308",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 10,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7808",
+        "trace": [
+          {
+            "kind": "Refuse",
+            "reason": "CostExceeded",
+            "state": "awaiting-symbol",
+            "phase": "Refused",
+            "phaseBytesHex": "0308",
+            "cursor": 0,
+            "outputs": [
+
+            ],
+            "cost": 0,
+            "remainingBudget": 0,
+            "charged": 0,
+            "selectedOrdinal": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "code-budget-four",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "08010000000600000000",
+      "initialBudget": 4,
+      "expected": {
+        "kind": "Refused",
+        "reason": "CostExceeded",
+        "state": "awaiting-end",
+        "phase": "Refused",
+        "phaseBytesHex": "0308",
+        "cursor": 1,
+        "outputs": [
+
+        ],
+        "decodeCost": 10,
+        "semanticCost": 3,
+        "resultClassBytesHex": "430c7808",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "awaiting-end",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 2,
+            "remainingBudget": 2,
+            "charged": 2,
+            "selectedOrdinal": 0
+          },
+          {
+            "kind": "Refuse",
+            "reason": "CostExceeded",
+            "state": "awaiting-end",
+            "phase": "Refused",
+            "phaseBytesHex": "0308",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 3,
+            "remainingBudget": 1,
+            "charged": 1,
+            "selectedOrdinal": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "code-budget-five",
+      "machine": "code",
+      "provenance": "G2 literal/budget partition",
+      "inputBytesHex": "08010000000600000000",
+      "initialBudget": 5,
+      "expected": {
+        "kind": "Advanced",
+        "reason": null,
+        "state": "accepted",
+        "phase": "Ended",
+        "phaseBytesHex": "02",
+        "cursor": 1,
+        "outputs": [
+          "finite-input-accepted"
+        ],
+        "decodeCost": 10,
+        "semanticCost": 5,
+        "resultClassBytesHex": "400b",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "awaiting-end",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 2,
+            "remainingBudget": 3,
+            "charged": 2,
+            "selectedOrdinal": 0
+          },
+          {
+            "kind": "Accept",
+            "reason": null,
+            "state": "accepted",
+            "phase": "Ended",
+            "phaseBytesHex": "02",
+            "cursor": 1,
+            "outputs": [
+              "finite-input-accepted"
+            ],
+            "cost": 5,
+            "remainingBudget": 0,
+            "charged": 3,
+            "selectedOrdinal": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "result-oracle-exact-72",
+      "machine": "resultOracle",
+      "provenance": "six exact frozen G0 fields per case in declared order",
+      "inputBytesHex": "084800000006200000008f0bc4909df8ccf731c056f482f9e802a603865d52de42281aca193920c961890620000000400b00000000000000000000000000000000000000000000000000000000000006200000000a000000000000000000000000000000000000000000000000000000000000000620000000746573742d7061737365640000000000000000000000000000000000000000000620000000f73d3920eea5c3bd771389c5d804355622859d082f3d770949108091349b397a062000000077010000000000009901000000000000000000000000000000000000000000000620000000a2665c41da09fbcf63529eeaab322dfdc76ada1d47d67bfcb1785f405025fbec0620000000430c7801000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c70620000000290000000000000042000000000000000000000000000000000000000000000006200000009444eaa98091e413f9e0c09960a75ace748f1b5c62492203fa9273178e359f460620000000430c7807000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c706200000000a00000000000000000000000000000000000000000000000000000000000000062000000013b833af35e09ddfd261a6bd1c8c0884a4ddbfbeac671f66b69d41d47c1188be0620000000430c7817000000000000000000000000000000000000000000000000000000000620000000090000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c7062000000052010000000000007501000000000000000000000000000000000000000000000620000000cbf5ed3fc215b032966dae392e9f54eb5037f76fba1dd905ede562f47414efd10620000000430c78180000000000000000000000000000000000000000000000000000000006200000000a0000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c706200000009c01000000000000b701000000000000000000000000000000000000000000000620000000db6313b9ddcd6a90f0132269cc79f7c7fc672e4a0b24441a4e3a700e20b7c3830620000000430c7809000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c7062000000001000000000000000000000000000000000000000000000000000000000000000620000000cba3f0cbfc3161c1de91caf43bea1bf7574a65e69ba615d866807b72feac3fd20620000000430c7809000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c706200000000600000000000000000000000000000000000000000000000000000000000000062000000062911f8598aae9d72a7a6a584629df2b5deb53f4a4c2248c9bb8fe70cab7c13b0620000000430c7801000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c70620000000770100000000000042000000000000000000000000000000000000000000000006200000003d408c71d52895a5753b0afd92bccef69e69ea2f85fea31a26e35026963e567a0620000000430c7817000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c70620000000050000000000000001000000000000000000000000000000000000000000000006200000009a198b0375bb87fd3c41b4e4c782129e64ad75dd0a2e36c83f290ae4c83dfcd80620000000430c78180000000000000000000000000000000000000000000000000000000006200000000a0000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c706200000009c01000000000000b701000000000000000000000000000000000000000000000620000000e9cb22fbe05e2b943547d6f7b8acfd44ea6b265c1eed94b6c63e56c3752cc4ec0620000000430c7802000000000000000000000000000000000000000000000000000000000620000000000000000000000000000000000000000000000000000000000000000000000006200000000000000000000000000000000000000000000000000000000000000000000000062000000005e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c706200000002a000000000000004200000000000000000000000000000000000000000000000620000000421770c45528387b7f6a38b55fa92c554f8bdd3360eb761e104922da60742cef0620000000400b00000000000000000000000000000000000000000000000000000000000006200000000a000000000000000000000000000000000000000000000000000000000000000620000000746573742d7061737365640000000000000000000000000000000000000000000620000000f73d3920eea5c3bd771389c5d804355622859d082f3d770949108091349b397a06200000007701000000000000990100000000000000000000000000000000000000000000",
+      "initialBudget": 18446744073709551615,
+      "expected": {
+        "kind": "Advanced",
+        "reason": null,
+        "state": "q73",
+        "phase": "Ended",
+        "phaseBytesHex": "02",
+        "cursor": 72,
+        "outputs": [
+          "test-passed"
+        ],
+        "decodeCost": 2669,
+        "semanticCost": 2451,
+        "resultClassBytesHex": "400b",
+        "trace": [
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q1",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 1,
+            "outputs": [
+
+            ],
+            "cost": 34,
+            "remainingBudget": 18446744073709551581,
+            "charged": 34,
+            "selectedOrdinal": 0
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q2",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 2,
+            "outputs": [
+
+            ],
+            "cost": 68,
+            "remainingBudget": 18446744073709551547,
+            "charged": 34,
+            "selectedOrdinal": 1
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q3",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 3,
+            "outputs": [
+
+            ],
+            "cost": 102,
+            "remainingBudget": 18446744073709551513,
+            "charged": 34,
+            "selectedOrdinal": 2
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q4",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 4,
+            "outputs": [
+
+            ],
+            "cost": 136,
+            "remainingBudget": 18446744073709551479,
+            "charged": 34,
+            "selectedOrdinal": 3
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q5",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 5,
+            "outputs": [
+
+            ],
+            "cost": 170,
+            "remainingBudget": 18446744073709551445,
+            "charged": 34,
+            "selectedOrdinal": 4
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q6",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 6,
+            "outputs": [
+
+            ],
+            "cost": 204,
+            "remainingBudget": 18446744073709551411,
+            "charged": 34,
+            "selectedOrdinal": 5
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q7",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 7,
+            "outputs": [
+
+            ],
+            "cost": 238,
+            "remainingBudget": 18446744073709551377,
+            "charged": 34,
+            "selectedOrdinal": 6
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q8",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 8,
+            "outputs": [
+
+            ],
+            "cost": 272,
+            "remainingBudget": 18446744073709551343,
+            "charged": 34,
+            "selectedOrdinal": 7
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q9",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 9,
+            "outputs": [
+
+            ],
+            "cost": 306,
+            "remainingBudget": 18446744073709551309,
+            "charged": 34,
+            "selectedOrdinal": 8
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q10",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 10,
+            "outputs": [
+
+            ],
+            "cost": 340,
+            "remainingBudget": 18446744073709551275,
+            "charged": 34,
+            "selectedOrdinal": 9
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q11",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 11,
+            "outputs": [
+
+            ],
+            "cost": 374,
+            "remainingBudget": 18446744073709551241,
+            "charged": 34,
+            "selectedOrdinal": 10
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q12",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 12,
+            "outputs": [
+
+            ],
+            "cost": 408,
+            "remainingBudget": 18446744073709551207,
+            "charged": 34,
+            "selectedOrdinal": 11
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q13",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 13,
+            "outputs": [
+
+            ],
+            "cost": 442,
+            "remainingBudget": 18446744073709551173,
+            "charged": 34,
+            "selectedOrdinal": 12
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q14",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 14,
+            "outputs": [
+
+            ],
+            "cost": 476,
+            "remainingBudget": 18446744073709551139,
+            "charged": 34,
+            "selectedOrdinal": 13
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q15",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 15,
+            "outputs": [
+
+            ],
+            "cost": 510,
+            "remainingBudget": 18446744073709551105,
+            "charged": 34,
+            "selectedOrdinal": 14
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q16",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 16,
+            "outputs": [
+
+            ],
+            "cost": 544,
+            "remainingBudget": 18446744073709551071,
+            "charged": 34,
+            "selectedOrdinal": 15
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q17",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 17,
+            "outputs": [
+
+            ],
+            "cost": 578,
+            "remainingBudget": 18446744073709551037,
+            "charged": 34,
+            "selectedOrdinal": 16
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q18",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 18,
+            "outputs": [
+
+            ],
+            "cost": 612,
+            "remainingBudget": 18446744073709551003,
+            "charged": 34,
+            "selectedOrdinal": 17
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q19",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 19,
+            "outputs": [
+
+            ],
+            "cost": 646,
+            "remainingBudget": 18446744073709550969,
+            "charged": 34,
+            "selectedOrdinal": 18
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q20",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 20,
+            "outputs": [
+
+            ],
+            "cost": 680,
+            "remainingBudget": 18446744073709550935,
+            "charged": 34,
+            "selectedOrdinal": 19
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q21",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 21,
+            "outputs": [
+
+            ],
+            "cost": 714,
+            "remainingBudget": 18446744073709550901,
+            "charged": 34,
+            "selectedOrdinal": 20
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q22",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 22,
+            "outputs": [
+
+            ],
+            "cost": 748,
+            "remainingBudget": 18446744073709550867,
+            "charged": 34,
+            "selectedOrdinal": 21
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q23",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 23,
+            "outputs": [
+
+            ],
+            "cost": 782,
+            "remainingBudget": 18446744073709550833,
+            "charged": 34,
+            "selectedOrdinal": 22
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q24",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 24,
+            "outputs": [
+
+            ],
+            "cost": 816,
+            "remainingBudget": 18446744073709550799,
+            "charged": 34,
+            "selectedOrdinal": 23
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q25",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 25,
+            "outputs": [
+
+            ],
+            "cost": 850,
+            "remainingBudget": 18446744073709550765,
+            "charged": 34,
+            "selectedOrdinal": 24
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q26",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 26,
+            "outputs": [
+
+            ],
+            "cost": 884,
+            "remainingBudget": 18446744073709550731,
+            "charged": 34,
+            "selectedOrdinal": 25
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q27",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 27,
+            "outputs": [
+
+            ],
+            "cost": 918,
+            "remainingBudget": 18446744073709550697,
+            "charged": 34,
+            "selectedOrdinal": 26
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q28",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 28,
+            "outputs": [
+
+            ],
+            "cost": 952,
+            "remainingBudget": 18446744073709550663,
+            "charged": 34,
+            "selectedOrdinal": 27
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q29",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 29,
+            "outputs": [
+
+            ],
+            "cost": 986,
+            "remainingBudget": 18446744073709550629,
+            "charged": 34,
+            "selectedOrdinal": 28
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q30",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 30,
+            "outputs": [
+
+            ],
+            "cost": 1020,
+            "remainingBudget": 18446744073709550595,
+            "charged": 34,
+            "selectedOrdinal": 29
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q31",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 31,
+            "outputs": [
+
+            ],
+            "cost": 1054,
+            "remainingBudget": 18446744073709550561,
+            "charged": 34,
+            "selectedOrdinal": 30
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q32",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 32,
+            "outputs": [
+
+            ],
+            "cost": 1088,
+            "remainingBudget": 18446744073709550527,
+            "charged": 34,
+            "selectedOrdinal": 31
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q33",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 33,
+            "outputs": [
+
+            ],
+            "cost": 1122,
+            "remainingBudget": 18446744073709550493,
+            "charged": 34,
+            "selectedOrdinal": 32
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q34",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 34,
+            "outputs": [
+
+            ],
+            "cost": 1156,
+            "remainingBudget": 18446744073709550459,
+            "charged": 34,
+            "selectedOrdinal": 33
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q35",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 35,
+            "outputs": [
+
+            ],
+            "cost": 1190,
+            "remainingBudget": 18446744073709550425,
+            "charged": 34,
+            "selectedOrdinal": 34
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q36",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 36,
+            "outputs": [
+
+            ],
+            "cost": 1224,
+            "remainingBudget": 18446744073709550391,
+            "charged": 34,
+            "selectedOrdinal": 35
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q37",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 37,
+            "outputs": [
+
+            ],
+            "cost": 1258,
+            "remainingBudget": 18446744073709550357,
+            "charged": 34,
+            "selectedOrdinal": 36
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q38",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 38,
+            "outputs": [
+
+            ],
+            "cost": 1292,
+            "remainingBudget": 18446744073709550323,
+            "charged": 34,
+            "selectedOrdinal": 37
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q39",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 39,
+            "outputs": [
+
+            ],
+            "cost": 1326,
+            "remainingBudget": 18446744073709550289,
+            "charged": 34,
+            "selectedOrdinal": 38
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q40",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 40,
+            "outputs": [
+
+            ],
+            "cost": 1360,
+            "remainingBudget": 18446744073709550255,
+            "charged": 34,
+            "selectedOrdinal": 39
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q41",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 41,
+            "outputs": [
+
+            ],
+            "cost": 1394,
+            "remainingBudget": 18446744073709550221,
+            "charged": 34,
+            "selectedOrdinal": 40
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q42",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 42,
+            "outputs": [
+
+            ],
+            "cost": 1428,
+            "remainingBudget": 18446744073709550187,
+            "charged": 34,
+            "selectedOrdinal": 41
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q43",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 43,
+            "outputs": [
+
+            ],
+            "cost": 1462,
+            "remainingBudget": 18446744073709550153,
+            "charged": 34,
+            "selectedOrdinal": 42
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q44",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 44,
+            "outputs": [
+
+            ],
+            "cost": 1496,
+            "remainingBudget": 18446744073709550119,
+            "charged": 34,
+            "selectedOrdinal": 43
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q45",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 45,
+            "outputs": [
+
+            ],
+            "cost": 1530,
+            "remainingBudget": 18446744073709550085,
+            "charged": 34,
+            "selectedOrdinal": 44
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q46",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 46,
+            "outputs": [
+
+            ],
+            "cost": 1564,
+            "remainingBudget": 18446744073709550051,
+            "charged": 34,
+            "selectedOrdinal": 45
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q47",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 47,
+            "outputs": [
+
+            ],
+            "cost": 1598,
+            "remainingBudget": 18446744073709550017,
+            "charged": 34,
+            "selectedOrdinal": 46
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q48",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 48,
+            "outputs": [
+
+            ],
+            "cost": 1632,
+            "remainingBudget": 18446744073709549983,
+            "charged": 34,
+            "selectedOrdinal": 47
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q49",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 49,
+            "outputs": [
+
+            ],
+            "cost": 1666,
+            "remainingBudget": 18446744073709549949,
+            "charged": 34,
+            "selectedOrdinal": 48
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q50",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 50,
+            "outputs": [
+
+            ],
+            "cost": 1700,
+            "remainingBudget": 18446744073709549915,
+            "charged": 34,
+            "selectedOrdinal": 49
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q51",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 51,
+            "outputs": [
+
+            ],
+            "cost": 1734,
+            "remainingBudget": 18446744073709549881,
+            "charged": 34,
+            "selectedOrdinal": 50
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q52",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 52,
+            "outputs": [
+
+            ],
+            "cost": 1768,
+            "remainingBudget": 18446744073709549847,
+            "charged": 34,
+            "selectedOrdinal": 51
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q53",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 53,
+            "outputs": [
+
+            ],
+            "cost": 1802,
+            "remainingBudget": 18446744073709549813,
+            "charged": 34,
+            "selectedOrdinal": 52
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q54",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 54,
+            "outputs": [
+
+            ],
+            "cost": 1836,
+            "remainingBudget": 18446744073709549779,
+            "charged": 34,
+            "selectedOrdinal": 53
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q55",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 55,
+            "outputs": [
+
+            ],
+            "cost": 1870,
+            "remainingBudget": 18446744073709549745,
+            "charged": 34,
+            "selectedOrdinal": 54
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q56",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 56,
+            "outputs": [
+
+            ],
+            "cost": 1904,
+            "remainingBudget": 18446744073709549711,
+            "charged": 34,
+            "selectedOrdinal": 55
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q57",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 57,
+            "outputs": [
+
+            ],
+            "cost": 1938,
+            "remainingBudget": 18446744073709549677,
+            "charged": 34,
+            "selectedOrdinal": 56
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q58",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 58,
+            "outputs": [
+
+            ],
+            "cost": 1972,
+            "remainingBudget": 18446744073709549643,
+            "charged": 34,
+            "selectedOrdinal": 57
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q59",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 59,
+            "outputs": [
+
+            ],
+            "cost": 2006,
+            "remainingBudget": 18446744073709549609,
+            "charged": 34,
+            "selectedOrdinal": 58
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q60",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 60,
+            "outputs": [
+
+            ],
+            "cost": 2040,
+            "remainingBudget": 18446744073709549575,
+            "charged": 34,
+            "selectedOrdinal": 59
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q61",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 61,
+            "outputs": [
+
+            ],
+            "cost": 2074,
+            "remainingBudget": 18446744073709549541,
+            "charged": 34,
+            "selectedOrdinal": 60
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q62",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 62,
+            "outputs": [
+
+            ],
+            "cost": 2108,
+            "remainingBudget": 18446744073709549507,
+            "charged": 34,
+            "selectedOrdinal": 61
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q63",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 63,
+            "outputs": [
+
+            ],
+            "cost": 2142,
+            "remainingBudget": 18446744073709549473,
+            "charged": 34,
+            "selectedOrdinal": 62
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q64",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 64,
+            "outputs": [
+
+            ],
+            "cost": 2176,
+            "remainingBudget": 18446744073709549439,
+            "charged": 34,
+            "selectedOrdinal": 63
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q65",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 65,
+            "outputs": [
+
+            ],
+            "cost": 2210,
+            "remainingBudget": 18446744073709549405,
+            "charged": 34,
+            "selectedOrdinal": 64
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q66",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 66,
+            "outputs": [
+
+            ],
+            "cost": 2244,
+            "remainingBudget": 18446744073709549371,
+            "charged": 34,
+            "selectedOrdinal": 65
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q67",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 67,
+            "outputs": [
+
+            ],
+            "cost": 2278,
+            "remainingBudget": 18446744073709549337,
+            "charged": 34,
+            "selectedOrdinal": 66
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q68",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 68,
+            "outputs": [
+
+            ],
+            "cost": 2312,
+            "remainingBudget": 18446744073709549303,
+            "charged": 34,
+            "selectedOrdinal": 67
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q69",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 69,
+            "outputs": [
+
+            ],
+            "cost": 2346,
+            "remainingBudget": 18446744073709549269,
+            "charged": 34,
+            "selectedOrdinal": 68
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q70",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 70,
+            "outputs": [
+
+            ],
+            "cost": 2380,
+            "remainingBudget": 18446744073709549235,
+            "charged": 34,
+            "selectedOrdinal": 69
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q71",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 71,
+            "outputs": [
+
+            ],
+            "cost": 2414,
+            "remainingBudget": 18446744073709549201,
+            "charged": 34,
+            "selectedOrdinal": 70
+          },
+          {
+            "kind": "Continue",
+            "reason": null,
+            "state": "q72",
+            "phase": "Running",
+            "phaseBytesHex": "01",
+            "cursor": 72,
+            "outputs": [
+
+            ],
+            "cost": 2448,
+            "remainingBudget": 18446744073709549167,
+            "charged": 34,
+            "selectedOrdinal": 71
+          },
+          {
+            "kind": "Accept",
+            "reason": null,
+            "state": "q73",
+            "phase": "Ended",
+            "phaseBytesHex": "02",
+            "cursor": 72,
+            "outputs": [
+              "test-passed"
+            ],
+            "cost": 2451,
+            "remainingBudget": 18446744073709549164,
+            "charged": 3,
+            "selectedOrdinal": 72
+          }
+        ]
+      }
+    }
+  ]
+}

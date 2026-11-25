@@ -1,0 +1,187 @@
+{
+  "schema": "p1-hostile-phase-codec-v1",
+  "cases": [
+    {
+      "id": "running-exact",
+      "bytesHex": "01",
+      "expectedPhase": "Running",
+      "referenceDecoded": {
+        "phase": "Running",
+        "reason": null
+      }
+    },
+    {
+      "id": "ended-exact",
+      "bytesHex": "02",
+      "expectedPhase": "Ended",
+      "referenceDecoded": {
+        "phase": "Ended",
+        "reason": null
+      }
+    },
+    {
+      "id": "empty",
+      "bytesHex": "",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": null,
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "running-trailing",
+      "bytesHex": "0100",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": null,
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "ended-trailing",
+      "bytesHex": "0200",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": null,
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "refused-truncated",
+      "bytesHex": "03",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": null,
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "refused-unknown",
+      "bytesHex": "03ff",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": null,
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "unknown-phase",
+      "bytesHex": "ff",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": null,
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "refused-NoTransition",
+      "bytesHex": "0301",
+      "expectedPhase": "Refused",
+      "expectedReason": "NoTransition",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "NoTransition"
+      }
+    },
+    {
+      "id": "refused-AmbiguousTransition",
+      "bytesHex": "0302",
+      "expectedPhase": "Refused",
+      "expectedReason": "AmbiguousTransition",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "AmbiguousTransition"
+      }
+    },
+    {
+      "id": "refused-ArithmeticOverflow",
+      "bytesHex": "0306",
+      "expectedPhase": "Refused",
+      "expectedReason": "ArithmeticOverflow",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "ArithmeticOverflow"
+      }
+    },
+    {
+      "id": "refused-BoundExceeded",
+      "bytesHex": "0307",
+      "expectedPhase": "Refused",
+      "expectedReason": "BoundExceeded",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "BoundExceeded"
+      }
+    },
+    {
+      "id": "refused-CostExceeded",
+      "bytesHex": "0308",
+      "expectedPhase": "Refused",
+      "expectedReason": "CostExceeded",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "CostExceeded"
+      }
+    },
+    {
+      "id": "refused-CodecMalformed",
+      "bytesHex": "0309",
+      "expectedPhase": "Refused",
+      "expectedReason": "CodecMalformed",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "refused-RequestMismatch",
+      "bytesHex": "030e",
+      "expectedPhase": "Refused",
+      "expectedReason": "RequestMismatch",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "RequestMismatch"
+      }
+    },
+    {
+      "id": "refused-UnsupportedSemantic",
+      "bytesHex": "0310",
+      "expectedPhase": "Refused",
+      "expectedReason": "UnsupportedSemantic",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "UnsupportedSemantic"
+      }
+    },
+    {
+      "id": "refused-TypeMismatch",
+      "bytesHex": "0315",
+      "expectedPhase": "Refused",
+      "expectedReason": "TypeMismatch",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "TypeMismatch"
+      }
+    },
+    {
+      "id": "refused-MissingRequiredEntry",
+      "bytesHex": "0317",
+      "expectedPhase": "Refused",
+      "expectedReason": "MissingRequiredEntry",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "MissingRequiredEntry"
+      }
+    },
+    {
+      "id": "refused-UnexpectedEntry",
+      "bytesHex": "0318",
+      "expectedPhase": "Refused",
+      "expectedReason": "UnexpectedEntry",
+      "referenceDecoded": {
+        "phase": "Refused",
+        "reason": "UnexpectedEntry"
+      }
+    }
+  ]
+}

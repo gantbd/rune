@@ -1,0 +1,43 @@
+P1 candidate evidence v1
+commit-parent 1014deac2e5e60f390f6fb14479872e83d5e8b4e
+scope Stage0 primitives 5-6 only
+stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+status candidate-pending-independent-five-domain-gate
+
+test-first-oracle-archive-sha256 2b6c457dfd22a83c149644d8b08a8cb09b77ece0856b4429d3aafe4cca5a6d94
+test-first-oracle-manifest-sha256 5e0bdd31233b6039e8fad77931f8ae5eaa17415248e662bb88cb0f3206f5e9e8
+post-seal-custody manifest-denominators-provenance-pass
+test-first-red candidate-absent-exit-1
+independent-expectations 4141-pass-0-fail
+runword-expectations 21-pass-0-fail
+decoder-expectations 36-pass-0-fail
+step-expectations 4039-pass-0-fail
+result-codec-expectations 26-pass-0-fail
+phase-codec-expectations 19-pass-0-fail
+mutant-obligations 20
+oracle-law-repair retained-comparison-charge-5-rows-red-then-green
+standalone-step-snapshot-refinement n-plus-1-stream-refused-atomically
+machine-authority-boundary abstract-custodied-type-only
+bounded-public-transport request-ir-2mib-regular-ir-fail-closed
+common-snapshot-refinement running-ended-refused-before-phase-dispatch
+
+source-mutation-law-digest killed-restored
+source-mutation-ignore-trailing killed-7-restored
+source-mutation-ambiguity-reason killed-2-restored
+five-entry-wrong-law-gate 5-pass-0-fail
+bounded-law-transport oversized-fifo-symlink-device-refusal 4-pass-0-fail
+standalone-step-negative-cursor typed-unexpected-entry-pass
+frozen-p0-semantic-ir-id-allowlist substitution-refused-before-execution
+derived-output-capacity oversized-prefix-bound-refusal
+decoder-parameter-refinement width33-bound65536-refused-zero-cost
+oracle-double-regeneration deterministic-pass
+focused-p0-regression 30-pass-0-fail
+full-ocaml-regression dune-runtest-force-exit-0
+git-diff-check pass
+frozen-p0-manifest full-nested-check-pass
+
+candidate-binary-sha256 813072d63386a5606794c05a113d7c9daa8f5b08bef1a142da9200bd03ef8041
+p0-semantic-identities unchanged-four-of-four
+p0-lowering-files unchanged
+smith-p2 absent
+primitive7-8 absent
