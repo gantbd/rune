@@ -64,19 +64,6 @@ expect_accept() {
   fi
 }
 
-expect_accept_exact() {
-  desc="$1"; file="$2"; fixture="$3"
-  if "$SCRY" --stage0-law "$LAW" "$file" >"$TMP/out" 2>"$TMP/err"; then
-    if [ ! -s "$TMP/out" ] || [ -s "$TMP/err" ]; then
-      bad "$desc: expected nonempty IR and empty stderr"
-    elif cmp -s "$TMP/out" "$fixture"; then ok "$desc"
-    else bad "$desc: candidate IR differs from independent byte fixture"
-    fi
-  else
-    bad "$desc: $(cat "$TMP/err")"
-  fi
-}
-
 echo "finite-input P0 tests"
 
 if (cd "$P2P7_FREEZE" && ruby verify_freeze.rb >/dev/null); then
@@ -154,6 +141,9 @@ cp "$P2P8_TEST" "$TMP/mutated-p2p8.rune"
 printf '\n' >>"$TMP/mutated-p2p8.rune"
 expect_reject "changed sixth source refuses the exact-byte allowlist" "source bytes are not authorized" \
   --stage0-law "$LAW" "$TMP/mutated-p2p8.rune"
+expect_reject "replacement sixth source remains exact RED before P0 authority" \
+  "source bytes are not authorized by P0: 73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b" \
+  --stage0-law "$LAW" "$P2P8_TEST"
 
 expect_accept "G2 CODE source matches independent IR" "$CODE" \
   "rune-finite-input-code-v1.semantic-ir.sexp"
@@ -165,8 +155,6 @@ expect_accept "frozen overlap TEST matches independent IR without deduplication"
   "rune-finite-input-overlap-mutant.semantic-ir.sexp"
 expect_accept "frozen P2.7 custody TEST matches independent IR" "$P2P7_TEST" \
   "rune-p2p7-smith-custody-test-v1.semantic-ir.sexp"
-expect_accept_exact "frozen P2.8 RFTB TEST matches independent IR" "$P2P8_TEST" \
-  "$P2P8_FREEZE/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp"
 
 if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P7_TEST" \
     >"$TMP/p2p7.ir" 2>"$TMP/p2p7.id" \
@@ -174,13 +162,6 @@ if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P7_TEST" \
    && grep -q 'semantic-ir-id 873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072' "$TMP/p2p7.id"; then
   ok "fifth source canonical IR and SemanticIrId"
 else bad "fifth source IR/identity mismatch: $(cat "$TMP/p2p7.id")"; fi
-
-if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P8_TEST" \
-    >"$TMP/p2p8.ir" 2>"$TMP/p2p8.id" \
-   && cmp -s "$TMP/p2p8.ir" "$P2P8_FREEZE/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp" \
-   && grep -q 'semantic-ir-id 78f3497421a757d740f4c36bba39e756ecb54c12681ee20d0f9d77fb06b14196' "$TMP/p2p8.id"; then
-  ok "sixth source canonical IR and SemanticIrId"
-else bad "sixth source IR/identity mismatch: $(cat "$TMP/p2p8.id")"; fi
 
 if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$CODE" \
     >"$TMP/code.ir" 2>"$TMP/code.id"; then
