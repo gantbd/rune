@@ -115,7 +115,6 @@ let map_codec_reason = function
 
 let () =
   let options = parse_options () in
-  if options.hostile then fail "UnsupportedSemantic 16";
   let law_path, claimed_law, claimed_ir, ir_path, roundtrip_path, report_path =
     match options.law, options.claimed_law, options.claimed_ir, options.ir,
           options.roundtrip, options.report with
@@ -127,6 +126,7 @@ let () =
   let law_digest = Finite_input_sha256.hex (Finite_input_sha256.digest law) in
   if not (String.equal law_digest authorized_law_sha256
           && String.equal claimed_law authorized_law_sha256) then fail "RequestMismatch";
+  if options.hostile then fail "UnsupportedSemantic 16";
   let ir = match read_regular_bounded "IR" max_ir_bytes ir_path with
     | Ok bytes -> bytes
     | Error message when String.equal message "IR exceeds bound" -> fail "BoundExceeded"

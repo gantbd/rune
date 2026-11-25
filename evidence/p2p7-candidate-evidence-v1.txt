@@ -25,6 +25,7 @@ evidence-output-pair preexisting-second-destination-refused-first-removed-existi
 
 authority exact-four-literal-semantic-ir-ids-no-fifth-sixth-pattern-default-or-chooser
 entry-gate exact-law-file-digest-plus-exact-claimed-law-digest-every-run
+authority-dominance hostile-missing-law-and-wrong-law-return-request-mismatch-before-semantic-refusal
 codec full-consumption-canonical-decode-reencode-byte-and-id-equality
 report exact-sealed-bytes-computed-from-input-and-roundtrip
 terminal-result Refused-UnsupportedSemantic-tag16-exit16
@@ -33,7 +34,7 @@ failure-artifacts no-report-no-roundtrip
 bounded-transport law-2mib-ir-4mib-regular-files-only
 full-ocaml-regression dune-runtest-force-exit-0
 git-diff-check pass
-candidate-binary-sha256 bd6e2c79d63b4d730add9a54ccbb5525e07b9dcc9c0724601920ad857c35b71f
+candidate-binary-sha256 214f6e39261afd00333803da2a657a20c19a66496d58fee21fc04452e3f3e304
 
 implementation-host OCaml-replaceable-Stage0-Smith-projection
 generic-rust-smith unchanged

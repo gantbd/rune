@@ -122,6 +122,27 @@ Dir.mktmpdir("p2p7-candidate") do |tmp|
   mutate.call("stage0-digest-claim-mismatch", code.fetch(:ir), [], "RequestMismatch", law, code.fetch(:semantic_id), "02#{g1[2..]}")
   mutate.call("candidate-expected-report-injection", code.fetch(:ir), ["--expected-report", "host.json"], "UnsupportedSemantic")
 
+  stdout, stderr, status = invoke(candidate, ["--projection-allowed"])
+  assert("hostile missing-law nonzero", !status.success?)
+  assert("hostile missing-law zero target", stdout.empty?)
+  assert("hostile missing-law authority dominates", stderr.include?("RequestMismatch"))
+
+  dominance_input = File.join(tmp, "dominance.ir")
+  dominance_roundtrip = File.join(tmp, "dominance.roundtrip")
+  dominance_report = File.join(tmp, "dominance.report")
+  File.binwrite(dominance_input, code.fetch(:ir))
+  stdout, stderr, status = invoke(candidate, [
+    "--stage0-law", wrong_law, "--stage0-law-digest", "00",
+    "--semantic-ir-id", code.fetch(:semantic_id), "--ir", dominance_input,
+    "--roundtrip-output", dominance_roundtrip, "--report-output", dominance_report,
+    "--projection-allowed"
+  ])
+  assert("hostile wrong-law nonzero", !status.success?)
+  assert("hostile wrong-law zero target", stdout.empty?)
+  assert("hostile wrong-law authority dominates", stderr.include?("RequestMismatch"))
+  assert("hostile wrong-law no report", !File.exist?(dominance_report))
+  assert("hostile wrong-law no roundtrip", !File.exist?(dominance_roundtrip))
+
   # Evidence outputs commit as a pair. A pre-existing second destination must
   # leave the first absent and the existing file byte-identical.
   collision_input = File.join(tmp, "collision.ir")
