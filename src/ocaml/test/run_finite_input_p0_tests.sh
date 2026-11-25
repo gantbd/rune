@@ -12,6 +12,7 @@ CODE="$ROOT/fsm/rune-finite-input-code-v1.machine.rune"
 ADVANCED="$ROOT/fsm/rune-finite-input-advanced-test.machine.rune"
 RESULT_ORACLE="$ROOT/fsm/rune-finite-input-result-oracle-test.machine.rune"
 OVERLAP="$ROOT/fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune"
+LEGACY_STDIN="$ROOT/src/ocaml/test/fixtures/scry-stdin/one.machine.rune"
 REFERENCE="$ROOT/src/ocaml/test/fixtures/finite-input-p0"
 EXPECTED_LAW="12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a"
 
@@ -72,7 +73,11 @@ expect_reject "oversized Stage0 law refuses before digest" "law exceeds 2097152 
   --stage0-law "$TMP/oversized.bin" "$CODE"
 expect_reject "Stage0 source refuses unbounded stdin transport" "not stdin" \
   --stage0-law "$LAW" -
-expect_reject "legacy source does not gain stdin transport" "not stdin" -
+if "$SCRY" "$LEGACY_STDIN" >"$TMP/legacy-file.ir" 2>"$TMP/legacy-file.err" \
+   && "$SCRY" - <"$LEGACY_STDIN" >"$TMP/legacy-stdin.ir" 2>"$TMP/legacy-stdin.err" \
+   && cmp -s "$TMP/legacy-file.ir" "$TMP/legacy-stdin.ir"; then
+  ok "legacy regular-file and stdin validation remain byte-identical"
+else bad "legacy stdin capability changed"; fi
 expect_reject "Stage0 source refuses character device" "not a regular file" \
   --stage0-law "$LAW" /dev/null
 expect_reject "Stage0 source refuses /dev/stdin alias" "not a regular file" \

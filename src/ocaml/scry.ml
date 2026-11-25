@@ -2889,7 +2889,7 @@ let () =
   match parse_cli args with
   | Some { cli_path = Some path; cli_lean = lean; cli_stage0_law;
            cli_emit_semantic_ir_id } ->
-    if String.equal path "-" then begin
+    if String.equal path "-" && cli_stage0_law <> None then begin
       prerr_endline "scry: stdin transport is not admitted; use a bounded regular file, not stdin";
       exit 3
     end;
