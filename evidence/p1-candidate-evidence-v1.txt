@@ -18,7 +18,9 @@ mutant-obligations 20
 oracle-law-repair retained-comparison-charge-5-rows-red-then-green
 standalone-step-snapshot-refinement n-plus-1-stream-refused-atomically
 machine-authority-boundary abstract-custodied-type-only
-bounded-public-transport request-ir-2mib-regular-ir-fail-closed
+bounded-public-transport request-2mib-ir-4mib-regular-ir-fail-closed
+sponsor-authority transport-only-4mib-no-semantic-or-source-expansion
+g4-accounting remove-private-p1-ir-loader-cap-while-public-corpus-identities-remain-byte-identical
 common-snapshot-refinement running-ended-refused-before-phase-dispatch
 
 source-mutation-law-digest killed-restored
@@ -35,8 +37,9 @@ focused-p0-regression 30-pass-0-fail
 full-ocaml-regression dune-runtest-force-exit-0
 git-diff-check pass
 frozen-p0-manifest full-nested-check-pass
+ir-loader-cap-4mib test-first-red-then-green exact-cap-cap-plus-1-special-alias-zero-output
 
-candidate-binary-sha256 813072d63386a5606794c05a113d7c9daa8f5b08bef1a142da9200bd03ef8041
+candidate-binary-sha256 0217ea427b18b1c36ed85b1172b5e8418e2866eefeea09eb4b29af1a23e5cb04
 p0-semantic-identities unchanged-four-of-four
 p0-lowering-files unchanged
 smith-p2 absent

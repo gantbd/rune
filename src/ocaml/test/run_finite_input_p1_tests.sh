@@ -124,11 +124,27 @@ fi
 test ! -s "$TMP/transport.out"
 grep -q 'RequestMismatch: request exceeds 2097152 bytes' "$TMP/transport.err"
 
-dd if=/dev/zero of="$TMP/oversized-ir" bs=1048576 count=2 2>/dev/null
+dd if=/dev/zero of="$TMP/ir-at-cap" bs=1048576 count=4 2>/dev/null
+dd if=/dev/zero of="$TMP/oversized-ir" bs=1048576 count=4 2>/dev/null
 printf x >>"$TMP/oversized-ir"
 mkfifo "$TMP/ir-fifo"
 ln -s "$IR_ROOT/rune-finite-input-code-v1.semantic-ir.sexp" "$TMP/ir-symlink"
-for ir_path in "$TMP/oversized-ir" "$TMP/ir-fifo" "$TMP/ir-symlink" /dev/null
+
+if printf '%s\n' '{"streamHex":[],"initialBudget":5}' | "$P1" run-word --stage0-law "$LAW" \
+    --ir "$TMP/ir-at-cap" >"$TMP/transport.out" 2>"$TMP/transport.err"; then
+  echo "FAIL: invalid IR exactly at the 4 MiB cap was accepted" >&2; exit 1
+fi
+test ! -s "$TMP/transport.out"
+grep -q 'SemanticIrId is outside the frozen P0 allowlist' "$TMP/transport.err"
+
+if printf '%s\n' '{"streamHex":[],"initialBudget":5}' | "$P1" run-word --stage0-law "$LAW" \
+    --ir "$TMP/oversized-ir" >"$TMP/transport.out" 2>"$TMP/transport.err"; then
+  echo "FAIL: IR above the 4 MiB cap was accepted" >&2; exit 1
+fi
+test ! -s "$TMP/transport.out"
+grep -q 'RequestMismatch: IR exceeds 4194304 bytes' "$TMP/transport.err"
+
+for ir_path in "$TMP/ir-fifo" "$TMP/ir-symlink" /dev/null /dev/stdin /dev/fd/0
 do
   if printf '%s\n' '{"streamHex":[],"initialBudget":5}' | "$P1" run-word --stage0-law "$LAW" \
       --ir "$ir_path" >"$TMP/transport.out" 2>"$TMP/transport.err"; then

@@ -48,22 +48,24 @@ let step_json r = let kind,reason=match r.P.kind with P.Continue->"Continue",`Nu
 
 let result_class_hex = function None->"400b"|Some r->Printf.sprintf"430c78%02x"(P.refusal_tag r)
 
-let max_transport_bytes = 2 * 1024 * 1024
+let max_request_bytes = 2 * 1024 * 1024
+let max_ir_bytes = 4 * 1024 * 1024
 
-let read_fd_bounded label fd =
+let read_fd_bounded label limit fd =
   let buffer = Buffer.create 4096 and chunk = Bytes.create 4096 in
   let rec loop remaining =
     let requested = min (Bytes.length chunk) (remaining + 1) in
     match Unix.read fd chunk 0 requested with
     | 0 -> Buffer.contents buffer
-    | count when count > remaining -> fail ("RequestMismatch: " ^ label ^ " exceeds 2097152 bytes")
+    | count when count > remaining ->
+      fail (Printf.sprintf "RequestMismatch: %s exceeds %d bytes" label limit)
     | count -> Buffer.add_subbytes buffer chunk 0 count; loop (remaining - count)
   in
-  try loop max_transport_bytes with
+  try loop limit with
   | Unix.Unix_error (error, operation, _) ->
     fail (Printf.sprintf "RequestMismatch: %s %s: %s" label operation (Unix.error_message error))
 
-let read_all () = read_fd_bounded "request" Unix.stdin
+let read_all () = read_fd_bounded "request" max_request_bytes Unix.stdin
 
 let read_file path =
   try
@@ -76,7 +78,7 @@ let read_file path =
          || opened.Unix.st_dev <> path_stat.Unix.st_dev
          || opened.Unix.st_ino <> path_stat.Unix.st_ino then
         fail "RequestMismatch: IR descriptor identity changed";
-      read_fd_bounded "IR" fd)
+      read_fd_bounded "IR" max_ir_bytes fd)
   with Unix.Unix_error (error, operation, _) ->
     fail (Printf.sprintf "RequestMismatch: IR %s: %s" operation (Unix.error_message error))
 
