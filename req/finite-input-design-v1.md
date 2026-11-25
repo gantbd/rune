@@ -128,8 +128,10 @@ Primitive 8 projects exactly one `FiniteInputTableArtifactV1`. Its byte sequence
 ```text
 ASCII("RFTB")
 || U16LE(1)
-|| CodeSourceBytesId[32]
+|| SourceBytesId[32]
+|| FiniteInputLawSourceBytesId[32]
 || SemanticIrId[32]
+|| SymbolTypeAtom
 || U8(W)
 || U16LE(N)
 || U64LE(CS) || U64LE(CE) || U64LE(CT) || U64LE(CO)
@@ -139,7 +141,9 @@ ASCII("RFTB")
 || TransitionVector
 ```
 
-`StateVector = U32LE(count) || Atom*`; `SignalVector` has the same form. `Atom = U16LE(utf8-byte-length) || UTF8`, with nonempty canonical Rune atom bytes of length at most 128. Vectors preserve authored source order, require unique atoms, and have count at most 65535. `initial-state-index` is a zero-based index into StateVector.
+`SourceBytesId = HashFramed("rune-source-bytes-v1", [(1, exact projected machine source bytes)])`; it identifies the particular TEST or CODE machine being projected. `FiniteInputLawSourceBytesId` is the same framed identity function applied to the exact G2 finite-input CODE Rune; for that CODE Rune's own artifact the two IDs are equal. Neither ID is dereferenced to recover omitted semantics.
+
+`SymbolTypeAtom` uses the Atom encoding below and must exactly equal the projected machine's declared nominal TYPE. `StateVector = U32LE(count) || Atom*`; `SignalVector` has the same form. `Atom = U16LE(utf8-byte-length) || UTF8`, with nonempty canonical Rune atom bytes of length at most 128. Vectors preserve authored source order, require unique atoms, and have count at most 65535. `initial-state-index` is a zero-based index into StateVector.
 
 `TransitionVector = U32LE(count) || Transition*`, count at most 65535, in authored ordinal order. Each Transition is:
 
@@ -150,9 +154,11 @@ U32LE(ordinal) || U32LE(from-state-index) || U32LE(to-state-index)
 
 Ordinals must be the exact consecutive sequence `0..count-1`; state/signal indices must resolve; emit count is at most 65535 and preserves authored order. `InputLabel = 01 || U8(literal-length) || literal-bytes` for OnSymbol, or exactly `02` for OnEnd. OnSymbol length must be at most W. Costs must equal the validated witnesses `CS=1+W`, `CE=CT=CO=1`. Total artifact bytes are at most 16,777,216; all count/length/arithmetic checks precede allocation or append.
 
-The decoder accepts only magic `RFTB`, version 1, exact field order/width, canonical UTF-8 atoms, unique tables/ordinals, resolving indices, valid bounds/costs, and full byte consumption. It independently compares CodeSourceBytesId, SemanticIrId, and every decoded table row to the authorized G2 source and P0 IR. Malformed/truncated/unknown tag is `CodecMalformed`; a decodable noncanonical form is `CodecNoncanonical`; bound/overflow/reference/identity mismatch is `BoundExceeded`, `ArithmeticOverflow`, `UnresolvedReference`, or `RequestMismatch` respectively. No unknown field, padding, alternative ordering, or trailing byte is accepted.
+RFTB version 1 itself normatively selects the complete G1/G2 Step and RunWord law: phase tags `Running=01`, `Ended=02`, `Refused=03`; canonical refusal-reason tags and mappings listed above; all-candidate ambiguity detection; exact event/stream binding; atomic single consume; explicit OnEnd; checked costs/budget; and absorbing refusal. These laws are fixed by the recognized version and implemented from the decoded fields; they are never recovered from source text, an opaque digest, defaults, or host callbacks. Any other version refuses `UnsupportedSemantic`.
 
-`ArtifactId = HashFramed("rune-finite-input-table-artifact-v1", [(1, exact artifact bytes)])`. ArtifactId is returned beside the bytes and is not embedded, so its preimage is acyclic. Decode→encode must reproduce exact bytes and ArtifactId. Before P2 table enablement, G2 must contain independently authored expected artifact bytes/ArtifactIds for both frozen TEST machines and the CODE Rune, plus malformed, noncanonical, substitution, reordering, index, bound, cost, identity, and trailing-byte mutants. Smith cannot generate a table until those fixtures and independent decode/re-encode checks PASS.
+The decoder accepts only magic `RFTB`, version 1, exact field order/width, canonical UTF-8 atoms, unique tables/ordinals, resolving indices, valid bounds/costs, and full byte consumption. It independently compares SourceBytesId, FiniteInputLawSourceBytesId, SemanticIrId, SymbolTypeAtom, and every decoded table row to the authorized projected source, G2 law source, and P0 IR. Every OnSymbol row is interpreted with the global SymbolTypeAtom. Malformed/truncated/unknown tag is `CodecMalformed`; a decodable noncanonical form is `CodecNoncanonical`; bound/overflow/reference/identity mismatch is `BoundExceeded`, `ArithmeticOverflow`, `UnresolvedReference`, or `RequestMismatch` respectively. No unknown field, padding, alternative ordering, or trailing byte is accepted.
+
+`ArtifactId = HashFramed("rune-finite-input-table-artifact-v1", [(1, exact artifact bytes)])`. ArtifactId is returned beside the bytes and is not embedded, so its preimage is acyclic. Decode→encode must reproduce exact bytes and ArtifactId. Before P2 table enablement, G2 must contain independently authored expected artifact bytes/ArtifactIds for both frozen TEST machines and the CODE Rune, plus projected-source-ID, law-source-ID, SemanticIrId, SymbolTypeAtom, version, malformed, noncanonical, substitution, reordering, index, bound, cost, identity, and trailing-byte mutants. Smith cannot generate a table until those fixtures and independent decode/re-encode checks PASS.
 
 ## Expiring Stage0 bootstrap contract
 
@@ -167,7 +173,7 @@ The only temporarily trusted host primitives are these closed total operations:
 5. decode the bounded Symbol/Stream wire;
 6. evaluate the exact typed Step and RunWord laws in this document;
 7. make Smith parse, retain, re-encode, and report the finite-input obligation; its first permitted behavior is recognition plus hard `UnsupportedSemantic` compatibility refusal, never code generation or semantic defaulting;
-8. after the exact IR identities are independently frozen, project only the `FiniteInputTableArtifactV1` schema/codec/ArtifactId above. Phase/refusal behavior is bound by the exact CodeSourceBytesId; every table field is explicit. Executable/native projection remains deferred.
+8. after the exact IR identities are independently frozen, project only the `FiniteInputTableArtifactV1` schema/codec/ArtifactId above. RFTB version 1 fixes phase/refusal behavior; projected source, law source, nominal symbol type, and every table field are explicit. Executable/native projection remains deferred.
 
 No other temporary primitive, general function evaluator, record language, callback, host chooser, ambient input, source-text lookup after lowering, source echo, defaulted/ignored IR field, private test helper, renamed compatibility alias, or consumer integration is permitted.
 
