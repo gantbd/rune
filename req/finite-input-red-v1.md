@@ -9,7 +9,7 @@ Baseline commit: `2c8d649ede86be4fbe7a9e231120505b2af2e973`.
 | Candidate | bytes | raw SHA-256 | SourceBytesId |
 |---|---:|---|---|
 | `fsm/rune-finite-input-advanced-test.machine.rune` | 17988 | `c672bff7867f6ef224458b276d1f31cbac0e61bf31e7abb4b82c7b7e5e815734` | `c9ccb14c1bca52ec1bfe693f9f89abb6f2a75c35ec531b68fd09d9fc2f2b3571` |
-| `fsm/rune-finite-input-result-oracle-test.machine.rune` | 91928 | `91c29ef10c79f09fb3a5b0bba5f43bc5f9ccd7d6175743dc69719f17ea1ba25e` | `8f3b2d1b05f284fda6987a6169247e34a49bfeb18c0fa1c0a0cbc8956d861863` |
+| `fsm/rune-finite-input-result-oracle-test.machine.rune` | 91928 | `3fc3c1cb68b9f45e705c6c97ad22cd55792349b855111764464950e478919e74` | `32eae325aba70e474a9cb31d6b9a318d1a0129cdba60f39a2fa12c72f3600fa0` |
 | `fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune` | 17988 | `23c9031e4a8e7167a19b24dd4c73562b29924c962569c4c76f91c39057536890` | `9c7825492f19ac4de49baaa9d9c23c7673aa82a3bcce9c605166fc1651a1cd06` |
 
 `SourceBytesId = SHA-256(U16LE(domain-byte-length) || UTF8("rune-source-bytes-v1") || U16LE(1) || U8(1) || U32LE(source-byte-length) || exact-source-bytes)`.
@@ -47,12 +47,12 @@ Success output is UTF-8 `test-passed`; its OutputDigest is `f73d3920eea5c3bd7713
 | 2 | element-31 | `a2665c41da09fbcf63529eeaab322dfdc76ada1d47d67bfcb1785f405025fbec` | `430c7801` | 0 | empty | 41/66 |
 | 3 | element-33 | `9444eaa98091e413f9e0c09960a75ace748f1b5c62492203fa9273178e359f46` | `430c7807` | 0 | empty | 10/0 |
 | 4 | vector-9 | `13b833af35e09ddfd261a6bd1c8c0884a4ddbfbeac671f66b69d41d47c1188be` | `430c7817` | 9 | empty | 338/373 |
-| 5 | vector-11 | `fda5348d2be74cc7d5e5bd7a06bd4f351fa128125f20d28d4cc0177a467a8840` | `430c7818` | 10 | empty | 412/407 |
+| 5 | vector-11 | `cbf5ed3fc215b032966dae392e9f54eb5037f76fba1dd905ede562f47414efd1` | `430c7818` | 10 | empty | 412/439 |
 | 6 | malformed-tag | `db6313b9ddcd6a90f0132269cc79f7c7fc672e4a0b24441a4e3a700e20b7c383` | `430c7809` | 0 | empty | 1/0 |
 | 7 | codec-trailing | `cba3f0cbfc3161c1de91caf43bea1bf7574a65e69ba615d866807b72feac3fd2` | `430c7809` | 0 | empty | 6/0 |
 | 8 | wrong-symbol | `62911f8598aae9d72a7a6a584629df2b5deb53f4a4c2248c9bb8fe70cab7c13b` | `430c7801` | 0 | empty | 375/66 |
 | 9 | premature-end | `3d408c71d52895a5753b0afd92bccef69e69ea2f85fea31a26e35026963e567a` | `430c7817` | 0 | empty | 5/1 |
-| 10 | trailing-symbol | `a5a145da4284da34c2e978249d543e83cd24adcddaed54ca3ab1af01620c628d` | `430c7818` | 10 | empty | 412/407 |
+| 10 | trailing-symbol | `9a198b0375bb87fd3c41b4e4c782129e64ad75dd0a2e36c83f290ae4c83dfcd8` | `430c7818` | 10 | empty | 412/439 |
 | 11 | overlap-mutant | `e9cb22fbe05e2b943547d6f7b8acfd44ea6b265c1eed94b6c63e56c3752cc4ec` | `430c7802` | 0 | empty | 42/66 |
 | 12 | failed-probe | `421770c45528387b7f6a38b55fa92c554f8bdd3360eb761e104922da60742cef` | `400b` | 10 | `test-passed` | 375/409 |
 

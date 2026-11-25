@@ -102,11 +102,11 @@
       "cursorU32LEHex": "0a000000",
       "outputHex": "",
       "outputDigestHex": "05e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c7",
-      "costBytesHex": "9c010000000000009701000000000000",
+      "costBytesHex": "9c01000000000000b701000000000000",
       "decodeSteps": 412,
-      "semanticSteps": 407,
-      "derivation": "full decode length 412; ten advances cost 406 then one trailing-input refusal step",
-      "tupleDigestHex": "fda5348d2be74cc7d5e5bd7a06bd4f351fa128125f20d28d4cc0177a467a8840"
+      "semanticSteps": 439,
+      "derivation": "full decode length 412; ten advances cost 406 then one unmatched OnSymbol dispatch costs 33",
+      "tupleDigestHex": "cbf5ed3fc215b032966dae392e9f54eb5037f76fba1dd905ede562f47414efd1"
     },
     {
       "ordinal": 6,
@@ -192,11 +192,11 @@
       "cursorU32LEHex": "0a000000",
       "outputHex": "",
       "outputDigestHex": "05e639911b84be5f233ce07c098626fa861e657483cab91634d18aadefc6a0c7",
-      "costBytesHex": "9c010000000000009701000000000000",
+      "costBytesHex": "9c01000000000000b701000000000000",
       "decodeSteps": 412,
-      "semanticSteps": 407,
-      "derivation": "same exact boundary word as vector-11 under distinct independent case identity",
-      "tupleDigestHex": "a5a145da4284da34c2e978249d543e83cd24adcddaed54ca3ab1af01620c628d"
+      "semanticSteps": 439,
+      "derivation": "same exact boundary word and 406 plus 33 trailing-symbol cost as vector-11 under distinct independent case identity",
+      "tupleDigestHex": "9a198b0375bb87fd3c41b4e4c782129e64ad75dd0a2e36c83f290ae4c83dfcd8"
     },
     {
       "ordinal": 11,
