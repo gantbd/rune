@@ -1,0 +1,19 @@
+G2 finite-input CODE Rune design subject
+g1-contract-commit 312e4ec687c5373ab52c5a31d9f993756587483a
+g0-freeze-commit 0ee68684393e1c4b75d293995ab78605e395706b
+code-source fsm/rune-finite-input-code-v1.machine.rune
+code-source-bytes 4720
+code-source-sha256 237ed4ca370def33d364b352bcef0074057a4753cd70e865b071569512275bc6
+code-source-bytes-id 5da6527ab2714c0c79240aa5baabd16f563d1f066e2d56a9bbe060c10d514261
+finite-input-law-source-bytes-id 5da6527ab2714c0c79240aa5baabd16f563d1f066e2d56a9bbe060c10d514261
+incumbent-scry-sha256 5368b1fb92be0967e79bf8da7af4e9a271a2299a1879dd0daa13fde33bcf0b06
+incumbent-exit 3
+incumbent-stdout-bytes 0
+incumbent-stderr scry: 1:1: node rune: machine 'rune-finite-input-code-v1': unknown clause (input-symbol …) — the grammar is closed (skip not)
+frozen-advanced-sha256 c672bff7867f6ef224458b276d1f31cbac0e61bf31e7abb4b82c7b7e5e815734
+frozen-result-oracle-sha256 3fc3c1cb68b9f45e705c6c97ad22cd55792349b855111764464950e478919e74
+frozen-overlap-sha256 23c9031e4a8e7167a19b24dd4c73562b29924c962569c4c76f91c39057536890
+claim design-only
+semantic-ir-id absent-until-p0
+artifact-id absent-until-p2
+stage0-edit none
