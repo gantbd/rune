@@ -64,6 +64,15 @@ expect_reject "finite input refuses alternate lean IR" "--lean is not permitted"
 expect_reject "missing law path refuses before output" "cannot read Stage0 law bytes" \
   --stage0-law "$TMP/absent-law.md" "$CODE"
 
+dd if=/dev/zero of="$TMP/oversized.bin" bs=1048576 count=2 2>/dev/null
+printf x >>"$TMP/oversized.bin"
+expect_reject "oversized Stage0 source refuses before parse" "source exceeds 2097152 bytes" \
+  --stage0-law "$LAW" "$TMP/oversized.bin"
+expect_reject "oversized Stage0 law refuses before digest" "law exceeds 2097152 bytes" \
+  --stage0-law "$TMP/oversized.bin" "$CODE"
+expect_reject "Stage0 source refuses unbounded stdin transport" "not stdin" \
+  --stage0-law "$LAW" -
+
 cp "$LAW" "$TMP/wrong-law.md"
 printf '\n' >>"$TMP/wrong-law.md"
 expect_reject "substituted law refuses before output" "Stage0 law digest mismatch" \

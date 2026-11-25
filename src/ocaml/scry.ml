@@ -472,6 +472,34 @@ let read_file path =
     let ic = open_in_bin path in
     Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () -> read_channel ic)
 
+let stage0_max_input_bytes = 2 * 1024 * 1024
+
+let read_stage0_file ~kind path =
+  if String.equal path "-" then
+    Error (Printf.sprintf "Stage0 %s must be a bounded regular file, not stdin" kind)
+  else
+    try
+      let ic = open_in_bin path in
+      Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () ->
+        let buffer = Buffer.create 4096 in
+        let chunk = Bytes.create 4096 in
+        let rec loop remaining =
+          if remaining < 0 then Error (Printf.sprintf "Stage0 %s exceeds %d bytes" kind stage0_max_input_bytes)
+          else
+            let requested = min (Bytes.length chunk) (remaining + 1) in
+            match input ic chunk 0 requested with
+            | 0 -> Ok (Buffer.contents buffer)
+            | count ->
+              if count > remaining then
+                Error (Printf.sprintf "Stage0 %s exceeds %d bytes" kind stage0_max_input_bytes)
+              else begin
+                Buffer.add_subbytes buffer chunk 0 count;
+                loop (remaining - count)
+              end
+        in
+        loop stage0_max_input_bytes)
+    with Sys_error message -> Error message
+
 (* ---- Filename shape-suffix gate (ADR-0280) --------------------------------
    Typed runes may carry a shape-typed filename suffix `.<shape>.rune` whose
    `<shape>` MUST match the parsed top-level form's head. The bare `.rune`
@@ -2832,7 +2860,9 @@ let parse_cli args =
       go { cli with cli_emit_semantic_ir_id = true } tl
     | "--stage0-law" :: law :: tl when cli.cli_stage0_law = None ->
       go { cli with cli_stage0_law = Some law } tl
-    | arg :: tl when String.length arg > 0 && arg.[0] <> '-' && cli.cli_path = None ->
+    | arg :: tl when String.length arg > 0
+                     && (String.equal arg "-" || arg.[0] <> '-')
+                     && cli.cli_path = None ->
       go { cli with cli_path = Some arg } tl
     | _ -> None
   in
@@ -2853,7 +2883,16 @@ let () =
   match parse_cli args with
   | Some { cli_path = Some path; cli_lean = lean; cli_stage0_law;
            cli_emit_semantic_ir_id } ->
-    let contents = read_file path in
+    let contents =
+      match cli_stage0_law with
+      | None -> read_file path
+      | Some _ ->
+        (match read_stage0_file ~kind:"source" path with
+         | Ok bytes -> bytes
+         | Error message ->
+           prerr_endline ("scry: cannot read Stage0 source bytes: " ^ message);
+           exit 3)
+    in
     (* ADR-0201 (canonical/invariant): comments are forbidden in *every* rune,
        in every dialect — the rosetta is the sole carrier of context. This is a
        lexical gate ahead of any head dispatch, so it holds for node, actor,
@@ -2897,8 +2936,9 @@ let () =
          exit 3
        end;
        let law_bytes =
-         try read_file law_path with
-         | Sys_error message ->
+         match read_stage0_file ~kind:"law" law_path with
+         | Ok bytes -> bytes
+         | Error message ->
            prerr_endline ("scry: cannot read Stage0 law bytes: " ^ message);
            exit 3
        in
