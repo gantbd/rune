@@ -1,0 +1,4 @@
+(executable
+ (name smith_finite_input_custody)
+ (modules smith_finite_input_custody)
+ (libraries finite_input_order finite_input_p1_lib sexplib0 unix))
