@@ -1,5 +1,5 @@
 g0-red-commit 0ee68684393e1c4b75d293995ab78605e395706b
 g1-design-file req/finite-input-design-v1.md
-g1-design-sha256 7a62375cc75f0bb7a21c45dad7e278e465c75805b7334f3b0795e3f773fd6a46
+g1-design-sha256 08ec1ddbd1e5201e5f302f7f1a933cd9e13dcbc982e782c8728e900045ba73b0
 status design-candidate-only
 nonclaim Rune-source semantic-authority CODE implementation admission PASS

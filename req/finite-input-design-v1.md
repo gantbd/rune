@@ -48,7 +48,7 @@ Inputs to `Step` are admitted finite-input IR, current state, canonical `Invocat
 
 For `OnSymbol(t,b)`:
 
-1. Validate `t=TYPE`, `len(b)<=W`, and `cursor<count`; otherwise refuse `TypeMismatch`, `BoundExceeded`, or `UnexpectedEntry` respectively without cursor/state/output mutation.
+1. Validate `t=TYPE`, `len(b)<=W`, and `cursor<count`; otherwise refuse `TypeMismatch`, `BoundExceeded`, or `UnexpectedEntry` respectively without cursor/state/output mutation. Then perform checked `Get(stream,cursor)` and require exact typed equality with `(t,b)`. A caller-supplied event that differs from the canonical current stream element preflights and charges CS once, then refuses `RequestMismatch` without cursor/state/output mutation and changes phase to `Refused(RequestMismatch)`; insufficient budget instead refuses `CostExceeded` with no new charge. `Get` failure refuses `UnexpectedEntry`. Thus standalone Step cannot advance over a caller-substituted event.
 2. Enumerate every outgoing `OnSymbol` edge from current state in authored ordinal order. Let `K` be that finite count.
 3. If `K=0`, charge CS once and refuse `UnexpectedEntry` when the state has an outgoing `OnEnd`; otherwise refuse `NoTransition`. Either result changes phase from Running to `Refused(reason)`.
 4. If `K>0`, charge CS for every candidate and compare `(TYPE,literal-bytes)` by exact typed byte equality. All K candidates are evaluated; selection never stops at the first true candidate.
@@ -57,7 +57,7 @@ For `OnSymbol(t,b)`:
 
 For `OnEnd`:
 
-1. Require `cursor=count`; otherwise refuse `MissingRequiredEntry` without mutation.
+1. Require `cursor=count`; otherwise preflight and charge CE, then refuse `MissingRequiredEntry` without state/cursor/output mutation and change phase to `Refused(MissingRequiredEntry)`. If CE cannot be reserved, refuse `CostExceeded` with no new charge or mutation.
 2. Enumerate outgoing `OnEnd` edges in authored ordinal order. If K=0, charge CE once and refuse `MissingRequiredEntry`. If K>0, charge `K*CE`; zero is impossible, more than one refuses `AmbiguousTransition`. Refusal changes phase to `Refused(reason)`.
 3. One candidate preflights `CT + emitted-signal-count*CO`, capacity, arithmetic, and budget. On success it changes state and appends outputs atomically, does not change cursor, changes phase from Running to Ended, and returns `Accept`.
 
@@ -85,6 +85,7 @@ The decoder upper bound is `5 + N*(5+W)`. Every multiplication/addition is check
 - insufficient remaining budget: `CostExceeded=8`
 - malformed or trailing encoded byte: `CodecMalformed=9`
 - wrong nominal symbol type: `TypeMismatch=21`
+- caller-supplied OnSymbol not equal to `stream[cursor]`: `RequestMismatch=14`
 - premature OnEnd: `MissingRequiredEntry=23`
 - symbol after an end-ready state, or any event after Accept: `UnexpectedEntry=24`
 - checked arithmetic failure: `ArithmeticOverflow=6`
@@ -137,8 +138,9 @@ The G2 CODE gate must prove:
 3. source→IR→decode→re-encode is exact and identities recompute;
 4. exhaustive reference rows for every candidate state × declared literal plus wrong symbol and OnEnd;
 5. N values 0, 11, 72, 65535 and bound-plus-one; W values 0, 31, 32 and 33 refusal;
-6. no-consume, double-consume, consume-on-refusal, first-true-wins, ignored ambiguity, prefix acceptance, ambient EOF, repeated end, ignored trailing symbol/byte, cost undercharge, overflow wrap, budget refill, partial output, input-as-output, source-echo recovery, host callback, observation feedback, and changed frozen-source mutants all die;
-7. clean restoration and identical rerun;
-8. reference and later Stage0/Smith results agree on bytes, state, cursor, outputs, refusal, and exact cost.
+6. no-consume, double-consume, consume-on-refusal, caller-injected/substituted event, first-true-wins, ignored ambiguity, prefix acceptance, ambient EOF, repeated end, ignored trailing symbol/byte, cost undercharge, overflow wrap, budget refill, partial output, input-as-output, source-echo recovery, host callback, observation feedback, and changed frozen-source mutants all die;
+7. exhaustive standalone Step rows bind each supplied OnSymbol to `stream[cursor]` and prove every one-byte/type/cursor substitution refuses `RequestMismatch`, `TypeMismatch`, or `UnexpectedEntry` before selection;
+8. clean restoration and identical rerun;
+9. reference and later Stage0/Smith results agree on bytes, state, phase, cursor, outputs, refusal, and exact cost.
 
 G1 may approve only this design. G2 must encode it in canonical TEST-first-informed CODE Rune and receive the same independent formal, composition, TEST/oracle, bootstrap, and adversarial PASS before any Stage0 implementation edit.
