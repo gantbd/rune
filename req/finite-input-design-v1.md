@@ -121,6 +121,39 @@ Canonical IR bytes are the existing deterministic S-expression serialization wit
 
 Smith must report the finite-input obligation as unsupported until a target preserves the input direction, explicit OnEnd, cursor, refusal class, bounds, costs, and canonical IR identity. Lowering an input label to an output event, source echo, comment, callback, or private helper is a hard refusal.
 
+### Canonical backend-neutral table artifact
+
+Primitive 8 projects exactly one `FiniteInputTableArtifactV1`. Its byte sequence is:
+
+```text
+ASCII("RFTB")
+|| U16LE(1)
+|| CodeSourceBytesId[32]
+|| SemanticIrId[32]
+|| U8(W)
+|| U16LE(N)
+|| U64LE(CS) || U64LE(CE) || U64LE(CT) || U64LE(CO)
+|| StateVector
+|| U32LE(initial-state-index)
+|| SignalVector
+|| TransitionVector
+```
+
+`StateVector = U32LE(count) || Atom*`; `SignalVector` has the same form. `Atom = U16LE(utf8-byte-length) || UTF8`, with nonempty canonical Rune atom bytes of length at most 128. Vectors preserve authored source order, require unique atoms, and have count at most 65535. `initial-state-index` is a zero-based index into StateVector.
+
+`TransitionVector = U32LE(count) || Transition*`, count at most 65535, in authored ordinal order. Each Transition is:
+
+```text
+U32LE(ordinal) || U32LE(from-state-index) || U32LE(to-state-index)
+|| InputLabel || U16LE(emit-count) || U32LE(signal-index)*
+```
+
+Ordinals must be the exact consecutive sequence `0..count-1`; state/signal indices must resolve; emit count is at most 65535 and preserves authored order. `InputLabel = 01 || U8(literal-length) || literal-bytes` for OnSymbol, or exactly `02` for OnEnd. OnSymbol length must be at most W. Costs must equal the validated witnesses `CS=1+W`, `CE=CT=CO=1`. Total artifact bytes are at most 16,777,216; all count/length/arithmetic checks precede allocation or append.
+
+The decoder accepts only magic `RFTB`, version 1, exact field order/width, canonical UTF-8 atoms, unique tables/ordinals, resolving indices, valid bounds/costs, and full byte consumption. It independently compares CodeSourceBytesId, SemanticIrId, and every decoded table row to the authorized G2 source and P0 IR. Malformed/truncated/unknown tag is `CodecMalformed`; a decodable noncanonical form is `CodecNoncanonical`; bound/overflow/reference/identity mismatch is `BoundExceeded`, `ArithmeticOverflow`, `UnresolvedReference`, or `RequestMismatch` respectively. No unknown field, padding, alternative ordering, or trailing byte is accepted.
+
+`ArtifactId = HashFramed("rune-finite-input-table-artifact-v1", [(1, exact artifact bytes)])`. ArtifactId is returned beside the bytes and is not embedded, so its preimage is acyclic. Decode→encode must reproduce exact bytes and ArtifactId. Before P2 table enablement, G2 must contain independently authored expected artifact bytes/ArtifactIds for both frozen TEST machines and the CODE Rune, plus malformed, noncanonical, substitution, reordering, index, bound, cost, identity, and trailing-byte mutants. Smith cannot generate a table until those fixtures and independent decode/re-encode checks PASS.
+
 ## Expiring Stage0 bootstrap contract
 
 The G2 canonical CODE Rune is an exact future-valid source using the same one Rune syntax and the forms above. Like the frozen TEST sources, incumbent Scry may reject it before the authorized bootstrap. G2 review can prove its bytes, topology, and conformance to this design, but cannot claim incumbent Scry admission or a SemanticIrId. This is the explicit one-time circularity boundary authorized by the sponsor; host code never establishes expected semantics.
@@ -134,7 +167,7 @@ The only temporarily trusted host primitives are these closed total operations:
 5. decode the bounded Symbol/Stream wire;
 6. evaluate the exact typed Step and RunWord laws in this document;
 7. make Smith parse, retain, re-encode, and report the finite-input obligation; its first permitted behavior is recognition plus hard `UnsupportedSemantic` compatibility refusal, never code generation or semantic defaulting;
-8. after the exact IR identities are independently frozen, project only a backend-neutral finite transition-table artifact that retains every state, authored ordinal, input label, output signal, bound, cost, phase/refusal class, and SemanticIrId. Executable/native projection remains deferred.
+8. after the exact IR identities are independently frozen, project only the `FiniteInputTableArtifactV1` schema/codec/ArtifactId above. Phase/refusal behavior is bound by the exact CodeSourceBytesId; every table field is explicit. Executable/native projection remains deferred.
 
 No other temporary primitive, general function evaluator, record language, callback, host chooser, ambient input, source-text lookup after lowering, source echo, defaulted/ignored IR field, private test helper, renamed compatibility alias, or consumer integration is permitted.
 
