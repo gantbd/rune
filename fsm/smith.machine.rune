@@ -55,34 +55,6 @@
       (extent "one exact source/IR pair; no target rendering")
       (examples "compile retains both file bytes and Scry stdout" "raw codegen IR without source lineage refuses")))
 
-  (state validated-finite-input
-    (rosetta
-      (intent "hold one exact Stage0-authorized finite-input semantic IR after closed validation")
-      (values closed-schema source-authority fail-closed-validation)
-      (outcomes "the exact Stage0 law digest and one authorized finite-input SemanticIrId are verified; every finite-input field is decoded; no target bytes exist")
-      (who "Smith primitive 7 custody")
-      (what "the disjoint finite-input validation state")
-      (when "after dispatch and before lossless retention")
-      (where "Smith's finite-input custody boundary")
-      (why "finite-input custody must not enter generic compatibility or code generation")
-      (how "recompute the exact law digest and SemanticIrId, decode the closed IR with full consumption, and retain the exact input bytes")
-      (extent "the four frozen primitive-7 IR identities only")
-      (examples "the finite-input CODE IR is validated for custody")))
-
-  (state retained-finite-input
-    (rosetta
-      (intent "retain and re-encode one finite-input IR losslessly before hard projection refusal")
-      (values lossless-custody semantic-preservation fail-closed-projection)
-      (outcomes "decode then encode reproduces the exact input bytes and SemanticIrId; the complete custody report is available; target bytes remain empty")
-      (who "Smith primitive 7 custody")
-      (what "the disjoint finite-input retained state")
-      (when "after finite-input validation and before the terminal UnsupportedSemantic refusal")
-      (where "Smith's in-memory custody result")
-      (why "recognition must prove lossless retention before Smith reports unsupported projection")
-      (how "canonical re-encode, byte comparison, identity recomputation, then construct the typed custody report")
-      (extent "one frozen finite-input IR; no table or executable projection")
-      (examples "the report binds equal input and roundtrip hashes before refusal")))
-
   (state compatibility-assessed
     (rosetta
       (intent "prove the selected target can preserve every obligation present in the admitted IR")
@@ -208,64 +180,7 @@
       (how "retain exact bytes, parse the closed actor schema, emit validate")
       (extent "one source/IR identity; no rendering")
       (examples "compile binds foo.rune bytes to Scry stdout"))
-    (precondition "the exact non-finite-input input passed Scry or carries independently verifiable Scry provenance, the typed IR schema is closed, and no target bytes were emitted"))
-
-  (edge
-    (from dispatched)
-    (to validated-finite-input)
-    (emit validate-finite-input)
-
-    (rosetta
-      (intent "admit one exact finite-input IR into primitive-7 custody only")
-      (values closed-schema exact-authority no-host-choice)
-      (outcomes "one authorized finite-input IR is decoded and identity-bound with zero target bytes")
-      (who "Smith primitive 7 custody")
-      (what "the finite-input dispatch-to-validation motion")
-      (when "the exact Stage0 law and one frozen finite-input SemanticIrId are supplied")
-      (where "before generic Smith compatibility or rendering")
-      (why "the temporary custody wedge must be disjoint and fail closed")
-      (how "recompute both identities, decode with full consumption, and refuse every unrecognized field or identity")
-      (extent "primitive 7 only")
-      (examples "the frozen CODE IR enters finite-input custody"))
-    (precondition "the exact Stage0 law digest matches, the SemanticIrId is one of the four frozen primitive-7 identities, the finite-input IR decodes completely, and no target bytes were emitted"))
-
-  (edge
-    (from validated-finite-input)
-    (to retained-finite-input)
-    (emit retain-finite-input)
-
-    (rosetta
-      (intent "prove byte-identical finite-input custody and construct its report")
-      (values lossless-roundtrip exact-report)
-      (outcomes "roundtrip bytes and identity equal the input; a complete typed custody report exists; target bytes remain empty")
-      (who "Smith primitive 7 custody")
-      (what "the validation-to-retention motion")
-      (when "after closed finite-input decoding")
-      (where "Smith's in-memory custody boundary")
-      (why "recognition without lossless re-encoding is not custody")
-      (how "canonical encode, exact byte and identity comparison, then construct the report from computed fields")
-      (extent "one finite-input IR")
-      (examples "input and roundtrip hashes match in the custody report"))
-    (precondition "canonical re-encoding equals the exact input bytes and SemanticIrId, every report field is computed from those bytes, and no target bytes were emitted"))
-
-  (edge
-    (from retained-finite-input)
-    (to failed)
-    (emit fail)
-
-    (rosetta
-      (intent "report primitive-7 custody then hard-refuse finite-input projection")
-      (values no-silent-erasure crash-only atomic-refusal)
-      (outcomes "the custody report names Refused UnsupportedSemantic tag 16; Smith exits non-zero; zero target bytes are emitted")
-      (who "Smith primitive 7 custody")
-      (what "the retained-to-failed terminal motion")
-      (when "immediately after the complete custody report exists")
-      (where "before every generic compatibility, lineage, renderer, table, or executable target path")
-      (why "primitive 7 recognizes and retains but is not authorized to project")
-      (how "make the report observable, return the typed refusal, and commit no target buffer")
-      (extent "UnsupportedSemantic only; primitive 8 remains locked")
-      (examples "custody report first, then hard refusal with empty target bytes"))
-    (precondition "the complete custody report is available, its projection field is Refused UnsupportedSemantic tag 16, primitive 8 is disabled, and zero target bytes were emitted"))
+    (precondition "the exact input passed Scry or carries independently verifiable Scry provenance, the typed IR schema is closed, and no target bytes were emitted"))
 
   (edge
     (from validated)
@@ -446,34 +361,6 @@
       (how "raise only after Scry or independently verifiable IR provenance succeeds")
       (extent "one event per admitted source/IR pair")
       (examples "smith: source and typed IR validated")))
-
-  (signal validate-finite-input
-    (rosetta
-      (intent "announce exact finite-input custody admission")
-      (values closed-schema exact-authority)
-      (outcomes "lossless retention may begin without entering generic projection")
-      (who "Smith primitive 7 custody")
-      (what "the finite-input-validated signal")
-      (when "as Smith enters validated-finite-input")
-      (where "the primitive-7 evidence stream")
-      (why "the disjoint custody path must be observable and reviewable")
-      (how "emit only after exact law, IR identity, bounds, and codec validation")
-      (extent "one finite-input IR")
-      (examples "smith: finite-input IR validated")))
-
-  (signal retain-finite-input
-    (rosetta
-      (intent "announce byte-identical finite-input retention")
-      (values lossless-custody exact-report)
-      (outcomes "the complete report may precede hard UnsupportedSemantic refusal")
-      (who "Smith primitive 7 custody")
-      (what "the finite-input-retained signal")
-      (when "as Smith enters retained-finite-input")
-      (where "the primitive-7 evidence stream")
-      (why "reporting cannot precede exact roundtrip proof")
-      (how "emit after canonical re-encode, byte equality, and report construction")
-      (extent "one finite-input IR")
-      (examples "smith: finite-input IR retained losslessly")))
 
   (signal assess
     (rosetta

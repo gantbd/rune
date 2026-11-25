@@ -8,7 +8,8 @@ require "open3"
 root = ARGV.fetch(0)
 scry = ARGV.fetch(1)
 law = File.binread(File.join(root, "req/finite-input-design-v1.md"))
-smith_path = File.join(root, "fsm/smith.machine.rune")
+generic_smith_path = File.join(root, "fsm/smith.machine.rune")
+smith_path = File.join(root, "fsm/smith-finite-input-custody.machine.rune")
 test_path = File.join(root, "fsm/rune-p2p7-smith-custody-test-v1.machine.rune")
 test_ir_path = File.join(root, "src/ocaml/test/fixtures/finite-input-p0/expected/rune-p2p7-smith-custody-test-v1.semantic-ir.sexp")
 freeze_root = File.join(root, "src/ocaml/test/fixtures/finite-input-p2p7-freeze")
@@ -35,16 +36,17 @@ assert("TEST SourceBytesId", framed("rune-source-bytes-v1", test_bytes) == "8ae0
 assert("TEST IR", sha(test_ir_bytes) == "c64f068bb551cbe45ce1f3c911c9c2a4c5b8fd05ecbf6c2b013699d8e75e2048")
 assert("TEST SemanticIrId", framed("rune-semantic-ir-v1", test_ir_bytes) == "873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072")
 
+generic_smith = File.binread(generic_smith_path)
+assert("generic Smith unchanged", sha(generic_smith) == "45928c7d3013be9fe76afa55cec748e599138fae3ab9561ae97eb15fb9492c15")
 smith = File.binread(smith_path)
-assert("Smith source digest", sha(smith) == "e4f9eab2e467c9e175d43458f4a534800fd5b96cde50745154990878090ebf55")
+assert("custody Smith source digest", sha(smith) == "337670f359546fb630884aeeee476922a233c2167b94ee98ee1594307f472706")
 smith_ir, scry_error, scry_status = Open3.capture3(scry, smith_path)
 abort "FAIL Smith Scry: #{scry_error}" unless scry_status.success?
-assert("Smith IR digest", sha(smith_ir) == "edb76af5df5a6be720c6a85122efd6df239d56418b15d69ce439e12414100e44")
+assert("custody Smith IR digest", sha(smith_ir) == "3fc480f43e750ad75e57dac1f6bfd2b7010a57388095d76ccec04546b244defb")
 
 required = [
-  /\(transition \(from dispatched\) \(to validated-finite-input\)\s+\(on validate-finite-input\)/m,
   /\(transition \(from validated-finite-input\) \(to retained-finite-input\)\s+\(on retain-finite-input\)/m,
-  /\(transition \(from retained-finite-input\) \(to failed\) \(on fail\)/m
+  /\(transition \(from retained-finite-input\) \(to failed\)\s+\(on refuse-unsupported-semantic\)/m
 ]
 required.each_with_index { |pattern, i| assert("Smith custody transition #{i + 1}", smith_ir.scan(pattern).length == 1) }
 forbidden = [
@@ -52,6 +54,10 @@ forbidden = [
   /\(transition \(from retained-finite-input\) \(to (?!failed\))[^)]*\)/
 ]
 forbidden.each_with_index { |pattern, i| assert("no custody bypass #{i + 1}", smith_ir.scan(pattern).empty?) }
+assert("custody starts validated", smith_ir.match?(/\(initial validated-finite-input\)/))
+assert("custody has exactly two transitions", smith_ir.scan(/\(transition \(from /).length == 2)
+assert("no generic dispatch in custody", !smith_ir.include?("(from dispatched)"))
+assert("no compatibility path in custody", !smith_ir.include?("compatibility-assessed"))
 
 word = File.binread(File.join(freeze_root, "evidence/raw-evidence-word.bin"))
 assert("evidence header", word.start_with?("P2P7E1\x00".b))

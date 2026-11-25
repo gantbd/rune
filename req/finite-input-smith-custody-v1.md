@@ -25,20 +25,29 @@ The P1 whole-result oracle proves its execution and restoration separately.
 
 ## Canonical Smith CODE Rune
 
-`fsm/smith.machine.rune`, raw SHA-256
-`e4f9eab2e467c9e175d43458f4a534800fd5b96cde50745154990878090ebf55`,
-adds a disjoint primitive-7 lifecycle:
+`fsm/smith-finite-input-custody.machine.rune`, raw SHA-256
+`337670f359546fb630884aeeee476922a233c2167b94ee98ee1594307f472706`,
+is the isolated primitive-7 lifecycle:
 
-`dispatched -> validated-finite-input -> retained-finite-input -> failed`.
+`validated-finite-input -> retained-finite-input -> failed`.
 
-The first edge recomputes the exact G1 digest, requires one of the four frozen
-primitive-7 SemanticIrIds, fully decodes the finite-input IR, and produces no
-target bytes. The second edge canonically re-encodes and proves byte and ID
-equality before constructing the custody report. The terminal edge makes that
-report observable and then returns exactly `UnsupportedSemantic` tag 16 with
-zero target bytes. Finite-input input is excluded from the generic
-`dispatched -> validated` path. There is no edge from either finite-input state
-to compatibility, lineage, projection, success, or primitive 8.
+Its initial state is `validated-finite-input`: reachability embodies the
+already-established admission fact. The primitive-7 command refuses before
+machine entry unless it recomputes the exact G1 digest, recognizes one of the
+four frozen primitive-7 SemanticIrIds, and fully decodes the finite-input IR.
+It has no generic-validation event or classifier branch. The first and only
+nonterminal edge canonically re-encodes and proves byte and ID equality before
+constructing the custody report. The terminal edge makes that report
+observable and then returns exactly `UnsupportedSemantic` tag 16 with zero
+target bytes. There is no edge to compatibility, lineage, projection, success,
+or primitive 8.
+
+The generic `fsm/smith.machine.rune` remains byte-identical to the admitted
+parent at raw SHA-256
+`45928c7d3013be9fe76afa55cec748e599138fae3ab9561ae97eb15fb9492c15`.
+Primitive 7 is a separate command/lifecycle, not a host-selected branch inside
+generic Smith. Failure of primitive-7 admission is terminal and cannot fall
+back to generic validation.
 
 The Smith Rune is one ordinary Rune. `TEST` and `CODE` name uses only. Rosetta
 text explains but does not supply a field, identity, report value, or verdict.
@@ -79,14 +88,16 @@ All five reviewers must verify on one immutable commit:
 
 1. the frozen TEST source/IR identities and whole-result P1 execution remain
    byte-identical;
-2. the Smith source passes ordinary Scry and contains the exact disjoint three
-   edge lifecycle with no alternate finite-input exit;
+2. the custody Smith source passes ordinary Scry and contains the exact linear
+   two-edge lifecycle with no alternate exit, while generic Smith is
+   byte-identical and has no custody branch;
 3. the evidence word has four exact report fields and four exact tag-16
    projection refusals, no expected/pass authority field, and full consumption;
 4. the four reports recompute their IR IDs, raw byte hashes/counts, equal
    roundtrip hashes/counts, G1 digest, obligation, and refusal;
 5. every hostile mutation refuses with zero target bytes, restoration
-   reproduces all exact bytes, and report data cannot select behavior;
+   reproduces all exact bytes, report data cannot select behavior, and a
+   finite-input request cannot fall back into the generic Smith command;
 6. primitive 8, RFTB projection, code generation, execution, effects, consumer
    policy, evidence sealing, and supply-chain expansion remain absent.
 
