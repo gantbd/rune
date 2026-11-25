@@ -29,6 +29,21 @@ fi
 RUNE_ROOT="$ROOT" FINITE_INPUT_P1="$P1" FINITE_INPUT_LAW="$LAW" \
   ruby "$HERE/compare_finite_input_p1.rb"
 
+RUNE_ROOT="$ROOT" FINITE_INPUT_P1="$P1" FINITE_INPUT_LAW="$LAW" \
+  ruby "$HERE/compare_fifth_finite_input_p1.rb"
+
+FIFTH_IR="$IR_ROOT/rune-p2p7-smith-custody-test-v1.semantic-ir.sexp"
+cp "$FIFTH_IR" "$TMP/fifth-mutated.semantic-ir.sexp"
+printf x >>"$TMP/fifth-mutated.semantic-ir.sexp"
+if printf '%s\n' '{"inputBytesHex":"0800000000","initialBudget":1}' | \
+    "$P1" run-word --stage0-law "$LAW" --ir "$TMP/fifth-mutated.semantic-ir.sexp" \
+    >"$TMP/fifth-mutated.out" 2>"$TMP/fifth-mutated.err"; then
+  echo "FAIL: mutated fifth SemanticIrId was accepted" >&2
+  exit 1
+fi
+test ! -s "$TMP/fifth-mutated.out"
+grep -q 'SemanticIrId is outside the frozen P0 allowlist' "$TMP/fifth-mutated.err"
+
 WRONG_LAW="${FINITE_INPUT_WRONG_LAW:-$ROOT/req/finite-input-code-v1.md}"
 for mode in decode run-word step decode-result-class decode-phase; do
   if printf '{}\n' | "$P1" "$mode" --stage0-law "$WRONG_LAW" \
@@ -154,4 +169,4 @@ do
   grep -q 'RequestMismatch' "$TMP/transport.err"
 done
 
-echo "PASS: P1 independent differential and five-entry law gate"
+echo "PASS: P1 independent differential and exact fifth SemanticIrId gate"

@@ -1,5 +1,5 @@
-P1 candidate evidence v1
-commit-parent 1014deac2e5e60f390f6fb14479872e83d5e8b4e
+P1 candidate evidence v1 fifth-source extension
+commit-parent 95791ed7b33d61ce6e145a7f92038cb73ab0d0f2
 scope Stage0 primitives 5-6 only
 stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
 status candidate-pending-independent-five-domain-gate
@@ -9,6 +9,13 @@ test-first-oracle-manifest-sha256 5e0bdd31233b6039e8fad77931f8ae5eaa17415248e662
 post-seal-custody manifest-denominators-provenance-pass
 test-first-red candidate-absent-exit-1
 independent-expectations 4141-pass-0-fail
+original-oracle-packet byte-identical-4141-of-4141
+fifth-source-freeze-manifest-sha256 b31834b5dd7af628e7251c94188c103546c1340f2d2812fc4ea2b05dfef79c08
+fifth-source-test-first-red original-4141-pass-fifth-refused-only-unlisted-semantic-ir-id
+fifth-source-semantic-ir-id 873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072
+fifth-source-expectations 28-pass-0-fail
+fifth-source-denominators success-1-mutants-10-refusals-6-restorations-10-clean-rerun-1
+fifth-source-ir-mutation exact-id-refused-zero-output-restored
 runword-expectations 21-pass-0-fail
 decoder-expectations 36-pass-0-fail
 step-expectations 4039-pass-0-fail
@@ -34,13 +41,15 @@ derived-output-capacity oversized-prefix-bound-refusal
 decoder-parameter-refinement width33-bound65536-refused-zero-cost
 oracle-double-regeneration deterministic-pass
 focused-p0-regression 30-pass-0-fail
-full-ocaml-regression dune-runtest-force-exit-0
+full-ocaml-regression dune-runtest-force-exit-0-after-fifth
 git-diff-check pass
 frozen-p0-manifest full-nested-check-pass
 ir-loader-cap-4mib test-first-red-then-green exact-cap-cap-plus-1-special-alias-zero-output
 
-candidate-binary-sha256 0217ea427b18b1c36ed85b1172b5e8418e2866eefeea09eb4b29af1a23e5cb04
-p0-semantic-identities unchanged-four-of-four
+candidate-binary-sha256 6ee952f025eeb255090831bb7402e318d6e126fe23dbf02a80eff9f622d41c2c
+p0-semantic-identities prior-four-byte-identical-plus-exact-final-fifth
 p0-lowering-files unchanged
+authority-boundary exact-five-literal-semantic-ir-ids-no-sixth-pattern-default-or-chooser
+g4-accounting remove-final-fifth-stage0-allowlist-with-identical-public-semantics
 smith-p2 absent
 primitive7-8 absent
