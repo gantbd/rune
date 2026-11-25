@@ -26,14 +26,15 @@ The three machine clauses are either all absent or each occurs exactly once, in 
 
 ```text
 InputEvent = OnSymbol(TYPE, BYTES<=W) | OnEnd
-StepResult = Continue(next-state, cursor, outputs, cost)
-           | Accept(next-state, cursor, outputs, cost)
-           | Refuse(reason, cursor, outputs, cost)
+InvocationPhase = Running | Ended | Refused(reason)
+StepResult = Continue(next-state, cursor, outputs, cost, Running)
+           | Accept(next-state, cursor, outputs, cost, Ended)
+           | Refuse(reason, state, cursor, outputs, cost, Refused(reason))
 RunResult  = Advanced(final-state, cursor, outputs, cost)
            | Refused(reason, cursor, outputs, cost)
 ```
 
-`cursor` is internal immutable invocation state in `[0,count]`, never source-authored, host-settable, or observable by selection. `outputs` is the immutable bounded prefix of emitted signals. `Refuse` and `Refused` are absorbing. Effect and child outcomes are unreachable in this tranche.
+`cursor` and `InvocationPhase` are internal immutable invocation state, never source-authored, host-settable, or observable by selection. Cursor is in `[0,count]`. `outputs` is the immutable bounded prefix of emitted signals. `Refuse` and `Refused(reason)` phase are absorbing. Phase has the canonical runtime codec `01=Running`, `02=Ended`, `03 || canonical-refusal-reason=Refused(reason)`; decode requires full consumption. Effect and child outcomes are unreachable in this tranche.
 
 ## Decoder and canonical input wire
 
@@ -43,32 +44,32 @@ Decoder result is either `(stream,count,DecodeSteps)` or canonical refusal. Each
 
 ## Total Step law
 
-Inputs to `Step` are admitted finite-input IR, current state, cursor, decoded count/stream, accumulated outputs, remaining U64 budget, and one explicit `InputEvent`. No other input exists.
+Inputs to `Step` are admitted finite-input IR, current state, canonical `InvocationPhase`, cursor, decoded count/stream, accumulated outputs, remaining U64 budget, and one explicit `InputEvent`. No other input exists. `Running` executes the laws below. `Refused(reason)` returns the same `Refuse` without charge or mutation. `Ended` handles exactly one later event by charging its single event cost when budget permits, returning `Refuse(UnexpectedEntry, ..., Refused(UnexpectedEntry))` without state/cursor/output mutation; insufficient budget instead returns absorbing `Refuse(CostExceeded, ..., Refused(CostExceeded))`.
 
 For `OnSymbol(t,b)`:
 
 1. Validate `t=TYPE`, `len(b)<=W`, and `cursor<count`; otherwise refuse `TypeMismatch`, `BoundExceeded`, or `UnexpectedEntry` respectively without cursor/state/output mutation.
 2. Enumerate every outgoing `OnSymbol` edge from current state in authored ordinal order. Let `K` be that finite count.
-3. If `K=0`, charge CS once and refuse `UnexpectedEntry` when the state has an outgoing `OnEnd`; otherwise refuse `NoTransition`.
+3. If `K=0`, charge CS once and refuse `UnexpectedEntry` when the state has an outgoing `OnEnd`; otherwise refuse `NoTransition`. Either result changes phase from Running to `Refused(reason)`.
 4. If `K>0`, charge CS for every candidate and compare `(TYPE,literal-bytes)` by exact typed byte equality. All K candidates are evaluated; selection never stops at the first true candidate.
-5. Zero true candidates refuse `NoTransition`; more than one refuses `AmbiguousTransition`. Refusal retains the original state, cursor, and outputs and includes the charged comparison cost.
+5. Zero true candidates refuse `NoTransition`; more than one refuses `AmbiguousTransition`. Refusal retains the original state, cursor, and outputs, includes the charged comparison cost, and changes phase to `Refused(reason)`.
 6. Exactly one true candidate preflights checked `CT + emitted-signal-count*CO`, output capacity, cursor increment, and remaining budget. Any overflow/bound/budget failure refuses atomically with original state/cursor/outputs. On success, consume exactly once (`cursor'=cursor+1`), move to the edge target, append emitted signals in authored order, and return `Continue`.
 
 For `OnEnd`:
 
 1. Require `cursor=count`; otherwise refuse `MissingRequiredEntry` without mutation.
-2. Enumerate outgoing `OnEnd` edges in authored ordinal order. If K=0, charge CE once and refuse `MissingRequiredEntry`. If K>0, charge `K*CE`; zero is impossible, more than one refuses `AmbiguousTransition`.
-3. One candidate preflights `CT + emitted-signal-count*CO`, capacity, arithmetic, and budget. On success it changes state and appends outputs atomically, does not change cursor, marks the invocation ended, and returns `Accept`.
+2. Enumerate outgoing `OnEnd` edges in authored ordinal order. If K=0, charge CE once and refuse `MissingRequiredEntry`. If K>0, charge `K*CE`; zero is impossible, more than one refuses `AmbiguousTransition`. Refusal changes phase to `Refused(reason)`.
+3. One candidate preflights `CT + emitted-signal-count*CO`, capacity, arithmetic, and budget. On success it changes state and appends outputs atomically, does not change cursor, changes phase from Running to Ended, and returns `Accept`.
 
-After `Accept`, any further `OnSymbol` or `OnEnd` charges its single event cost when budget permits and returns absorbing `UnexpectedEntry`; it never changes state/cursor/output. No ambient absence, host EOF, timeout, or empty read constructs `OnEnd`.
+After `Accept`, any further `OnSymbol` or `OnEnd` follows the explicit Ended-phase rule above; it never changes state/cursor/output. No ambient absence, host EOF, timeout, or empty read constructs `OnEnd`.
 
 Every positive charge is checked and reserved before the associated comparison or mutation. Insufficient budget returns `CostExceeded` without that work or any partial state. U64 overflow returns `ArithmeticOverflow`. The invocation-wide budget never refills.
 
 ## Bounded RunWord
 
-`RunWord` decodes once, then calls `Step(OnSymbol(stream[cursor]))` until cursor=count or Refuse. It then calls `Step(OnEnd)` exactly once. `Continue` after OnEnd is impossible; `Accept` maps to `Advanced`; any Refuse maps to `Refused` with the exact prefix cost/cursor/outputs.
+`RunWord` constructs phase Running, decodes once, then calls `Step(OnSymbol(stream[cursor]))` until cursor=count or Refuse. It then calls `Step(OnEnd)` exactly once. `Continue` after OnEnd is impossible; `Accept(...,Ended)` maps to `Advanced`; any `Refuse(...,Refused(reason))` maps to `Refused` with the exact prefix cost/cursor/outputs. RunWord never calls Step after Accept; the Ended rule exists for the separately required repeated-terminal totality test.
 
-The iteration measure is lexicographic `(count-cursor, end-pending)`, where `end-pending=1` before the unique OnEnd call and 0 afterward. Every successful OnSymbol strictly decreases the first component; refusal terminates; the one OnEnd call strictly decreases the second. Maximum Step calls are `N+1`. Candidate selection uses measure `K-index`; decoding uses remaining bytes and remaining elements. All measures are natural, finite, and independently checkable.
+The RunWord iteration measure is lexicographic `(count-cursor, end-pending)`, where `end-pending=1` before the unique OnEnd call and 0 afterward. Every successful OnSymbol strictly decreases the first component; refusal phase terminates; the one OnEnd call strictly decreases the second. Maximum RunWord Step calls are `N+1`. Candidate selection uses measure `K-index`; decoding uses remaining bytes and remaining elements. A standalone Step has no recursion; Running returns once, Ended returns Refused once, and Refused returns itself once. All measures are natural, finite, and independently checkable.
 
 Let `E` be the maximum outgoing OnSymbol edges from any state, `D` the maximum outgoing OnEnd edges, and `O` the maximum emits on an edge. A checked semantic upper bound is:
 
