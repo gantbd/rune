@@ -222,6 +222,21 @@ def expect_refusal(label, expected, bytes, machine, signal_names)
   end
 end
 
+def expect_any_refusal(label, bytes, machine, signal_names)
+  begin
+    validate_authority(decode(bytes), machine, signal_names)
+    abort "FAIL #{label}: accepted"
+  rescue Refusal
+    # Any closed typed refusal is sufficient for a structurally shifted vector.
+  end
+end
+
+def validate_artifact_id(bytes, claimed)
+  actual = framed("rune-finite-input-table-artifact-v1", bytes)
+  refuse("RequestMismatch") unless claimed == actual
+  actual
+end
+
 manifest = JSON.parse(File.binread(File.join(__dir__, "oracle.json")))
 inputs = JSON.parse(File.binread(File.join(ROOT, "src/ocaml/test/fixtures/finite-input-p1/INPUTS.json")))
 signals = {"code" => ["finite-input-accepted"], "advanced" => ["test-passed"], "resultOracle" => ["test-passed"]}
@@ -234,6 +249,7 @@ manifest.fetch("subjects").each do |subject|
   assert("#{subject.fetch('key')} re-encode", encode(value) == bytes)
   assert("#{subject.fetch('key')} raw digest", Digest::SHA256.hexdigest(bytes) == subject.fetch("rawSha256"))
   assert("#{subject.fetch('key')} ArtifactId", framed("rune-finite-input-table-artifact-v1", bytes) == subject.fetch("artifactId"))
+  validate_artifact_id(bytes, subject.fetch("artifactId"))
   assert("#{subject.fetch('key')} source ID", value.fetch("sourceBytesId") == machine.fetch("sourceBytesId"))
   assert("#{subject.fetch('key')} law source ID", value.fetch("lawSourceBytesId") == LAW_SOURCE_ID)
   assert("#{subject.fetch('key')} law digest", value.fetch("lawDigest") == LAW_DIGEST)
@@ -266,15 +282,26 @@ mutate.call("law source identity", "RequestMismatch", offsets.fetch("law-source-
 mutate.call("law digest", "RequestMismatch", offsets.fetch("law-digest"), "\xff".b)
 mutate.call("semantic IR identity", "RequestMismatch", offsets.fetch("ir-id"), "\xff".b)
 mutate.call("symbol type", "RequestMismatch", offsets.fetch("symbol-atom") + 2, "X")
+mutate.call("atom zero length", "CodecNoncanonical", offsets.fetch("symbol-atom"), u16(0))
+mutate.call("atom length bound", "BoundExceeded", offsets.fetch("symbol-atom"), u16(129))
+mutate.call("atom invalid UTF-8", "CodecMalformed", offsets.fetch("symbol-atom") + 2, "\xff".b)
 mutate.call("width", "RequestMismatch", offsets.fetch("width"), u8(1))
 mutate.call("bound", "RequestMismatch", offsets.fetch("bound"), u16(2))
 mutate.call("cost", "RequestMismatch", offsets.fetch("costs"), u64(2))
 mutate.call("state count bound", "BoundExceeded", offsets.fetch("state-count"), u32(65_536))
+wrong_state_count = base.dup
+wrong_state_count[offsets.fetch("state-count"), 4] = u32(2)
+expect_any_refusal("state vector count", wrong_state_count, base_machine, base_signals)
+mutations << "state-vector-count"
 mutate.call("state field", "RequestMismatch", offsets.fetch("states") + 2, "X")
 mutate.call("initial index", "UnresolvedReference", offsets.fetch("initial-index"), u32(3))
 mutate.call("signal count bound", "BoundExceeded", offsets.fetch("signal-count"), u32(65_536))
 mutate.call("signal field", "RequestMismatch", offsets.fetch("signals") + 2, "X")
 mutate.call("transition count bound", "BoundExceeded", offsets.fetch("transition-count"), u32(65_536))
+wrong_transition_count = base.dup
+wrong_transition_count[offsets.fetch("transition-count"), 4] = u32(1)
+expect_refusal("transition vector count", "CodecMalformed", wrong_transition_count, base_machine, base_signals)
+mutations << "transition-vector-count"
 first_transition = decoded.fetch("transitions").first.fetch("offset")
 mutate.call("ordinal", "CodecNoncanonical", first_transition, u32(1))
 mutate.call("from index", "UnresolvedReference", first_transition + 4, u32(3))
@@ -286,6 +313,43 @@ expect_refusal("truncated", "CodecMalformed", base.byteslice(0, base.bytesize - 
 expect_refusal("trailing", "CodecMalformed", base + "\x00".b, base_machine, base_signals)
 expect_refusal("oversized artifact", "BoundExceeded", "\x00".b * (MAX_ARTIFACT + 1), base_machine, base_signals)
 mutations.concat(%w[truncated trailing oversized-artifact])
+
+advanced_subject = manifest.fetch("subjects").find { |subject| subject.fetch("key") == "advanced" }
+advanced = File.binread(File.join(__dir__, advanced_subject.fetch("file")))
+advanced_value = decode(advanced)
+advanced_machine = inputs.fetch("machines").fetch("advanced")
+advanced_signals = signals.fetch("advanced")
+advanced_offsets = advanced_value.fetch("offsets")
+state0 = advanced_offsets.fetch("states")
+state1 = state0 + 4
+duplicate_state = advanced.dup
+duplicate_state[state1 + 2, 2] = "q0"
+expect_refusal("state uniqueness", "CodecNoncanonical", duplicate_state, advanced_machine, advanced_signals)
+mutations << "state-uniqueness"
+reordered_states = advanced.dup
+first_atom = reordered_states.byteslice(state0, 4)
+second_atom = reordered_states.byteslice(state1, 4)
+reordered_states[state0, 4] = second_atom
+reordered_states[state1, 4] = first_atom
+expect_refusal("state vector order", "RequestMismatch", reordered_states, advanced_machine, advanced_signals)
+mutations << "state-vector-order"
+advanced_transition = advanced_value.fetch("transitions").first.fetch("offset")
+long_label = advanced.dup
+long_label.setbyte(advanced_transition + 13, 33)
+expect_refusal("label length bound", "BoundExceeded", long_label, advanced_machine, advanced_signals)
+mutations << "label-length-bound"
+changed_label = advanced.dup
+changed_label.setbyte(advanced_transition + 14, changed_label.getbyte(advanced_transition + 14) ^ 0xff)
+expect_refusal("label literal field", "RequestMismatch", changed_label, advanced_machine, advanced_signals)
+mutations << "label-literal-field"
+
+begin
+  validate_artifact_id(base, "00" * 32)
+  abort "FAIL external ArtifactId substitution: accepted"
+rescue Refusal => error
+  abort "FAIL external ArtifactId substitution: #{error.reason}" unless error.reason == "RequestMismatch"
+end
+mutations << "external-artifact-id"
 
 # Identity checks are authorization checks after structural decode.
 identity_subject = manifest.fetch("subjects").first

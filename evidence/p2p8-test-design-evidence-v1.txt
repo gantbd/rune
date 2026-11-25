@@ -11,7 +11,7 @@ artifact-advanced-id 2c859cee3b8d737fcff4e21091690171b12686461c622b1006e7fffa519
 artifact-result-oracle-bytes 4046
 artifact-result-oracle-id 3419a0dcd3827ab079c2f466dd7ac5087580894db0ca84be315ed6e1f8280d30
 decode-reencode 3-pass-0-fail
-hostile-structures 24-refused-0-survived
+hostile-structures 34-refused-0-survived
 test-symbols 168
 test-word-bytes 5369
 test-word-sha256 c1578eb32a64a827ee49f8f64e09f7bf44609a01f19107093cb1767cbbb500f2

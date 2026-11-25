@@ -43,4 +43,4 @@ assert("current parser RED", status.exitstatus == 3 && stdout.empty?)
 assert("exact-source refusal", stderr == "scry: finite-input source bytes are not authorized by P0: #{manifest.fetch('testRune').fetch('sourceBytesId')}\n")
 
 system("ruby", File.join(fixture_root, "verify_oracle.rb"), exception: true)
-puts "PASS P2.8 canonical TEST design: 3 exact artifacts, #{actual_chunks.length} symbols, 24 hostile structures, current-parser RED"
+puts "PASS P2.8 canonical TEST design: 3 exact artifacts, #{actual_chunks.length} symbols, 34 hostile structures, current-parser RED"
