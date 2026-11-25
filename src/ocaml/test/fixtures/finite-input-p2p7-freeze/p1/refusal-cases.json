@@ -1,0 +1,42 @@
+[
+  {
+    "id": "wrong-first-symbol",
+    "expectedReason": "NoTransition",
+    "cursor": 0,
+    "semanticCost": 33
+  },
+  {
+    "id": "premature-end-after-prefix",
+    "expectedReason": "MissingRequiredEntry",
+    "cursor": 5008,
+    "semanticCost": 170273
+  },
+  {
+    "id": "n-plus-one-stream",
+    "expectedReason": "BoundExceeded",
+    "cursor": 0,
+    "semanticCost": 0,
+    "decodeCost": 5
+  },
+  {
+    "id": "budget-success-minus-one",
+    "expectedReason": "CostExceeded",
+    "cursor": 5009,
+    "semanticCost": 170307,
+    "chargedAtRefusal": 1
+  },
+  {
+    "id": "standalone-refused-n-plus-one",
+    "expectedReason": "BoundExceeded",
+    "cursor": 0,
+    "semanticCost": 0,
+    "chargedAtRefusal": 0
+  },
+  {
+    "id": "absorbing-valid-refusal",
+    "expectedReason": "NoTransition",
+    "cursor": 0,
+    "semanticCost": 0,
+    "chargedAtRefusal": 0
+  }
+]

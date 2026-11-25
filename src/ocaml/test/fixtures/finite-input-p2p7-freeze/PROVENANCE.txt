@@ -1,0 +1,10 @@
+P2.7 fifth-source independent freeze
+parent d3a14d6263470590852e69fb5332bb108d1e840e
+g1 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+oracle-manifest c272287673b3e18f591fad8572aaafe364a5086251ed5d12a6df0ffd7a464ca8
+oracle-obligations 26
+source-authority exact finite-input Rune plus raw literal evidence chunks
+digest-use raw-evidence-fields-only never verdict substitution
+host-expected-or-pass-fields absent from canonical word
+future-candidate inspected=false invoked=false
+generator deterministic local bounded no-network

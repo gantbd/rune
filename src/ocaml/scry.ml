@@ -2833,7 +2833,8 @@ let stage0_source_ids =
   [ "c9ccb14c1bca52ec1bfe693f9f89abb6f2a75c35ec531b68fd09d9fc2f2b3571";
     "32eae325aba70e474a9cb31d6b9a318d1a0129cdba60f39a2fa12c72f3600fa0";
     "9c7825492f19ac4de49baaa9d9c23c7673aa82a3bcce9c605166fc1651a1cd06";
-    "5da6527ab2714c0c79240aa5baabd16f563d1f066e2d56a9bbe060c10d514261" ]
+    "5da6527ab2714c0c79240aa5baabd16f563d1f066e2d56a9bbe060c10d514261";
+    "8ae008c064645f49451eab5d9ee492910821910999ae33c78a2186bfed91ee7b" ]
 
 let source_bytes_id contents =
   Sha256.hex (hash_framed "rune-source-bytes-v1" [ (1, contents) ])
