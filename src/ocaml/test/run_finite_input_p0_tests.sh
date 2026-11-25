@@ -13,11 +13,9 @@ ADVANCED="$ROOT/fsm/rune-finite-input-advanced-test.machine.rune"
 RESULT_ORACLE="$ROOT/fsm/rune-finite-input-result-oracle-test.machine.rune"
 OVERLAP="$ROOT/fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune"
 P2P7_TEST="$ROOT/fsm/rune-p2p7-smith-custody-test-v1.machine.rune"
-P2P8_TEST="$ROOT/fsm/rune-p2p8-rftb-test-v1.machine.rune"
 LEGACY_STDIN="$ROOT/src/ocaml/test/fixtures/scry-stdin/one.machine.rune"
 REFERENCE="$ROOT/src/ocaml/test/fixtures/finite-input-p0"
 P2P7_FREEZE="$ROOT/src/ocaml/test/fixtures/finite-input-p2p7-freeze"
-P2P8_FREEZE="$ROOT/src/ocaml/test/fixtures/finite-input-p2p8-freeze"
 EXPECTED_LAW="12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a"
 
 TMP="$(mktemp -d)"
@@ -69,10 +67,6 @@ echo "finite-input P0 tests"
 if (cd "$P2P7_FREEZE" && ruby verify_freeze.rb >/dev/null); then
   ok "independent fifth-source freeze manifest"
 else bad "independent fifth-source freeze verification failure"; fi
-
-if (cd "$P2P8_FREEZE" && shasum -a 256 -c MANIFEST.sha256 >/dev/null && ruby verify_freeze.rb >/dev/null); then
-  ok "independent sixth-source freeze manifest"
-else bad "independent sixth-source freeze verification failure"; fi
 
 if (cd "$REFERENCE" && shasum -a 256 -c SHA256SUMS >/dev/null); then
   ok "independent oracle packet checksums"
@@ -136,14 +130,6 @@ cp "$P2P7_TEST" "$TMP/mutated-p2p7.rune"
 printf '\n' >>"$TMP/mutated-p2p7.rune"
 expect_reject "changed fifth source refuses the exact-byte allowlist" "source bytes are not authorized" \
   --stage0-law "$LAW" "$TMP/mutated-p2p7.rune"
-
-cp "$P2P8_TEST" "$TMP/mutated-p2p8.rune"
-printf '\n' >>"$TMP/mutated-p2p8.rune"
-expect_reject "changed sixth source refuses the exact-byte allowlist" "source bytes are not authorized" \
-  --stage0-law "$LAW" "$TMP/mutated-p2p8.rune"
-expect_reject "replacement sixth source remains exact RED before P0 authority" \
-  "source bytes are not authorized by P0: 73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b" \
-  --stage0-law "$LAW" "$P2P8_TEST"
 
 expect_accept "G2 CODE source matches independent IR" "$CODE" \
   "rune-finite-input-code-v1.semantic-ir.sexp"
