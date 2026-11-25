@@ -38,9 +38,15 @@ end
 assert("one explicit terminal", source.scan(/\(on-end\) \(emit test-passed\)/).length == 1)
 assert("no host verdict", !source.match?(/host|expected-pass|evidence-sealed|receipt|workspace|observer/i))
 
-stdout, stderr, status = Open3.capture3(scry, "--stage0-law", File.join(root, "req/finite-input-design-v1.md"), source_path)
-assert("current parser RED", status.exitstatus == 3 && stdout.empty?)
-assert("exact-source refusal", stderr == "scry: finite-input source bytes are not authorized by P0: #{manifest.fetch('testRune').fetch('sourceBytesId')}\n")
+stdout, stderr, status = Open3.capture3(scry, "--stage0-law", File.join(root, "req/finite-input-design-v1.md"),
+                                        "--emit-semantic-ir-id", source_path)
+expected_ir = File.binread(File.join(root, "src/ocaml/test/fixtures/finite-input-p2p8-freeze/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp"))
+assert("current P0 GREEN", status.success? && stdout == expected_ir)
+assert("exact SemanticIrId", stderr == "semantic-ir-id 78f3497421a757d740f4c36bba39e756ecb54c12681ee20d0f9d77fb06b14196\n")
 
 system("ruby", File.join(fixture_root, "verify_oracle.rb"), exception: true)
-puts "PASS P2.8 canonical TEST design: 3 exact artifacts, #{actual_chunks.length} symbols, 34 hostile structures, current-parser RED"
+p1 = File.join(root, "src/ocaml/_build/default/p1/finite_input_p1.exe")
+system({"RUNE_ROOT"=>root, "FINITE_INPUT_P1"=>p1,
+        "FINITE_INPUT_LAW"=>File.join(root, "req/finite-input-design-v1.md")},
+       "ruby", File.join(root, "src/ocaml/test/compare_sixth_finite_input_p1.rb"), exception: true)
+puts "PASS P2.8 canonical TEST: 3 artifacts, #{actual_chunks.length} symbols, 34 hostile structures, exact P0 GREEN, P1 12/12"

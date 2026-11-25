@@ -17,7 +17,9 @@ test-word-bytes 5369
 test-word-sha256 c1578eb32a64a827ee49f8f64e09f7bf44609a01f19107093cb1767cbbb500f2
 test-source-sha256 a94d1bb6d35fec591f5a8473895a7b5dd0b9fda4a96cac78c83ef2ef4d5ec9a8
 test-source-id 73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b
-current-stage0-result RED-exact-source-not-authorized
+historical-stage0-red commit-b0bc42d-exact-source-not-authorized
+current-p0-result GREEN-exact-95934-byte-ir-and-semantic-ir-id
+current-p1-result 12-pass-0-fail
 one-rune-kind true
 artifact-id-external true
 generator-implementation absent

@@ -24,4 +24,5 @@ assert("candidate absent", !File.exist?(File.join(root, "src/ocaml/p2/smith_fini
 system("shasum", "-a", "256", "-c", "P2P8-TEST-DESIGN-MANIFEST.sha256", chdir: root, exception: true)
 system("shasum", "-a", "256", "-c", "P1-CANDIDATE-MANIFEST.sha256", chdir: root, exception: true)
 system("shasum", "-a", "256", "-c", "P1-P2P8-ORACLE-MANIFEST.sha256", chdir: root, exception: true)
+system("sh", File.join(root, "src/ocaml/test/run_finite_input_p2p8_test_design_tests.sh"), exception: true)
 puts "PASS P2.8 canonical CODE design: exact two-edge projection/verification lifecycle; candidate absent"
