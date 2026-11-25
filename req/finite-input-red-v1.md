@@ -14,7 +14,7 @@ Baseline commit: `2c8d649ede86be4fbe7a9e231120505b2af2e973`.
 
 `SourceBytesId = SHA-256(U16LE(domain-byte-length) || UTF8("rune-source-bytes-v1") || U16LE(1) || U8(1) || U32LE(source-byte-length) || exact-source-bytes)`.
 
-Incumbent Scry raw SHA-256: `4a1addc76ec55d933974f9b886f3367d590e7ce8d0575489e6fe5abdf8bfe264`.
+Reproducible incumbent identity: source parent commit `2c8d649ede86be4fbe7a9e231120505b2af2e973`; build command `cd src/ocaml && opam exec -- dune build scry.exe`; opam switch `default`; OCaml `5.4.1`; dune `3.22.2`; resulting `_build/default/scry.exe` raw SHA-256 `5368b1fb92be0967e79bf8da7af4e9a271a2299a1879dd0daa13fde33bcf0b06`. Two isolated builds produced those same bytes. The separately installed `/Users/brian/.bin/scry` is not a custody identity for this packet.
 
 Each exact candidate returns exit status 3 and no stdout. The advanced and mutant sources return:
 
@@ -25,13 +25,13 @@ The result-oracle source returns the same refusal with machine name `rune-finite
 ## Proposed finite wire
 
 - Symbol: `06 || payload-length-U32LE || payload`, with payload length at most 32.
-- Stream: `08 || symbol-count-U32LE || symbol*`, with count at most 11 and mandatory full byte consumption.
+- Stream: `08 || symbol-count-U32LE || symbol*`, with count at most the machine's declared finite `(input-stream (vector N SymbolType))` bound and mandatory full byte consumption. `N` is encoded in the admitted type and may range only from 0 through 65535. The Advanced candidate declares `N=11`; the result-oracle candidate declares `N=72`. This is one generic vector law and one codec tag, not separate Rune kinds or profiles.
 - Expected result class uses only existing canonical wire pieces: `40 || 0b` for `Advanced` with absent refusal; `43 || 0c || 78 || canonical-refusal-tag` for `Refused(reason)`.
 - Canonical refusal tags used here: `NoTransition=01`, `AmbiguousTransition=02`, `BoundExceeded=07`, `CodecMalformed=09`, `MissingRequiredEntry=17`, `UnexpectedEntry=18`.
 - Cursor is U32LE. Cost is `DecodeSteps-U64LE || SemanticSteps-U64LE`.
 - `OutputDigest = HashFramed("rune-test-output-v1", [(1, exact-output-bytes)])`.
 - `TupleDigest = HashFramed("rune-test-case-preprojection-v1", fields 1..11)`: case source bytes, ordinal U32LE, UTF-8 case ID, UTF-8 `RunWord`, exact encoded input, canonical expected-result-class bytes, cursor U32LE, exact output, OutputDigest, exact cost bytes, exact proposed-codec UTF-8.
-- Exact proposed-codec string: `symbol=06|u32le-length|payload<=32;stream=08|u32le-count<=11|symbol*;full-consumption;outcome=40+0b-advanced|43+0c+78+canonical-refusal-tag;cursor=u32le;cost=u64le-decode+u64le-semantic`.
+- Exact proposed-codec string bound into each of the twelve Advanced-operation tuples: `symbol=06|u32le-length|payload<=32;stream=08|u32le-count<=11|symbol*;full-consumption;outcome=40+0b-advanced|43+0c+78+canonical-refusal-tag;cursor=u32le;cost=u64le-decode+u64le-semantic`. Its `<=11` is the Advanced candidate's declared instantiation of the generic stream law; the enclosing result-oracle stream independently instantiates the same law with `N=72`.
 
 The ordinary result-oracle candidate consumes, per case, six 32-byte symbols: TupleDigest; expected-result-class right-zero-padded; cursor right-zero-padded; output right-zero-padded; OutputDigest; cost right-zero-padded. It reaches its success signal only after all 72 symbols and explicit `on-end`.
 
