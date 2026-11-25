@@ -80,7 +80,7 @@ the admitted bytes; report construction visits a fixed field count; byte
 comparison and hashing visit bounded byte vectors. Measures are respectively
 remaining input bytes/nodes, remaining output nodes, remaining report fields,
 and remaining bytes. Every loop strictly decreases its measure or refuses on a
-checked bound/overflow. The lifecycle has three transitions and no cycle.
+checked bound/overflow. The lifecycle has two transitions and no cycle.
 
 ## Design acceptance
 
