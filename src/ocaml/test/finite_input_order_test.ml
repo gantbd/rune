@@ -66,6 +66,10 @@ let () =
         | Ok _ -> failwith (name ^ ": expected refusal"))
       [ "trailing-byte.semantic-ir.sexp", "CodecMalformed";
         "malformed-unclosed.semantic-ir.sexp", "CodecMalformed";
+        "trailing-space.semantic-ir.sexp", "CodecNoncanonical";
+        "extra-newline.semantic-ir.sexp", "CodecNoncanonical";
+        "leading-whitespace.semantic-ir.sexp", "CodecNoncanonical";
+        "pretty-printed.semantic-ir.sexp", "CodecNoncanonical";
         "reordered-input-fields.semantic-ir.sexp", "CodecNoncanonical";
         "missing-input-cost.semantic-ir.sexp", "MissingRequiredEntry";
         "duplicate-input-symbol.semantic-ir.sexp", "DuplicateDeclaration";

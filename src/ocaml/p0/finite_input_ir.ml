@@ -161,5 +161,7 @@ let decode bytes =
   | Error _ -> Error "CodecMalformed"
   | Ok sexp ->
     match validate sexp with
-    | Ok () -> Ok sexp
+    | Ok () ->
+      let canonical = Sexp.to_string sexp ^ "\n" in
+      if String.equal bytes canonical then Ok sexp else Error "CodecNoncanonical"
     | Error reason -> Error reason

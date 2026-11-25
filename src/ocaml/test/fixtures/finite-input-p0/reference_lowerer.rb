@@ -299,6 +299,10 @@ end
 
 hostile_write(hostile, "trailing-byte", code_ir + "x", { "reason" => "CodecMalformed", "tag" => 9 })
 hostile_write(hostile, "malformed-unclosed", code_ir.sub(/\)\n\z/, "\n"), { "reason" => "CodecMalformed", "tag" => 9 })
+hostile_write(hostile, "trailing-space", code_ir + " ", { "reason" => "CodecNoncanonical", "tag" => 10 })
+hostile_write(hostile, "extra-newline", code_ir + "\n", { "reason" => "CodecNoncanonical", "tag" => 10 })
+hostile_write(hostile, "leading-whitespace", " " + code_ir, { "reason" => "CodecNoncanonical", "tag" => 10 })
+hostile_write(hostile, "pretty-printed", code_ir.sub(")(initial", ")\n(initial"), { "reason" => "CodecNoncanonical", "tag" => 10 })
 
 reordered = deep_copy(code_ast)
 input = find_input(reordered)

@@ -57,6 +57,38 @@
       }
     },
     {
+      "fixture": "hostile/trailing-space.semantic-ir.sexp",
+      "rawSha256": "80f0eb7c773022d48f43dab4ef26af74f8cdbd5ef69672e0535a035a48c69717",
+      "expectedRefusal": {
+        "reason": "CodecNoncanonical",
+        "tag": 10
+      }
+    },
+    {
+      "fixture": "hostile/extra-newline.semantic-ir.sexp",
+      "rawSha256": "a8b0a86ee2ba5fbcd79181c44ae887caae061d7af3c2be03eb9d1b28fb59fc13",
+      "expectedRefusal": {
+        "reason": "CodecNoncanonical",
+        "tag": 10
+      }
+    },
+    {
+      "fixture": "hostile/leading-whitespace.semantic-ir.sexp",
+      "rawSha256": "673a1f744ecf4d5545fc010d0f0ebf10579b70af8c4c911257226b18b540a2b2",
+      "expectedRefusal": {
+        "reason": "CodecNoncanonical",
+        "tag": 10
+      }
+    },
+    {
+      "fixture": "hostile/pretty-printed.semantic-ir.sexp",
+      "rawSha256": "67286a5038a9910d62fce2fdbd2d962b5da8c8d4c6bb185434d2c92314b31163",
+      "expectedRefusal": {
+        "reason": "CodecNoncanonical",
+        "tag": 10
+      }
+    },
+    {
       "fixture": "hostile/reordered-input-fields.semantic-ir.sexp",
       "rawSha256": "587de4d943eba316f1d663fa673e1a217654af0c0c370276654fb6af6bb9259d",
       "expectedRefusal": {
