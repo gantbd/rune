@@ -34,7 +34,7 @@ RunResult  = Advanced(final-state, cursor, outputs, cost)
            | Refused(reason, cursor, outputs, cost)
 ```
 
-`cursor` and `InvocationPhase` are internal immutable invocation state, never source-authored, host-settable, or observable by selection. Cursor is in `[0,count]`. `outputs` is the immutable bounded prefix of emitted signals. `Refuse` and `Refused(reason)` phase are absorbing. Phase has the canonical runtime codec `01=Running`, `02=Ended`, `03 || canonical-refusal-reason=Refused(reason)`; decode requires full consumption. Effect and child outcomes are unreachable in this tranche.
+`cursor` and `InvocationPhase` are explicit immutable invocation state, never source-authored or ambient and never observable by selection. Cursor is in `[0,count]`. RunWord constructs its initial cursor and every successor; standalone Step is a total mathematical boundary over an explicitly supplied typed snapshot and makes no provenance or unforgeability claim for that snapshot. `outputs` is the immutable bounded prefix of emitted signals. `Refuse` and `Refused(reason)` phase are absorbing. Phase has the canonical runtime codec `01=Running`, `02=Ended`, `03 || canonical-refusal-reason=Refused(reason)`; decode requires full consumption. Effect and child outcomes are unreachable in this tranche.
 
 ## Decoder and canonical input wire
 
@@ -139,7 +139,7 @@ The G2 CODE gate must prove:
 4. exhaustive reference rows for every candidate state × declared literal plus wrong symbol and OnEnd;
 5. N values 0, 11, 72, 65535 and bound-plus-one; W values 0, 31, 32 and 33 refusal;
 6. no-consume, double-consume, consume-on-refusal, caller-injected/substituted event, first-true-wins, ignored ambiguity, prefix acceptance, ambient EOF, repeated end, ignored trailing symbol/byte, cost undercharge, overflow wrap, budget refill, partial output, input-as-output, source-echo recovery, host callback, observation feedback, and changed frozen-source mutants all die;
-7. exhaustive standalone Step rows bind each supplied OnSymbol to `stream[cursor]` and prove every one-byte/type/cursor substitution refuses `RequestMismatch`, `TypeMismatch`, or `UnexpectedEntry` before selection;
+7. exhaustive standalone Step rows bind each supplied OnSymbol to the explicitly supplied `stream[cursor]` and prove every event-payload or event-type substitution relative to that fixed stream/cursor refuses `RequestMismatch` or `TypeMismatch` before selection; arbitrary snapshot/cursor provenance is an explicit nonclaim, not silently inferred;
 8. clean restoration and identical rerun;
 9. reference and later Stage0/Smith results agree on bytes, state, phase, cursor, outputs, refusal, and exact cost.
 
