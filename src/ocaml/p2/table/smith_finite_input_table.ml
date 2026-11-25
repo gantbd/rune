@@ -18,7 +18,7 @@ let fail reason =
   prerr_endline ("smith finite-input-table: Refused " ^ reason);
   exit 2
 
-let read_regular_bounded label limit path =
+let read_regular_bounded _label limit path =
   try
     let before = Unix.lstat path in
     if before.Unix.st_kind <> Unix.S_REG then error "RequestMismatch"
@@ -34,7 +34,7 @@ let read_regular_bounded label limit path =
             let requested = min (Bytes.length chunk) (remaining + 1) in
             match Unix.read fd chunk 0 requested with
             | 0 -> Ok (Buffer.contents buffer)
-            | count when count > remaining -> error (label ^ "BoundExceeded")
+            | count when count > remaining -> error "BoundExceeded"
             | count -> Buffer.add_subbytes buffer chunk 0 count; loop (remaining - count)
           in loop limit)
   with Unix.Unix_error _ | Sys_error _ -> error "RequestMismatch"

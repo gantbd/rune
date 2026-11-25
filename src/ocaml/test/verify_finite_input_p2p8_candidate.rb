@@ -123,6 +123,7 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
   end
   run_mutant.call("truncated", base.byteslice(0, base.bytesize - 1))
   run_mutant.call("trailing", base + "\x00".b)
+  run_mutant.call("oversized-transport", "\x00".b * 16_777_217)
   run_mutant.call("artifact-id", base, "00" * 32)
   run_mutant.call("substituted-law", base, base_subject.fetch("artifactId"),
     project_args(wrong_law, law_digest, base_machine, "x", "y")[0, 12])
@@ -145,4 +146,4 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
   assert("clean rerun", clean_status.success? && clean_err.empty? && File.binread(clean) == base)
 end
 
-puts "PASS primitive-8 3 exact projections + 3 decode/re-encodes + #{mutants + 2} admission/codec mutants + #{restorations} restorations + clean rerun"
+puts "PASS primitive-8 3 exact projections + 3 decode/re-encodes + #{mutants + 2} admission/transport/codec mutants + #{restorations} restorations + clean rerun"
