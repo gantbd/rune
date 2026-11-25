@@ -1,0 +1,13 @@
+1b3233862689d931c5cd7ab6230104a5c4f45615f22376a8a265daa2100661ed  fsm/rune-p2p8-rftb-test-v1.machine.rune
+611efa0afef2563cb58c1b5362adebedbc880d86623cd8cc85899d630b02958d  req/finite-input-table-v1.md
+8f36124deb5033e8aa44164c3ac643a1c27f25c62d09b35427878f8b809111d2  src/ocaml/test/fixtures/finite-input-p2p8-oracle/chunks.json
+88ea9880641db067d0754090005387b3517af55787a91cd27b1dc8d01a104a89  src/ocaml/test/fixtures/finite-input-p2p8-oracle/expected/rune-finite-input-advanced-test.rftb
+431a5e79b0e4422ced0fce098971a428499236a40dbd280ee347240bb34e33de  src/ocaml/test/fixtures/finite-input-p2p8-oracle/expected/rune-finite-input-code-v1.rftb
+55c2432065f78e462e4cd347713ffe8c4cba501772ef235b6971665990537da6  src/ocaml/test/fixtures/finite-input-p2p8-oracle/expected/rune-finite-input-result-oracle-test.rftb
+4ae730f4522c8c6911d68da1e406b3c6c357367c1b92e28630e85dbcbe7b24c9  src/ocaml/test/fixtures/finite-input-p2p8-oracle/generate_oracle.rb
+2fc34eb4337228141ed81733f776c8a92ec3aac760d940e91037c457b87ccfd7  src/ocaml/test/fixtures/finite-input-p2p8-oracle/oracle.json
+c1578eb32a64a827ee49f8f64e09f7bf44609a01f19107093cb1767cbbb500f2  src/ocaml/test/fixtures/finite-input-p2p8-oracle/raw-evidence-word.bin
+33c9e8f79e3f62ecd886f39f9d326566d53683cbc53f1af48712c2b6353a816e  src/ocaml/test/fixtures/finite-input-p2p8-oracle/verify_oracle.rb
+899e7913b85ceb547970b6d7889f3a7c683c2e450201492414f02ebd65d481ef  src/ocaml/test/run_finite_input_p2p8_test_design_tests.sh
+e6462d5eb4ab27dd1ebd6383dda939165180ecab24fe5d724223e6aee201e0e8  src/ocaml/test/verify_finite_input_p2p8_test_design.rb
+005d906afd223dfb5454ea27be96e1b5e0f3e5b4e58bff3d33f439583276609a  evidence/p2p8-test-design-evidence-v1.txt
