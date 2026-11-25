@@ -58,24 +58,13 @@ def assert_equal(id, expected, actual)
   exit 1
 end
 
-def refusal_projection(result)
-  last = result.fetch("trace").last
-  {
-    "expectedReason" => result.fetch("reason"),
-    "cursor" => result.fetch("cursor"),
-    "semanticCost" => result.fetch("semanticCost"),
-    "chargedAtRefusal" => last ? last.fetch("charged") : 0
-  }
-end
-
-def compare_refusal(id, expected, result)
-  abort "#{id}: candidate advanced" unless result.fetch("kind") == "Refused"
-  actual = refusal_projection(result)
-  expected.each do |key, value|
-    next if key == "id" || key == "decodeCost"
-    assert_equal("#{id}.#{key}", value, actual.fetch(key))
-  end
-  assert_equal("#{id}.decodeCost", expected["decodeCost"], result["decodeCost"]) if expected.key?("decodeCost")
+def expected_run_refusal(row, canonical_trace)
+  trace = canonical_trace.first(row.fetch("expectedPrefixLength")).map(&:dup)
+  budget_delta = row.fetch("expectedPrefixBudgetDelta")
+  trace.each { |step| step["remainingBudget"] -= budget_delta }
+  terminal = row.fetch("expectedTerminalStep")
+  trace << terminal unless terminal.nil?
+  row.fetch("expectedTopLevel").merge("trace" => trace)
 end
 
 success_wire = File.binread(File.join(freeze, expected_success.fetch("stream")))
@@ -92,12 +81,8 @@ assert_equal("canonical-success", expected_success_result,
 ledger.fetch("mutations").each do |row|
   result = invoke(candidate, "run-word", law, ir,
                   run_request(File.binread(File.join(freeze, row.fetch("stream"))), budget))
-  expected = {
-    "expectedReason" => row.fetch("expectedReason"),
-    "cursor" => row.fetch("expectedCursor"),
-    "chargedAtRefusal" => row.fetch("expectedChargedAtRefusal")
-  }
-  compare_refusal("mutant.#{row.fetch("id")}", expected, result)
+  assert_equal("mutant.#{row.fetch("id")}",
+               expected_run_refusal(row, expected_success.fetch("trace")), result)
   assert_equal("restore.#{row.fetch("id")}", expected_success_result,
                invoke(candidate, "run-word", law, ir, success_request))
 end
@@ -107,19 +92,23 @@ chunks = stream_chunks(success_wire)
 # Six refusal boundaries from the frozen ledger.
 wrong_first = chunks.map(&:dup)
 wrong_first[0].setbyte(0, wrong_first[0].getbyte(0) ^ 1)
-compare_refusal("wrong-first-symbol", expected_refusals.fetch("wrong-first-symbol"),
-                invoke(candidate, "run-word", law, ir, run_request(stream_wire(wrong_first), budget)))
+row = expected_refusals.fetch("wrong-first-symbol")
+assert_equal("wrong-first-symbol", expected_run_refusal(row, expected_success.fetch("trace")),
+             invoke(candidate, "run-word", law, ir, run_request(stream_wire(wrong_first), budget)))
 
-compare_refusal("premature-end-after-prefix", expected_refusals.fetch("premature-end-after-prefix"),
-                invoke(candidate, "run-word", law, ir,
-                       run_request(stream_wire(chunks[0, chunks.length - 1]), budget)))
+row = expected_refusals.fetch("premature-end-after-prefix")
+assert_equal("premature-end-after-prefix", expected_run_refusal(row, expected_success.fetch("trace")),
+             invoke(candidate, "run-word", law, ir,
+                    run_request(stream_wire(chunks[0, chunks.length - 1]), budget)))
 
 n_plus_one = stream_wire(chunks + ["".b])
-compare_refusal("n-plus-one-stream", expected_refusals.fetch("n-plus-one-stream"),
-                invoke(candidate, "run-word", law, ir, run_request(n_plus_one, budget)))
+row = expected_refusals.fetch("n-plus-one-stream")
+assert_equal("n-plus-one-stream", expected_run_refusal(row, expected_success.fetch("trace")),
+             invoke(candidate, "run-word", law, ir, run_request(n_plus_one, budget)))
 
-compare_refusal("budget-success-minus-one", expected_refusals.fetch("budget-success-minus-one"),
-                invoke(candidate, "run-word", law, ir, run_request(success_wire, budget - 1)))
+row = expected_refusals.fetch("budget-success-minus-one")
+assert_equal("budget-success-minus-one", expected_run_refusal(row, expected_success.fetch("trace")),
+             invoke(candidate, "run-word", law, ir, run_request(success_wire, budget - 1)))
 
 step_snapshot = {
   "state" => "q0", "phase" => "Running", "refusal" => nil, "cursor" => 0,
@@ -131,25 +120,15 @@ step_event = {
   "payloadHex" => chunks.fetch(0).unpack1("H*")
 }
 step_result = invoke(candidate, "step", law, ir, { "snapshot" => step_snapshot, "event" => step_event })
-standalone = {
-  "kind" => "Refused", "expectedReason" => step_result.fetch("reason"), "cursor" => step_result.fetch("cursor"),
-  "semanticCost" => step_result.fetch("cost"), "chargedAtRefusal" => step_result.fetch("charged")
-}
-expected = expected_refusals.fetch("standalone-refused-n-plus-one")
-assert_equal("standalone-refused-n-plus-one.kind", "Refused", standalone.fetch("kind"))
-expected.each { |key, value| assert_equal("standalone-refused-n-plus-one.#{key}", value, standalone.fetch(key)) unless key == "id" }
+assert_equal("standalone-refused-n-plus-one",
+             expected_refusals.fetch("standalone-refused-n-plus-one").fetch("expectedStep"), step_result)
 
 absorbing_snapshot = step_snapshot.merge(
   "phase" => "Refused", "refusal" => "NoTransition", "streamHex" => [chunks.fetch(0).unpack1("H*")]
 )
 absorbing_result = invoke(candidate, "step", law, ir, { "snapshot" => absorbing_snapshot, "event" => step_event })
-absorbing = {
-  "kind" => "Refused", "expectedReason" => absorbing_result.fetch("reason"), "cursor" => absorbing_result.fetch("cursor"),
-  "semanticCost" => absorbing_result.fetch("cost"), "chargedAtRefusal" => absorbing_result.fetch("charged")
-}
-expected = expected_refusals.fetch("absorbing-valid-refusal")
-assert_equal("absorbing-valid-refusal.kind", "Refused", absorbing.fetch("kind"))
-expected.each { |key, value| assert_equal("absorbing-valid-refusal.#{key}", value, absorbing.fetch(key)) unless key == "id" }
+assert_equal("absorbing-valid-refusal",
+             expected_refusals.fetch("absorbing-valid-refusal").fetch("expectedStep"), absorbing_result)
 
 # Independent clean rerun after every mutation/refusal boundary.
 assert_equal("clean-rerun", expected_success_result,

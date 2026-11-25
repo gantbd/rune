@@ -166,6 +166,31 @@ success = {
 }
 write("p1/expected-success.json", JSON.pretty_generate(success) + "\n")
 
+runtime_refusal_tags = {
+  "NoTransition" => 1, "BoundExceeded" => 7, "CostExceeded" => 8,
+  "MissingRequiredEntry" => 23
+}.freeze
+
+def refusal_step(reason, tag, state, cursor, cost, remaining_budget, charged)
+  {
+    "kind" => "Refuse", "reason" => reason, "state" => state,
+    "phase" => "Refused", "phaseBytesHex" => format("03%02x", tag),
+    "cursor" => cursor, "outputs" => [], "cost" => cost,
+    "remainingBudget" => remaining_budget, "charged" => charged,
+    "selectedOrdinal" => nil
+  }
+end
+
+def refused_top(reason, tag, state, cursor, decode_cost, semantic_cost)
+  {
+    "kind" => "Refused", "reason" => reason, "state" => state,
+    "phase" => "Refused", "phaseBytesHex" => format("03%02x", tag),
+    "cursor" => cursor, "outputs" => [], "decodeCost" => decode_cost,
+    "semanticCost" => semantic_cost,
+    "resultClassBytesHex" => format("430c78%02x", tag)
+  }
+end
+
 # Exact word-level mutants. None contains an expected/pass flag consumed by the candidate.
 def mutate_fields(fields, id)
   copy = fields.map { |tag, value| [tag.dup, value.dup] }
@@ -214,10 +239,21 @@ oracle.fetch("mutants").each do |mutant|
     expected_reason = "BoundExceeded"
     charged = 0
     cursor = 0
+    prefix_length = 0
+    terminal_step = nil
+    top = refused_top(expected_reason, runtime_refusal_tags.fetch(expected_reason),
+      states[0], 0, 5, 0)
   else
     expected_reason = "NoTransition"
     charged = cs
     cursor = first
+    prefix_length = first
+    semantic_cost = first * symbol_step + cs
+    terminal_step = refusal_step(expected_reason,
+      runtime_refusal_tags.fetch(expected_reason), states[first], first,
+      semantic_cost, budget - semantic_cost, cs)
+    top = refused_top(expected_reason, runtime_refusal_tags.fetch(expected_reason),
+      states[first], first, stream_wire(mutant_chunks).bytesize, semantic_cost)
   end
   write("mutants/#{id}.word.bin", mutant_word)
   write("mutants/#{id}.stream.bin", stream_wire(mutant_chunks))
@@ -226,22 +262,68 @@ oracle.fetch("mutants").each do |mutant|
     "wordBytes" => mutant_word.bytesize, "streamCount" => mutant_chunks.length,
     "firstDifferentChunk" => first, "expectedRunWord" => "Refused",
     "expectedReason" => expected_reason, "expectedCursor" => cursor,
-    "expectedChargedAtRefusal" => charged
+    "expectedChargedAtRefusal" => charged,
+    "expectedPrefixLength" => prefix_length,
+    "expectedPrefixBudgetDelta" => 0,
+    "expectedTerminalStep" => terminal_step,
+    "expectedTopLevel" => top
   }
 end
 
 refusals = [
-  { "id" => "wrong-first-symbol", "expectedReason" => "NoTransition", "cursor" => 0, "semanticCost" => cs },
-  { "id" => "premature-end-after-prefix", "expectedReason" => "MissingRequiredEntry",
-    "cursor" => chunks.length - 1, "semanticCost" => (chunks.length - 1) * symbol_step + 1 },
-  { "id" => "n-plus-one-stream", "expectedReason" => "BoundExceeded", "cursor" => 0, "semanticCost" => 0,
-    "decodeCost" => 5 },
-  { "id" => "budget-success-minus-one", "expectedReason" => "CostExceeded", "cursor" => chunks.length,
-    "semanticCost" => chunks.length * symbol_step + 1, "chargedAtRefusal" => 1 },
-  { "id" => "standalone-refused-n-plus-one", "expectedReason" => "BoundExceeded", "cursor" => 0,
-    "semanticCost" => 0, "chargedAtRefusal" => 0 },
-  { "id" => "absorbing-valid-refusal", "expectedReason" => "NoTransition", "cursor" => 0,
-    "semanticCost" => 0, "chargedAtRefusal" => 0 }
+  {
+    "id" => "wrong-first-symbol", "operation" => "run-word", "expectedPrefixLength" => 0,
+    "expectedPrefixBudgetDelta" => 0,
+    "expectedTerminalStep" => refusal_step("NoTransition", runtime_refusal_tags.fetch("NoTransition"),
+      states[0], 0, cs, budget - cs, cs),
+    "expectedTopLevel" => refused_top("NoTransition", runtime_refusal_tags.fetch("NoTransition"),
+      states[0], 0, stream_wire(chunks).bytesize, cs)
+  },
+  {
+    "id" => "premature-end-after-prefix", "operation" => "run-word",
+    "expectedPrefixLength" => chunks.length - 1,
+    "expectedPrefixBudgetDelta" => 0,
+    "expectedTerminalStep" => refusal_step("MissingRequiredEntry",
+      runtime_refusal_tags.fetch("MissingRequiredEntry"), states[chunks.length - 1], chunks.length - 1,
+      (chunks.length - 1) * symbol_step + 1, budget - ((chunks.length - 1) * symbol_step + 1), 1),
+    "expectedTopLevel" => refused_top("MissingRequiredEntry",
+      runtime_refusal_tags.fetch("MissingRequiredEntry"), states[chunks.length - 1], chunks.length - 1,
+      stream_wire(chunks[0, chunks.length - 1]).bytesize, (chunks.length - 1) * symbol_step + 1)
+  },
+  {
+    "id" => "n-plus-one-stream", "operation" => "run-word", "expectedPrefixLength" => 0,
+    "expectedPrefixBudgetDelta" => 0,
+    "expectedTerminalStep" => nil,
+    "expectedTopLevel" => refused_top("BoundExceeded", runtime_refusal_tags.fetch("BoundExceeded"),
+      states[0], 0, 5, 0)
+  },
+  {
+    "id" => "budget-success-minus-one", "operation" => "run-word",
+    "expectedPrefixLength" => chunks.length,
+    "expectedPrefixBudgetDelta" => 1,
+    "expectedTerminalStep" => refusal_step("CostExceeded", runtime_refusal_tags.fetch("CostExceeded"),
+      states[chunks.length], chunks.length, chunks.length * symbol_step + 1, 1, 1),
+    "expectedTopLevel" => refused_top("CostExceeded", runtime_refusal_tags.fetch("CostExceeded"),
+      states[chunks.length], chunks.length, stream_wire(chunks).bytesize, chunks.length * symbol_step + 1)
+  },
+  {
+    "id" => "standalone-refused-n-plus-one", "operation" => "step",
+    "expectedStep" => {
+      "kind" => "Refuse", "reason" => "BoundExceeded", "state" => states[0],
+      "phase" => "Refused", "phaseBytesHex" => "0307", "cursor" => 0,
+      "outputs" => [], "cost" => 0, "remainingBudget" => budget,
+      "charged" => 0, "selectedOrdinal" => nil
+    }
+  },
+  {
+    "id" => "absorbing-valid-refusal", "operation" => "step",
+    "expectedStep" => {
+      "kind" => "Refuse", "reason" => "NoTransition", "state" => states[0],
+      "phase" => "Refused", "phaseBytesHex" => "0301", "cursor" => 0,
+      "outputs" => [], "cost" => 0, "remainingBudget" => budget,
+      "charged" => 0, "selectedOrdinal" => nil
+    }
+  }
 ]
 write("p1/refusal-cases.json", JSON.pretty_generate(refusals) + "\n")
 

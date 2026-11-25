@@ -31,4 +31,4 @@ ac7dc1efeb12cd52449d020b39543c3e61713196be352482e57b5fceb1ea35ed  src/ocaml/test
 06bb4839b25e8958bc0482506bd937b6e24e392986e12d7a99335cd641572ba9  src/ocaml/test/fixtures/finite-input-p0/reference_lowerer.rb
 bafd8d1d353eb722a0b3187be31f8823ba9b6588ba3be7f983ce7531b082036a  fsm/rune-p2p7-smith-custody-test-v1.machine.rune
 c64f068bb551cbe45ce1f3c911c9c2a4c5b8fd05ecbf6c2b013699d8e75e2048  src/ocaml/test/fixtures/finite-input-p0/expected/rune-p2p7-smith-custody-test-v1.semantic-ir.sexp
-b31834b5dd7af628e7251c94188c103546c1340f2d2812fc4ea2b05dfef79c08  src/ocaml/test/fixtures/finite-input-p2p7-freeze/MANIFEST.sha256
+2dc5e7cd1c2dcf75dbf89c58466e492b2d5c6bdebc2ef791a0e7ace456477cf7  src/ocaml/test/fixtures/finite-input-p2p7-freeze/MANIFEST.sha256
