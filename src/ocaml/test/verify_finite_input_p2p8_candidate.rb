@@ -99,7 +99,8 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
     assert("#{name} refused", !status.success?)
     assert("#{name} no stdout", stdout.empty?)
     assert("#{name} typed refusal", stderr.start_with?("smith finite-input-table: Refused "))
-    assert("#{name} exact refusal", stderr.include?(expected_reason)) if expected_reason
+    assert("#{name} exact refusal",
+      stderr == "smith finite-input-table: Refused #{expected_reason}\n") if expected_reason
     assert("#{name} no outputs", !File.exist?(output) && !File.exist?(id_output))
 
     restore = File.join(tmp, "restore-#{mutants}.rftb")
@@ -115,9 +116,12 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
   oversized_atom = base.dup
   oversized_atom[134, 2] = [129].pack("v")
   run_mutant.call("atom-length-bound", oversized_atom, base_subject.fetch("artifactId"), base_args, "BoundExceeded")
+  invalid_utf8 = base.dup
+  invalid_utf8.setbyte(136, 0xff)
+  run_mutant.call("atom-invalid-utf8", invalid_utf8, base_subject.fetch("artifactId"), base_args, "CodecMalformed")
 
   [["magic", 0], ["version", 4], ["source-id", 6], ["law-source-id", 38],
-   ["law-digest", 70], ["ir-id", 102], ["symbol", 136], ["width", 160],
+   ["law-digest", 70], ["ir-id", 102], ["width", 160],
    ["bound", 161], ["cost", 163], ["state-count", 195], ["state", 201],
    ["initial-index", 239], ["signal-count", 243], ["signal", 249],
    ["transition-count", 270], ["ordinal", 274], ["from-index", 278],

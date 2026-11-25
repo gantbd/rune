@@ -163,6 +163,20 @@ let table_of_ir ~source_id ~ir_id ir =
     Ok {source_id;ir_id;symbol_type;width;bound;cs;ce;ct;co;states;initial;signals;transitions}
   | _ -> error "CodecMalformed"
 
+let valid_utf8 value =
+  let n=String.length value in
+  let continuation i=i<n && let c=Char.code value.[i] in c>=0x80 && c<=0xbf in
+  let rec loop i = if i=n then true else let c=Char.code value.[i] in
+    if c<=0x7f then loop(i+1)
+    else if c>=0xc2 && c<=0xdf then continuation(i+1) && loop(i+2)
+    else if c=0xe0 then i+2<n && Char.code value.[i+1]>=0xa0 && Char.code value.[i+1]<=0xbf && continuation(i+2) && loop(i+3)
+    else if (c>=0xe1 && c<=0xec)||(c>=0xee && c<=0xef) then continuation(i+1)&&continuation(i+2)&&loop(i+3)
+    else if c=0xed then i+2<n && Char.code value.[i+1]>=0x80 && Char.code value.[i+1]<=0x9f && continuation(i+2)&&loop(i+3)
+    else if c=0xf0 then i+3<n && Char.code value.[i+1]>=0x90 && Char.code value.[i+1]<=0xbf && continuation(i+2)&&continuation(i+3)&&loop(i+4)
+    else if c>=0xf1 && c<=0xf3 then continuation(i+1)&&continuation(i+2)&&continuation(i+3)&&loop(i+4)
+    else if c=0xf4 then i+3<n && Char.code value.[i+1]>=0x80 && Char.code value.[i+1]<=0x8f && continuation(i+2)&&continuation(i+3)&&loop(i+4)
+    else false in loop 0
+
 let valid_atom value =
   let n = String.length value in n > 0 && n <= 128
   && String.for_all (function 'A'..'Z'|'a'..'z'|'0'..'9'|'.'|'_'|'-' -> true | _ -> false) value
@@ -211,7 +225,9 @@ let read_u64 cursor = let* s = take cursor 8 in
   let value = ref 0L in for i=0 to 7 do value := Int64.logor !value (Int64.shift_left (Int64.of_int (Char.code s.[i])) (8*i)) done; Ok !value
 let read_atom cursor = let* n = read_u16 cursor in
   if n>128 then error "BoundExceeded" else if n=0 then error "CodecNoncanonical" else
-  let* value = take cursor n in if valid_atom value then Ok value else error "CodecNoncanonical"
+  let* value = take cursor n in
+  if not(valid_utf8 value) then error "CodecMalformed"
+  else if valid_atom value then Ok value else error "CodecNoncanonical"
 
 let decode bytes =
   if String.length bytes > max_file then error "BoundExceeded" else
