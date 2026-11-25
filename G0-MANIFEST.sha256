@@ -1,0 +1,4 @@
+c672bff7867f6ef224458b276d1f31cbac0e61bf31e7abb4b82c7b7e5e815734  fsm/rune-finite-input-advanced-test.machine.rune
+ad213bab6290dd105c6d6eb4c76f776bfbb08b5e96277bb5b8ab185d6b08ac7e  fsm/rune-finite-input-result-oracle-test.machine.rune
+23c9031e4a8e7167a19b24dd4c73562b29924c962569c4c76f91c39057536890  fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune
+ef75028a4648dd907fc0d10b53396d4592280bf44b965fac4e72ef49897293f6  req/finite-input-red-v1.md
