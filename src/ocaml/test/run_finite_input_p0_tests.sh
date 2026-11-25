@@ -73,6 +73,15 @@ expect_reject "oversized Stage0 law refuses before digest" "law exceeds 2097152 
 expect_reject "Stage0 source refuses unbounded stdin transport" "not stdin" \
   --stage0-law "$LAW" -
 expect_reject "legacy source does not gain stdin transport" "not stdin" -
+expect_reject "Stage0 source refuses character device" "not a regular file" \
+  --stage0-law "$LAW" /dev/null
+expect_reject "Stage0 source refuses /dev/stdin alias" "not a regular file" \
+  --stage0-law "$LAW" /dev/stdin
+expect_reject "Stage0 law refuses /dev/stdin alias" "not a regular file" \
+  --stage0-law /dev/stdin "$CODE"
+mkfifo "$TMP/nonregular.fifo"
+expect_reject "Stage0 law refuses FIFO without blocking" "not a regular file" \
+  --stage0-law "$TMP/nonregular.fifo" "$CODE"
 
 cp "$LAW" "$TMP/wrong-law.md"
 printf '\n' >>"$TMP/wrong-law.md"

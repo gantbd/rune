@@ -479,15 +479,19 @@ let read_stage0_file ~kind path =
     Error (Printf.sprintf "Stage0 %s must be a bounded regular file, not stdin" kind)
   else
     try
-      let ic = open_in_bin path in
-      Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () ->
+      let fd = Unix.openfile path [ Unix.O_RDONLY; Unix.O_NONBLOCK ] 0 in
+      Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
+        let stat = Unix.fstat fd in
+        if stat.Unix.st_kind <> Unix.S_REG then
+          Error (Printf.sprintf "Stage0 %s is not a regular file" kind)
+        else
         let buffer = Buffer.create 4096 in
         let chunk = Bytes.create 4096 in
         let rec loop remaining =
           if remaining < 0 then Error (Printf.sprintf "Stage0 %s exceeds %d bytes" kind stage0_max_input_bytes)
           else
             let requested = min (Bytes.length chunk) (remaining + 1) in
-            match input ic chunk 0 requested with
+            match Unix.read fd chunk 0 requested with
             | 0 -> Ok (Buffer.contents buffer)
             | count ->
               if count > remaining then
@@ -498,7 +502,9 @@ let read_stage0_file ~kind path =
               end
         in
         loop stage0_max_input_bytes)
-    with Sys_error message -> Error message
+    with
+    | Unix.Unix_error (error, operation, _) ->
+      Error (Printf.sprintf "%s: %s" operation (Unix.error_message error))
 
 (* ---- Filename shape-suffix gate (ADR-0280) --------------------------------
    Typed runes may carry a shape-typed filename suffix `.<shape>.rune` whose
