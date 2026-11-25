@@ -168,7 +168,8 @@ let valid_atom value =
   && String.for_all (function 'A'..'Z'|'a'..'z'|'0'..'9'|'.'|'_'|'-' -> true | _ -> false) value
 
 let append_atom buffer value =
-  if not (valid_atom value) then error "CodecNoncanonical"
+  if String.length value > 128 then error "BoundExceeded"
+  else if not (valid_atom value) then error "CodecNoncanonical"
   else (Buffer.add_string buffer (u16 (String.length value)); Buffer.add_string buffer value; Ok ())
 
 let encode table =
@@ -208,7 +209,8 @@ let read_u32 cursor = let* s = take cursor 4 in
   if Int64.compare value (Int64.of_int max_int) > 0 then error "BoundExceeded" else Ok (Int64.to_int value)
 let read_u64 cursor = let* s = take cursor 8 in
   let value = ref 0L in for i=0 to 7 do value := Int64.logor !value (Int64.shift_left (Int64.of_int (Char.code s.[i])) (8*i)) done; Ok !value
-let read_atom cursor = let* n = read_u16 cursor in if n=0 then error "CodecNoncanonical" else
+let read_atom cursor = let* n = read_u16 cursor in
+  if n>128 then error "BoundExceeded" else if n=0 then error "CodecNoncanonical" else
   let* value = take cursor n in if valid_atom value then Ok value else error "CodecNoncanonical"
 
 let decode bytes =

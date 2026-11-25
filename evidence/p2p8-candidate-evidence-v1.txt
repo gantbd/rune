@@ -4,8 +4,8 @@ test-first RED candidate absent after frozen design oracle and upstream gates
 subjects exactly code advanced resultOracle
 independent oracle 3 exact artifacts 3 decode-re-encodes 34 hostile structures
 candidate differential 3 exact projections 3 decode-re-encodes
-candidate mutation 28 admission-transport-or-codec mutants killed
-candidate restoration 26 exact restorations and one clean rerun
+candidate mutation 29 admission-transport-or-codec mutants killed
+candidate restoration 27 exact restorations and one clean rerun
 output commit atomic pair artifact-bytes external-ArtifactId
 scope backend-neutral table bytes only
 nonclaim no-codegen no-native no-interpreter no-effects no-consumer no-additional-target

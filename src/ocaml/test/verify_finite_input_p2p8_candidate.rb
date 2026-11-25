@@ -87,7 +87,7 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
   assert("source IR pair substitution", !substitution_status.success? && substitution_error.include?("RequestMismatch"))
   assert("substitution has no outputs", !File.exist?(substitution_out) && !File.exist?(substitution_id))
 
-  run_mutant = lambda do |name, bytes, claimed_id = base_subject.fetch("artifactId"), prefix = base_args|
+  run_mutant = lambda do |name, bytes, claimed_id = base_subject.fetch("artifactId"), prefix = base_args, expected_reason = nil|
     mutants += 1
     input = File.join(tmp, "mutant-#{mutants}-#{name}.rftb")
     output = File.join(tmp, "mutant-#{mutants}.out")
@@ -99,6 +99,7 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
     assert("#{name} refused", !status.success?)
     assert("#{name} no stdout", stdout.empty?)
     assert("#{name} typed refusal", stderr.start_with?("smith finite-input-table: Refused "))
+    assert("#{name} exact refusal", stderr.include?(expected_reason)) if expected_reason
     assert("#{name} no outputs", !File.exist?(output) && !File.exist?(id_output))
 
     restore = File.join(tmp, "restore-#{mutants}.rftb")
@@ -110,6 +111,10 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
     assert("#{name} restoration", restore_status.success? && restore_err.empty? && File.binread(restore) == base)
     restorations += 1
   end
+
+  oversized_atom = base.dup
+  oversized_atom[134, 2] = [129].pack("v")
+  run_mutant.call("atom-length-bound", oversized_atom, base_subject.fetch("artifactId"), base_args, "BoundExceeded")
 
   [["magic", 0], ["version", 4], ["source-id", 6], ["law-source-id", 38],
    ["law-digest", 70], ["ir-id", 102], ["symbol", 136], ["width", 160],
@@ -123,7 +128,8 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
   end
   run_mutant.call("truncated", base.byteslice(0, base.bytesize - 1))
   run_mutant.call("trailing", base + "\x00".b)
-  run_mutant.call("oversized-transport", "\x00".b * 16_777_217)
+  run_mutant.call("oversized-transport", "\x00".b * 16_777_217,
+    base_subject.fetch("artifactId"), base_args, "BoundExceeded")
   run_mutant.call("artifact-id", base, "00" * 32)
   run_mutant.call("substituted-law", base, base_subject.fetch("artifactId"),
     project_args(wrong_law, law_digest, base_machine, "x", "y")[0, 12])
