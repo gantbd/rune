@@ -32,7 +32,7 @@ trace << result_step("Accept", nil, "q168", 168, ["test-passed"], budget, 0, 3, 
 success = {"schema"=>"p2p8-sixth-source-p1-success-v1","initialBudget"=>budget,
   "stream"=>"p1/success.stream.bin","kind"=>"Advanced","reason"=>nil,"state"=>"q168",
   "phase"=>"Ended","phaseBytesHex"=>"02","cursor"=>168,"outputs"=>["test-passed"],
-  "decodeCost"=>wire.bytesize,"semanticCost"=>budget,"resultClassBytesHex"=>"4100","trace"=>trace}
+  "decodeCost"=>wire.bytesize,"semanticCost"=>budget,"resultClassBytesHex"=>"400b","trace"=>trace}
 File.write(File.join(out, "expected-success.json"), JSON.pretty_generate(success) + "\n")
 
 mutants = [["first-byte",0,0],["middle-byte",83,0],["last-byte",167,0],["swap-middle",50,:swap]].map do |id,index,mode|

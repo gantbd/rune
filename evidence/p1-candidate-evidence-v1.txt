@@ -1,4 +1,4 @@
-P1 candidate evidence v1 fifth-source extension
+P1 candidate evidence v1 sixth-source extension
 commit-parent 95791ed7b33d61ce6e145a7f92038cb73ab0d0f2
 scope Stage0 primitives 5-6 only
 stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
@@ -18,6 +18,13 @@ fifth-source-denominators success-1-mutants-10-refusals-6-restorations-10-clean-
 fifth-source-ir-mutation exact-id-refused-zero-output-restored
 fifth-source-full-result-oracle exact-top-level-prefix-trace-terminal-step-all-mutants-and-refusals
 fifth-source-accounting-mutant omitted-comparison-cost-killed-then-restored
+sixth-source-oracle-manifest-sha256 c39489610ab1dad4d94ebccc276d426702c810ae84daa61534f0544774b93416
+sixth-source-test-first-red original-4141-plus-fifth-28-pass-sixth-refused-only-unlisted-semantic-ir-id
+sixth-source-semantic-ir-id 78f3497421a757d740f4c36bba39e756ecb54c12681ee20d0f9d77fb06b14196
+sixth-source-expectations 12-pass-0-fail
+sixth-source-denominators success-1-mutants-4-refusals-2-restorations-4-clean-rerun-1
+sixth-source-ir-mutation exact-id-refused-zero-output-restored
+sixth-source-full-result-oracle exact-top-level-prefix-trace-terminal-step-all-mutants-and-refusals
 runword-expectations 21-pass-0-fail
 decoder-expectations 36-pass-0-fail
 step-expectations 4039-pass-0-fail
@@ -28,14 +35,14 @@ oracle-law-repair retained-comparison-charge-5-rows-red-then-green
 standalone-step-snapshot-refinement n-plus-1-stream-refused-atomically
 machine-authority-boundary abstract-custodied-type-only
 bounded-public-transport request-2mib-ir-4mib-regular-ir-fail-closed
-sponsor-authority transport-only-4mib-no-semantic-or-source-expansion
+sponsor-authority exact-replacement-sixth-semantic-ir-id-no-seventh
 g4-accounting remove-private-p1-ir-loader-cap-while-public-corpus-identities-remain-byte-identical
 common-snapshot-refinement running-ended-refused-before-phase-dispatch
 
 source-mutation-law-digest killed-restored
 source-mutation-ignore-trailing killed-7-restored
 source-mutation-ambiguity-reason killed-2-restored
-five-entry-wrong-law-gate 5-pass-0-fail
+five-operation-wrong-law-gate 5-pass-0-fail
 bounded-law-transport oversized-fifo-symlink-device-refusal 4-pass-0-fail
 standalone-step-negative-cursor typed-unexpected-entry-pass
 frozen-p0-semantic-ir-id-allowlist substitution-refused-before-execution
@@ -43,15 +50,15 @@ derived-output-capacity oversized-prefix-bound-refusal
 decoder-parameter-refinement width33-bound65536-refused-zero-cost
 oracle-double-regeneration deterministic-pass
 focused-p0-regression 30-pass-0-fail
-full-ocaml-regression dune-runtest-force-exit-0-after-fifth
+full-ocaml-regression dune-runtest-force-exit-0-after-sixth
 git-diff-check pass
 frozen-p0-manifest full-nested-check-pass
 ir-loader-cap-4mib test-first-red-then-green exact-cap-cap-plus-1-special-alias-zero-output
 
-candidate-binary-sha256 6ee952f025eeb255090831bb7402e318d6e126fe23dbf02a80eff9f622d41c2c
-p0-semantic-identities prior-four-byte-identical-plus-exact-final-fifth
+candidate-binary-sha256 367ef6936bf849b916bd81cf922de8423af0cc33303e0edd62076bbea4214f4a
+p0-semantic-identities prior-five-byte-identical-plus-exact-replacement-sixth
 p0-lowering-files unchanged
-authority-boundary exact-five-literal-semantic-ir-ids-no-sixth-pattern-default-or-chooser
-g4-accounting remove-final-fifth-stage0-allowlist-with-identical-public-semantics
+authority-boundary exact-six-literal-semantic-ir-ids-no-seventh-pattern-default-or-chooser
+g4-accounting remove-final-fifth-and-sixth-stage0-allowlists-with-identical-public-semantics
 smith-p2 absent
 primitive7-8 absent

@@ -13,7 +13,7 @@
   ],
   "decodeCost": 6214,
   "semanticCost": 5715,
-  "resultClassBytesHex": "4100",
+  "resultClassBytesHex": "400b",
   "trace": [
     {
       "kind": "Continue",
