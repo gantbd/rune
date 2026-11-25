@@ -479,10 +479,16 @@ let read_stage0_file ~kind path =
     Error (Printf.sprintf "Stage0 %s must be a bounded regular file, not stdin" kind)
   else
     try
-      let fd = Unix.openfile path [ Unix.O_RDONLY; Unix.O_NONBLOCK ] 0 in
-      Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
-        let stat = Unix.fstat fd in
-        if stat.Unix.st_kind <> Unix.S_REG then
+      let path_stat = Unix.lstat path in
+      if path_stat.Unix.st_kind <> Unix.S_REG then
+        Error (Printf.sprintf "Stage0 %s path is not a regular file" kind)
+      else
+        let fd = Unix.openfile path [ Unix.O_RDONLY; Unix.O_NONBLOCK ] 0 in
+        Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
+        let opened_stat = Unix.fstat fd in
+        if opened_stat.Unix.st_kind <> Unix.S_REG
+           || opened_stat.Unix.st_dev <> path_stat.Unix.st_dev
+           || opened_stat.Unix.st_ino <> path_stat.Unix.st_ino then
           Error (Printf.sprintf "Stage0 %s is not a regular file" kind)
         else
         let buffer = Buffer.create 4096 in
@@ -2889,10 +2895,27 @@ let () =
   match parse_cli args with
   | Some { cli_path = Some path; cli_lean = lean; cli_stage0_law;
            cli_emit_semantic_ir_id } ->
-    if String.equal path "-" && cli_stage0_law <> None then begin
-      prerr_endline "scry: stdin transport is not admitted; use a bounded regular file, not stdin";
-      exit 3
-    end;
+    (match cli_stage0_law with
+     | None -> ()
+     | Some law_path ->
+       let law_bytes =
+         match read_stage0_file ~kind:"law" law_path with
+         | Ok bytes -> bytes
+         | Error message ->
+           prerr_endline ("scry: cannot read Stage0 law bytes: " ^ message);
+           exit 3
+       in
+       let actual = Sha256.hex (Sha256.digest law_bytes) in
+       if not (String.equal actual stage0_law_digest) then begin
+         prerr_endline
+           (Printf.sprintf "scry: Stage0 law digest mismatch: expected %s, got %s"
+              stage0_law_digest actual);
+         exit 3
+       end;
+       if lean then begin
+         prerr_endline "scry: --lean is not permitted for canonical finite-input P0 IR";
+         exit 3
+       end);
     let contents =
       match cli_stage0_law with
       | None -> read_file path
@@ -2903,6 +2926,16 @@ let () =
            prerr_endline ("scry: cannot read Stage0 source bytes: " ^ message);
            exit 3)
     in
+    (match cli_stage0_law with
+     | None -> ()
+     | Some _ ->
+       let actual_source_id = source_bytes_id contents in
+       if not (List.mem actual_source_id stage0_source_ids) then begin
+         prerr_endline
+           (Printf.sprintf "scry: finite-input source bytes are not authorized by P0: %s"
+              actual_source_id);
+         exit 3
+       end);
     (* ADR-0201 (canonical/invariant): comments are forbidden in *every* rune,
        in every dialect — the rosetta is the sole carrier of context. This is a
        lexical gate ahead of any head dispatch, so it holds for node, actor,
@@ -2940,32 +2973,7 @@ let () =
      | true, None ->
        prerr_endline "scry: finite-input Stage0 requires --stage0-law with the exact authorized G1 bytes";
        exit 3
-     | true, Some law_path ->
-       if lean then begin
-         prerr_endline "scry: --lean is not permitted for canonical finite-input P0 IR";
-         exit 3
-       end;
-       let law_bytes =
-         match read_stage0_file ~kind:"law" law_path with
-         | Ok bytes -> bytes
-         | Error message ->
-           prerr_endline ("scry: cannot read Stage0 law bytes: " ^ message);
-           exit 3
-       in
-       let actual = Sha256.hex (Sha256.digest law_bytes) in
-       if not (String.equal actual stage0_law_digest) then begin
-         prerr_endline
-           (Printf.sprintf "scry: Stage0 law digest mismatch: expected %s, got %s"
-              stage0_law_digest actual);
-         exit 3
-       end;
-       let actual_source_id = source_bytes_id contents in
-       if not (List.mem actual_source_id stage0_source_ids) then begin
-         prerr_endline
-           (Printf.sprintf "scry: finite-input source bytes are not authorized by P0: %s"
-              actual_source_id);
-         exit 3
-       end
+     | true, Some _ -> ()
      | false, Some _ ->
        prerr_endline "scry: --stage0-law is valid only for an authorized finite-input source";
        exit 3

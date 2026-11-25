@@ -36,6 +36,17 @@ expect_reject() {
   fi
 }
 
+expect_reject_with_stdin() {
+  desc="$1"; needle="$2"; stdin_file="$3"; shift 3
+  : >"$TMP/stdout"; : >"$TMP/stderr"
+  "$SCRY" "$@" <"$stdin_file" >"$TMP/stdout" 2>"$TMP/stderr"; rc=$?
+  if [ "$rc" -eq 0 ]; then bad "$desc: expected non-zero refusal"
+  elif [ -s "$TMP/stdout" ]; then bad "$desc: emitted output before refusal"
+  elif grep -Fq -- "$needle" "$TMP/stderr"; then ok "$desc"
+  else bad "$desc: missing refusal '$needle' ($(cat "$TMP/stderr"))"
+  fi
+}
+
 expect_accept() {
   desc="$1"; file="$2"; fixture="$3"
   if "$SCRY" --stage0-law "$LAW" "$file" >"$TMP/out" 2>"$TMP/err"; then
@@ -84,6 +95,14 @@ expect_reject "Stage0 source refuses /dev/stdin alias" "not a regular file" \
   --stage0-law "$LAW" /dev/stdin
 expect_reject "Stage0 law refuses /dev/stdin alias" "not a regular file" \
   --stage0-law /dev/stdin "$CODE"
+expect_reject_with_stdin "Stage0 source rejects regular redirected /dev/stdin alias" \
+  "path is not a regular file" "$CODE" --stage0-law "$LAW" /dev/stdin
+expect_reject_with_stdin "Stage0 law rejects regular redirected /dev/stdin alias" \
+  "path is not a regular file" "$LAW" --stage0-law /dev/stdin "$CODE"
+expect_reject_with_stdin "Stage0 source rejects regular redirected /dev/fd/0 alias" \
+  "not a regular file" "$CODE" --stage0-law "$LAW" /dev/fd/0
+expect_reject_with_stdin "Stage0 law rejects regular redirected /dev/fd/0 alias" \
+  "not a regular file" "$LAW" --stage0-law /dev/fd/0 "$CODE"
 mkfifo "$TMP/nonregular.fifo"
 expect_reject "Stage0 law refuses FIFO without blocking" "not a regular file" \
   --stage0-law "$TMP/nonregular.fifo" "$CODE"
@@ -92,6 +111,9 @@ cp "$LAW" "$TMP/wrong-law.md"
 printf '\n' >>"$TMP/wrong-law.md"
 expect_reject "substituted law refuses before output" "Stage0 law digest mismatch" \
   --stage0-law "$TMP/wrong-law.md" "$CODE"
+printf '%s' '(machine malformed' >"$TMP/malformed-source.rune"
+expect_reject "wrong law dominates malformed source before parse" "Stage0 law digest mismatch" \
+  --stage0-law "$TMP/wrong-law.md" "$TMP/malformed-source.rune"
 
 cp "$CODE" "$TMP/mutated.rune"
 printf '\n' >>"$TMP/mutated.rune"
