@@ -18,10 +18,10 @@ finite-input-ir-section-omission-mutation 15-pass-1-fail
 finite-input-ir-section-restoration pre-oracle-16-pass-0-fail
 source-byte-mutation zero-stdout-refusal-pass
 
-candidate-scry-sha256 a18251a05e93b980374caa1191bb1cf0df85943df80cbb9104f6cd1e25bab85b
+candidate-scry-sha256 4a1fb7a4ecd81110f4e0fe895602e2192e8e87f91c4a0845293775f369b38a1e
 independent-oracle-sha256s 0cf93f836736318717a78363cba346b15c762e06d9668a05483b20ddbb047507
 independent-oracle-manifest-sha256 ac7dc1efeb12cd52449d020b39543c3e61713196be352482e57b5fceb1ea35ed
-independent-reference-lowerer-sha256 7cc1ed9365e3449601038d13dc4202daa7285c5ca78e6ee8514db53d0d222c67
+independent-reference-lowerer-sha256 06bb4839b25e8958bc0482506bd937b6e24e392986e12d7a99335cd641572ba9
 independent-reference-candidate-scry-invoked false
 
 source fsm/rune-finite-input-code-v1.machine.rune
