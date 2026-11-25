@@ -13,9 +13,11 @@ ADVANCED="$ROOT/fsm/rune-finite-input-advanced-test.machine.rune"
 RESULT_ORACLE="$ROOT/fsm/rune-finite-input-result-oracle-test.machine.rune"
 OVERLAP="$ROOT/fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune"
 P2P7_TEST="$ROOT/fsm/rune-p2p7-smith-custody-test-v1.machine.rune"
+P2P8_TEST="$ROOT/fsm/rune-p2p8-rftb-test-v1.machine.rune"
 LEGACY_STDIN="$ROOT/src/ocaml/test/fixtures/scry-stdin/one.machine.rune"
 REFERENCE="$ROOT/src/ocaml/test/fixtures/finite-input-p0"
 P2P7_FREEZE="$ROOT/src/ocaml/test/fixtures/finite-input-p2p7-freeze"
+P2P8_FREEZE="$ROOT/src/ocaml/test/fixtures/finite-input-p2p8-freeze"
 EXPECTED_LAW="12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a"
 
 TMP="$(mktemp -d)"
@@ -62,11 +64,28 @@ expect_accept() {
   fi
 }
 
+expect_accept_exact() {
+  desc="$1"; file="$2"; fixture="$3"
+  if "$SCRY" --stage0-law "$LAW" "$file" >"$TMP/out" 2>"$TMP/err"; then
+    if [ ! -s "$TMP/out" ] || [ -s "$TMP/err" ]; then
+      bad "$desc: expected nonempty IR and empty stderr"
+    elif cmp -s "$TMP/out" "$fixture"; then ok "$desc"
+    else bad "$desc: candidate IR differs from independent byte fixture"
+    fi
+  else
+    bad "$desc: $(cat "$TMP/err")"
+  fi
+}
+
 echo "finite-input P0 tests"
 
 if (cd "$P2P7_FREEZE" && ruby verify_freeze.rb >/dev/null); then
   ok "independent fifth-source freeze manifest"
 else bad "independent fifth-source freeze verification failure"; fi
+
+if (cd "$P2P8_FREEZE" && shasum -a 256 -c MANIFEST.sha256 >/dev/null && ruby verify_freeze.rb >/dev/null); then
+  ok "independent sixth-source freeze manifest"
+else bad "independent sixth-source freeze verification failure"; fi
 
 if (cd "$REFERENCE" && shasum -a 256 -c SHA256SUMS >/dev/null); then
   ok "independent oracle packet checksums"
@@ -131,6 +150,11 @@ printf '\n' >>"$TMP/mutated-p2p7.rune"
 expect_reject "changed fifth source refuses the exact-byte allowlist" "source bytes are not authorized" \
   --stage0-law "$LAW" "$TMP/mutated-p2p7.rune"
 
+cp "$P2P8_TEST" "$TMP/mutated-p2p8.rune"
+printf '\n' >>"$TMP/mutated-p2p8.rune"
+expect_reject "changed sixth source refuses the exact-byte allowlist" "source bytes are not authorized" \
+  --stage0-law "$LAW" "$TMP/mutated-p2p8.rune"
+
 expect_accept "G2 CODE source matches independent IR" "$CODE" \
   "rune-finite-input-code-v1.semantic-ir.sexp"
 expect_accept "frozen Advanced TEST matches independent IR" "$ADVANCED" \
@@ -141,6 +165,8 @@ expect_accept "frozen overlap TEST matches independent IR without deduplication"
   "rune-finite-input-overlap-mutant.semantic-ir.sexp"
 expect_accept "frozen P2.7 custody TEST matches independent IR" "$P2P7_TEST" \
   "rune-p2p7-smith-custody-test-v1.semantic-ir.sexp"
+expect_accept_exact "frozen P2.8 RFTB TEST matches independent IR" "$P2P8_TEST" \
+  "$P2P8_FREEZE/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp"
 
 if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P7_TEST" \
     >"$TMP/p2p7.ir" 2>"$TMP/p2p7.id" \
@@ -148,6 +174,13 @@ if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P7_TEST" \
    && grep -q 'semantic-ir-id 873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072' "$TMP/p2p7.id"; then
   ok "fifth source canonical IR and SemanticIrId"
 else bad "fifth source IR/identity mismatch: $(cat "$TMP/p2p7.id")"; fi
+
+if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$P2P8_TEST" \
+    >"$TMP/p2p8.ir" 2>"$TMP/p2p8.id" \
+   && cmp -s "$TMP/p2p8.ir" "$P2P8_FREEZE/p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp" \
+   && grep -q 'semantic-ir-id 7b78e27ef22a90ff41fc0508dfb0ee4d90fc102b395e23153c1faca143806c7a' "$TMP/p2p8.id"; then
+  ok "sixth source canonical IR and SemanticIrId"
+else bad "sixth source IR/identity mismatch: $(cat "$TMP/p2p8.id")"; fi
 
 if "$SCRY" --stage0-law "$LAW" --emit-semantic-ir-id "$CODE" \
     >"$TMP/code.ir" 2>"$TMP/code.id"; then

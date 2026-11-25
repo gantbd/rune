@@ -1,0 +1,15 @@
+{
+  "schema": "p2p8-sixth-source-p0-oracle-v1",
+  "candidateScryInvoked": false,
+  "referenceLowererSha256": "06bb4839b25e8958bc0482506bd937b6e24e392986e12d7a99335cd641572ba9",
+  "source": "fsm/rune-p2p8-rftb-test-v1.machine.rune",
+  "sourceBytes": 63385,
+  "sourceRawSha256": "1b3233862689d931c5cd7ab6230104a5c4f45615f22376a8a265daa2100661ed",
+  "sourceBytesId": "3d3b5204058c1df474872c0deaf0e6e9a3a03148b22ed9b76a8c75d39da76239",
+  "canonicalIr": "p0/rune-p2p8-rftb-test-v1.semantic-ir.sexp",
+  "canonicalIrBytes": 96099,
+  "canonicalIrRawSha256": "6b85515c282a74e467b416b9330b05f7672b4c36f1b3a59f0675c7ccc26765f0",
+  "semanticIrId": "7b78e27ef22a90ff41fc0508dfb0ee4d90fc102b395e23153c1faca143806c7a",
+  "evidenceWord": "src/ocaml/test/fixtures/finite-input-p2p8-oracle/raw-evidence-word.bin",
+  "evidenceWordRawSha256": "c1578eb32a64a827ee49f8f64e09f7bf44609a01f19107093cb1767cbbb500f2"
+}
