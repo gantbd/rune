@@ -12,8 +12,6 @@ let authorized_subjects =
     ("32eae325aba70e474a9cb31d6b9a318d1a0129cdba60f39a2fa12c72f3600fa0",
      "352710aa69d6e4e870b02c92311ce90f335d1499b571d98f9e6c89cb9910f713") ]
 let ( let* ) = Result.bind
-let ( and* ) a b = match a,b with
-  | Ok x,Ok y -> Ok(x,y) | Error e,_ -> Error e | _,Error e -> Error e
 let error reason = Error reason
 
 let fail reason =
@@ -217,8 +215,10 @@ let decode bytes =
   if String.length bytes > max_file then error "BoundExceeded" else
   let c={bytes;pos=0} in let* magic=take c 4 in if magic<>"RFTB" then error"CodecMalformed" else
   let* version=read_u16 c in if version<>1 then error"UnsupportedSemantic" else
-  let* source=take c 32 and* law_source=take c 32 in
-  let* law=take c 32 and* ir=take c 32 in
+  let* source=take c 32 in
+  let* law_source=take c 32 in
+  let* law=take c 32 in
+  let* ir=take c 32 in
   if Finite_input_sha256.hex law_source<>law_source_id || Finite_input_sha256.hex law<>law_digest then error"RequestMismatch" else
   let* symbol_type=read_atom c in let* width=read_u8 c in let* bound=read_u16 c in
   let* cs=read_u64 c in let* ce=read_u64 c in let* ct=read_u64 c in let* co=read_u64 c in
