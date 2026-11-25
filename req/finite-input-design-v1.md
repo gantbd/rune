@@ -20,7 +20,7 @@ Only these source forms are added:
 
 The three machine clauses are either all absent or each occurs exactly once, in the displayed order. When absent, incumbent source and actor-IR behavior is byte-identical. When present, every edge contains exactly one input label, either `on-symbol` or `on-end`; legacy `(precondition ...)`, `(gate ...)`, and `(invoke ...)` on that edge are refused `UnsupportedSemantic`. Output `(emit SIGNAL)` remains output only and never becomes input.
 
-`on-symbol` TYPE must equal the declared TYPE. Duplicate machine clauses, duplicate edge labels, unknown fields, wrong arity/order/type, `L>W`, `N>65535`, noncanonical hex, and a partial finite-input declaration refuse during parsing/lowering before IR emission.
+`on-symbol` TYPE must equal the declared TYPE. Duplicate machine clauses, more than one input-label clause on the same edge, unknown fields, wrong arity/order/type, `L>W`, `N>65535`, noncanonical hex, and a partial finite-input declaration refuse during parsing/lowering before IR emission. Equal `on-symbol` literals on distinct outgoing edges are deliberately admitted so the total runtime selector can return `AmbiguousTransition`; they are not a duplicate-clause error.
 
 ## Closed semantic values
 
