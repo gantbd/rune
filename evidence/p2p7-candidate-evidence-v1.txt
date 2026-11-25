@@ -18,10 +18,10 @@ primitive7-roundtrip-comparisons 4-pass-0-fail
 primitive7-exact-report-comparisons 4-pass-0-fail
 primitive7-hard-unsupported-refusals 4-pass-0-fail
 primitive7-hostile-mutants 10-killed
-primitive7-g1-exclusion-mutants 1-killed
-primitive7-restorations 11-pass-0-fail
+primitive7-p0-codec-mutants 10-killed-exact-canonical-refusal-classes
+primitive7-restorations 20-pass-0-fail
 primitive7-clean-rerun 1-pass-0-fail
-primitive7-total-candidate-expectations 35
+primitive7-total-candidate-expectations 53
 evidence-output-pair preexisting-second-destination-refused-first-removed-existing-preserved
 
 authority exact-four-literal-semantic-ir-ids-no-fifth-sixth-pattern-default-or-chooser
@@ -35,7 +35,7 @@ failure-artifacts no-report-no-roundtrip
 bounded-transport law-2mib-ir-4mib-regular-files-only
 full-ocaml-regression dune-runtest-force-exit-0
 git-diff-check pass
-candidate-binary-sha256 b0d767359e33ee3095773dc3dd36bcd4f90d067f8ec75ba184d2c989732a233a
+candidate-binary-sha256 8fded09717e65218ee40e242665182b47a044242b2e748bfd040c80bd18744db
 
 implementation-host OCaml-replaceable-Stage0-Smith-projection
 generic-rust-smith unchanged
