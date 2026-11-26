@@ -936,7 +936,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 run_bytes(#state_ty::INITIAL, bytes)
             }
 
-            pub fn run(
+            fn run(
                 state: #state_ty,
                 transcript: profile::Transcript,
             ) -> Result<Vec<u8>, profile::TranscriptFault> {
@@ -1267,6 +1267,12 @@ fn main() {
         actor.transitions[0].invoke = Some("packet-publication".into());
         actor.rungs = vec![("closed".into(), "compelled".into())];
         let generated = render_with_lineage(&actor, &Lineage::bound(b"source", b"ir", b"smith"));
+        assert!(generated.contains("pub fn run_bytes("));
+        assert!(generated.contains("fn run("));
+        assert!(
+            !generated.contains("pub fn run("),
+            "decoded Transcript execution must remain private so every public attempt crosses canonical RAET decoding"
+        );
         let harness = r#"
 use shared::actor_profile as profile;
 use std::cell::RefCell;
@@ -1373,10 +1379,18 @@ fn main() {
     assert_eq!(fault.unwrap_err().tag, profile::TranscriptFaultTag::DescriptorMismatch);
     // The qualified runner discards `provisional` and `buffered` on this path.
 
-    let healthy = actor_profile_v1::run(DoorState::INITIAL, transcript("packet-publication")).unwrap();
+    let healthy_transcript = transcript("packet-publication");
+    let healthy = actor_profile_v1::run_bytes(
+        DoorState::INITIAL,
+        &healthy_transcript.exact_bytes,
+    ).unwrap();
     assert_eq!(&healthy[..5], b"RAER\x01");
     assert_eq!(healthy[191], 0, "healthy raw result is released");
-    let refused = actor_profile_v1::run(DoorState::INITIAL, transcript("different-valid-child")).unwrap();
+    let refused_transcript = transcript("different-valid-child");
+    let refused = actor_profile_v1::run_bytes(
+        DoorState::INITIAL,
+        &refused_transcript.exact_bytes,
+    ).unwrap();
     assert_eq!(&refused[..5], b"RAER\x01");
     assert_eq!(refused[191], 2, "sticky fault overrides provisional result");
 
