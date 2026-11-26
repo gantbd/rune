@@ -10,6 +10,11 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 runner_target="$work/runner-target"
 runner_bin="$runner_target/debug/rune-actor-profile-v1-qualified-runner"
+evidence_dir="${ACTOR_PROFILE_EVIDENCE_DIR:-}"
+if test -n "$evidence_dir"; then
+  mkdir -p "$evidence_dir"
+  : > "$evidence_dir/generated-artifacts.sha256"
+fi
 
 cd "$ocaml"
 opam exec -- dune build ./scry.exe actor/actor_invoke.exe actor/actor_profile_test.exe p1/invoke.exe frontdoor/rune.exe
@@ -20,6 +25,12 @@ build_runner() {
   local source="$1" generated="$2"
   SMITH_SCRY="$ocaml/_build/default/scry.exe" \
     "$root/src/rust/target/debug/smith" compile "$source" --target rust > "$generated"
+  if test -n "$evidence_dir"; then
+    generated_sha="$(shasum -a 256 "$generated" | awk '{print $1}')"
+    source_sha="$(shasum -a 256 "$source" | awk '{print $1}')"
+    printf '%s source=%s generated=%s\n' "$source" "$source_sha" "$generated_sha" \
+      >> "$evidence_dir/generated-artifacts.sha256"
+  fi
   ACTOR_GENERATED_RS="$generated" CARGO_TARGET_DIR="$runner_target" cargo build --offline --quiet \
     --manifest-path "$runner_manifest" --features actor-profile-v1
 }
@@ -157,5 +168,21 @@ ruby -e '
   b=File.binread(ARGV[0]);o=5+(32*4);n=b.byteslice(o,4).unpack1("N");o+=4+n+(6*8)
   abort "over-bound transcript did not yield TranscriptRefused/BoundExceeded" unless b.getbyte(o)==2 && b.getbyte(o+1)==8
 ' "$work/over-bound.raer"
+
+if test -n "$evidence_dir"; then
+  ruby -rdigest -e '
+    root, output = ARGV
+    files = Dir.glob(File.join(root, "**", "*"), File::FNM_DOTMATCH).select do |path|
+      File.file?(path) && path !~ %r{/runner-target/} &&
+        File.basename(path).match?(/(?:\.raet|\.raer|\.ir|generated\.rs)\z/)
+    end
+    File.open(output, "wb") do |file|
+      files.sort.each do |path|
+        relative = path.delete_prefix(root + "/")
+        file.puts "#{Digest::SHA256.file(path).hexdigest}  #{relative}"
+      end
+    end
+  ' "$work" "$evidence_dir/differential-artifacts.sha256"
+fi
 
 echo "actor-profile-v1 Invoke/Engrave differential qualification: PASS"
