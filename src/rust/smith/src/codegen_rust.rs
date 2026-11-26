@@ -656,6 +656,14 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 E: #evaluator_ty,
                 C: #chooser_ty,
             {
+                let _ = (
+                    &*inspected_edges,
+                    &*evaluated_obligations,
+                    &*child_lookups,
+                    &*eligible_transitions,
+                    &*chooser_calls,
+                    &*candidate_capacity,
+                );
                 match self {
                     #(#advance_arms,)*
                     _ => Err(#refusal_ty::NoEligibleTransition),
@@ -875,6 +883,46 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
 
             /// Run one exact RAET attempt and emit canonical RAER bytes.
             /// Request/lineage binding failures return before RAER construction.
+            pub fn encode_transcript_fault(
+                state: #state_ty,
+                transcript_digest: profile::Digest32,
+                fault: profile::TranscriptFault,
+            ) -> Result<Vec<u8>, profile::TranscriptFault> {
+                let source = profile::parse_prefixed_digest(
+                    #lineage_const.actor_profile_source_sha256,
+                )
+                .ok_or_else(|| profile::TranscriptFault::unavailable(
+                    profile::TranscriptFaultTag::LineageMismatch,
+                ))?;
+                let typed_ir = profile::parse_prefixed_digest(#lineage_const.typed_ir_sha256)
+                    .ok_or_else(|| profile::TranscriptFault::unavailable(
+                        profile::TranscriptFaultTag::LineageMismatch,
+                    ))?;
+                profile::encode_result(&profile::ResultRecord {
+                    classifier_identity: profile::classifier_identity(),
+                    source_sha256: source,
+                    typed_ir_sha256: typed_ir,
+                    transcript_digest,
+                    initial_state: state.as_ir_str().into(),
+                    counters: profile::Counters::default(),
+                    outcome: profile::SemanticOutcome::TranscriptRefused(fault),
+                })
+            }
+
+            pub fn run_bytes(
+                state: #state_ty,
+                bytes: &[u8],
+            ) -> Result<Vec<u8>, profile::TranscriptFault> {
+                match profile::decode_transcript(bytes) {
+                    Ok(transcript) => run(state, transcript),
+                    Err(fault) => encode_transcript_fault(
+                        state,
+                        profile::transcript_digest(bytes),
+                        fault,
+                    ),
+                }
+            }
+
             pub fn run(
                 state: #state_ty,
                 transcript: profile::Transcript,
@@ -1318,6 +1366,12 @@ fn main() {
     let refused = actor_profile_v1::run(DoorState::INITIAL, transcript("different-valid-child")).unwrap();
     assert_eq!(&refused[..5], b"RAER\x01");
     assert_eq!(refused[191], 2, "sticky fault overrides provisional result");
+
+    let mut hostile = transcript("packet-publication").exact_bytes;
+    hostile[4] = 0xff;
+    let codec_refused = actor_profile_v1::run_bytes(DoorState::INITIAL, &hostile).unwrap();
+    assert_eq!(codec_refused[191], 2);
+    assert_eq!(codec_refused[192], profile::TranscriptFaultTag::MalformedCodec as u8);
 }
 "#;
         let nonce = std::time::SystemTime::now()

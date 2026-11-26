@@ -1,0 +1,14 @@
+[package]
+name = "rune-actor-profile-v1-qualified-runner"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[features]
+actor-profile-v1 = []
+
+[dependencies]
+shared = { path = "../../../shared" }
+sha2 = "0.10"
+
+[workspace]
