@@ -240,7 +240,7 @@ let decode bytes =
   if Finite_input_sha256.hex law_source<>law_source_id || Finite_input_sha256.hex law<>law_digest then error"RequestMismatch" else
   let* symbol_type=read_atom c in let* width=read_u8 c in let* bound=read_u16 c in
   let* cs=read_u64 c in let* ce=read_u64 c in let* ct=read_u64 c in let* co=read_u64 c in
-  if width>32 || cs<>Int64.of_int(1+width) || ce<>1L || ct<>1L || co<>1L then error"ArithmeticOverflow" else
+  if width>32 then error"BoundExceeded" else
   let* state_count=read_u32 c in if state_count>65535 || state_count=0 then error"BoundExceeded" else
   let rec atoms n acc = if n=0 then Ok(List.rev acc) else let* x=read_atom c in atoms(n-1)(x::acc) in
   let* states=atoms state_count [] in if List.length(List.sort_uniq String.compare states)<>state_count then error"CodecNoncanonical" else

@@ -119,10 +119,16 @@ Dir.mktmpdir("p2p8-candidate") do |tmp|
   invalid_utf8 = base.dup
   invalid_utf8.setbyte(136, 0xff)
   run_mutant.call("atom-invalid-utf8", invalid_utf8, base_subject.fetch("artifactId"), base_args, "CodecMalformed")
+  wrong_width = base.dup
+  wrong_width.setbyte(160, 1)
+  run_mutant.call("width-substitution", wrong_width, base_subject.fetch("artifactId"), base_args, "RequestMismatch")
+  wrong_cost = base.dup
+  wrong_cost[163, 8] = [2].pack("Q<")
+  run_mutant.call("cost-substitution", wrong_cost, base_subject.fetch("artifactId"), base_args, "RequestMismatch")
 
   [["magic", 0], ["version", 4], ["source-id", 6], ["law-source-id", 38],
-   ["law-digest", 70], ["ir-id", 102], ["width", 160],
-   ["bound", 161], ["cost", 163], ["state-count", 195], ["state", 201],
+   ["law-digest", 70], ["ir-id", 102],
+   ["bound", 161], ["state-count", 195], ["state", 201],
    ["initial-index", 239], ["signal-count", 243], ["signal", 249],
    ["transition-count", 270], ["ordinal", 274], ["from-index", 278],
    ["to-index", 282], ["label", 286]].each do |name, offset|
