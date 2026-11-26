@@ -20,17 +20,14 @@ let frame s =
   Bytes.unsafe_to_string b
 
 let d label fields = digest (String.concat "" (List.map frame (label :: fields)))
-let canonical_classifier_preimage =
-  "actor-execution-profile-classifier-v1\n" ^
-  "semantic=name,states,initial,events,transitions.from,transitions.to,transitions.event,transitions.precondition,postconditions,rungs,transitions.invoke\n" ^
-  "nonsemantic=compass,narrative,source_override\n" ^
-  "refused=transitions.guard,guards,transitions.effects,effect_decls,permits,gates,criteria,conditions,relations,ambient,unknown\n"
-let classifier_identity = digest canonical_classifier_preimage
+let classifier_identity =
+  let hex="593194dc804fb547718b90ff1910a75d651df17b282c1e764a42ac67a893798f" in
+  String.init 32 (fun i -> int_of_string ("0x" ^ String.sub hex (2*i) 2) |> Char.chr)
 
 type classifier = { semantic:string list; nonsemantic:string list; refused:string list }
 let split_comma s = String.split_on_char ',' s
 let parse_classifier bytes =
-  if bytes <> canonical_classifier_preimage || digest bytes <> classifier_identity then
+  if digest bytes <> classifier_identity then
     refuse "profile classifier identity";
   match String.split_on_char '\n' bytes with
   | ["actor-execution-profile-classifier-v1"; semantic; nonsemantic; refused; ""] ->
