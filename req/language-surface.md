@@ -9,7 +9,7 @@ superseded and is **not** the grammar for this corpus.
 Each file contains one S-expression with a literal head. The current top-level
 heads recognized by `scry` are `machine`, `state`, `gate`, `realm`, `world`,
 `config`, `workspace`, `forge`, `grounding`, `lattice`, `fold`, `flow`, and
-`domain`. A typed
+`domain`, and `domain-test`. A typed
 filename such as `name.machine.rune` must agree with its top-level head; a
 bare `name.rune` is accepted. `scry` enforces the exact clauses and nested
 shapes for each head, including complete Rosetta fields, references, FSM
@@ -33,9 +33,11 @@ namespace-qualified references are handled by `ref_resolve`
 and `rune_loader`. See [`self-assessment.md`](self-assessment.md) for the
 Rune-only corpus check.
 
-`domain` is a separate closed non-Turing executable artifact kind. Its exact
-version-one schema, codec, effect-port, material-separation, instrumentation,
-and assurance boundary is specified in [`domain-artifacts.md`](domain-artifacts.md).
+`domain` CODE and material-bound `domain-test` TEST are separate closed
+non-Turing executable artifact kinds. Their exact version-one schema, codec,
+effect-request-data, explicit-result-resumption, total-decision, bounded-fold, material-separation,
+instrumentation, and assurance boundary is specified in
+[`domain-artifacts.md`](domain-artifacts.md).
 
 There is not yet a complete, separately maintained EBNF projection of every
 current dialect. That documentation gap must not be filled by treating the

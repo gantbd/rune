@@ -1,0 +1,7 @@
+(domain RejectUnbounded
+  (version 1)
+  (module reject_unbounded)
+  (types (record Owner (field events (bounded-seq u64 65537))))
+  (ports)
+  (functions)
+  (codecs))

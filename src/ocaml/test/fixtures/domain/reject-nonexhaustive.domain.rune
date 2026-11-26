@@ -1,0 +1,9 @@
+(domain RejectNonexhaustive
+  (version 1)
+  (module reject_nonexhaustive)
+  (types (newtype Marker u64))
+  (ports)
+  (functions
+    (function unwrap (args (arg value (option u64))) (returns u64)
+      (body (match (arg value) (case Some (bind present) (arg present))))))
+  (codecs))

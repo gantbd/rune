@@ -1,0 +1,5 @@
+(domain RejectAmbientTime
+  (version 1) (module reject_ambient_time)
+  (types (newtype Tick u64)) (ports)
+  (functions (function now (args) (returns u64) (body (ambient-time))))
+  (codecs))

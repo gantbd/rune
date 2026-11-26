@@ -1,0 +1,5 @@
+(domain RejectForgedResult
+  (version 1) (module reject_forged_result)
+  (types (newtype Value u64)) (ports)
+  (functions (function forge (args (arg value u64)) (returns u64) (body (forge-result (arg value)))))
+  (codecs))

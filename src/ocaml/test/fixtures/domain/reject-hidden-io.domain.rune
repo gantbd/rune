@@ -1,0 +1,5 @@
+(domain RejectHiddenIo
+  (version 1) (module reject_hidden_io)
+  (types (newtype Value u64)) (ports)
+  (functions (function read (args) (returns u64) (body (io-read "owner.store"))))
+  (codecs))
