@@ -640,6 +640,292 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 }
             }
         }
+
+        /// Canonical Actor Execution Profile v1 adapter.  It is additive: the
+        /// raw evaluator, chooser, and observer traits above remain unchanged.
+        /// Consumers enable the `actor-profile-v1` feature and provide Rune's
+        /// `shared` crate to obtain the RAET -> controller -> RAER entrypoint.
+        #[cfg(feature = "actor-profile-v1")]
+        pub mod actor_profile_v1 {
+            use super::*;
+            use shared::actor_profile as profile;
+            use std::cell::RefCell;
+            use std::rc::Rc;
+
+            #[derive(Debug)]
+            struct Core {
+                replay: Option<profile::TranscriptReplay>,
+                source: profile::Digest32,
+                typed_ir: profile::Digest32,
+            }
+
+            struct Evaluator {
+                core: Rc<RefCell<Core>>,
+            }
+
+            impl #evaluator_ty for Evaluator {
+                fn evaluate(&mut self, obligation: &#obligation_ty) -> bool {
+                    let kind = match obligation.kind {
+                        #obligation_kind_ty::Precondition => profile::ObligationKind::Precondition,
+                        #obligation_kind_ty::Postcondition => profile::ObligationKind::Postcondition,
+                    };
+                    let descriptor = profile::ObligationDescriptor {
+                        machine: obligation.machine.into(),
+                        from: obligation.from.into(),
+                        to: obligation.to.into(),
+                        signal: obligation.signal.into(),
+                        kind,
+                        expression: obligation.expression.into(),
+                        digest: profile::obligation_digest(
+                            obligation.machine,
+                            obligation.from,
+                            obligation.to,
+                            obligation.signal,
+                            kind,
+                            obligation.expression,
+                        ),
+                    };
+                    self.core
+                        .borrow_mut()
+                        .replay
+                        .as_mut()
+                        .expect("qualified runner retains replay during controller call")
+                        .evaluate(&descriptor)
+                }
+
+                fn settle_invocation(
+                    &mut self,
+                    invocation: &#invocation_ty,
+                ) -> #invocation_verdict_ty {
+                    let descriptor = profile::InvocationDescriptor {
+                        machine: invocation.machine.into(),
+                        from: invocation.from.into(),
+                        to: invocation.to.into(),
+                        signal: invocation.signal.into(),
+                        child: invocation.child.into(),
+                        digest: profile::invocation_digest(
+                            invocation.machine,
+                            invocation.from,
+                            invocation.to,
+                            invocation.signal,
+                            invocation.child,
+                        ),
+                    };
+                    match self
+                        .core
+                        .borrow_mut()
+                        .replay
+                        .as_mut()
+                        .expect("qualified runner retains replay during controller call")
+                        .settle_invocation(&descriptor)
+                    {
+                        profile::InvocationVerdict::Succeeded => #invocation_verdict_ty::Succeeded,
+                        profile::InvocationVerdict::Refused => #invocation_verdict_ty::Refused,
+                        profile::InvocationVerdict::Unknown => #invocation_verdict_ty::Unknown,
+                    }
+                }
+            }
+
+            struct Chooser {
+                core: Rc<RefCell<Core>>,
+            }
+
+            impl #chooser_ty for Chooser {
+                fn choose(
+                    &mut self,
+                    state: #state_ty,
+                    eligible: &[#candidate_ty],
+                ) -> Option<usize> {
+                    let core = self.core.borrow();
+                    let candidates: Vec<profile::Candidate> = eligible
+                        .iter()
+                        .map(|candidate| {
+                            let digest = profile::candidate_digest(
+                                &profile::classifier_identity(),
+                                &core.source,
+                                &core.typed_ir,
+                                candidate.authored_edge_ordinal,
+                                candidate.from_state,
+                                candidate.to_state,
+                                candidate.emitted_signal,
+                            );
+                            profile::Candidate {
+                                authored_edge_ordinal: candidate.authored_edge_ordinal,
+                                from_state: candidate.from_state.into(),
+                                to_state: candidate.to_state.into(),
+                                emitted_signal: candidate.emitted_signal.into(),
+                                digest,
+                            }
+                        })
+                        .collect();
+                    drop(core);
+                    self.core
+                        .borrow_mut()
+                        .replay
+                        .as_mut()
+                        .expect("qualified runner retains replay during controller call")
+                        .choose(state.as_ir_str(), &candidates)
+                }
+            }
+
+            #[derive(Default)]
+            struct Observer {
+                buffered: Option<#observation_ty>,
+            }
+
+            impl #observer_ty for Observer {
+                fn observe(&mut self, observation: &#observation_ty) {
+                    self.buffered = Some(*observation);
+                }
+            }
+
+            fn malformed_generated_result() -> profile::SemanticOutcome {
+                profile::SemanticOutcome::MachineRefused(
+                    profile::MachineRefusal::InvalidGeneratedEdge,
+                )
+            }
+
+            fn semantic_outcome(
+                raw: Result<#advanced_ty, #refusal_ty>,
+            ) -> Result<profile::SemanticOutcome, profile::TranscriptFault> {
+                let outcome = match raw {
+                    Ok(advanced) => profile::SemanticOutcome::Advanced {
+                        final_state: advanced.state.as_ir_str().into(),
+                        emitted_signal: advanced.signal.as_ir_str().into(),
+                    },
+                    Err(#refusal_ty::NoEligibleTransition) =>
+                        profile::SemanticOutcome::MachineRefused(
+                            profile::MachineRefusal::NoEligibleTransition,
+                        ),
+                    Err(#refusal_ty::PreconditionDenied { obligation_digest }) =>
+                        profile::parse_prefixed_digest(obligation_digest)
+                            .map(profile::MachineRefusal::PreconditionDenied)
+                            .map(profile::SemanticOutcome::MachineRefused)
+                            .unwrap_or_else(malformed_generated_result),
+                    Err(#refusal_ty::InvokedMachineRefused { invocation_digest }) =>
+                        profile::parse_prefixed_digest(invocation_digest)
+                            .map(profile::MachineRefusal::InvokedMachineRefused)
+                            .map(profile::SemanticOutcome::MachineRefused)
+                            .unwrap_or_else(malformed_generated_result),
+                    Err(#refusal_ty::InvokedMachineUnknown { invocation_digest }) =>
+                        profile::parse_prefixed_digest(invocation_digest)
+                            .map(profile::MachineRefusal::InvokedMachineUnknown)
+                            .map(profile::SemanticOutcome::MachineRefused)
+                            .unwrap_or_else(malformed_generated_result),
+                    Err(#refusal_ty::PostconditionDenied { obligation_digest }) =>
+                        profile::parse_prefixed_digest(obligation_digest)
+                            .map(profile::MachineRefusal::PostconditionDenied)
+                            .map(profile::SemanticOutcome::MachineRefused)
+                            .unwrap_or_else(malformed_generated_result),
+                    Err(#refusal_ty::CompelledCardinality { eligible }) =>
+                        profile::SemanticOutcome::MachineRefused(
+                            profile::MachineRefusal::CompelledCardinality(
+                                u64::try_from(eligible).map_err(|_| {
+                                    profile::TranscriptFault::unavailable(
+                                        profile::TranscriptFaultTag::CounterOverflow,
+                                    )
+                                })?,
+                            ),
+                        ),
+                    Err(#refusal_ty::ChoiceDeclined) =>
+                        profile::SemanticOutcome::MachineRefused(
+                            profile::MachineRefusal::ChoiceDeclined,
+                        ),
+                    Err(#refusal_ty::ChoiceOutOfRange { selected, eligible }) =>
+                        profile::SemanticOutcome::MachineRefused(
+                            profile::MachineRefusal::ChoiceOutOfRange {
+                                selected: u64::try_from(selected).map_err(|_| {
+                                    profile::TranscriptFault::unavailable(
+                                        profile::TranscriptFaultTag::CounterOverflow,
+                                    )
+                                })?,
+                                eligible: u64::try_from(eligible).map_err(|_| {
+                                    profile::TranscriptFault::unavailable(
+                                        profile::TranscriptFaultTag::CounterOverflow,
+                                    )
+                                })?,
+                            },
+                        ),
+                    Err(#refusal_ty::InvalidGeneratedEdge) => malformed_generated_result(),
+                };
+                Ok(outcome)
+            }
+
+            /// Run one exact RAET attempt and emit canonical RAER bytes.
+            /// Request/lineage binding failures return before RAER construction.
+            pub fn run(
+                state: #state_ty,
+                transcript: profile::Transcript,
+            ) -> Result<Vec<u8>, profile::TranscriptFault> {
+                let source = profile::parse_prefixed_digest(#lineage_const.source_sha256)
+                    .ok_or_else(|| profile::TranscriptFault::unavailable(
+                        profile::TranscriptFaultTag::LineageMismatch,
+                    ))?;
+                let typed_ir = profile::parse_prefixed_digest(#lineage_const.typed_ir_sha256)
+                    .ok_or_else(|| profile::TranscriptFault::unavailable(
+                        profile::TranscriptFaultTag::LineageMismatch,
+                    ))?;
+                let initial_state = state.as_ir_str().to_owned();
+                let transcript_digest = transcript.digest;
+                let replay = profile::TranscriptReplay::bind(
+                    transcript,
+                    profile::classifier_identity(),
+                    source,
+                    typed_ir,
+                    state.as_ir_str(),
+                );
+                let core = Rc::new(RefCell::new(Core {
+                    replay: Some(replay),
+                    source,
+                    typed_ir,
+                }));
+                let mut evaluator = Evaluator { core: core.clone() };
+                let mut chooser = Chooser { core: core.clone() };
+                let mut observer = Observer::default();
+                let provisional = state.advance(&mut evaluator, &mut chooser, &mut observer);
+                drop(evaluator);
+                drop(chooser);
+
+                let observation = observer.buffered.expect(
+                    "generated controller always supplies one privately buffered observation",
+                );
+                let mut core = Rc::try_unwrap(core)
+                    .expect("qualified runner exclusively owns replay after controller return")
+                    .into_inner();
+                let replay = core.replay.take().expect("qualified runner owns replay");
+                let (evaluated, child_lookups, chooser_calls) = replay.callback_counters();
+                let consumed = replay.consumed_exchanges();
+                let outcome = match replay.finish() {
+                    Ok(_) => semantic_outcome(provisional)?,
+                    Err(fault) => profile::SemanticOutcome::TranscriptRefused(fault),
+                };
+                let counters = profile::Counters {
+                    inspected_edges: u64::try_from(observation.inspected_edges).map_err(|_| {
+                        profile::TranscriptFault::unavailable(
+                            profile::TranscriptFaultTag::CounterOverflow,
+                        )
+                    })?,
+                    evaluated_obligations: evaluated,
+                    child_lookups,
+                    eligible_candidates: u64::try_from(observation.eligible_transitions).map_err(|_| {
+                        profile::TranscriptFault::unavailable(
+                            profile::TranscriptFaultTag::CounterOverflow,
+                        )
+                    })?,
+                    chooser_calls,
+                    consumed_exchanges: consumed,
+                };
+                profile::encode_result(&profile::ResultRecord {
+                    classifier_identity: profile::classifier_identity(),
+                    source_sha256: source,
+                    typed_ir_sha256: typed_ir,
+                    transcript_digest,
+                    initial_state,
+                    counters,
+                    outcome,
+                })
+            }
+        }
     };
 
     // Parse the generated tokens as a full Rust file — this is the proof that the
@@ -882,7 +1168,7 @@ fn main() {
         actor.transitions.truncate(1);
         actor.transitions[0].invoke = Some("packet-publication".into());
         actor.rungs = vec![("closed".into(), "compelled".into())];
-        let generated = render(&actor);
+        let generated = render_with_lineage(&actor, &Lineage::bound(b"source", b"ir", b"smith"));
         let harness = r#"
 use shared::actor_profile as profile;
 use std::cell::RefCell;
@@ -939,8 +1225,8 @@ impl DoorObserver for Observe {
 }
 
 fn transcript(child: &str) -> profile::Transcript {
-    let source = [1u8; 32];
-    let ir = [2u8; 32];
+    let source = profile::sha256(b"source");
+    let ir = profile::sha256(b"ir");
     let descriptor = profile::InvocationDescriptor {
         machine: "door".into(), from: "closed".into(), to: "open".into(),
         signal: "open".into(), child: child.into(),
@@ -988,6 +1274,13 @@ fn main() {
     assert_eq!(buffered.child_lookups, 1);
     assert_eq!(fault.unwrap_err().tag, profile::TranscriptFaultTag::DescriptorMismatch);
     // The qualified runner discards `provisional` and `buffered` on this path.
+
+    let healthy = actor_profile_v1::run(DoorState::INITIAL, transcript("packet-publication")).unwrap();
+    assert_eq!(&healthy[..5], b"RAER\x01");
+    assert_eq!(healthy[191], 0, "healthy raw result is released");
+    let refused = actor_profile_v1::run(DoorState::INITIAL, transcript("different-valid-child")).unwrap();
+    assert_eq!(&refused[..5], b"RAER\x01");
+    assert_eq!(refused[191], 2, "sticky fault overrides provisional result");
 }
 "#;
         let nonce = std::time::SystemTime::now()
@@ -1004,7 +1297,7 @@ fn main() {
         std::fs::write(
             directory.join("Cargo.toml"),
             format!(
-                "[package]\nname = \"actor-profile-adapter-check\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nshared = {{ path = {:?} }}\n",
+                "[package]\nname = \"actor-profile-adapter-check\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[features]\nactor-profile-v1 = []\n\n[dependencies]\nshared = {{ path = {:?} }}\n",
                 shared
             ),
         )
@@ -1015,7 +1308,13 @@ fn main() {
         )
         .expect("write adapter source");
         let run = Command::new("cargo")
-            .args(["run", "--offline", "--quiet"])
+            .args([
+                "run",
+                "--offline",
+                "--quiet",
+                "--features",
+                "actor-profile-v1",
+            ])
             .current_dir(&directory)
             .env("CARGO_TARGET_DIR", directory.join("target"))
             .status()

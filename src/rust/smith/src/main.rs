@@ -862,11 +862,41 @@ struct ValidatedActor {
     typed_ir: Vec<u8>,
 }
 
+fn actor_profile_bound(label: &str, len: usize) -> Result<(), String> {
+    if len > shared::actor_profile::MAX_PROFILE_BYTES {
+        Err(format!(
+            "Actor Profile v1 {label} exceeds {} byte bound",
+            shared::actor_profile::MAX_PROFILE_BYTES
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn actor_profile_bound_is_exact() {
+    assert!(actor_profile_bound("source", shared::actor_profile::MAX_PROFILE_BYTES).is_ok());
+    assert!(actor_profile_bound("source", shared::actor_profile::MAX_PROFILE_BYTES + 1).is_err());
+}
+
+fn enforce_actor_profile_bound(label: &str, len: usize) {
+    if let Err(error) = actor_profile_bound(label, len) {
+        observability::category("actor-profile-bound-refused");
+        observability::saturated();
+        eprintln!("smith: {error}");
+        process::exit(3);
+    }
+}
+
 fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
     observability::stage("validated");
     let source = if file.as_os_str() == "-" {
         let mut source = String::new();
-        match std::io::stdin().read_to_string(&mut source) {
+        let limit = u64::try_from(shared::actor_profile::MAX_PROFILE_BYTES)
+            .expect("profile byte bound fits u64")
+            + 1;
+        match std::io::stdin().take(limit).read_to_string(&mut source) {
             Ok(_) => source,
             Err(e) => {
                 eprintln!("smith: cannot read source from stdin: {e}");
@@ -874,6 +904,14 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             }
         }
     } else {
+        if let Ok(metadata) = std::fs::metadata(file) {
+            let over_bound = usize::try_from(metadata.len())
+                .map(|len| len > shared::actor_profile::MAX_PROFILE_BYTES)
+                .unwrap_or(true);
+            if over_bound {
+                enforce_actor_profile_bound("source", usize::MAX);
+            }
+        }
         match std::fs::read_to_string(file) {
             Ok(source) => source,
             Err(e) => {
@@ -882,6 +920,7 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             }
         }
     };
+    enforce_actor_profile_bound("source", source.len());
     let canonical_source = match fmt::format_source(&source) {
         Ok(source) => source,
         Err(e) => {
@@ -889,6 +928,7 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             process::exit(2);
         }
     };
+    enforce_actor_profile_bound("canonical source", canonical_source.len());
 
     let output = if file.as_os_str() == "-" {
         let mut child = match std::process::Command::new(scry)
@@ -939,7 +979,9 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
     if !output.status.success() {
         process::exit(output.status.code().unwrap_or(1));
     }
+    enforce_actor_profile_bound("typed IR transport", output.stdout.len());
     let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
+    enforce_actor_profile_bound("typed IR", typed_ir.len());
     let value = match shared::parse(&typed_ir) {
         Ok(value) => value,
         Err(e) => {
