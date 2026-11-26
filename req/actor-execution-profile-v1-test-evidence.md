@@ -29,10 +29,13 @@ checks exact RAER size and the shared transcript codec ceiling. These are unit
 boundary proofs; the differential runner supplies the operational over-bound
 request and restoration gate.
 
-The named tests are behavioral mutant kills. The current harness does not
-materialize and compile a separate source rewrite for every listed mutant; that
-broader mutation-campaign automation is maturity work, not evidence claimed by
-this map.
+`run_actor_profile_v1_mutation_tests.rb` materializes every named perturbation
+as one exact implementation-source rewrite in an isolated candidate export.
+Each rewrite must make its mapped qualification command fail. The harness then
+restores the pristine file, verifies the complete requirement/FSM/tool/adapter/
+fixture identity manifest before the next row, and finishes with the restored
+Invoke/Engrave differential baseline. A surviving perturbation, restoration
+drift, or failed clean baseline fails the campaign.
 
 ## Closed codec matrix
 

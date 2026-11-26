@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-native-aot-spike clean clean-links
+.PHONY: help build rust ocaml link self-assess test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-actor-profile-v1-mutations test-native-aot-spike clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -23,6 +23,7 @@ help:
 	@echo "  make test-smith-roundtrip   verify presentation roundtrip on isolated fixtures"
 	@echo "  make test-domain-artifact   qualify closed domain CODE/TEST materials"
 	@echo "  make test-actor-profile-v1  qualify Invoke/Engrave Actor Profile equivalence"
+	@echo "  make test-actor-profile-v1-mutations  prove Actor Profile regression sensitivity/restoration"
 	@echo "  make test-native-aot-spike  run the bounded native transition-kernel suite"
 	@echo "Knowledge corpus:"
 	@echo "  Dendrite-facing FSMs and SMEs are assessed by the sibling runes repository"
@@ -57,6 +58,9 @@ test-domain-artifact:
 
 test-actor-profile-v1:
 	bash $(OCAML_DIR)/test/run_actor_profile_v1_invoke_tests.sh
+
+test-actor-profile-v1-mutations:
+	ruby $(OCAML_DIR)/test/run_actor_profile_v1_mutation_tests.rb
 
 test-native-aot-spike:
 	bash $(RUST_DIR)/smith/test/run_native_aot_spike.sh
