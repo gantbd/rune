@@ -668,7 +668,10 @@ impl<'a> Decoder<'a> {
     }
 }
 
-fn decode_obligation(decoder: &mut Decoder<'_>) -> Result<ObligationDescriptor, TranscriptFault> {
+fn decode_obligation(
+    decoder: &mut Decoder<'_>,
+    exchange_ordinal: u32,
+) -> Result<ObligationDescriptor, TranscriptFault> {
     let machine = decoder.text()?;
     let from = decoder.text()?;
     let to = decoder.text()?;
@@ -677,8 +680,9 @@ fn decode_obligation(decoder: &mut Decoder<'_>) -> Result<ObligationDescriptor, 
         "precondition" => ObligationKind::Precondition,
         "postcondition" => ObligationKind::Postcondition,
         _ => {
-            return Err(TranscriptFault::unavailable(
+            return Err(TranscriptFault::at(
                 TranscriptFaultTag::MalformedCodec,
+                exchange_ordinal,
             ))
         }
     };
@@ -688,7 +692,7 @@ fn decode_obligation(decoder: &mut Decoder<'_>) -> Result<ObligationDescriptor, 
     if actual != digest {
         return Err(TranscriptFault {
             tag: TranscriptFaultTag::DescriptorMismatch,
-            exchange_ordinal: u32::MAX,
+            exchange_ordinal,
             expected: Some(actual),
             actual: Some(digest),
         });
@@ -704,7 +708,10 @@ fn decode_obligation(decoder: &mut Decoder<'_>) -> Result<ObligationDescriptor, 
     })
 }
 
-fn decode_invocation(decoder: &mut Decoder<'_>) -> Result<InvocationDescriptor, TranscriptFault> {
+fn decode_invocation(
+    decoder: &mut Decoder<'_>,
+    exchange_ordinal: u32,
+) -> Result<InvocationDescriptor, TranscriptFault> {
     let machine = decoder.text()?;
     let from = decoder.text()?;
     let to = decoder.text()?;
@@ -715,7 +722,7 @@ fn decode_invocation(decoder: &mut Decoder<'_>) -> Result<InvocationDescriptor, 
     if actual != digest {
         return Err(TranscriptFault {
             tag: TranscriptFaultTag::DescriptorMismatch,
-            exchange_ordinal: u32::MAX,
+            exchange_ordinal,
             expected: Some(actual),
             actual: Some(digest),
         });
@@ -735,6 +742,7 @@ fn decode_candidate(
     classifier: &Digest32,
     source: &Digest32,
     typed_ir: &Digest32,
+    exchange_ordinal: u32,
 ) -> Result<Candidate, TranscriptFault> {
     let authored_edge_ordinal = decoder.u32()?;
     let from_state = decoder.text()?;
@@ -753,7 +761,7 @@ fn decode_candidate(
     if actual != digest {
         return Err(TranscriptFault {
             tag: TranscriptFaultTag::CandidateSetMismatch,
-            exchange_ordinal: u32::MAX,
+            exchange_ordinal,
             expected: Some(actual),
             actual: Some(digest),
         });
@@ -807,7 +815,7 @@ pub fn decode_transcript(bytes: &[u8]) -> Result<Transcript, TranscriptFault> {
         let kind = decoder.u8()?;
         let exchange = match kind {
             0 => {
-                let descriptor = decode_obligation(&mut decoder)?;
+                let descriptor = decode_obligation(&mut decoder, ordinal)?;
                 let answer = match decoder.u8()? {
                     0 => false,
                     1 => true,
@@ -825,7 +833,7 @@ pub fn decode_transcript(bytes: &[u8]) -> Result<Transcript, TranscriptFault> {
                 }
             }
             1 => {
-                let descriptor = decode_invocation(&mut decoder)?;
+                let descriptor = decode_invocation(&mut decoder, ordinal)?;
                 let verdict = match decoder.u8()? {
                     0 => InvocationVerdict::Succeeded,
                     1 => InvocationVerdict::Refused,
@@ -863,6 +871,7 @@ pub fn decode_transcript(bytes: &[u8]) -> Result<Transcript, TranscriptFault> {
                         &classifier_identity,
                         &source_sha256,
                         &typed_ir_sha256,
+                        ordinal,
                     )?);
                 }
                 let candidate_set = decoder.digest()?;
