@@ -1,0 +1,26 @@
+(grounding toolchain-roundtrip
+  (rosetta
+    (intent "qualify lossless presentation roundtrip using an isolated Rune-owned fixture")
+    (values exactness boundedness)
+    (outcomes "the recovered authoritative Rune equals the validated input")
+    (who "the Rune toolchain verifier")
+    (what "an isolated grounding syntax fixture")
+    (when "during Rune self-assessment")
+    (where "the Engrave presentation boundary")
+    (why "the language toolchain must not depend on a live advisory corpus")
+    (how "validate, project, recover, and compare exact canonical values")
+    (extent "syntax and presentation roundtrip only")
+    (examples "a Markdown presentation retains the authoritative Rune source"))
+  (surface ambient
+    (entry isolated-fixture guidance "exercise syntax with toolchain-owned bytes"))
+  (surface activated
+    (entry question "does the recovered authoritative source equal the validated value?"))
+  (surface reference
+    (entry reference "Rune codegen semantic preservation contract"))
+  (concern toolchain-qualification)
+  (foundations
+    (citation "Rune codegen semantic preservation"
+      (rationale "defines exact source and typed-IR preservation across projection")))
+  (standards
+    (citation "Rune language surface"
+      (rationale "defines the accepted grounding syntax used by this fixture"))))

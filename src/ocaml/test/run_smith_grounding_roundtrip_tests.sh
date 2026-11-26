@@ -7,19 +7,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 SMITH="${SMITH:-$ROOT/bin/smith}"
 SCRY="${SCRY:-$ROOT/bin/scry}"
-TRIGGERS="${TRIGGERS:-$ROOT/sme/triggers.fold.rune}"
-if [ "${GROUNDINGS+x}" != x ]; then
-  GROUNDINGS="$({
-    awk -v root="$ROOT" '/^  \(rule / {
-      for (i = 3; i <= NF; i++) {
-        gsub(/[()]/, "", $i)
-        if ($i != "") print root "/sme/" $i ".grounding.rune"
-      }
-    }' "$TRIGGERS"
-  } | sort -u)"
-fi
-GROUNDING="$ROOT/sme/context-engineering.grounding.rune"
-MACHINES="${MACHINES:-$ROOT/fsm/test-driven-change.machine.rune $ROOT/fsm/instrumented-tdd.machine.rune $ROOT/fsm/behavior-driven-development.machine.rune $ROOT/fsm/instrumented-bdd.machine.rune $ROOT/fsm/user-acceptance-driven-development.machine.rune $ROOT/fsm/idea-storming.machine.rune $ROOT/fsm/safe-refactoring.machine.rune $ROOT/fsm/refinement.machine.rune $ROOT/fsm/diagnose-and-localize.machine.rune $ROOT/fsm/decision-cycle.machine.rune $ROOT/fsm/migration-cutover.machine.rune $ROOT/fsm/incident-learning.machine.rune}"
+FIXTURES="$HERE/fixtures/roundtrip"
+GROUNDINGS="${GROUNDINGS:-$FIXTURES/toolchain.grounding.rune}"
+GROUNDING="$FIXTURES/toolchain.grounding.rune"
+MACHINES="${MACHINES:-$ROOT/fsm/rune-loader.machine.rune $ROOT/fsm/smith.machine.rune $ROOT/fsm/toolchain-hardening.machine.rune}"
 PASS=0
 FAIL=0
 FAILS=""
