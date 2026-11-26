@@ -858,6 +858,7 @@ fn render_validated_domain_test(validated: &ValidatedDomainTest) -> String {
 
 struct ValidatedActor {
     actor: shared::ir::Actor,
+    exact_source: Vec<u8>,
     canonical_source: Vec<u8>,
     typed_ir: Vec<u8>,
 }
@@ -1023,6 +1024,7 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
 
     ValidatedActor {
         actor,
+        exact_source: source.into_bytes(),
         canonical_source: canonical_source.into_bytes(),
         typed_ir: typed_ir.into_bytes(),
     }
@@ -1052,8 +1054,12 @@ fn render_validated_target(target: TargetKind, validated: &ValidatedActor) -> St
     if target == TargetKind::Rust {
         observability::stage("lineage-bound");
         let smith = running_smith_bytes();
-        let lineage =
-            codegen_rust::Lineage::bound(&validated.canonical_source, &validated.typed_ir, &smith);
+        let lineage = codegen_rust::Lineage::bound_with_profile_source(
+            &validated.canonical_source,
+            &validated.exact_source,
+            &validated.typed_ir,
+            &smith,
+        );
         observability::lineage(
             &lineage.source_sha256,
             &lineage.typed_ir_sha256,

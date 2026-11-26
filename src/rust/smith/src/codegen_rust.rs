@@ -17,6 +17,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lineage {
     pub source_sha256: String,
+    pub actor_profile_source_sha256: String,
     pub typed_ir_sha256: String,
     pub smith_sha256: String,
     pub target: String,
@@ -27,6 +28,23 @@ impl Lineage {
     pub fn bound(source: &[u8], typed_ir: &[u8], smith: &[u8]) -> Self {
         Self {
             source_sha256: sha256(source),
+            actor_profile_source_sha256: sha256(source),
+            typed_ir_sha256: sha256(typed_ir),
+            smith_sha256: sha256(smith),
+            target: "rust".into(),
+            format_version: 1,
+        }
+    }
+
+    pub fn bound_with_profile_source(
+        canonical_source: &[u8],
+        exact_source: &[u8],
+        typed_ir: &[u8],
+        smith: &[u8],
+    ) -> Self {
+        Self {
+            source_sha256: sha256(canonical_source),
+            actor_profile_source_sha256: sha256(exact_source),
             typed_ir_sha256: sha256(typed_ir),
             smith_sha256: sha256(smith),
             target: "rust".into(),
@@ -37,6 +55,7 @@ impl Lineage {
     fn unbound() -> Self {
         Self {
             source_sha256: "unbound".into(),
+            actor_profile_source_sha256: "unbound".into(),
             typed_ir_sha256: "unbound".into(),
             smith_sha256: "unbound".into(),
             target: "rust".into(),
@@ -121,6 +140,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
     let machine = actor.name.as_str();
 
     let source_sha256 = lineage.source_sha256.as_str();
+    let actor_profile_source_sha256 = lineage.actor_profile_source_sha256.as_str();
     let typed_ir_sha256 = lineage.typed_ir_sha256.as_str();
     let smith_sha256 = lineage.smith_sha256.as_str();
     let lineage_target = lineage.target.as_str();
@@ -470,6 +490,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub struct #lineage_ty {
             pub source_sha256: &'static str,
+            pub actor_profile_source_sha256: &'static str,
             pub typed_ir_sha256: &'static str,
             pub smith_sha256: &'static str,
             pub target: &'static str,
@@ -478,6 +499,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
 
         pub const #lineage_const: #lineage_ty = #lineage_ty {
             source_sha256: #source_sha256,
+            actor_profile_source_sha256: #actor_profile_source_sha256,
             typed_ir_sha256: #typed_ir_sha256,
             smith_sha256: #smith_sha256,
             target: #lineage_target,
@@ -857,7 +879,9 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 state: #state_ty,
                 transcript: profile::Transcript,
             ) -> Result<Vec<u8>, profile::TranscriptFault> {
-                let source = profile::parse_prefixed_digest(#lineage_const.source_sha256)
+                let source = profile::parse_prefixed_digest(
+                    #lineage_const.actor_profile_source_sha256,
+                )
                     .ok_or_else(|| profile::TranscriptFault::unavailable(
                         profile::TranscriptFaultTag::LineageMismatch,
                     ))?;
@@ -1041,6 +1065,19 @@ mod tests {
         assert!(s.contains("DoorRefusal::PostconditionDenied"));
         assert!(s.contains("DoorRung::Compelled"));
         assert!(!s.contains("pub fn step(self, event:"));
+    }
+
+    #[test]
+    fn actor_profile_lineage_hashes_exact_noncanonical_source_bytes() {
+        let canonical = b"(machine door)\n";
+        let exact = b"(machine   door)\n";
+        let lineage = Lineage::bound_with_profile_source(canonical, exact, b"ir", b"smith");
+        assert_eq!(lineage.source_sha256, sha256(canonical));
+        assert_eq!(lineage.actor_profile_source_sha256, sha256(exact));
+        assert_ne!(lineage.source_sha256, lineage.actor_profile_source_sha256);
+
+        let generated = render_with_lineage(&door(), &lineage);
+        assert!(generated.contains(&format!("actor_profile_source_sha256: {:?}", sha256(exact))));
     }
 
     #[test]
