@@ -67,7 +67,7 @@ fn main() {
             eprintln!("qualified runner: transcript changed while hashing");
             std::process::exit(1);
         }
-        actor_profile_v1::encode_initial_transcript_fault(
+        actor_profile_v1::encode_unbound_transcript_fault(
             hasher.finalize().into(),
             actor_profile::TranscriptFault::unavailable(
                 actor_profile::TranscriptFaultTag::BoundExceeded,
@@ -87,7 +87,7 @@ fn main() {
             eprintln!("qualified runner: transcript changed across bound check");
             std::process::exit(1);
         }
-        actor_profile_v1::run_initial_bytes(&bytes)
+        actor_profile_v1::run_transcript_bytes(&bytes)
     };
     let result = match result {
         Ok(result) => result,

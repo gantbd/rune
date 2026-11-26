@@ -32,6 +32,7 @@ let () =
           eligible=0L;chooser=0L;consumed=0L} in
         tr,(Actor_profile.TranscriptRefused(tag,ordinal,expected,actual),counters)
     in
-    output_string stdout (Actor_profile.encode_result source_id ir_id tr actor.initial result);
+    let result_state=if List.mem tr.state actor.states then tr.state else actor.initial in
+    output_string stdout (Actor_profile.encode_result source_id ir_id tr result_state result);
     flush stdout
   with Actor_profile.Refused message -> refuse message

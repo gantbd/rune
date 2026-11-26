@@ -94,8 +94,12 @@ let () =
      "Invoke hostile-field diagnostic order");
   let terminal=transcript source_id ir_id "done" [] in
   let terminal_outcome,terminal_counts=execute a source_id ir_id terminal in
-  (match terminal_outcome with TranscriptRefused(9,_,_,_)->()|_->failwith "state substitution");
-  check (terminal_counts.consumed=0L) "state substitution consumes no transcript";
+  check (terminal_outcome=MachineRefused NoEligible) "non-initial terminal state is admitted";
+  check (terminal_counts.consumed=0L) "terminal state consumes no transcript";
+  let unknown=transcript source_id ir_id "invented" [] in
+  let unknown_outcome,unknown_counts=execute a source_id ir_id unknown in
+  (match unknown_outcome with TranscriptRefused(9,_,_,_)->()|_->failwith "unknown state");
+  check (unknown_counts.consumed=0L) "unknown state consumes no transcript";
   let two_ir="(actor fork (states ready a b) (initial ready) (events (event left) (event right)) " ^
     "(transitions (transition (from ready) (to a) (on left) (precondition one)) " ^
     "(transition (from ready) (to b) (on right) (precondition two))) " ^

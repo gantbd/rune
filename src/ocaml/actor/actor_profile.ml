@@ -256,7 +256,7 @@ type outcome = Advanced of string*string | MachineRefused of refusal |
                TranscriptRefused of int*int*string option*string option
 
 let execute actor source_id ir_id tr =
-  let current=actor.initial in
+  let current=tr.state in
   let cursor=ref 0 and fault=ref None in
   let counters={inspected=0L;evaluated=0L;children=0L;eligible=0L;chooser=0L;consumed=0L} in
   let set_fault x = if !fault=None then fault:=Some x in
@@ -266,7 +266,7 @@ let execute actor source_id ir_id tr =
     set_fault(9,max_int,Some source_id,Some tr.source_id)
   else if tr.ir_id<>ir_id then
     set_fault(9,max_int,Some ir_id,Some tr.ir_id)
-  else if tr.state<>actor.initial then set_fault(9,max_int,None,None);
+  else if not (List.mem tr.state actor.states) then set_fault(9,max_int,None,None);
   let inc get set = if get()=Int64.max_int then set_fault(13,!cursor,None,None)
     else set (Int64.succ (get())) in
   let consume () =

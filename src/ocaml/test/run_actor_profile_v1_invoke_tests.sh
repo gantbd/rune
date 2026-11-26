@@ -98,6 +98,20 @@ cmp "$work/terminal.expected.raer" "$work/terminal.raer"
 "$runner_bin" "$work/terminal.raet" > "$work/terminal.engraved.raer"
 cmp "$work/terminal.expected.raer" "$work/terminal.engraved.raer"
 
+resume_fixture="$ocaml/test/fixtures/actor-profile-v1/resume.machine.rune"
+opam exec -- dune exec ./scry.exe -- "$resume_fixture" > "$work/resume.ir"
+build_runner "$resume_fixture" "$work/generated.rs"
+for scenario in non-initial-advance non-initial-terminal; do
+  ruby "$ocaml/test/fixtures/actor-profile-v1/make_resume_transcript.rb" \
+    "$resume_fixture" "$work/resume.ir" "$scenario" "$work/$scenario.raet" \
+    "$work/$scenario.expected.raer"
+  _build/default/frontdoor/rune.exe invoke actor "$resume_fixture" \
+    --transcript "$work/$scenario.raet" > "$work/$scenario.raer"
+  cmp "$work/$scenario.expected.raer" "$work/$scenario.raer"
+  "$runner_bin" "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
+  cmp "$work/$scenario.expected.raer" "$work/$scenario.engraved.raer"
+done
+
 ruby -e '
   expected={"advance"=>[0,nil],"pre-denied"=>[1,1],"post-denied"=>[1,4]}
   expected.each do |name,(outcome,refusal)|

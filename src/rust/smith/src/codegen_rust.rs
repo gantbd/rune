@@ -909,7 +909,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 })
             }
 
-            pub fn encode_initial_transcript_fault(
+            pub fn encode_unbound_transcript_fault(
                 transcript_digest: profile::Digest32,
                 fault: profile::TranscriptFault,
             ) -> Result<Vec<u8>, profile::TranscriptFault> {
@@ -930,10 +930,24 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 }
             }
 
-            pub fn run_initial_bytes(
+            pub fn run_transcript_bytes(
                 bytes: &[u8],
             ) -> Result<Vec<u8>, profile::TranscriptFault> {
-                run_bytes(#state_ty::INITIAL, bytes)
+                match profile::decode_transcript(bytes) {
+                    Ok(transcript) => match #state_ty::from_ir_str(&transcript.current_state) {
+                        Some(state) => run(state, transcript),
+                        None => encode_unbound_transcript_fault(
+                            transcript.digest,
+                            profile::TranscriptFault::unavailable(
+                                profile::TranscriptFaultTag::LineageMismatch,
+                            ),
+                        ),
+                    },
+                    Err(fault) => encode_unbound_transcript_fault(
+                        profile::transcript_digest(bytes),
+                        fault,
+                    ),
+                }
             }
 
             fn run(
@@ -1283,6 +1297,8 @@ fn main() {
         actor.rungs = vec![("closed".into(), "compelled".into())];
         let generated = render_with_lineage(&actor, &Lineage::bound(b"source", b"ir", b"smith"));
         assert!(generated.contains("pub fn run_bytes("));
+        assert!(generated.contains("pub fn run_transcript_bytes("));
+        assert!(!generated.contains("run_initial_bytes"));
         assert!(generated.contains("fn run("));
         assert!(
             !generated.contains("pub fn run("),
@@ -1466,7 +1482,7 @@ fn main() {
         );
         let terminal_harness = r#"
 fn main() {
-    let result = actor_profile_v1::run_initial_bytes(b"not-a-transcript")
+    let result = actor_profile_v1::run_transcript_bytes(b"not-a-transcript")
         .expect("terminal profile emits canonical codec refusal");
     assert_eq!(&result[..5], b"RAER\x01");
 }
@@ -1546,7 +1562,7 @@ fn main() {
         exact_bytes: Vec::new(), digest: [0; 32],
     };
     let bytes = profile::encode_transcript(&model).unwrap();
-    let result = actor_profile_v1::run_initial_bytes(&bytes).unwrap();
+    let result = actor_profile_v1::run_transcript_bytes(&bytes).unwrap();
     let counters = 5 + (32 * 4) + 4 + "ready".len();
     assert_eq!(u64_at(&result, counters), 2, "inspected edges");
     assert_eq!(u64_at(&result, counters + 8), 0, "evaluated obligations");

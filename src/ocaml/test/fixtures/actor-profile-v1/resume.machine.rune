@@ -1,0 +1,62 @@
+(machine actor-profile-resume
+  (rosetta
+    (intent "qualify execution from an admitted non-initial state")
+    (values exact-state continuity)
+    (outcomes "the transcript state selects the finite transition surface")
+    (who "the Actor Profile qualification runner")
+    (what "a three-state resumed controller")
+    (when "a complete transcript starts after the initial state")
+    (where "the Actor Profile boundary")
+    (why "resumption must not silently restart the machine")
+    (how "bind the exact current state before inspecting outgoing edges")
+    (extent "one atomic attempt")
+    (examples "warm to done"))
+  (epistemic-tier bool)
+  (initial cold)
+  (state cold
+    (rosetta
+      (intent "hold the authored initial state") (values continuity)
+      (outcomes "warming remains possible") (who "the controller")
+      (what "cold state") (when "before warming") (where "the profile")
+      (why "the initial state remains explicit") (how "await warm")
+      (extent "until transition") (examples cold)))
+  (state warm
+    (rosetta
+      (intent "hold a resumable non-initial state") (values continuity)
+      (outcomes "completion remains possible") (who "the controller")
+      (what "warm state") (when "after warming") (where "the profile")
+      (why "the request may resume here") (how "await finish")
+      (extent "until transition") (examples warm)))
+  (state done
+    (rosetta
+      (intent "hold terminal completion") (values finality)
+      (outcomes "no outgoing edge exists") (who "the controller")
+      (what "done state") (when "after finishing") (where "the profile")
+      (why "terminal resumption must refuse advancement") (how "remain done")
+      (extent "terminal") (examples done)))
+  (edge
+    (from cold) (to warm) (emit warmed)
+    (rosetta
+      (intent "advance to the resumable state") (values order)
+      (outcomes "warm becomes current") (who "the controller")
+      (what "warming edge") (when "cold") (where "the profile")
+      (why "the fixture needs a non-initial state") (how "emit warmed")
+      (extent "one edge") (examples warmed)))
+  (edge
+    (from warm) (to done) (emit finished)
+    (rosetta
+      (intent "advance from the resumed state") (values continuity)
+      (outcomes "done becomes current") (who "the controller")
+      (what "finishing edge") (when "warm") (where "the profile")
+      (why "execution must use transcript current_state") (how "emit finished")
+      (extent "one edge") (examples finished)))
+  (signal warmed
+    (rosetta
+      (intent "report warming") (values traceability) (outcomes "warming is visible")
+      (who "observers") (what "output signal") (when "after cold") (where "boundary")
+      (why "signals are outputs") (how "emit warmed") (extent once) (examples warmed)))
+  (signal finished
+    (rosetta
+      (intent "report completion") (values traceability) (outcomes "completion is visible")
+      (who "observers") (what "output signal") (when "after warm") (where "boundary")
+      (why "signals are outputs") (how "emit finished") (extent once) (examples finished))))
