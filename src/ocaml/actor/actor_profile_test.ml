@@ -30,6 +30,17 @@ let () =
   Sys.remove captured_path;
   check (run_scry_captured "/bin/cat" immutable="prefix-appended")
     "mutation or removal after capture must not change Scry input";
+  let source_boundary=Filename.temp_file "actor-source-boundary" ".rune" in
+  let write_boundary n =
+    let oc=open_out_bin source_boundary in
+    output_string oc (String.make n ' ');close_out oc in
+  write_boundary max_bytes;
+  check (String.length (read_bounded_file "source" source_boundary)=max_bytes)
+    "source accepts exactly the 2 MiB profile boundary";
+  write_boundary (max_bytes+1);
+  (try ignore(read_bounded_file "source" source_boundary);failwith "source +1 byte admitted"
+   with Refused message->check (message="source BoundExceeded") "source boundary refusal");
+  Sys.remove source_boundary;
   List.iter (fun n->let s=String.init n(fun i->Char.chr((i*37)land 0xff)) in
     check (Actor_sha256.digest s=digest s) (Printf.sprintf "stream SHA boundary %d" n);
     let path=Filename.temp_file "actor-sha" ".bin" in let oc=open_out_bin path in
@@ -42,6 +53,12 @@ let () =
     "(transitions (transition (from ready) (to done) (on advance) (precondition allowed))) " ^
     "(rungs (rung ready compelled)) (postconditions))" in
   let a=parse_actor (classifier()) ir in
+  let ir_padding=max_bytes-String.length ir in
+  check (ir_padding>=0) "typed IR boundary fixture exceeds profile bound";
+  let exact_ir=ir ^ String.make ir_padding ' ' in
+  ignore(parse_actor (classifier()) exact_ir);
+  (try ignore(parse_actor (classifier()) (exact_ir ^ " "));failwith "typed IR +1 byte admitted"
+   with Refused message->check (message="typed IR BoundExceeded") "typed IR boundary refusal");
   let source_id=digest "source" and ir_id=digest ir in
   let o0={machine="gate";from_s="ready";to_s="done";signal="advance";kind=Pre;
           expression="allowed";odigest=""} in
@@ -53,6 +70,16 @@ let () =
     "deterministic counters";
   let result=encode_result source_id ir_id tr a.initial (outcome,c) in
   check (String.sub result 0 5="RAER\001") "canonical RAER prefix";
+  let result_fixed_bytes=194 in
+  let exact_result=encode_result source_id ir_id tr ""
+      (Advanced(String.make (max_bytes-result_fixed_bytes) 'x',""),
+       {inspected=0L;evaluated=0L;children=0L;eligible=0L;chooser=0L;consumed=0L}) in
+  check (String.length exact_result=max_bytes) "result accepts exactly the 2 MiB profile boundary";
+  (try ignore(encode_result source_id ir_id tr ""
+       (Advanced(String.make (max_bytes-result_fixed_bytes+1) 'x',""),
+        {inspected=0L;evaluated=0L;children=0L;eligible=0L;chooser=0L;consumed=0L}));
+       failwith "result +1 byte admitted"
+   with Refused message->check (message="result BoundExceeded") "result boundary refusal");
   let hostile="(actor x (states a) (initial a) (events) (transitions) (rungs) (ambient world))" in
   (try ignore(parse_actor (classifier()) hostile);failwith "ambient must refuse"
    with Refused message->check (String.contains message 'a') "typed refusal");

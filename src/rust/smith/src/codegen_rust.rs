@@ -1213,9 +1213,21 @@ impl DoorObserver for Observe {
         assert_eq!(observation.chooser_calls, 0);
     }
 }
+struct PanicObserve;
+impl DoorObserver for PanicObserve {
+    fn observe(&mut self, _: &DoorObservation) { panic!("observer sink failure"); }
+}
 
 fn advance(verdict: DoorInvocationVerdict) -> Result<DoorAdvanced, DoorRefusal> {
     DoorState::INITIAL.advance(&mut Eval { verdict }, &mut Choose, &mut Observe)
+}
+
+fn advance_with_panicking_observer() -> Result<DoorAdvanced, DoorRefusal> {
+    DoorState::INITIAL.advance(
+        &mut Eval { verdict: DoorInvocationVerdict::Succeeded },
+        &mut Choose,
+        &mut PanicObserve,
+    )
 }
 
 fn main() {
@@ -1230,6 +1242,9 @@ fn main() {
     let advanced = advance(DoorInvocationVerdict::Succeeded).expect("settled child must permit parent");
     assert_eq!(advanced.state, DoorState::Open);
     assert_eq!(advanced.signal, DoorSignal::Open);
+    let after_observer_panic = advance_with_panicking_observer()
+        .expect("observer panic cannot rewrite the semantic result");
+    assert_eq!(after_observer_panic, advanced);
 }
 "#;
         let nonce = std::time::SystemTime::now()

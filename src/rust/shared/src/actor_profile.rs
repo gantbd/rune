@@ -1412,6 +1412,42 @@ mod tests {
     }
 
     #[test]
+    fn result_digest_matches_independent_ruby_vector() {
+        // Independently derived with Ruby Digest::SHA256 over
+        // Frame("actor-result-v1") || Frame(exact bytes).
+        let bytes = b"RAER\x01independent-result-vector";
+        assert_eq!(
+            hex(&result_digest(bytes)),
+            "95beeb40fb83b75439f24f5146897363a57ed1c1ab86dd6cbe36fbf0ce01e568"
+        );
+    }
+
+    #[test]
+    fn result_codec_enforces_exact_byte_boundary() {
+        let fixed_bytes = 194;
+        let record = |final_state: String| ResultRecord {
+            classifier_identity: classifier_identity(),
+            source_sha256: sha256(b"source"),
+            typed_ir_sha256: sha256(b"typed-ir"),
+            transcript_digest: transcript_digest(b"transcript"),
+            initial_state: String::new(),
+            counters: Counters::default(),
+            outcome: SemanticOutcome::Advanced {
+                final_state,
+                emitted_signal: String::new(),
+            },
+        };
+        let exact = encode_result(&record("x".repeat(MAX_PROFILE_BYTES - fixed_bytes))).unwrap();
+        assert_eq!(exact.len(), MAX_PROFILE_BYTES);
+        assert_eq!(
+            encode_result(&record("x".repeat(MAX_PROFILE_BYTES - fixed_bytes + 1)))
+                .unwrap_err()
+                .tag,
+            TranscriptFaultTag::BoundExceeded
+        );
+    }
+
+    #[test]
     fn complete_actor_requires_explicit_total_rungs() {
         assert!(matches!(
             classify(&actor()),
