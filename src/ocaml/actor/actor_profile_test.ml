@@ -45,8 +45,9 @@ let () =
   (try ignore(parse_actor (classifier()) hostile);failwith "ambient must refuse"
    with Refused message->check (String.contains message 'a') "typed refusal");
   let terminal=transcript source_id ir_id "done" [] in
-  (try ignore(execute a source_id ir_id terminal);failwith "transcript state selected authority"
-   with Refused "LineageMismatch"->()|Refused x->failwith("unexpected binding refusal: "^x));
+  let terminal_outcome,terminal_counts=execute a source_id ir_id terminal in
+  (match terminal_outcome with TranscriptRefused(9,_,_,_)->()|_->failwith "state substitution");
+  check (terminal_counts.consumed=0L) "state substitution consumes no transcript";
   let two_ir="(actor fork (states ready a b) (initial ready) (events (event left) (event right)) " ^
     "(transitions (transition (from ready) (to a) (on left) (precondition one)) " ^
     "(transition (from ready) (to b) (on right) (precondition two))) " ^

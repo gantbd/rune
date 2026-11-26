@@ -5,18 +5,30 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 ocaml="$root/src/ocaml"
 fixture="$root/src/rust/smith/test/fixtures/native-aot.machine.rune"
 generator="$ocaml/test/fixtures/actor-profile-v1/make_transcript.rb"
+runner_main="$ocaml/test/fixtures/actor-profile-v1/runner_main.rs"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 cd "$ocaml"
 opam exec -- dune build ./scry.exe actor/actor_invoke.exe p1/invoke.exe frontdoor/rune.exe
 opam exec -- dune exec ./scry.exe -- "$fixture" > "$work/actor.ir"
+cargo build --manifest-path "$root/src/rust/Cargo.toml" -p smith -q
+SMITH_SCRY="$ocaml/_build/default/scry.exe" \
+  "$root/src/rust/target/debug/smith" compile "$fixture" --target rust > "$work/generated.rs"
+cp "$runner_main" "$work/main.rs"
+printf '[package]\nname="actor-profile-differential"\nversion="0.0.0"\nedition="2021"\n\n[features]\nactor-profile-v1=[]\n\n[dependencies]\nshared={path="%s"}\n\n[[bin]]\nname="runner"\npath="main.rs"\n' \
+  "$root/src/rust/shared" > "$work/Cargo.toml"
 
 for scenario in advance pre-denied post-denied; do
-  ruby "$generator" "$fixture" "$work/actor.ir" "$scenario" "$work/$scenario.raet"
+  ruby "$generator" "$fixture" "$work/actor.ir" "$scenario" "$work/$scenario.raet" \
+    "$work/$scenario.expected.raer"
   _build/default/frontdoor/rune.exe invoke actor "$fixture" \
     --transcript "$work/$scenario.raet" > "$work/$scenario.raer"
   test "$(dd if="$work/$scenario.raer" bs=1 count=4 2>/dev/null)" = RAER
+  cmp "$work/$scenario.expected.raer" "$work/$scenario.raer"
+  cargo run --offline -q --manifest-path "$work/Cargo.toml" --features actor-profile-v1 --bin runner -- \
+    "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
+  cmp "$work/$scenario.expected.raer" "$work/$scenario.engraved.raer"
 done
 
 ruby -e '

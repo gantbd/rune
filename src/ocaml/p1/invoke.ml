@@ -14,7 +14,7 @@ let usage =
       "  invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "";
-      "Interpretation is limited to the admitted finite-input-v1 semantic slice;";
+      "Interpretation is limited to finite-input-v1 and Actor Profile v1;";
       "unsupported semantics and identities refuse without fallback." ]
 
 let refuse message =
