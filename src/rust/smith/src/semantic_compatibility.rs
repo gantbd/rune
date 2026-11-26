@@ -4,6 +4,7 @@
 //! emission gate. Keeping one analyzer prevents diagnostics and enforcement
 //! from drifting into different definitions of compatibility.
 
+use shared::actor_profile::{self, Classification};
 use shared::ir::Actor;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -58,7 +59,13 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
         .iter()
         .any(|transition| transition.precondition.is_some());
 
-    if has_guard {
+    if target == TargetSupport::Rust {
+        if let Classification::Refused { unsupported: fields } = actor_profile::classify(actor) {
+            unsupported.extend(fields);
+        }
+    }
+
+    if has_guard && target != TargetSupport::Rust {
         if target == TargetSupport::Gleam {
             preserved.push("guard-evaluation");
         } else {
@@ -72,7 +79,7 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
             unsupported.push("invoked-machine-evaluation");
         }
     }
-    if has_effect {
+    if has_effect && target != TargetSupport::Rust {
         if target == TargetSupport::Gleam {
             preserved.push("effect-enumeration");
         }
@@ -92,13 +99,13 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
             unsupported.push("destination-postcondition-evaluation");
         }
     }
-    if !actor.gates.is_empty() || !actor.criteria.is_empty() {
+    if target != TargetSupport::Rust && (!actor.gates.is_empty() || !actor.criteria.is_empty()) {
         unsupported.push("transition-authority-enforcement");
     }
-    if !actor.permits.is_empty() {
+    if target != TargetSupport::Rust && !actor.permits.is_empty() {
         unsupported.push("effect-permit-enforcement");
     }
-    if !actor.conditions.is_empty() {
+    if target != TargetSupport::Rust && !actor.conditions.is_empty() {
         unsupported.push("world-condition-evaluation");
     }
     if !actor.rungs.is_empty() {

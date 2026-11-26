@@ -10,6 +10,7 @@ use std::io;
 use std::path::Path;
 
 pub mod case;
+pub mod actor_profile;
 pub mod discovery;
 pub mod ir;
 
