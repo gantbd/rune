@@ -8,12 +8,13 @@ let usage =
   String.concat "\n"
     [ "usage:";
       "  rune scry RUNE";
+      "  rune invoke actor SOURCE --transcript RAET";
       "  rune invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "  rune engrave <SMITH_COMMAND> [ARGS...]";
       "";
       "Scry validates Rune source and returns a typed validation outcome.";
-      "Invoke interprets only the admitted finite-input-v1 semantic slice.";
+      "Invoke interprets admitted finite-input-v1 and Actor Profile v1 slices.";
       "Engrave projects through the exact qualified Smith implementation.";
       "Unsupported commands and semantics refuse without fallback." ]
 

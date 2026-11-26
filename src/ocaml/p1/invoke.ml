@@ -10,6 +10,7 @@
 let usage =
   String.concat "\n"
     [ "usage:";
+      "  invoke actor SOURCE --transcript RAET";
       "  invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "";
@@ -46,6 +47,7 @@ let () =
   let mode = Sys.argv.(1) in
   match mode with
   | "help" | "--help" | "-h" -> print_endline usage
+  | "actor" -> exec "../actor/actor_invoke.exe" "actor_invoke" (tail ())
   | ("decode" | "run-word" | "step" | "decode-result-class" | "decode-phase") ->
       exec "finite_input_p1.exe" "finite_input_p1" (mode :: tail ())
   | unsupported ->

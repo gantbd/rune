@@ -1,0 +1,60 @@
+open Actor_profile
+
+let check condition message = if not condition then failwith message
+
+let classifier () = load_classifier ()
+
+let transcript source_id ir_id state exchanges =
+  let b=Buffer.create 256 in Buffer.add_string b "RAET";put_u8 b 1;
+  Buffer.add_string b classifier_identity;Buffer.add_string b source_id;Buffer.add_string b ir_id;
+  put_text b state;put_u32 b (List.length exchanges);List.iter (Buffer.add_string b) exchanges;
+  decode_transcript (Buffer.contents b)
+
+let eval_exchange ordinal o answer =
+  let b=Buffer.create 128 in put_u32 b ordinal;put_u8 b 0;
+  List.iter (put_text b) [o.machine;o.from_s;o.to_s;o.signal];
+  put_text b (match o.kind with Pre->"precondition"|Post->"postcondition");
+  put_text b o.expression;Buffer.add_string b o.odigest;put_u8 b (if answer then 1 else 0);
+  Buffer.contents b
+
+let () =
+  let ir="(actor gate (states ready done) (initial ready) (events (event advance)) " ^
+    "(transitions (transition (from ready) (to done) (on advance) (precondition allowed))) " ^
+    "(rungs (rung ready compelled)) (postconditions))" in
+  let a=parse_actor (classifier()) ir in
+  let source_id=digest "source" and ir_id=digest ir in
+  let o0={machine="gate";from_s="ready";to_s="done";signal="advance";kind=Pre;
+          expression="allowed";odigest=""} in
+  let o={o0 with odigest=obligation_digest o0} in
+  let tr=transcript source_id ir_id "ready" [eval_exchange 0 o true] in
+  let outcome,c=execute a source_id ir_id tr in
+  check (outcome=Advanced("done","advance")) "compelled singleton must advance";
+  check (c.inspected=1L && c.evaluated=1L && c.eligible=1L && c.consumed=1L)
+    "deterministic counters";
+  let result=encode_result source_id ir_id tr a.initial (outcome,c) in
+  check (String.sub result 0 5="RAER\001") "canonical RAER prefix";
+  let hostile="(actor x (states a) (initial a) (events) (transitions) (rungs) (ambient world))" in
+  (try ignore(parse_actor (classifier()) hostile);failwith "ambient must refuse"
+   with Refused message->check (String.contains message 'a') "typed refusal");
+  let terminal=transcript source_id ir_id "done" [] in
+  let terminal_outcome,_=execute a source_id ir_id terminal in
+  check (terminal_outcome=MachineRefused NoEligible)
+    "transcript current state, not declaration initial, starts the attempt";
+  let two_ir="(actor fork (states ready a b) (initial ready) (events (event left) (event right)) " ^
+    "(transitions (transition (from ready) (to a) (on left) (precondition one)) " ^
+    "(transition (from ready) (to b) (on right) (precondition two))) " ^
+    "(rungs (rung ready choose)) (postconditions))" in
+  let two=parse_actor (classifier()) two_ir and two_id=digest two_ir in
+  let wrong0={machine="fork";from_s="ready";to_s="a";signal="left";kind=Pre;
+              expression="WRONG";odigest=""} in
+  let wrong={wrong0 with odigest=obligation_digest wrong0} in
+  let sticky=transcript source_id two_id "ready" [eval_exchange 0 wrong true] in
+  let sticky_outcome,sticky_counts=execute two source_id two_id sticky in
+  (match sticky_outcome with TranscriptRefused(10,0,Some _,Some _)->()|_->failwith "descriptor fault");
+  check (sticky_counts.consumed=0L && sticky_counts.evaluated=2L)
+    "first fault is sticky; later callback does not consume";
+  let malformed=Buffer.create 128 in Buffer.add_string malformed "RAET";put_u8 malformed 1;
+  Buffer.add_string malformed classifier_identity;Buffer.add_string malformed source_id;
+  Buffer.add_string malformed ir_id;put_u32 malformed 1;put_u8 malformed 0xff;put_u32 malformed 0;
+  (try ignore(decode_transcript(Buffer.contents malformed));failwith "invalid UTF-8 admitted"
+   with Refused "MalformedCodec"->()|Refused x->failwith("unexpected codec refusal: "^x))
