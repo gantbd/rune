@@ -8,3 +8,12 @@
  (name finite_input_p1)
  (modules finite_input_p1)
  (libraries finite_input_p1_lib yojson))
+
+; Canonical public entrypoint for Rune validation and the currently admitted
+; finite-input-v1 reference interpreter.  The launcher execs the exact sibling
+; implementations so legacy and canonical entrypoints cross identical semantic
+; boundaries and retain the historical executable identities.
+(executable
+ (name invoke)
+ (modules invoke)
+ (libraries unix))

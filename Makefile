@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-grounding test-sme-surfaces test-routed-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-bdd test-uadd test-development-adversary test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip test-domain-artifact test-native-aot-spike clean clean-links
+.PHONY: help build rust ocaml link self-assess test-tool-entrypoints test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-grounding test-sme-surfaces test-routed-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-bdd test-uadd test-development-adversary test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip test-domain-artifact test-native-aot-spike clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -11,6 +11,7 @@ help:
 	@echo "Build:"
 	@echo "  make build       build runes/src/{rust,ocaml} and refresh bin symlinks"
 	@echo "  make self-assess  run Rune-owned corpus structure, routing, method, and roundtrip checks"
+	@echo "  make test-tool-entrypoints  compare canonical Invoke/Engrave entrypoints with Scry/Smith compatibility behavior"
 	@echo "  make test-scry-stdin  verify exact Rune validation over a non-seekable stdin pipe"
 	@echo "  make test-flow-export  validate flow runes and render Mermaid, PlantUML, RDF, and SHACL"
 	@echo "  make test-theory-grounding  verify invocable theory grounding for ambient SMEs"
@@ -45,7 +46,10 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-sme-surfaces test-routed-sme-surfaces test-development-adversary test-itdd test-bdd test-uadd test-fsm-cycle-routing test-smith-grounding-roundtrip test-domain-artifact
+	$(MAKE) test-tool-entrypoints test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-sme-surfaces test-routed-sme-surfaces test-development-adversary test-itdd test-bdd test-uadd test-fsm-cycle-routing test-smith-grounding-roundtrip test-domain-artifact
+
+test-tool-entrypoints:
+	sh $(OCAML_DIR)/test/run_tool_entrypoint_compatibility_tests.sh
 
 test-scry-stdin:
 	sh $(OCAML_DIR)/test/run_scry_stdin_tests.sh
@@ -149,7 +153,9 @@ link:
 	done; \
 	for bin in $(OCAML_BINS); do \
 		ln -sf ../$(OCAML_DIR)/_build/default/$$bin.exe $(BIN_DIR)/$$bin; \
-	done
+	done; \
+	ln -sf ../$(OCAML_DIR)/_build/default/p1/invoke.exe $(BIN_DIR)/invoke; \
+	ln -sf ../$(RUST_DIR)/target/debug/smith $(BIN_DIR)/engrave
 
 clean: clean-links
 	cd $(RUST_DIR) && cargo clean
@@ -157,6 +163,6 @@ clean: clean-links
 
 clean-links:
 	@set -e; \
-	for bin in $(RUST_BINS) $(OCAML_BINS); do \
+	for bin in $(RUST_BINS) $(OCAML_BINS) invoke engrave; do \
 		rm -f $(BIN_DIR)/$$bin; \
 	done

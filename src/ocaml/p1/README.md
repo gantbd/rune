@@ -1,4 +1,9 @@
-# finite_input_p1
+# Invoke finite-input-v1 interpreter
+
+`invoke` is the canonical public entrypoint. `invoke test` performs exact Rune
+validation through the sibling Scry executable; the modes documented below
+execute the existing `finite_input_p1` reference evaluator. Scry and
+`finite_input_p1` remain compatibility/provenance entrypoints.
 
 P1 implements only Stage0 primitives 5–6 from the exact authorized G1 law:
 the bounded Symbol/Stream codec and the total finite-input reference evaluator.
@@ -14,6 +19,7 @@ Build:
 ```sh
 cd src/ocaml
 opam exec -- dune build finite_input_p1.exe
+opam exec -- dune build p1/invoke.exe
 ```
 
 The executable reads one JSON object or an array of objects from stdin and
@@ -25,6 +31,13 @@ finite_input_p1.exe run-word --stage0-law LAW --ir MACHINE.semantic-ir.sexp
 finite_input_p1.exe step --stage0-law LAW --ir MACHINE.semantic-ir.sexp
 finite_input_p1.exe decode-result-class --stage0-law LAW
 finite_input_p1.exe decode-phase --stage0-law LAW
+
+invoke.exe test MACHINE.machine.rune
+invoke.exe decode --stage0-law LAW
+invoke.exe run-word --stage0-law LAW --ir MACHINE.semantic-ir.sexp
+invoke.exe step --stage0-law LAW --ir MACHINE.semantic-ir.sexp
+invoke.exe decode-result-class --stage0-law LAW
+invoke.exe decode-phase --stage0-law LAW
 ```
 
 - `decode`: `{width,bound,inputBytesHex}`. Returns `reason`, `decodeSteps`, and
