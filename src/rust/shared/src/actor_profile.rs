@@ -617,11 +617,22 @@ pub fn encode_transcript(transcript: &Transcript) -> Result<Vec<u8>, TranscriptF
 struct Decoder<'a> {
     bytes: &'a [u8],
     pos: usize,
+    exchange_ordinal: Option<u32>,
 }
 
 impl<'a> Decoder<'a> {
     fn new(bytes: &'a [u8]) -> Self {
-        Self { bytes, pos: 0 }
+        Self {
+            bytes,
+            pos: 0,
+            exchange_ordinal: None,
+        }
+    }
+    fn fault(&self, tag: TranscriptFaultTag) -> TranscriptFault {
+        self.exchange_ordinal.map_or_else(
+            || TranscriptFault::unavailable(tag),
+            |ordinal| TranscriptFault::at(tag, ordinal),
+        )
     }
     fn remaining(&self) -> usize {
         self.bytes.len().saturating_sub(self.pos)
@@ -630,11 +641,9 @@ impl<'a> Decoder<'a> {
         let end = self
             .pos
             .checked_add(count)
-            .ok_or_else(|| TranscriptFault::unavailable(TranscriptFaultTag::CounterOverflow))?;
+            .ok_or_else(|| self.fault(TranscriptFaultTag::CounterOverflow))?;
         if end > self.bytes.len() {
-            return Err(TranscriptFault::unavailable(
-                TranscriptFaultTag::TruncatedCodec,
-            ));
+            return Err(self.fault(TranscriptFaultTag::TruncatedCodec));
         }
         let out = &self.bytes[self.pos..end];
         self.pos = end;
@@ -655,7 +664,7 @@ impl<'a> Decoder<'a> {
         let len = usize::try_from(self.u32()?)
             .map_err(|_| TranscriptFault::unavailable(TranscriptFaultTag::BoundExceeded))?;
         if len > MAX_PROFILE_BYTES || len > self.remaining() {
-            return Err(TranscriptFault::unavailable(if len > MAX_PROFILE_BYTES {
+            return Err(self.fault(if len > MAX_PROFILE_BYTES {
                 TranscriptFaultTag::BoundExceeded
             } else {
                 TranscriptFaultTag::TruncatedCodec
@@ -663,7 +672,7 @@ impl<'a> Decoder<'a> {
         }
         let bytes = self.take(len)?;
         let text = std::str::from_utf8(bytes)
-            .map_err(|_| TranscriptFault::unavailable(TranscriptFaultTag::MalformedCodec))?;
+            .map_err(|_| self.fault(TranscriptFaultTag::MalformedCodec))?;
         Ok(text.to_owned())
     }
 }
@@ -803,7 +812,9 @@ pub fn decode_transcript(bytes: &[u8]) -> Result<Transcript, TranscriptFault> {
         .try_reserve(count)
         .map_err(|_| TranscriptFault::unavailable(TranscriptFaultTag::BoundExceeded))?;
     for expected_ordinal in 0..count {
+        decoder.exchange_ordinal = None;
         let ordinal = decoder.u32()?;
+        decoder.exchange_ordinal = Some(ordinal);
         if ordinal != expected_ordinal as u32 {
             let tag = if ordinal < expected_ordinal as u32 {
                 TranscriptFaultTag::DuplicateOrdinal
@@ -917,6 +928,7 @@ pub fn decode_transcript(bytes: &[u8]) -> Result<Transcript, TranscriptFault> {
         };
         exchanges.push(exchange);
     }
+    decoder.exchange_ordinal = None;
     if decoder.remaining() != 0 {
         return Err(TranscriptFault::unavailable(
             TranscriptFaultTag::TrailingBytes,
@@ -1493,6 +1505,20 @@ mod tests {
             decode_transcript(&trailing).unwrap_err().tag,
             TranscriptFaultTag::TrailingBytes
         );
+
+        let mut inside_exchange = encoded_source.exact_bytes.clone();
+        inside_exchange.pop();
+        let fault = decode_transcript(&inside_exchange).unwrap_err();
+        assert_eq!(fault.tag, TranscriptFaultTag::TruncatedCodec);
+        assert_eq!(fault.exchange_ordinal, 0);
+
+        let count_offset = 4 + 1 + (32 * 3) + 4 + "closed".len();
+        let mut before_ordinal = encoded_source.exact_bytes.clone();
+        before_ordinal[count_offset..count_offset + 4].copy_from_slice(&2_u32.to_be_bytes());
+        before_ordinal.extend_from_slice(&[0, 0]);
+        let fault = decode_transcript(&before_ordinal).unwrap_err();
+        assert_eq!(fault.tag, TranscriptFaultTag::TruncatedCodec);
+        assert_eq!(fault.exchange_ordinal, u32::MAX);
     }
 
     #[test]
