@@ -184,15 +184,24 @@ selected = if ARGV.empty?
 Dir.mktmpdir("actor-profile-v1-mutants-") do |directory|
   workspace = File.join(directory, "workspace")
   FileUtils.mkdir_p(workspace)
-  archive = IO.popen(["git", "-C", ROOT, "archive", "HEAD"], "rb")
+  archive_path = ENV["ACTOR_PROFILE_CANDIDATE_ARCHIVE"]
+  archive = if archive_path && !archive_path.empty?
+              File.open(archive_path, "rb")
+            else
+              IO.popen(["git", "-C", ROOT, "archive", "HEAD"], "rb")
+            end
   Open3.popen3("tar", "-x", "-C", workspace) do |stdin, _stdout, stderr, wait|
     IO.copy_stream(archive, stdin)
     stdin.close
     error = stderr.read
     abort "cannot extract candidate: #{error}" unless wait.value.success?
   end
-  Process.wait(archive.pid)
-  abort "cannot archive candidate" unless $?.success?
+  if archive_path && !archive_path.empty?
+    archive.close
+  else
+    Process.wait(archive.pid)
+    abort "cannot archive candidate" unless $?.success?
+  end
 
   original = manifest(workspace)
   pristine = IDENTITY_PATHS.to_h do |relative|
