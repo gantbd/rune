@@ -39,7 +39,7 @@ let tail () =
   List.init (count - 2) (fun index -> Sys.argv.(index + 2))
 
 let () =
-  if Array.length Sys.argv < 2 then refuse "one subcommand is required";
+  if Array.length Sys.argv < 2 then (print_endline usage; exit 0);
   let directory = executable_directory () in
   let build_root = Filename.dirname directory in
   match Sys.argv.(1) with

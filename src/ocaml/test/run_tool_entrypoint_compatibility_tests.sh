@@ -123,6 +123,17 @@ grep -q '^  rune invoke ' "$tmp/rune-help.out"
 grep -q '^  rune engrave ' "$tmp/rune-help.out"
 
 set +e
+"$rune" >"$tmp/rune-bare.out" 2>"$tmp/rune-bare.err"
+bare_status=$?
+"$rune" --help >"$tmp/rune-explicit-help.out" 2>"$tmp/rune-explicit-help.err"
+help_status=$?
+set -e
+test "$bare_status" -eq 0
+test "$help_status" -eq 0
+cmp "$tmp/rune-bare.out" "$tmp/rune-explicit-help.out"
+cmp "$tmp/rune-bare.err" "$tmp/rune-explicit-help.err"
+
+set +e
 "$rune" unsupported >"$tmp/unsupported.out" 2>"$tmp/unsupported.err"
 status=$?
 set -e
