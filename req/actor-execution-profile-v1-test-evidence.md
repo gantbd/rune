@@ -33,3 +33,21 @@ The named tests are behavioral mutant kills. The current harness does not
 materialize and compile a separate source rewrite for every listed mutant; that
 broader mutation-campaign automation is maturity work, not evidence claimed by
 this map.
+
+## Closed codec matrix
+
+| Canonical row | Independent / executable evidence |
+| --- | --- |
+| Candidate identity and authored ordinal | Ruby `make_choose_transcript.rb` authors two byte-distinct candidates; Invoke and Engrave recompute exact candidate and candidate-set digests and refuse candidate/candidate-set substitution. |
+| RAET `Evaluate` | Ruby advance, pre-denied, and post-denied vectors cover both Boolean answers and exact pre/post descriptors. |
+| RAET `SettleInvocation` | Ruby child-succeeded, child-refused, child-unknown, and invocation-substitution vectors cover the closed verdict tags. |
+| RAET `Choose` | Ruby choose-0, choose-1, declined, out-of-range, and candidate-set mismatch vectors cover both choice variants and frozen candidate order. |
+| RAER `Advanced` | Ruby advance and non-initial-advance expected bytes fix final state, emitted signal, current attempt state, identities, transcript digest, and counters. |
+| RAER machine refusals 0–7 | Terminal, pre-denied, child-refused, child-unknown, post-denied, compelled-cardinality, declined, and out-of-range differential vectors fix each tag and payload. |
+| RAER machine refusal 8 | `result_codec_covers_every_closed_refusal_and_fault_tag` and the independent OCaml encoder test fix `InvalidGeneratedEdge` as tag 8 with no payload. |
+| Transcript faults 0–12 | The hostile differential matrix fixes Missing, Surplus, Duplicate, Reordered, StaleIdentity, Malformed, Truncated, Trailing, BoundExceeded, LineageMismatch, DescriptorMismatch, CandidateSetMismatch, and ResponseKindMismatch. |
+| Transcript fault 13 | Rust and OCaml encoder tests fix `CounterOverflow` as tag 13. |
+| Optional fault identities and unavailable ordinal | Hostile lineage/descriptor/candidate-set rows cover present identities; malformed/trailing/bound rows cover absent identities and the `0xffffffff` unavailable ordinal. The Rust closed-tag test covers both identities present for every tag. |
+| Big-endian and complete consumption | Fixed Ruby bytes are big-endian; the Rust wrong-endian count row refuses, while trailing and surplus rows prove complete byte/exchange consumption. |
+| Zero, truncation, malformed UTF-8, unknown/nonminimal tags | Shared codec tests plus hostile malformed, truncated, and response-kind vectors close these decoder rows without host parsing defaults. |
+| Exact byte ceilings | Source, typed IR, transcript, and RAER admit exactly 2 MiB into their next semantic/codec gate; 2 MiB + 1 returns `BoundExceeded`. |

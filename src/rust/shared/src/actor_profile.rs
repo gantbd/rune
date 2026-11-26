@@ -1677,6 +1677,10 @@ mod tests {
 
     #[test]
     fn transcript_codec_is_exact_and_consumes_complete_input() {
+        assert_eq!(
+            decode_transcript(&[]).unwrap_err().tag,
+            TranscriptFaultTag::TruncatedCodec
+        );
         let encoded_source = transcript(vec![Exchange::Evaluate {
             ordinal: 0,
             descriptor: obligation(),
@@ -1709,6 +1713,121 @@ mod tests {
         let fault = decode_transcript(&before_ordinal).unwrap_err();
         assert_eq!(fault.tag, TranscriptFaultTag::TruncatedCodec);
         assert_eq!(fault.exchange_ordinal, u32::MAX);
+
+        let exact_bound = vec![0_u8; MAX_PROFILE_BYTES];
+        assert_ne!(
+            decode_transcript(&exact_bound).unwrap_err().tag,
+            TranscriptFaultTag::BoundExceeded,
+            "the exact byte ceiling must enter codec classification"
+        );
+        let over_bound = vec![0_u8; MAX_PROFILE_BYTES + 1];
+        assert_eq!(
+            decode_transcript(&over_bound).unwrap_err().tag,
+            TranscriptFaultTag::BoundExceeded
+        );
+
+        let mut wrong_endian_count = encoded_source.exact_bytes.clone();
+        wrong_endian_count[count_offset..count_offset + 4].copy_from_slice(&1_u32.to_le_bytes());
+        assert_eq!(
+            decode_transcript(&wrong_endian_count).unwrap_err().tag,
+            TranscriptFaultTag::BoundExceeded,
+            "little-endian exchange count must not be accepted as canonical"
+        );
+    }
+
+    #[test]
+    fn result_codec_covers_every_closed_refusal_and_fault_tag() {
+        let digest = sha256(b"closed-codec-row");
+        let record = |outcome| ResultRecord {
+            classifier_identity: classifier_identity(),
+            source_sha256: sha256(b"source"),
+            typed_ir_sha256: sha256(b"typed-ir"),
+            transcript_digest: transcript_digest(b"transcript"),
+            initial_state: String::new(),
+            counters: Counters::default(),
+            outcome,
+        };
+        let outcome_offset = 5 + (32 * 4) + 4 + (6 * 8);
+        let refusals = [
+            (MachineRefusal::NoEligibleTransition, 0_u8, Vec::new()),
+            (
+                MachineRefusal::PreconditionDenied(digest),
+                1,
+                digest.to_vec(),
+            ),
+            (
+                MachineRefusal::InvokedMachineRefused(digest),
+                2,
+                digest.to_vec(),
+            ),
+            (
+                MachineRefusal::InvokedMachineUnknown(digest),
+                3,
+                digest.to_vec(),
+            ),
+            (
+                MachineRefusal::PostconditionDenied(digest),
+                4,
+                digest.to_vec(),
+            ),
+            (
+                MachineRefusal::CompelledCardinality(7),
+                5,
+                7_u64.to_be_bytes().to_vec(),
+            ),
+            (MachineRefusal::ChoiceDeclined, 6, Vec::new()),
+            (
+                MachineRefusal::ChoiceOutOfRange {
+                    selected: 9,
+                    eligible: 2,
+                },
+                7,
+                [9_u64.to_be_bytes(), 2_u64.to_be_bytes()].concat(),
+            ),
+            (MachineRefusal::InvalidGeneratedEdge, 8, Vec::new()),
+        ];
+        for (refusal, tag, payload) in refusals {
+            let bytes = encode_result(&record(SemanticOutcome::MachineRefused(refusal))).unwrap();
+            let mut expected = vec![1, tag];
+            expected.extend_from_slice(&payload);
+            assert_eq!(&bytes[outcome_offset..], expected.as_slice());
+        }
+
+        let faults = [
+            TranscriptFaultTag::MissingExchange,
+            TranscriptFaultTag::SurplusExchange,
+            TranscriptFaultTag::DuplicateOrdinal,
+            TranscriptFaultTag::ReorderedOrdinal,
+            TranscriptFaultTag::StaleIdentity,
+            TranscriptFaultTag::MalformedCodec,
+            TranscriptFaultTag::TruncatedCodec,
+            TranscriptFaultTag::TrailingBytes,
+            TranscriptFaultTag::BoundExceeded,
+            TranscriptFaultTag::LineageMismatch,
+            TranscriptFaultTag::DescriptorMismatch,
+            TranscriptFaultTag::CandidateSetMismatch,
+            TranscriptFaultTag::ResponseKindMismatch,
+            TranscriptFaultTag::CounterOverflow,
+        ];
+        for tag in faults {
+            let fault = TranscriptFault {
+                tag,
+                exchange_ordinal: 7,
+                expected: Some(digest),
+                actual: Some(digest),
+            };
+            let bytes = encode_result(&record(SemanticOutcome::TranscriptRefused(fault))).unwrap();
+            assert_eq!(bytes[outcome_offset], 2);
+            assert_eq!(bytes[outcome_offset + 1], tag as u8);
+            assert_eq!(
+                &bytes[outcome_offset + 2..outcome_offset + 6],
+                &7_u32.to_be_bytes()
+            );
+            assert_eq!(bytes[outcome_offset + 6], 1);
+            assert_eq!(&bytes[outcome_offset + 7..outcome_offset + 39], &digest);
+            assert_eq!(bytes[outcome_offset + 39], 1);
+            assert_eq!(&bytes[outcome_offset + 40..outcome_offset + 72], &digest);
+        }
     }
 
     #[test]

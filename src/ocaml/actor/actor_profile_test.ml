@@ -129,4 +129,17 @@ let () =
   Buffer.add_string malformed classifier_identity;Buffer.add_string malformed source_id;
   Buffer.add_string malformed ir_id;put_u32 malformed 1;put_u8 malformed 0xff;put_u32 malformed 0;
   (try ignore(decode_transcript(Buffer.contents malformed));failwith "invalid UTF-8 admitted"
-   with Codec_fault(5,_,_,_)->()|Codec_fault(tag,_,_,_)->failwith(Printf.sprintf "unexpected codec refusal: %d" tag))
+   with Codec_fault(5,_,_,_)->()|Codec_fault(tag,_,_,_)->failwith(Printf.sprintf "unexpected codec refusal: %d" tag));
+  (try ignore(decode_transcript(String.make max_bytes '\000'));failwith "zero transcript admitted"
+   with Codec_fault(tag,_,_,_)->check (tag<>8) "exact transcript ceiling enters codec classification");
+  (try ignore(decode_transcript(String.make (max_bytes+1) '\000'));failwith "over-bound transcript admitted"
+   with Codec_fault(tag,_,_,_)->check (tag=8) "transcript +1 byte is BoundExceeded");
+  let zero_counts={inspected=0L;evaluated=0L;children=0L;eligible=0L;chooser=0L;consumed=0L} in
+  let invalid_edge=encode_result source_id ir_id tr "" (MachineRefused InvalidEdge,zero_counts) in
+  let outcome_offset=5+(32*4)+4+(6*8) in
+  check (Char.code invalid_edge.[outcome_offset]=1 && Char.code invalid_edge.[outcome_offset+1]=8)
+    "RAER InvalidGeneratedEdge tag";
+  let overflow=encode_result source_id ir_id tr ""
+      (TranscriptRefused(13,7,None,None),zero_counts) in
+  check (Char.code overflow.[outcome_offset]=2 && Char.code overflow.[outcome_offset+1]=13)
+    "RAER CounterOverflow transcript-fault tag"
