@@ -1030,7 +1030,7 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shared::ir::Transition;
+    use shared::ir::{Event, Transition};
     use std::process::Command;
 
     fn door() -> Actor {
@@ -1424,6 +1424,134 @@ fn main() {
             .status()
             .expect("run qualified adapter candidate");
         assert!(run.success(), "qualified adapter semantics must hold");
+
+        let terminal = Actor {
+            name: "terminal-profile".into(),
+            states: vec!["done".into()],
+            initial: "done".into(),
+            ..Actor::default()
+        };
+        let terminal_generated = render_with_lineage(
+            &terminal,
+            &Lineage::bound(b"terminal-source", b"terminal-ir", b"smith"),
+        );
+        let terminal_harness = r#"
+fn main() {
+    let result = actor_profile_v1::run_initial_bytes(b"not-a-transcript")
+        .expect("terminal profile emits canonical codec refusal");
+    assert_eq!(&result[..5], b"RAER\x01");
+}
+"#;
+        std::fs::write(
+            source_directory.join("main.rs"),
+            format!("{terminal_generated}\n{terminal_harness}"),
+        )
+        .expect("write terminal adapter source");
+        let terminal_run = Command::new("cargo")
+            .args([
+                "run",
+                "--offline",
+                "--quiet",
+                "--features",
+                "actor-profile-v1",
+            ])
+            .current_dir(&directory)
+            .env("CARGO_TARGET_DIR", directory.join("target"))
+            .status()
+            .expect("run terminal qualified adapter candidate");
+        assert!(
+            terminal_run.success(),
+            "zero-transition admitted profile must retain generic runner wrappers"
+        );
+
+        let compelled = Actor {
+            name: "compelled-profile".into(),
+            states: vec!["ready".into(), "alpha".into(), "beta".into()],
+            initial: "ready".into(),
+            events: vec![
+                Event {
+                    name: "alpha-signal".into(),
+                },
+                Event {
+                    name: "beta-signal".into(),
+                },
+            ],
+            transitions: vec![
+                Transition {
+                    from_state: "ready".into(),
+                    to_state: "alpha".into(),
+                    event: "alpha-signal".into(),
+                    guard: None,
+                    invoke: None,
+                    effects: Vec::new(),
+                    precondition: None,
+                },
+                Transition {
+                    from_state: "ready".into(),
+                    to_state: "beta".into(),
+                    event: "beta-signal".into(),
+                    guard: None,
+                    invoke: None,
+                    effects: Vec::new(),
+                    precondition: None,
+                },
+            ],
+            rungs: vec![("ready".into(), "compelled".into())],
+            ..Actor::default()
+        };
+        let compelled_generated = render_with_lineage(
+            &compelled,
+            &Lineage::bound(b"compelled-source", b"compelled-ir", b"smith"),
+        );
+        let compelled_harness = r#"
+use shared::actor_profile as profile;
+fn u64_at(bytes: &[u8], offset: usize) -> u64 {
+    u64::from_be_bytes(bytes[offset..offset + 8].try_into().unwrap())
+}
+fn main() {
+    let model = profile::Transcript {
+        classifier_identity: profile::classifier_identity(),
+        source_sha256: profile::sha256(b"compelled-source"),
+        typed_ir_sha256: profile::sha256(b"compelled-ir"),
+        current_state: "ready".into(), exchanges: Vec::new(),
+        exact_bytes: Vec::new(), digest: [0; 32],
+    };
+    let bytes = profile::encode_transcript(&model).unwrap();
+    let result = actor_profile_v1::run_initial_bytes(&bytes).unwrap();
+    let counters = 5 + (32 * 4) + 4 + "ready".len();
+    assert_eq!(u64_at(&result, counters), 2, "inspected edges");
+    assert_eq!(u64_at(&result, counters + 8), 0, "evaluated obligations");
+    assert_eq!(u64_at(&result, counters + 16), 0, "child lookups");
+    assert_eq!(u64_at(&result, counters + 24), 2, "eligible candidates");
+    assert_eq!(u64_at(&result, counters + 32), 0, "chooser calls");
+    assert_eq!(u64_at(&result, counters + 40), 0, "consumed exchanges");
+    let outcome = counters + 48;
+    assert_eq!(result[outcome], 1, "machine refusal");
+    assert_eq!(result[outcome + 1], 5, "compelled cardinality");
+    assert_eq!(u64_at(&result, outcome + 2), 2, "eligible count payload");
+}
+"#;
+        std::fs::write(
+            source_directory.join("main.rs"),
+            format!("{compelled_generated}\n{compelled_harness}"),
+        )
+        .expect("write compelled adapter source");
+        let compelled_run = Command::new("cargo")
+            .args([
+                "run",
+                "--offline",
+                "--quiet",
+                "--features",
+                "actor-profile-v1",
+            ])
+            .current_dir(&directory)
+            .env("CARGO_TARGET_DIR", directory.join("target"))
+            .status()
+            .expect("run compelled qualified adapter candidate");
+        assert!(
+            compelled_run.success(),
+            "compelled multi-candidate refusal must remain canonical"
+        );
         std::fs::remove_dir_all(directory).expect("clean adapter test directory");
     }
 }

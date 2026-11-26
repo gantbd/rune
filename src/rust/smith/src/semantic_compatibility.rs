@@ -128,7 +128,8 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shared::ir::{Event, Transition};
+    use shared::actor_profile::Classification;
+    use shared::ir::{EffectDecl, Event, Gate, GateCriteria, RelationDecl, Transition};
 
     fn actor() -> Actor {
         Actor {
@@ -227,5 +228,81 @@ mod tests {
         }
         assert!(report.preserved.contains(&"invoked-machine-evaluation"));
         assert!(!report.unsupported.contains(&"invoked-machine-evaluation"));
+    }
+
+    #[test]
+    fn actor_profile_refuses_every_excluded_field_individually() {
+        fn admitted() -> Actor {
+            let mut actor = actor();
+            actor.transitions[0].guard = None;
+            actor.transitions[0].effects.clear();
+            actor
+        }
+        fn assert_only(actor: Actor, field: &'static str) {
+            assert_eq!(
+                shared::actor_profile::classify(&actor),
+                Classification::Refused {
+                    unsupported: vec![field]
+                },
+                "classifier must refuse exactly {field}"
+            );
+        }
+
+        let mut value = admitted();
+        value.transitions[0].guard = Some("guard".into());
+        assert_only(value, "transitions.guard");
+        let mut value = admitted();
+        value.guards.push("guard".into());
+        assert_only(value, "guards");
+        let mut value = admitted();
+        value.transitions[0].effects.push("effect".into());
+        assert_only(value, "transitions.effects");
+        let mut value = admitted();
+        value.effect_decls.push(EffectDecl {
+            name: "effect".into(),
+            kind: None,
+            domain: None,
+        });
+        assert_only(value, "effect_decls");
+        let mut value = admitted();
+        value.permits.push("permit".into());
+        assert_only(value, "permits");
+        let mut value = admitted();
+        value.gates.push(Gate {
+            party: "party".into(),
+            admits: vec!["advance".into()],
+        });
+        assert_only(value, "gates");
+        let mut value = admitted();
+        value.criteria.push(GateCriteria {
+            gate: "gate".into(),
+            clauses: Vec::new(),
+        });
+        assert_only(value, "criteria");
+        let mut value = admitted();
+        value.conditions.push("condition".into());
+        assert_only(value, "conditions");
+        let mut value = admitted();
+        value.relations.push(RelationDecl {
+            name: "relation".into(),
+            walks: Vec::new(),
+            bound: "finite".into(),
+        });
+        assert_only(value, "relations");
+        let mut value = admitted();
+        value.ambient = Some("world".into());
+        assert_only(value, "ambient");
+    }
+
+    #[test]
+    fn actor_ir_parser_refuses_unknown_fields_before_classification() {
+        let value = shared::parse(
+            "(actor unknown (states ready) (initial ready) (events) (transitions) (mystery x))",
+        )
+        .expect("well-formed S-expression");
+        assert!(matches!(
+            shared::ir::parse_actor(&value),
+            Err(shared::ir::IrError::UnknownSection(field)) if field == "mystery"
+        ));
     }
 }
