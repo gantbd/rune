@@ -5,6 +5,7 @@
 //! consumes the same classifier file, not a copied target-specific field list.
 
 use crate::ir::Actor;
+use crate::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -86,6 +87,121 @@ pub fn contract() -> Result<ClassifierContract, &'static str> {
         nonsemantic,
         refused,
     })
+}
+
+/// Profile-only raw typed-IR field admission.
+///
+/// This runs before the standard closed Actor parser so a hostile or replaced
+/// Scry cannot make diagnostics depend on the first unknown field it emits.
+/// It does not make unknown fields part of `Actor`; non-profile consumers keep
+/// the existing fail-fast parser unchanged.
+pub fn classify_raw_fields(value: &Value) -> Result<Vec<String>, &'static str> {
+    let contract = contract()?;
+    let mut root = value.list_iter().ok_or("actor-profile-raw-not-list")?;
+    if root
+        .next()
+        .and_then(|head| head.as_symbol().or_else(|| head.as_name()))
+        != Some("actor")
+    {
+        return Err("actor-profile-raw-head");
+    }
+    root.next().ok_or("actor-profile-raw-name")?;
+
+    let mut populated = BTreeSet::new();
+    let mut unknown = BTreeSet::new();
+    for section in root {
+        let Some(mut items) = section.list_iter() else {
+            continue;
+        };
+        let Some(head) = items
+            .next()
+            .and_then(|item| item.as_symbol().or_else(|| item.as_name()))
+        else {
+            continue;
+        };
+        let body: Vec<&Value> = items.collect();
+        let has_body = !body.is_empty();
+        match head {
+            "states" | "initial" | "events" | "compass" | "narrative" | "rune-source" | "rungs"
+            | "postconditions" => {}
+            "guards" if has_body => {
+                populated.insert("guards");
+            }
+            "gates" if has_body => {
+                populated.insert("gates");
+            }
+            "effects" if has_body => {
+                populated.insert("effect_decls");
+            }
+            "permits" if has_body => {
+                populated.insert("permits");
+            }
+            "criteria" if has_body => {
+                populated.insert("criteria");
+            }
+            "conditions" if has_body => {
+                populated.insert("conditions");
+            }
+            "relations" if has_body => {
+                populated.insert("relations");
+            }
+            "ambient" if has_body => {
+                populated.insert("ambient");
+            }
+            "guards" | "gates" | "effects" | "permits" | "criteria" | "conditions"
+            | "relations" | "ambient" => {}
+            "transitions" => {
+                for transition in body {
+                    let Some(mut clauses) = transition.list_iter() else {
+                        continue;
+                    };
+                    if clauses
+                        .next()
+                        .and_then(|item| item.as_symbol().or_else(|| item.as_name()))
+                        != Some("transition")
+                    {
+                        continue;
+                    }
+                    for clause in clauses {
+                        let Some(mut fields) = clause.list_iter() else {
+                            continue;
+                        };
+                        let Some(field) = fields
+                            .next()
+                            .and_then(|item| item.as_symbol().or_else(|| item.as_name()))
+                        else {
+                            continue;
+                        };
+                        match field {
+                            "from" | "to" | "on" | "precondition" | "invoke" => {}
+                            "when" => {
+                                populated.insert("transitions.guard");
+                            }
+                            "do" => {
+                                populated.insert("transitions.effects");
+                            }
+                            other => {
+                                unknown.insert(other.to_owned());
+                            }
+                        }
+                    }
+                }
+            }
+            other => {
+                unknown.insert(other.to_owned());
+            }
+        }
+    }
+
+    let mut unsupported = Vec::new();
+    for field in &contract.refused {
+        if field == "unknown" {
+            unsupported.extend(unknown.iter().map(|field| format!("unknown:{field}")));
+        } else if populated.contains(field.as_str()) {
+            unsupported.push(field.clone());
+        }
+    }
+    Ok(unsupported)
 }
 
 /// Classify an Actor before transcript parsing or target rendering.
@@ -1480,6 +1596,44 @@ mod tests {
                 unsupported: vec!["transitions.guard", "guards", "relations", "ambient"]
             }
         );
+    }
+
+    #[test]
+    fn raw_profile_fields_match_invoke_order_before_closed_actor_parsing() {
+        let value = crate::parse(
+            "(actor hostile
+              (states ready done)
+              (initial ready)
+              (events (event advance))
+              (ambient world)
+              (guards (guard guarded))
+              (zeta x)
+              (alpha x)
+              (transitions
+                (transition (from ready) (to done) (on advance)
+                  (do mutate) (when guarded) (omega x) (beta x)))
+              (rungs (rung ready compelled))
+              (postconditions))",
+        )
+        .expect("well-formed hostile typed IR");
+
+        assert_eq!(
+            classify_raw_fields(&value).expect("shared profile classifier"),
+            [
+                "transitions.guard",
+                "guards",
+                "transitions.effects",
+                "ambient",
+                "unknown:alpha",
+                "unknown:beta",
+                "unknown:omega",
+                "unknown:zeta",
+            ]
+        );
+        assert!(matches!(
+            crate::ir::parse_actor(&value),
+            Err(crate::ir::IrError::UnknownSection(field)) if field == "zeta"
+        ));
     }
 
     fn obligation() -> ObligationDescriptor {

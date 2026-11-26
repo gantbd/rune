@@ -12,7 +12,8 @@ runner_target="$work/runner-target"
 runner_bin="$runner_target/debug/rune-actor-profile-v1-qualified-runner"
 
 cd "$ocaml"
-opam exec -- dune build ./scry.exe actor/actor_invoke.exe p1/invoke.exe frontdoor/rune.exe
+opam exec -- dune build ./scry.exe actor/actor_invoke.exe actor/actor_profile_test.exe p1/invoke.exe frontdoor/rune.exe
+opam exec -- dune exec actor/actor_profile_test.exe
 cargo build --manifest-path "$root/src/rust/Cargo.toml" -p smith --bin smith >/dev/null
 opam exec -- dune exec ./scry.exe -- "$fixture" > "$work/actor.ir"
 build_runner() {
@@ -23,6 +24,30 @@ build_runner() {
     --manifest-path "$runner_manifest" --features actor-profile-v1
 }
 build_runner "$fixture" "$work/generated.rs"
+
+# A replaced Scry can emit several excluded and unknown fields. Engrave must
+# report the same closed-category order as Invoke, sort every unknown field by
+# canonical UTF-8 bytes, and refuse before writing any target byte.
+cat > "$work/hostile-scry" <<'SH'
+#!/bin/sh
+printf '%s\n' '(actor hostile (states ready done) (initial ready) (events (event advance)) (ambient world) (guards (guard guarded)) (zeta x) (alpha x) (transitions (transition (from ready) (to done) (on advance) (do mutate) (when guarded) (omega x) (beta x))) (rungs (rung ready compelled)) (postconditions))'
+SH
+chmod +x "$work/hostile-scry"
+if "$root/src/rust/target/debug/smith" compile "$fixture" --target rust \
+    --scry "$work/hostile-scry" > "$work/hostile-scry.out" 2> "$work/hostile-scry.err"; then
+  echo 'FAIL: Engrave admitted hostile Scry Actor IR' >&2
+  exit 1
+fi
+if test -s "$work/hostile-scry.out"; then
+  echo 'FAIL: Engrave wrote target bytes before hostile Actor IR refusal' >&2
+  exit 1
+fi
+expected='unsupported semantics: transitions.guard, guards, transitions.effects, ambient, unknown:alpha, unknown:beta, unknown:omega, unknown:zeta'
+if ! grep -Fq "$expected" "$work/hostile-scry.err"; then
+  echo 'FAIL: Engrave hostile-field diagnostic drifted from Invoke category/order' >&2
+  sed -n '1,120p' "$work/hostile-scry.err" >&2
+  exit 1
+fi
 
 for scenario in advance pre-denied post-denied; do
   ruby "$generator" "$fixture" "$work/actor.ir" "$scenario" "$work/$scenario.raet" \

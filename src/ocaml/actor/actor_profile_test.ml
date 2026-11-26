@@ -83,6 +83,15 @@ let () =
   let hostile="(actor x (states a) (initial a) (events) (transitions) (rungs) (ambient world))" in
   (try ignore(parse_actor (classifier()) hostile);failwith "ambient must refuse"
    with Refused message->check (String.contains message 'a') "typed refusal");
+  let ordered_hostile="(actor hostile (states ready done) (initial ready) " ^
+    "(events (event advance)) (ambient world) (guards (guard guarded)) " ^
+    "(zeta x) (alpha x) (transitions (transition (from ready) (to done) " ^
+    "(on advance) (do mutate) (when guarded) (omega x) (beta x))) " ^
+    "(rungs (rung ready compelled)) (postconditions))" in
+  (try ignore(parse_actor (classifier()) ordered_hostile);failwith "ordered hostile IR admitted"
+   with Refused message->check
+     (message="unsupported populated fields: transitions.guard,guards,transitions.effects,ambient,unknown:alpha,unknown:beta,unknown:omega,unknown:zeta")
+     "Invoke hostile-field diagnostic order");
   let terminal=transcript source_id ir_id "done" [] in
   let terminal_outcome,terminal_counts=execute a source_id ir_id terminal in
   (match terminal_outcome with TranscriptRefused(9,_,_,_)->()|_->failwith "state substitution");

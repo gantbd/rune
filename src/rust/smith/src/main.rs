@@ -890,6 +890,34 @@ fn enforce_actor_profile_bound(label: &str, len: usize) {
     }
 }
 
+fn admit_actor_profile_raw_ir(value: &shared::Value) -> Result<(), String> {
+    let unsupported = shared::actor_profile::classify_raw_fields(value)
+        .map_err(|error| format!("profile classifier refused raw typed IR: {error}"))?;
+    if unsupported.is_empty() {
+        Ok(())
+    } else {
+        Err(unsupported.join(", "))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn actor_profile_raw_admission_preserves_invoke_diagnostic_order() {
+    let value = shared::parse(
+        "(actor hostile
+          (states ready done) (initial ready) (events (event advance))
+          (ambient world) (guards (guard guarded)) (zeta x) (alpha x)
+          (transitions (transition (from ready) (to done) (on advance)
+            (do mutate) (when guarded) (omega x) (beta x)))
+          (rungs (rung ready compelled)) (postconditions))",
+    )
+    .expect("well-formed hostile typed IR");
+    assert_eq!(
+        admit_actor_profile_raw_ir(&value),
+        Err("transitions.guard, guards, transitions.effects, ambient, unknown:alpha, unknown:beta, unknown:omega, unknown:zeta".into())
+    );
+}
+
 fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
     observability::stage("validated");
     let source = if file.as_os_str() == "-" {
@@ -990,6 +1018,13 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             process::exit(2);
         }
     };
+    if let Err(error) = admit_actor_profile_raw_ir(&value) {
+        observability::category("unsupported-semantics");
+        eprintln!(
+            "smith compile: executable target rust refused before Actor parsing — unsupported semantics: {error}"
+        );
+        process::exit(3);
+    }
     let actor = match shared::ir::parse_actor(&value) {
         Ok(actor) => actor,
         Err(e) => {
