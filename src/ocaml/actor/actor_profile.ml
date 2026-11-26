@@ -4,7 +4,10 @@ let max_bytes = 2 * 1024 * 1024
 let profile_version = 1
 
 exception Refused of string
+exception Codec_fault of int * int * string option * string option
 let refuse fmt = Printf.ksprintf (fun s -> raise (Refused s)) fmt
+let codec_fault ?(ordinal=max_int) ?expected ?actual tag =
+  raise (Codec_fault(tag,ordinal,expected,actual))
 
 let digest = Finite_input_sha256.digest
 let frame s =
@@ -159,7 +162,7 @@ let invocation_digest i = digest (String.concat "" (List.map frame
   [i.imachine;i.ifrom;i.ito;i.isignal;"invoke";i.child]))
 
 type decoder = { s:string; mutable p:int }
-let take d n = if n<0 || d.p > String.length d.s - n then refuse "TruncatedCodec";
+let take d n = if n<0 || d.p > String.length d.s - n then codec_fault 6;
   let x=String.sub d.s d.p n in d.p<-d.p+n; x
 let u8 d = Char.code (take d 1).[0]
 let u32 d = let x=take d 4 in
@@ -170,8 +173,8 @@ let valid_utf8 s =
   let rec loop () = match Uutf.decode decoder with
     | `Uchar _ -> loop () | `End -> true | `Malformed _ -> false | `Await -> assert false in
   loop ()
-let text d = let n=u32 d in if n>max_bytes then refuse "BoundExceeded";
-  let s=take d n in if not(valid_utf8 s) then refuse "MalformedCodec";s
+let text d = let n=u32 d in if n>max_bytes then codec_fault 8;
+  let s=take d n in if not(valid_utf8 s) then codec_fault 5;s
 let raw_digest d = take d 32
 let put_u8 b n = Buffer.add_char b (Char.chr n)
 let put_u32 b n = for i=3 downto 0 do put_u8 b ((n lsr (8*i)) land 0xff) done
@@ -187,31 +190,34 @@ let candidate_set_digest classifier source ir state cs =
   d "actor-candidate-set-v1" (classifier::source::ir::state::List.map candidate_bytes cs)
 
 let decode_transcript bytes =
-  if String.length bytes > max_bytes then refuse "BoundExceeded";
-  let x={s=bytes;p=0} in if take x 4<>"RAET" || u8 x<>profile_version then refuse "MalformedCodec";
+  if String.length bytes > max_bytes then codec_fault 8;
+  let x={s=bytes;p=0} in if take x 4<>"RAET" || u8 x<>profile_version then codec_fault 5;
   let classifier=raw_digest x and source_id=raw_digest x and ir_id=raw_digest x and state=text x in
-  let count=u32 x in if count > (String.length bytes-x.p)/5 then refuse "BoundExceeded";
+  let count=u32 x in if count > (String.length bytes-x.p)/5 then codec_fault 8;
   let exchanges=Array.init count (fun expected ->
-    let ordinal=u32 x in if ordinal<>expected then refuse (if ordinal<expected then "DuplicateOrdinal" else "ReorderedOrdinal");
+    let ordinal=u32 x in if ordinal<>expected then codec_fault ~ordinal (if ordinal<expected then 2 else 3);
     match u8 x with
     | 0 -> let machine=text x and from_s=text x and to_s=text x and signal=text x in
-      let kind=match text x with "precondition"->Pre|"postcondition"->Post|_->refuse "MalformedCodec" in
+      let kind=match text x with "precondition"->Pre|"postcondition"->Post|_->codec_fault ~ordinal 5 in
       let expression=text x and claimed=raw_digest x in
       let o={machine;from_s;to_s;signal;kind;expression;odigest=claimed} in
-      if obligation_digest o<>claimed then refuse "DescriptorMismatch";
-      let answer=match u8 x with 0->false|1->true|_->refuse "MalformedCodec" in Eval(ordinal,o,answer)
+      let actual=obligation_digest o in
+      if actual<>claimed then codec_fault ~ordinal ~expected:actual ~actual:claimed 10;
+      let answer=match u8 x with 0->false|1->true|_->codec_fault ~ordinal 5 in Eval(ordinal,o,answer)
     | 1 -> let imachine=text x and ifrom=text x and ito=text x and isignal=text x and child=text x in
       let claimed=raw_digest x in let i={imachine;ifrom;ito;isignal;child;idigest=claimed} in
-      if invocation_digest i<>claimed then refuse "DescriptorMismatch";
-      let v=match u8 x with 0->Succeeded|1->ChildRefused|2->Unknown|_->refuse "MalformedCodec" in Settle(ordinal,i,v)
-    | 2 -> let st=text x in let n=u32 x in if n>(String.length bytes-x.p)/48 then refuse "BoundExceeded";
+      let actual=invocation_digest i in
+      if actual<>claimed then codec_fault ~ordinal ~expected:actual ~actual:claimed 10;
+      let v=match u8 x with 0->Succeeded|1->ChildRefused|2->Unknown|_->codec_fault ~ordinal 5 in Settle(ordinal,i,v)
+    | 2 -> let st=text x in let n=u32 x in if n>(String.length bytes-x.p)/48 then codec_fault ~ordinal 8;
       let cs=List.init n (fun _ -> let edge=u32 x and cfrom=text x and cto=text x and csignal=text x in
         let claimed=raw_digest x in let actual=candidate_digest classifier source_id ir_id edge cfrom cto csignal in
-        if actual<>claimed then refuse "CandidateSetMismatch"; {edge;cfrom;cto;csignal;cdigest=claimed}) in
-      let claimed=raw_digest x in if candidate_set_digest classifier source_id ir_id st cs<>claimed then refuse "CandidateSetMismatch";
-      let c=match u8 x with 0->Declined|1->Selected(u32 x)|_->refuse "MalformedCodec" in Choose(ordinal,st,cs,claimed,c)
-    | _ -> refuse "ResponseKindMismatch") in
-  if x.p<>String.length bytes then refuse "TrailingBytes";
+        if actual<>claimed then codec_fault ~ordinal ~expected:actual ~actual:claimed 11; {edge;cfrom;cto;csignal;cdigest=claimed}) in
+      let claimed=raw_digest x in let actual=candidate_set_digest classifier source_id ir_id st cs in
+      if actual<>claimed then codec_fault ~ordinal ~expected:actual ~actual:claimed 11;
+      let c=match u8 x with 0->Declined|1->Selected(u32 x)|_->codec_fault ~ordinal 5 in Choose(ordinal,st,cs,claimed,c)
+    | _ -> codec_fault ~ordinal 12) in
+  if x.p<>String.length bytes then codec_fault 7;
   {classifier;source_id;ir_id;state;exchanges;bytes;tdigest=d "actor-transcript-v1" [bytes]}
 
 type counters = { mutable inspected:int64; mutable evaluated:int64; mutable children:int64;
@@ -223,8 +229,8 @@ type outcome = Advanced of string*string | MachineRefused of refusal |
 
 let execute actor source_id ir_id tr =
   if tr.classifier<>classifier_identity then refuse "StaleIdentity";
-  if tr.source_id<>source_id || tr.ir_id<>ir_id || not (List.mem tr.state actor.states) then refuse "LineageMismatch";
-  let current=tr.state in
+  if tr.source_id<>source_id || tr.ir_id<>ir_id || tr.state<>actor.initial then refuse "LineageMismatch";
+  let current=actor.initial in
   let cursor=ref 0 and fault=ref None in
   let counters={inspected=0L;evaluated=0L;children=0L;eligible=0L;chooser=0L;consumed=0L} in
   let set_fault x = if !fault=None then fault:=Some x in
@@ -260,9 +266,10 @@ let execute actor source_id ir_id tr =
       let i={i0 with idigest=invocation_digest i0} in match settle i with Succeeded->true|ChildRefused->if !first=None then first:=Some(ChildDenied i.idigest);false|Unknown->if !first=None then first:=Some(ChildUnknown i.idigest);false else false in
     if ok then begin inc (fun()->counters.eligible) (fun x->counters.eligible<-x);
       let cdigest=candidate_digest classifier_identity source_id ir_id t.ordinal t.from_s t.to_s t.signal in
-      eligible:=!eligible @ [t,{edge=t.ordinal;cfrom=t.from_s;cto=t.to_s;csignal=t.signal;cdigest}] end
+      eligible:=(t,{edge=t.ordinal;cfrom=t.from_s;cto=t.to_s;csignal=t.signal;cdigest})::!eligible end
   end) actor.transitions;
-  let provisional = match !eligible with
+  let eligible=List.rev !eligible in
+  let provisional = match eligible with
     | [] -> MachineRefused (Option.value ~default:NoEligible !first)
     | [t,_] -> Advanced(t.to_s,t.signal)
     | many -> let rung=required "current-state rung" (List.assoc_opt current actor.rungs) in

@@ -18,6 +18,14 @@ let eval_exchange ordinal o answer =
   Buffer.contents b
 
 let () =
+  List.iter (fun n->let s=String.init n(fun i->Char.chr((i*37)land 0xff)) in
+    check (Actor_sha256.digest s=digest s) (Printf.sprintf "stream SHA boundary %d" n);
+    let path=Filename.temp_file "actor-sha" ".bin" in let oc=open_out_bin path in
+    output_string oc s;close_out oc;
+    check (Actor_sha256.framed_file "actor-transcript-v1" path (Int64.of_int n)
+           =d "actor-transcript-v1" [s]) (Printf.sprintf "framed file SHA boundary %d" n);
+    Sys.remove path)
+    [0;1;55;56;63;64;65;127;128;129;4096];
   let ir="(actor gate (states ready done) (initial ready) (events (event advance)) " ^
     "(transitions (transition (from ready) (to done) (on advance) (precondition allowed))) " ^
     "(rungs (rung ready compelled)) (postconditions))" in
@@ -37,9 +45,8 @@ let () =
   (try ignore(parse_actor (classifier()) hostile);failwith "ambient must refuse"
    with Refused message->check (String.contains message 'a') "typed refusal");
   let terminal=transcript source_id ir_id "done" [] in
-  let terminal_outcome,_=execute a source_id ir_id terminal in
-  check (terminal_outcome=MachineRefused NoEligible)
-    "transcript current state, not declaration initial, starts the attempt";
+  (try ignore(execute a source_id ir_id terminal);failwith "transcript state selected authority"
+   with Refused "LineageMismatch"->()|Refused x->failwith("unexpected binding refusal: "^x));
   let two_ir="(actor fork (states ready a b) (initial ready) (events (event left) (event right)) " ^
     "(transitions (transition (from ready) (to a) (on left) (precondition one)) " ^
     "(transition (from ready) (to b) (on right) (precondition two))) " ^
@@ -57,4 +64,4 @@ let () =
   Buffer.add_string malformed classifier_identity;Buffer.add_string malformed source_id;
   Buffer.add_string malformed ir_id;put_u32 malformed 1;put_u8 malformed 0xff;put_u32 malformed 0;
   (try ignore(decode_transcript(Buffer.contents malformed));failwith "invalid UTF-8 admitted"
-   with Refused "MalformedCodec"->()|Refused x->failwith("unexpected codec refusal: "^x))
+   with Codec_fault(5,_,_,_)->()|Codec_fault(tag,_,_,_)->failwith(Printf.sprintf "unexpected codec refusal: %d" tag))
