@@ -42,6 +42,10 @@ SMITH_TEST = [
   "cargo", "test", "--offline", "--manifest-path", "src/rust/Cargo.toml",
   "-p", "smith"
 ].freeze
+SMITH_COMPELLED_TEST = [
+  "cargo", "test", "--offline", "--manifest-path", "src/rust/Cargo.toml",
+  "-p", "smith", "codegen_rust::tests::qualified_transcript_adapter_preserves_raw_ports_and_sticky_faults"
+].freeze
 PROFILE_TEST = ["make", "test-actor-profile-v1"].freeze
 
 Mutant = Struct.new(:name, :path, :before, :after, :command, :all, keyword_init: true)
@@ -80,9 +84,9 @@ MUTANTS = [
   ),
   Mutant.new(
     name: "consult-chooser-at-compelled-rung", path: CODEGEN,
-    before: "let selected = if eligible.len() == 1 {",
-    after: "let selected = if eligible.len() == 1 || matches!(rung, #rung_ty::Compelled) {",
-    command: SMITH_TEST
+    before: "                            #rung_ty::Compelled => {\n                                return Err(#refusal_ty::CompelledCardinality {\n                                    eligible: eligible.len(),\n                                });\n                            }",
+    after: "                            #rung_ty::Compelled => {\n                                *chooser_calls = chooser_calls.saturating_add(1);\n                                match chooser.choose(self, &eligible) {\n                                    Some(index) if index < eligible.len() => index,\n                                    Some(index) => {\n                                        return Err(#refusal_ty::ChoiceOutOfRange {\n                                            selected: index,\n                                            eligible: eligible.len(),\n                                        });\n                                    }\n                                    None => return Err(#refusal_ty::ChoiceDeclined),\n                                }\n                            }",
+    command: SMITH_COMPELLED_TEST
   ),
   Mutant.new(
     name: "accept-out-of-range-choice", path: CODEGEN,
