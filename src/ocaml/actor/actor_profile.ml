@@ -39,11 +39,38 @@ let parse_classifier bytes =
        refused=strip "refused=" refused}
   | _ -> refuse "profile classifier schema"
 
+let read_bounded_file label path =
+  let ic=open_in_bin path and buffer=Buffer.create 4096 and chunk=Bytes.create 8192 in
+  let rec loop total = match input ic chunk 0 (Bytes.length chunk) with
+    | 0 -> ()
+    | n -> if total+n>max_bytes then begin close_in_noerr ic;refuse "%s BoundExceeded" label end;
+      Buffer.add_subbytes buffer chunk 0 n;loop(total+n) in
+  (try loop 0;close_in ic;Buffer.contents buffer with e->close_in_noerr ic;raise e)
+
 let load_classifier () =
   let path=Filename.concat (Filename.dirname Sys.executable_name) Actor_classifier.filename in
-  let ic=open_in_bin path in let n=in_channel_length ic in
-  if n>max_bytes then (close_in_noerr ic;refuse "profile classifier bound");
-  let bytes=really_input_string ic n in close_in ic;parse_classifier bytes
+  parse_classifier (read_bounded_file "profile classifier" path)
+
+let run_scry_captured executable source =
+  let input_read,input_write=Unix.pipe() and output_read,output_write=Unix.pipe() in
+  Unix.set_close_on_exec input_write;Unix.set_close_on_exec output_read;
+  let pid = try Unix.create_process executable [|executable;"-"|] input_read output_write Unix.stderr
+    with e -> Unix.close input_read;Unix.close input_write;Unix.close output_read;Unix.close output_write;raise e in
+  Unix.close input_read;Unix.close output_write;
+  let oc=Unix.out_channel_of_descr input_write in
+  (try output_string oc source;flush oc;close_out oc with e->close_out_noerr oc;Unix.close output_read;
+    (try Unix.kill pid Sys.sigkill with _->());ignore(Unix.waitpid [] pid);raise e);
+  let ic=Unix.in_channel_of_descr output_read and buffer=Buffer.create 4096 and chunk=Bytes.create 8192 in
+  let rec read total = match input ic chunk 0 (Bytes.length chunk) with
+    | 0 -> ()
+    | n -> if total+n>max_bytes then refuse "typed IR BoundExceeded";
+      Buffer.add_subbytes buffer chunk 0 n;read(total+n) in
+  (try read 0 with e->close_in_noerr ic;(try Unix.kill pid Sys.sigkill with _->());
+    ignore(Unix.waitpid [] pid);raise e);
+  close_in ic;
+  match snd(Unix.waitpid [] pid) with
+  | Unix.WEXITED 0 -> Buffer.contents buffer
+  | _ -> refuse "scry refused captured source"
 
 type transition = { ordinal:int; from_s:string; to_s:string; signal:string;
                     precondition:string option; invoke:string option;
@@ -158,8 +185,9 @@ let obligation_digest o =
 let invocation_digest i = digest (String.concat "" (List.map frame
   [i.imachine;i.ifrom;i.ito;i.isignal;"invoke";i.child]))
 
-type decoder = { s:string; mutable p:int }
-let take d n = if n<0 || d.p > String.length d.s - n then codec_fault 6;
+type decoder = { s:string; mutable p:int; mutable ordinal:int option }
+let decoder_ordinal d = Option.value ~default:max_int d.ordinal
+let take d n = if n<0 || d.p > String.length d.s - n then codec_fault ~ordinal:(decoder_ordinal d) 6;
   let x=String.sub d.s d.p n in d.p<-d.p+n; x
 let u8 d = Char.code (take d 1).[0]
 let u32 d = let x=take d 4 in
@@ -170,8 +198,8 @@ let valid_utf8 s =
   let rec loop () = match Uutf.decode decoder with
     | `Uchar _ -> loop () | `End -> true | `Malformed _ -> false | `Await -> assert false in
   loop ()
-let text d = let n=u32 d in if n>max_bytes then codec_fault 8;
-  let s=take d n in if not(valid_utf8 s) then codec_fault 5;s
+let text d = let n=u32 d in if n>max_bytes then codec_fault ~ordinal:(decoder_ordinal d) 8;
+  let s=take d n in if not(valid_utf8 s) then codec_fault ~ordinal:(decoder_ordinal d) 5;s
 let raw_digest d = take d 32
 let put_u8 b n = Buffer.add_char b (Char.chr n)
 let put_u32 b n = for i=3 downto 0 do put_u8 b ((n lsr (8*i)) land 0xff) done
@@ -188,11 +216,13 @@ let candidate_set_digest classifier source ir state cs =
 
 let decode_transcript bytes =
   if String.length bytes > max_bytes then codec_fault 8;
-  let x={s=bytes;p=0} in if take x 4<>"RAET" || u8 x<>profile_version then codec_fault 5;
+  let x={s=bytes;p=0;ordinal=None} in if take x 4<>"RAET" || u8 x<>profile_version then codec_fault 5;
   let classifier=raw_digest x and source_id=raw_digest x and ir_id=raw_digest x and state=text x in
   let count=u32 x in if count > (String.length bytes-x.p)/5 then codec_fault 8;
   let exchanges=Array.init count (fun expected ->
+    x.ordinal<-None;
     let ordinal=u32 x in if ordinal<>expected then codec_fault ~ordinal (if ordinal<expected then 2 else 3);
+    x.ordinal<-Some ordinal;
     match u8 x with
     | 0 -> let machine=text x and from_s=text x and to_s=text x and signal=text x in
       let kind=match text x with "precondition"->Pre|"postcondition"->Post|_->codec_fault ~ordinal 5 in
@@ -214,6 +244,7 @@ let decode_transcript bytes =
       if actual<>claimed then codec_fault ~ordinal ~expected:actual ~actual:claimed 11;
       let c=match u8 x with 0->Declined|1->Selected(u32 x)|_->codec_fault ~ordinal 5 in Choose(ordinal,st,cs,claimed,c)
     | _ -> codec_fault ~ordinal 12) in
+  x.ordinal<-None;
   if x.p<>String.length bytes then codec_fault 7;
   {classifier;source_id;ir_id;state;exchanges;bytes;tdigest=d "actor-transcript-v1" [bytes]}
 

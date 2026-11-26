@@ -1,0 +1,46 @@
+(machine actor-profile-choose
+  (rosetta
+    (intent "qualify authored-order choice")
+    (values determinism)
+    (outcomes "one externally selected candidate advances")
+    (who "the profile qualification runner")
+    (what "two identical-looking authored candidates")
+    (when "a complete transcript is replayed")
+    (where "the Actor Profile boundary")
+    (why "candidate ordinal must preserve identity")
+    (how "evaluate both then choose by frozen index")
+    (extent "one atomic attempt")
+    (examples "select candidate one"))
+  (epistemic-tier bool)
+  (initial ready)
+  (state ready
+    (rosetta
+      (intent "await choice") (values restraint) (outcomes "no advancement yet")
+      (who "the controller") (what "initial state") (when "before replay")
+      (where "the profile") (why "choice is external") (how "remain ready")
+      (extent "until one attempt") (examples ready)))
+  (state done
+    (rosetta
+      (intent "retain completion") (values integrity) (outcomes "selection advanced")
+      (who "the controller") (what "terminal state") (when "after replay")
+      (where "the profile") (why "result is deterministic") (how "remain done")
+      (extent "one terminal") (examples done)))
+  (edge
+    (from ready) (to done) (emit selected)
+    (rosetta
+      (intent "offer first candidate") (values order) (outcomes "candidate zero is eligible")
+      (who "the controller") (what "first edge") (when "first") (where "ready")
+      (why "authored order matters") (how "evaluate one") (extent "one edge") (examples first))
+    (precondition one))
+  (edge
+    (from ready) (to done) (emit selected)
+    (rosetta
+      (intent "offer second candidate") (values order) (outcomes "candidate one is eligible")
+      (who "the controller") (what "second edge") (when "second") (where "ready")
+      (why "ordinal separates identity") (how "evaluate two") (extent "one edge") (examples second))
+    (precondition two))
+  (signal selected
+    (rosetta
+      (intent "report selection") (values traceability) (outcomes "selection is visible")
+      (who "observers") (what "output signal") (when "after advance") (where "boundary")
+      (why "signals are outputs") (how "emit selected") (extent once) (examples selected))))

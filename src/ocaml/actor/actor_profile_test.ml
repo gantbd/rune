@@ -18,6 +18,18 @@ let eval_exchange ordinal o answer =
   Buffer.contents b
 
 let () =
+  check (run_scry_captured "/bin/cat" "captured immutable bytes"="captured immutable bytes")
+    "Scry transport must consume the captured source buffer, not reopen a path";
+  let captured_path=Filename.temp_file "actor-captured" ".bin" in
+  let captured_out=open_out_bin captured_path in output_string captured_out "prefix";flush captured_out;
+  output_string captured_out "-appended";close_out captured_out;
+  check (read_bounded_file "test" captured_path="prefix-appended")
+    "bounded file transport must capture through EOF";
+  let immutable=read_bounded_file "test" captured_path in
+  let replaced=open_out_bin captured_path in output_string replaced "replacement";close_out replaced;
+  Sys.remove captured_path;
+  check (run_scry_captured "/bin/cat" immutable="prefix-appended")
+    "mutation or removal after capture must not change Scry input";
   List.iter (fun n->let s=String.init n(fun i->Char.chr((i*37)land 0xff)) in
     check (Actor_sha256.digest s=digest s) (Printf.sprintf "stream SHA boundary %d" n);
     let path=Filename.temp_file "actor-sha" ".bin" in let oc=open_out_bin path in
@@ -61,6 +73,18 @@ let () =
   (match sticky_outcome with TranscriptRefused(10,0,Some _,Some _)->()|_->failwith "descriptor fault");
   check (sticky_counts.consumed=0L && sticky_counts.evaluated=2L)
     "first fault is sticky; later callback does not consume";
+  let compelled_ir="(actor compelled (states ready a b) (initial ready) " ^
+    "(events (event left) (event right)) (transitions " ^
+    "(transition (from ready) (to a) (on left)) " ^
+    "(transition (from ready) (to b) (on right))) " ^
+    "(rungs (rung ready compelled)) (postconditions))" in
+  let compelled=parse_actor(classifier()) compelled_ir and compelled_id=digest compelled_ir in
+  let compelled_tr=transcript source_id compelled_id "ready" [] in
+  let compelled_outcome,compelled_counts=execute compelled source_id compelled_id compelled_tr in
+  check (compelled_outcome=MachineRefused(Compelled 2)) "typed IR compelled cardinality";
+  check (compelled_counts.inspected=2L && compelled_counts.eligible=2L &&
+         compelled_counts.chooser=0L && compelled_counts.consumed=0L)
+    "compelled cardinality counters";
   let malformed=Buffer.create 128 in Buffer.add_string malformed "RAET";put_u8 malformed 1;
   Buffer.add_string malformed classifier_identity;Buffer.add_string malformed source_id;
   Buffer.add_string malformed ir_id;put_u32 malformed 1;put_u8 malformed 0xff;put_u32 malformed 0;

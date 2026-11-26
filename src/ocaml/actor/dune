@@ -2,7 +2,7 @@
  (name actor_profile_lib)
  (wrapped false)
  (modules actor_profile actor_classifier actor_sha256)
- (libraries parsexp sexplib0 finite_input_p1_lib uutf))
+ (libraries parsexp sexplib0 finite_input_p1_lib uutf unix))
 
 (executable
  (name actor_invoke)

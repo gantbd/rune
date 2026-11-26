@@ -5,79 +5,72 @@ root="$(cd "$(dirname "$0")/../../.." && pwd)"
 ocaml="$root/src/ocaml"
 fixture="$root/src/rust/smith/test/fixtures/native-aot.machine.rune"
 generator="$ocaml/test/fixtures/actor-profile-v1/make_transcript.rb"
-smith="$root/src/rust/target/debug/smith"
-qualified_runner="$root/src/rust/smith/test/run_actor_profile_v1_qualified_runner.sh"
-runner_main="$ocaml/test/fixtures/actor-profile-v1/runner_main.rs"
+runner_manifest="$root/src/rust/smith/test/actor_profile_v1_runner/Cargo.toml"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+runner_target="$work/runner-target"
+runner_bin="$runner_target/debug/rune-actor-profile-v1-qualified-runner"
 
 cd "$ocaml"
 opam exec -- dune build ./scry.exe actor/actor_invoke.exe p1/invoke.exe frontdoor/rune.exe
 cargo build --manifest-path "$root/src/rust/Cargo.toml" -p smith --bin smith >/dev/null
 opam exec -- dune exec ./scry.exe -- "$fixture" > "$work/actor.ir"
-cargo build --manifest-path "$root/src/rust/Cargo.toml" -p smith -q
-SMITH_SCRY="$ocaml/_build/default/scry.exe" \
-  "$root/src/rust/target/debug/smith" compile "$fixture" --target rust > "$work/generated.rs"
-cp "$runner_main" "$work/main.rs"
-printf '[package]\nname="actor-profile-differential"\nversion="0.0.0"\nedition="2021"\n\n[features]\nactor-profile-v1=[]\n\n[dependencies]\nshared={path="%s"}\n\n[[bin]]\nname="runner"\npath="main.rs"\n' \
-  "$root/src/rust/shared" > "$work/Cargo.toml"
+build_runner() {
+  local source="$1" generated="$2"
+  SMITH_SCRY="$ocaml/_build/default/scry.exe" \
+    "$root/src/rust/target/debug/smith" compile "$source" --target rust > "$generated"
+  ACTOR_GENERATED_RS="$generated" CARGO_TARGET_DIR="$runner_target" cargo build --offline --quiet \
+    --manifest-path "$runner_manifest" --features actor-profile-v1
+}
+build_runner "$fixture" "$work/generated.rs"
 
 for scenario in advance pre-denied post-denied; do
   ruby "$generator" "$fixture" "$work/actor.ir" "$scenario" "$work/$scenario.raet" \
     "$work/$scenario.expected.raer"
   _build/default/frontdoor/rune.exe invoke actor "$fixture" \
     --transcript "$work/$scenario.raet" > "$work/$scenario.raer"
-  "$qualified_runner" "$smith" "$ocaml/_build/default/scry.exe" "$fixture" \
-    "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
   test "$(dd if="$work/$scenario.raer" bs=1 count=4 2>/dev/null)" = RAER
   cmp "$work/$scenario.expected.raer" "$work/$scenario.raer"
-  cmp "$work/$scenario.expected.raer" "$work/$scenario.engraved.raer"
-  cargo run --offline -q --manifest-path "$work/Cargo.toml" --features actor-profile-v1 --bin runner -- \
-    "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
+  "$runner_bin" "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
   cmp "$work/$scenario.expected.raer" "$work/$scenario.engraved.raer"
 done
 
 choose_fixture="$ocaml/test/fixtures/actor-profile-v1/choose.machine.rune"
 opam exec -- dune exec ./scry.exe -- "$choose_fixture" > "$work/choose.ir"
-SMITH_SCRY="$ocaml/_build/default/scry.exe" \
-  "$root/src/rust/target/debug/smith" compile "$choose_fixture" --target rust > "$work/generated.rs"
-for scenario in choose-0 choose-1 declined out-of-range all-fail-first eligible-overrides-first; do
+build_runner "$choose_fixture" "$work/generated.rs"
+for scenario in choose-0 choose-1 declined out-of-range all-fail-first eligible-overrides-first \
+  candidate-set-mismatch candidate-set-codec-mismatch; do
   ruby "$ocaml/test/fixtures/actor-profile-v1/make_choose_transcript.rb" \
     "$choose_fixture" "$work/choose.ir" "$scenario" "$work/$scenario.raet" "$work/$scenario.expected.raer"
   _build/default/frontdoor/rune.exe invoke actor "$choose_fixture" \
     --transcript "$work/$scenario.raet" > "$work/$scenario.raer"
   cmp "$work/$scenario.expected.raer" "$work/$scenario.raer"
-  cargo run --offline -q --manifest-path "$work/Cargo.toml" --features actor-profile-v1 --bin runner -- \
-    "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
+  "$runner_bin" "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
   cmp "$work/$scenario.expected.raer" "$work/$scenario.engraved.raer"
 done
 
 child_fixture="$root/src/rust/smith/test/fixtures/invoked.machine.rune"
 opam exec -- dune exec ./scry.exe -- "$child_fixture" > "$work/child.ir"
-SMITH_SCRY="$ocaml/_build/default/scry.exe" \
-  "$root/src/rust/target/debug/smith" compile "$child_fixture" --target rust > "$work/generated.rs"
-for scenario in child-succeeded child-refused child-unknown; do
+build_runner "$child_fixture" "$work/generated.rs"
+for scenario in child-succeeded child-refused child-unknown invocation-substitution; do
   ruby "$ocaml/test/fixtures/actor-profile-v1/make_child_transcript.rb" \
     "$child_fixture" "$work/child.ir" "$scenario" "$work/$scenario.raet" "$work/$scenario.expected.raer"
   _build/default/frontdoor/rune.exe invoke actor "$child_fixture" \
     --transcript "$work/$scenario.raet" > "$work/$scenario.raer"
   cmp "$work/$scenario.expected.raer" "$work/$scenario.raer"
-  cargo run --offline -q --manifest-path "$work/Cargo.toml" --features actor-profile-v1 --bin runner -- \
-    "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
+  "$runner_bin" "$work/$scenario.raet" > "$work/$scenario.engraved.raer"
   cmp "$work/$scenario.expected.raer" "$work/$scenario.engraved.raer"
 done
 
 terminal_fixture="$ocaml/test/fixtures/scry-stdin/one.machine.rune"
 opam exec -- dune exec ./scry.exe -- "$terminal_fixture" > "$work/terminal.ir"
-SMITH_SCRY="$ocaml/_build/default/scry.exe" \
-  "$root/src/rust/target/debug/smith" compile "$terminal_fixture" --target rust > "$work/generated.rs"
+build_runner "$terminal_fixture" "$work/generated.rs"
 ruby "$ocaml/test/fixtures/actor-profile-v1/make_terminal_transcript.rb" \
   "$terminal_fixture" "$work/terminal.ir" "$work/terminal.raet" "$work/terminal.expected.raer"
 _build/default/frontdoor/rune.exe invoke actor "$terminal_fixture" \
   --transcript "$work/terminal.raet" > "$work/terminal.raer"
 cmp "$work/terminal.expected.raer" "$work/terminal.raer"
-cargo run --offline -q --manifest-path "$work/Cargo.toml" --features actor-profile-v1 --bin runner -- \
-  "$work/terminal.raet" > "$work/terminal.engraved.raer"
+"$runner_bin" "$work/terminal.raet" > "$work/terminal.engraved.raer"
 cmp "$work/terminal.expected.raer" "$work/terminal.engraved.raer"
 
 ruby -e '
@@ -92,12 +85,24 @@ ruby -e '
 
 # A bounded hostile mutation must refuse canonically; restoring the admitted
 # vector must reproduce the original result byte-for-byte.
+build_runner "$fixture" "$work/generated.rs"
+ruby "$ocaml/test/fixtures/actor-profile-v1/make_hostile_transcripts.rb" \
+  "$fixture" "$work/actor.ir" "$work/hostile-matrix"
+for hostile_case in missing surplus duplicate-ordinal reordered-ordinal stale-classifier \
+  source-substitution ir-substitution state-substitution descriptor-mismatch response-kind \
+  trailing malformed truncated; do
+  _build/default/frontdoor/rune.exe invoke actor "$fixture" \
+    --transcript "$work/hostile-matrix/$hostile_case.raet" > "$work/$hostile_case.raer"
+  "$runner_bin" "$work/hostile-matrix/$hostile_case.raet" > "$work/$hostile_case.engraved.raer"
+  cmp "$work/hostile-matrix/$hostile_case.expected.raer" "$work/$hostile_case.raer"
+  cmp "$work/hostile-matrix/$hostile_case.expected.raer" "$work/$hostile_case.engraved.raer"
+done
+
 cp "$work/advance.raet" "$work/hostile.raet"
 printf '\377' | dd of="$work/hostile.raet" bs=1 seek=4 count=1 conv=notrunc 2>/dev/null
 _build/default/frontdoor/rune.exe invoke actor "$fixture" \
   --transcript "$work/hostile.raet" > "$work/hostile.raer"
-"$qualified_runner" "$smith" "$ocaml/_build/default/scry.exe" "$fixture" \
-  "$work/hostile.raet" > "$work/hostile.engraved.raer"
+"$runner_bin" "$work/hostile.raet" > "$work/hostile.engraved.raer"
 cmp "$work/hostile.raer" "$work/hostile.engraved.raer"
 _build/default/frontdoor/rune.exe invoke actor "$fixture" \
   --transcript "$work/advance.raet" > "$work/restored.raer"
@@ -107,8 +112,7 @@ dd if=/dev/zero of="$work/over-bound.raet" bs=1048576 count=2 2>/dev/null
 printf '\000' >> "$work/over-bound.raet"
 _build/default/frontdoor/rune.exe invoke actor "$fixture" \
   --transcript "$work/over-bound.raet" > "$work/over-bound.raer"
-"$qualified_runner" "$smith" "$ocaml/_build/default/scry.exe" "$fixture" \
-  "$work/over-bound.raet" > "$work/over-bound.engraved.raer"
+"$runner_bin" "$work/over-bound.raet" > "$work/over-bound.engraved.raer"
 cmp "$work/over-bound.raer" "$work/over-bound.engraved.raer"
 ruby -e '
   b=File.binread(ARGV[0]);o=5+(32*4);n=b.byteslice(o,4).unpack1("N");o+=4+n+(6*8)
