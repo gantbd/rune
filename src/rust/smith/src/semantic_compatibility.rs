@@ -60,7 +60,10 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
         .any(|transition| transition.precondition.is_some());
 
     if target == TargetSupport::Rust {
-        if let Classification::Refused { unsupported: fields } = actor_profile::classify(actor) {
+        if let Classification::Refused {
+            unsupported: fields,
+        } = actor_profile::classify(actor)
+        {
             unsupported.extend(fields);
         }
     }
@@ -219,7 +222,7 @@ mod tests {
             assert!(report.preserved.contains(&obligation), "{obligation}");
             assert!(!report.unsupported.contains(&obligation), "{obligation}");
         }
-        for obligation in ["guard-evaluation", "effect-owner-settlement"] {
+        for obligation in ["transitions.guard", "transitions.effects"] {
             assert!(report.unsupported.contains(&obligation), "{obligation}");
         }
         assert!(report.preserved.contains(&"invoked-machine-evaluation"));

@@ -87,11 +87,26 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         .iter()
         .map(|s| format_ident!("{}", to_upper_camel(s)))
         .collect();
+    let state_ir_arms: Vec<_> = actor
+        .states
+        .iter()
+        .map(|state| {
+            let variant = format_ident!("{}", to_upper_camel(state));
+            quote! { Self::#variant => #state }
+        })
+        .collect();
 
     let signal_set: BTreeSet<&str> = actor.transitions.iter().map(|t| t.event.as_str()).collect();
     let signal_variants: Vec<_> = signal_set
         .iter()
         .map(|e| format_ident!("{}", to_upper_camel(e)))
+        .collect();
+    let signal_ir_arms: Vec<_> = signal_set
+        .iter()
+        .map(|signal| {
+            let variant = format_ident!("{}", to_upper_camel(signal));
+            quote! { Self::#variant => #signal }
+        })
         .collect();
 
     let initial = format_ident!("{}", to_upper_camel(&actor.initial));
@@ -130,16 +145,23 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
             let outgoing = transitions_by_state.get(state.as_str())?;
             let state_variant = format_ident!("{}", to_upper_camel(state));
             let rung_variant = match rung_by_state.get(state.as_str()).copied() {
+                Some("compelled") => format_ident!("Compelled"),
                 Some("choose") => format_ident!("Choose"),
-                _ => format_ident!("Compelled"),
+                Some(other) => panic!("smith: unclassified Actor rung value: {other}"),
+                None => panic!("smith: unclassified Actor missing explicit rung for {state}"),
             };
 
             let eligibility: Vec<TokenStream> = outgoing
                 .iter()
                 .map(|(index, transition)| {
                     let index = *index;
+                    let ordinal = u32::try_from(index)
+                        .expect("smith: Actor transition ordinal exceeds profile u32");
                     let to_variant = format_ident!("{}", to_upper_camel(&transition.to_state));
                     let signal_variant = format_ident!("{}", to_upper_camel(&transition.event));
+                    let from_exact = transition.from_state.as_str();
+                    let to_exact = transition.to_state.as_str();
+                    let signal_exact = transition.event.as_str();
                     let precondition_check = if let Some(precondition) = transition.precondition.as_deref() {
                         let digest = obligation_digest(&[
                             machine,
@@ -153,9 +175,9 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                             {
                                 let obligation = #obligation_ty {
                                     machine: #machine,
-                                    from: stringify!(#state_variant),
-                                    to: stringify!(#to_variant),
-                                    signal: stringify!(#signal_variant),
+                                    from: #from_exact,
+                                    to: #to_exact,
+                                    signal: #signal_exact,
                                     kind: #obligation_kind_ty::Precondition,
                                     digest: #digest,
                                     expression: #precondition,
@@ -187,13 +209,13 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                             if eligible_transition {
                                 let invocation = #invocation_ty {
                                     machine: #machine,
-                                    from: stringify!(#state_variant),
-                                    to: stringify!(#to_variant),
-                                    signal: stringify!(#signal_variant),
+                                    from: #from_exact,
+                                    to: #to_exact,
+                                    signal: #signal_exact,
                                     child: #child,
                                     digest: #digest,
                                 };
-                                *evaluated_obligations = evaluated_obligations.saturating_add(1);
+                                *child_lookups = child_lookups.saturating_add(1);
                                 match evaluator.settle_invocation(&invocation) {
                                     #invocation_verdict_ty::Succeeded => {}
                                     #invocation_verdict_ty::Refused => {
@@ -220,12 +242,17 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                     };
                     quote! {
                         {
+                            *inspected_edges = inspected_edges.saturating_add(1);
                             let mut eligible_transition = true;
                             #precondition_check
                             #invocation_check
                             if eligible_transition {
                                 eligible.push(#candidate_ty {
                                     edge: #index,
+                                    authored_edge_ordinal: #ordinal,
+                                    from_state: #from_exact,
+                                    to_state: #to_exact,
+                                    emitted_signal: #signal_exact,
                                     state: Self::#to_variant,
                                     signal: #signal_ty::#signal_variant,
                                 });
@@ -241,6 +268,9 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                     let index = *index;
                     let to_variant = format_ident!("{}", to_upper_camel(&transition.to_state));
                     let signal_variant = format_ident!("{}", to_upper_camel(&transition.event));
+                    let from_exact = transition.from_state.as_str();
+                    let to_exact = transition.to_state.as_str();
+                    let signal_exact = transition.event.as_str();
                     let postcondition_checks: Vec<TokenStream> = postconditions_by_state
                         .get(transition.to_state.as_str())
                         .copied()
@@ -259,9 +289,9 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                                 {
                                     let obligation = #obligation_ty {
                                         machine: #machine,
-                                        from: stringify!(#state_variant),
-                                        to: stringify!(#to_variant),
-                                        signal: stringify!(#signal_variant),
+                                        from: #from_exact,
+                                        to: #to_exact,
+                                        signal: #signal_exact,
                                         kind: #obligation_kind_ty::Postcondition,
                                         digest: #digest,
                                         expression: #postcondition,
@@ -311,16 +341,19 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                                     eligible: eligible.len(),
                                 });
                             }
-                            #rung_ty::Choose => match chooser.choose(self, &eligible) {
-                                Some(index) if index < eligible.len() => index,
-                                Some(index) => {
-                                    return Err(#refusal_ty::ChoiceOutOfRange {
-                                        selected: index,
-                                        eligible: eligible.len(),
-                                    });
+                            #rung_ty::Choose => {
+                                *chooser_calls = chooser_calls.saturating_add(1);
+                                match chooser.choose(self, &eligible) {
+                                    Some(index) if index < eligible.len() => index,
+                                    Some(index) => {
+                                        return Err(#refusal_ty::ChoiceOutOfRange {
+                                            selected: index,
+                                            eligible: eligible.len(),
+                                        });
+                                    }
+                                    None => return Err(#refusal_ty::ChoiceDeclined),
                                 }
-                                None => return Err(#refusal_ty::ChoiceDeclined),
-                            },
+                            }
                         }
                     };
 
@@ -342,6 +375,14 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub enum #signal_ty {
             #(#signal_variants,)*
+        }
+
+        impl #signal_ty {
+            pub const fn as_ir_str(self) -> &'static str {
+                match self {
+                    #(#signal_ir_arms,)*
+                }
+            }
         }
 
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -387,6 +428,10 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub struct #candidate_ty {
             edge: usize,
+            pub authored_edge_ordinal: u32,
+            pub from_state: &'static str,
+            pub to_state: &'static str,
+            pub emitted_signal: &'static str,
             pub state: #state_ty,
             pub signal: #signal_ty,
         }
@@ -464,8 +509,11 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
             pub outcome: #observation_outcome_ty,
             pub obligation_digest: Option<&'static str>,
             pub duration_nanos: u64,
+            pub inspected_edges: usize,
             pub evaluated_obligations: usize,
+            pub child_lookups: usize,
             pub eligible_transitions: usize,
+            pub chooser_calls: usize,
             pub candidate_capacity: usize,
             pub resource_error: bool,
             pub saturation: bool,
@@ -481,6 +529,12 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
         impl #state_ty {
             pub const INITIAL: Self = Self::#initial;
 
+            pub const fn as_ir_str(self) -> &'static str {
+                match self {
+                    #(#state_ir_arms,)*
+                }
+            }
+
             pub fn advance<E, C, O>(
                 self,
                 evaluator: &mut E,
@@ -493,14 +547,20 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 O: #observer_ty,
             {
                 let started = std::time::Instant::now();
+                let mut inspected_edges = 0usize;
                 let mut evaluated_obligations = 0usize;
+                let mut child_lookups = 0usize;
                 let mut eligible_transitions = 0usize;
+                let mut chooser_calls = 0usize;
                 let mut candidate_capacity = 0usize;
                 let result = self.advance_inner(
                     evaluator,
                     chooser,
+                    &mut inspected_edges,
                     &mut evaluated_obligations,
+                    &mut child_lookups,
                     &mut eligible_transitions,
+                    &mut chooser_calls,
                     &mut candidate_capacity,
                 );
                 let (outcome, obligation_digest) = match result {
@@ -529,8 +589,11 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                     outcome,
                     obligation_digest,
                     duration_nanos: u64::try_from(started.elapsed().as_nanos()).unwrap_or(u64::MAX),
+                    inspected_edges,
                     evaluated_obligations,
+                    child_lookups,
                     eligible_transitions,
+                    chooser_calls,
                     candidate_capacity,
                     resource_error: false,
                     saturation: false,
@@ -545,8 +608,11 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 self,
                 evaluator: &mut E,
                 chooser: &mut C,
+                inspected_edges: &mut usize,
                 evaluated_obligations: &mut usize,
+                child_lookups: &mut usize,
                 eligible_transitions: &mut usize,
+                chooser_calls: &mut usize,
                 candidate_capacity: &mut usize,
             ) -> Result<#advanced_ty, #refusal_ty>
             where
@@ -603,7 +669,10 @@ mod tests {
             source_override: None,
             permits: Vec::new(),
             criteria: Vec::new(),
-            rungs: Vec::new(),
+            rungs: vec![
+                ("closed".into(), "compelled".into()),
+                ("open".into(), "compelled".into()),
+            ],
             relations: Vec::new(),
             postconditions: Vec::new(),
             conditions: Vec::new(),
@@ -674,6 +743,42 @@ mod tests {
     }
 
     #[test]
+    fn profile_ports_preserve_exact_ir_spelling_and_candidate_identity() {
+        let mut actor = door();
+        actor.states = vec!["ready-state".into(), "DONE_state".into()];
+        actor.initial = "ready-state".into();
+        actor.transitions.truncate(1);
+        actor.transitions[0].from_state = "ready-state".into();
+        actor.transitions[0].to_state = "DONE_state".into();
+        actor.transitions[0].event = "emit-signal".into();
+        actor.transitions[0].precondition = Some("exact obligation".into());
+        actor.transitions[0].invoke = Some("child-machine".into());
+        actor.rungs = vec![("ready-state".into(), "compelled".into())];
+
+        let generated = render(&actor);
+        assert!(generated.contains("from: \"ready-state\""));
+        assert!(generated.contains("to: \"DONE_state\""));
+        assert!(generated.contains("signal: \"emit-signal\""));
+        assert!(generated.contains("authored_edge_ordinal: 0u32"));
+        assert!(generated.contains("from_state: \"ready-state\""));
+        assert!(generated.contains("to_state: \"DONE_state\""));
+        assert!(generated.contains("emitted_signal: \"emit-signal\""));
+        assert!(generated.contains("Self::ReadyState => \"ready-state\""));
+        assert!(generated.contains("=> \"DONE_state\""));
+        assert!(generated.contains("Self::EmitSignal => \"emit-signal\""));
+
+        let expected_invocation = obligation_digest(&[
+            "door",
+            "ready-state",
+            "DONE_state",
+            "emit-signal",
+            "invoke",
+            "child-machine",
+        ]);
+        assert!(generated.contains(&expected_invocation));
+    }
+
+    #[test]
     fn invoked_child_refusal_and_unknown_cannot_advance_parent() {
         let mut actor = door();
         actor.transitions.truncate(1);
@@ -688,6 +793,10 @@ impl DoorEvaluator for Eval {
     fn evaluate(&mut self, _: &DoorObligation) -> bool { true }
     fn settle_invocation(&mut self, invocation: &DoorInvocation) -> DoorInvocationVerdict {
         assert_eq!(invocation.child, "packet-publication");
+        assert_eq!(invocation.machine, "door");
+        assert_eq!(invocation.from, "closed");
+        assert_eq!(invocation.to, "open");
+        assert_eq!(invocation.signal, "open");
         self.verdict
     }
 }
@@ -696,7 +805,14 @@ impl DoorChooser for Choose {
     fn choose(&mut self, _: DoorState, _: &[DoorCandidate]) -> Option<usize> { None }
 }
 struct Observe;
-impl DoorObserver for Observe { fn observe(&mut self, _: &DoorObservation) {} }
+impl DoorObserver for Observe {
+    fn observe(&mut self, observation: &DoorObservation) {
+        assert_eq!(observation.inspected_edges, 1);
+        assert_eq!(observation.evaluated_obligations, 0);
+        assert_eq!(observation.child_lookups, 1);
+        assert_eq!(observation.chooser_calls, 0);
+    }
+}
 
 fn advance(verdict: DoorInvocationVerdict) -> Result<DoorAdvanced, DoorRefusal> {
     DoorState::INITIAL.advance(&mut Eval { verdict }, &mut Choose, &mut Observe)

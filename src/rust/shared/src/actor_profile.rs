@@ -185,6 +185,23 @@ pub fn hex(bytes: &[u8]) -> String {
     out
 }
 
+pub fn parse_prefixed_digest(value: &str) -> Option<[u8; 32]> {
+    let encoded = value.strip_prefix("sha256:")?;
+    if encoded.len() != 64 {
+        return None;
+    }
+    let mut digest = [0_u8; 32];
+    for (index, pair) in encoded.as_bytes().chunks_exact(2).enumerate() {
+        let nibble = |byte: u8| match byte {
+            b'0'..=b'9' => Some(byte - b'0'),
+            b'a'..=b'f' => Some(byte - b'a' + 10),
+            _ => None,
+        };
+        digest[index] = (nibble(pair[0])? << 4) | nibble(pair[1])?;
+    }
+    Some(digest)
+}
+
 pub type Digest32 = [u8; 32];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1358,6 +1375,19 @@ mod tests {
             contract().unwrap().refused.last().map(String::as_str),
             Some("unknown")
         );
+    }
+
+    #[test]
+    fn generated_digest_parser_is_strict_and_canonical() {
+        let digest = sha256(b"descriptor");
+        let canonical = format!("sha256:{}", hex(&digest));
+        assert_eq!(parse_prefixed_digest(&canonical), Some(digest));
+        assert_eq!(parse_prefixed_digest(&canonical.to_uppercase()), None);
+        assert_eq!(
+            parse_prefixed_digest(&canonical[..canonical.len() - 1]),
+            None
+        );
+        assert_eq!(parse_prefixed_digest(&hex(&digest)), None);
     }
 
     #[test]
