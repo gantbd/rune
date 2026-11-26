@@ -10,8 +10,8 @@ runes/
 ├── sme/            # Domain SMEs — tools to build agents (moved from axon/sme/)
 ├── req/            # Requirements docs (reqs -> specs -> machines -> tests -> code)
 ├── src/
-│   ├── ocaml/      # OCaml validator/interpreter/prover toolchain (`invoke`, `scry`, and siblings)
-│   └── rust/       # Rust tool family workspace (`engrave`, `smith`, `forge`, `ley`, ...)
+│   ├── ocaml/      # OCaml toolchain (`rune scry`, `rune invoke`, and proof siblings)
+│   └── rust/       # Rust tool family behind `rune engrave` (`smith`, `forge`, `ley`, ...)
 └── README.md       # This file
 
 # Spec files remain in axon/spec/
@@ -23,7 +23,8 @@ runes/
 
 Rune is three layered things, kept distinct: **the language** (the
 `.rune` DSL itself), **rune's own tooling** operating on that language
-(`invoke`, `engrave`, compatibility entrypoints `scry`/`smith`,
+(`rune scry`, `rune invoke`, `rune engrave`, with direct compatibility
+entrypoints `scry`/`invoke`/`engrave`/`smith`,
 `lattice_check`, `ref_resolve`, `rune_loader`), and
 **rune's own ecosystem** built on top of both. This repo holds only the
 first two — the ecosystem-layer product (the rune MCP server, a
@@ -82,17 +83,17 @@ challenge ambient SME entries without conflating theoretical warrants with
 source search or general rigor review.
 
 ### OCaml toolchain (`src/ocaml/`)
-The OCaml validator/interpreter/prover workspace. `invoke test` crosses the
-exact Scry validation boundary; the other admitted Invoke modes execute the
-total, bounded finite-input-v1 reference interpreter. This is not a claim of
-general Rune interpretation. `scry` remains a compatibility entrypoint and a
-historical provenance identity.
+The OCaml validator/interpreter/prover workspace. `rune scry` crosses the exact
+Scry validation boundary and returns its validation outcome. `rune invoke`
+executes the total, bounded finite-input-v1 reference interpreter. This is not
+a claim of general Rune interpretation. Direct `scry` and `invoke` commands
+remain compatibility surfaces; Scry remains a historical provenance identity.
 
 ### Rust tools (`src/rust/`)
-The Rust tool family workspace: canonical `engrave`, compatibility entrypoint
-`smith`, `forge`, `ley`, shared support crates, and terminal helpers. Engrave
-and Smith use the same implementation; historical Smith names and provenance
-fields remain stable.
+The Rust tool family workspace behind canonical `rune engrave`: direct
+compatibility entrypoints `engrave` and `smith`, plus `forge`, `ley`, shared
+support crates, and terminal helpers. Engrave routes to the unchanged Smith
+implementation; historical Smith names and provenance fields remain stable.
 ## Grammar
 
 Rune's executable grammar and validation rules live here in
@@ -114,10 +115,11 @@ the RDF graph; these outputs are not separate sources of truth.
 ## Status
 
 - DSL syntax: S-expression based; current accepted forms are enforced locally by `scry`
-- Canonical test/interpreter entrypoint: `invoke` (OCaml); interpretation is
-  currently limited to the admitted finite-input-v1 slice
-- Validation compatibility entrypoint: `scry` (OCaml)
-- Canonical artifact projection: `engrave`, with `smith` retained as the
+- Canonical front door: `rune scry`, `rune invoke`, and `rune engrave`
+- Scry validation returns the test/validation outcome; Invoke is not a test command
+- Invoke interpretation is currently limited to the admitted finite-input-v1 slice
+- Direct compatibility entrypoints: `scry`, `invoke`, `engrave`, and `smith`
+- Artifact projection through `rune engrave`, with unchanged `smith` retained as the
   compatibility entrypoint, to Rust/Erlang/Gleam/NIF targets plus the separately typed
   closed `domain-rust` CODE and material-bound `domain-test-rust` TEST
   materials described in

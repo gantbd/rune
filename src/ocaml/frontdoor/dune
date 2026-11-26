@@ -1,0 +1,6 @@
+; Canonical Rune tool front door. This separate build unit deliberately leaves
+; the manifest-bound Scry/P0/P1/P2 build descriptions byte-identical.
+(executable
+ (name rune)
+ (modules rune)
+ (libraries unix))

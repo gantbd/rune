@@ -1,10 +1,8 @@
-(* Canonical Rune test/interpret entrypoint.
+(* Compatibility entrypoint for the finite-input-v1 interpreter.
 
-   This launcher intentionally contains no Rune semantics. `test` replaces the
-   process with the exact sibling Scry validator; the five admitted interpreter
-   modes replace it with the exact sibling finite_input_p1 evaluator. Keeping
-   those implementations intact preserves their qualified refusals and
-   historical executable/provenance identities.
+   The canonical surface is `rune invoke`. This direct launcher remains as a
+   compatibility surface and replaces itself with the exact sibling
+   finite_input_p1 evaluator. It owns no Rune semantics.
 
    The interpreter surface is deliberately bounded to finite-input-v1. An
    unsupported mode is refused here rather than routed to a broader host tool. *)
@@ -12,11 +10,9 @@
 let usage =
   String.concat "\n"
     [ "usage:";
-      "  invoke test RUNE";
       "  invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "";
-      "`test` performs canonical Rune validation through the exact sibling Scry.";
       "Interpretation is limited to the admitted finite-input-v1 semantic slice;";
       "unsupported semantics and identities refuse without fallback." ]
 
@@ -50,9 +46,6 @@ let () =
   let mode = Sys.argv.(1) in
   match mode with
   | "help" | "--help" | "-h" -> print_endline usage
-  | "test" ->
-      if Array.length Sys.argv < 3 then refuse "test requires a Rune source";
-      exec "../scry.exe" "scry" (tail ())
   | ("decode" | "run-word" | "step" | "decode-result-class" | "decode-phase") ->
       exec "finite_input_p1.exe" "finite_input_p1" (mode :: tail ())
   | unsupported ->

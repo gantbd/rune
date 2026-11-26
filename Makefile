@@ -154,6 +154,7 @@ link:
 	for bin in $(OCAML_BINS); do \
 		ln -sf ../$(OCAML_DIR)/_build/default/$$bin.exe $(BIN_DIR)/$$bin; \
 	done; \
+	ln -sf ../$(OCAML_DIR)/_build/default/frontdoor/rune.exe $(BIN_DIR)/rune; \
 	ln -sf ../$(OCAML_DIR)/_build/default/p1/invoke.exe $(BIN_DIR)/invoke; \
 	ln -sf ../$(RUST_DIR)/target/debug/smith $(BIN_DIR)/engrave
 
@@ -163,6 +164,6 @@ clean: clean-links
 
 clean-links:
 	@set -e; \
-	for bin in $(RUST_BINS) $(OCAML_BINS) invoke engrave; do \
+	for bin in $(RUST_BINS) $(OCAML_BINS) rune invoke engrave; do \
 		rm -f $(BIN_DIR)/$$bin; \
 	done
