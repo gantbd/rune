@@ -909,6 +909,13 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 })
             }
 
+            pub fn encode_initial_transcript_fault(
+                transcript_digest: profile::Digest32,
+                fault: profile::TranscriptFault,
+            ) -> Result<Vec<u8>, profile::TranscriptFault> {
+                encode_transcript_fault(#state_ty::INITIAL, transcript_digest, fault)
+            }
+
             pub fn run_bytes(
                 state: #state_ty,
                 bytes: &[u8],
@@ -921,6 +928,12 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                         fault,
                     ),
                 }
+            }
+
+            pub fn run_initial_bytes(
+                bytes: &[u8],
+            ) -> Result<Vec<u8>, profile::TranscriptFault> {
+                run_bytes(#state_ty::INITIAL, bytes)
             }
 
             pub fn run(
