@@ -95,6 +95,14 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
             quote! { Self::#variant => #state }
         })
         .collect();
+    let state_from_ir_arms: Vec<_> = actor
+        .states
+        .iter()
+        .map(|state| {
+            let variant = format_ident!("{}", to_upper_camel(state));
+            quote! { #state => Some(Self::#variant) }
+        })
+        .collect();
 
     let signal_set: BTreeSet<&str> = actor.transitions.iter().map(|t| t.event.as_str()).collect();
     let signal_variants: Vec<_> = signal_set
@@ -535,6 +543,13 @@ pub fn render_with_lineage(actor: &Actor, lineage: &Lineage) -> String {
                 }
             }
 
+            pub fn from_ir_str(value: &str) -> Option<Self> {
+                match value {
+                    #(#state_from_ir_arms,)*
+                    _ => None,
+                }
+            }
+
             pub fn advance<E, C, O>(
                 self,
                 evaluator: &mut E,
@@ -766,6 +781,7 @@ mod tests {
         assert!(generated.contains("Self::ReadyState => \"ready-state\""));
         assert!(generated.contains("=> \"DONE_state\""));
         assert!(generated.contains("Self::EmitSignal => \"emit-signal\""));
+        assert!(generated.contains("\"ready-state\" => Some(Self::ReadyState)"));
 
         let expected_invocation = obligation_digest(&[
             "door",
@@ -858,5 +874,153 @@ fn main() {
             .expect("run invocation candidate");
         assert!(run.success(), "generated invocation semantics must hold");
         std::fs::remove_dir_all(directory).expect("clean invocation test directory");
+    }
+
+    #[test]
+    fn qualified_transcript_adapter_preserves_raw_ports_and_sticky_faults() {
+        let mut actor = door();
+        actor.transitions.truncate(1);
+        actor.transitions[0].invoke = Some("packet-publication".into());
+        actor.rungs = vec![("closed".into(), "compelled".into())];
+        let generated = render(&actor);
+        let harness = r#"
+use shared::actor_profile as profile;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+struct Eval { replay: Rc<RefCell<profile::TranscriptReplay>> }
+impl DoorEvaluator for Eval {
+    fn evaluate(&mut self, _: &DoorObligation) -> bool { unreachable!() }
+    fn settle_invocation(&mut self, invocation: &DoorInvocation) -> DoorInvocationVerdict {
+        let descriptor = profile::InvocationDescriptor {
+            machine: invocation.machine.into(),
+            from: invocation.from.into(),
+            to: invocation.to.into(),
+            signal: invocation.signal.into(),
+            child: invocation.child.into(),
+            digest: profile::invocation_digest(
+                invocation.machine, invocation.from, invocation.to,
+                invocation.signal, invocation.child,
+            ),
+        };
+        match self.replay.borrow_mut().settle_invocation(&descriptor) {
+            profile::InvocationVerdict::Succeeded => DoorInvocationVerdict::Succeeded,
+            profile::InvocationVerdict::Refused => DoorInvocationVerdict::Refused,
+            profile::InvocationVerdict::Unknown => DoorInvocationVerdict::Unknown,
+        }
+    }
+}
+
+struct Choose { replay: Rc<RefCell<profile::TranscriptReplay>>, source: profile::Digest32, ir: profile::Digest32 }
+impl DoorChooser for Choose {
+    fn choose(&mut self, state: DoorState, eligible: &[DoorCandidate]) -> Option<usize> {
+        let candidates: Vec<profile::Candidate> = eligible.iter().map(|candidate| {
+            let digest = profile::candidate_digest(
+                &profile::classifier_identity(), &self.source, &self.ir,
+                candidate.authored_edge_ordinal, candidate.from_state,
+                candidate.to_state, candidate.emitted_signal,
+            );
+            profile::Candidate {
+                authored_edge_ordinal: candidate.authored_edge_ordinal,
+                from_state: candidate.from_state.into(),
+                to_state: candidate.to_state.into(),
+                emitted_signal: candidate.emitted_signal.into(),
+                digest,
+            }
+        }).collect();
+        self.replay.borrow_mut().choose(state.as_ir_str(), &candidates)
+    }
+}
+
+#[derive(Default)]
+struct Observe { buffered: Option<DoorObservation> }
+impl DoorObserver for Observe {
+    fn observe(&mut self, observation: &DoorObservation) { self.buffered = Some(*observation); }
+}
+
+fn transcript(child: &str) -> profile::Transcript {
+    let source = [1u8; 32];
+    let ir = [2u8; 32];
+    let descriptor = profile::InvocationDescriptor {
+        machine: "door".into(), from: "closed".into(), to: "open".into(),
+        signal: "open".into(), child: child.into(),
+        digest: profile::invocation_digest("door", "closed", "open", "open", child),
+    };
+    let model = profile::Transcript {
+        classifier_identity: profile::classifier_identity(), source_sha256: source,
+        typed_ir_sha256: ir, current_state: "closed".into(),
+        exchanges: vec![profile::Exchange::SettleInvocation {
+            ordinal: 0, descriptor, verdict: profile::InvocationVerdict::Succeeded,
+        }],
+        exact_bytes: Vec::new(), digest: [0u8; 32],
+    };
+    profile::decode_transcript(&profile::encode_transcript(&model).unwrap()).unwrap()
+}
+
+fn run(child: &str) -> (Result<DoorAdvanced, DoorRefusal>, DoorObservation, Result<u64, profile::TranscriptFault>) {
+    let transcript = transcript(child);
+    let source = transcript.source_sha256;
+    let ir = transcript.typed_ir_sha256;
+    let state = DoorState::from_ir_str(&transcript.current_state).expect("bound state");
+    let replay = Rc::new(RefCell::new(profile::TranscriptReplay::bind(
+        transcript, profile::classifier_identity(), source, ir, state.as_ir_str(),
+    )));
+    let mut evaluator = Eval { replay: replay.clone() };
+    let mut chooser = Choose { replay: replay.clone(), source, ir };
+    let mut observer = Observe::default();
+    let raw = state.advance(&mut evaluator, &mut chooser, &mut observer);
+    drop(evaluator);
+    drop(chooser);
+    let replay = Rc::try_unwrap(replay).expect("adapter owns the final replay").into_inner();
+    let finish = replay.finish();
+    (raw, observer.buffered.expect("observation is privately buffered"), finish)
+}
+
+fn main() {
+    let (raw, observation, finish) = run("packet-publication");
+    assert!(raw.is_ok());
+    assert_eq!(finish.unwrap(), 1);
+    assert_eq!(observation.inspected_edges, 1);
+    assert_eq!(observation.child_lookups, 1);
+
+    let (provisional, buffered, fault) = run("different-valid-child");
+    assert!(matches!(provisional, Err(DoorRefusal::InvokedMachineUnknown { .. })));
+    assert_eq!(buffered.child_lookups, 1);
+    assert_eq!(fault.unwrap_err().tag, profile::TranscriptFaultTag::DescriptorMismatch);
+    // The qualified runner discards `provisional` and `buffered` on this path.
+}
+"#;
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let directory = std::env::temp_dir().join(format!("smith-profile-adapter-{nonce:x}"));
+        let source_directory = directory.join("src");
+        std::fs::create_dir_all(&source_directory).expect("create adapter test directory");
+        let shared = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .expect("rust workspace")
+            .join("shared");
+        std::fs::write(
+            directory.join("Cargo.toml"),
+            format!(
+                "[package]\nname = \"actor-profile-adapter-check\"\nversion = \"0.0.0\"\nedition = \"2021\"\n\n[dependencies]\nshared = {{ path = {:?} }}\n",
+                shared
+            ),
+        )
+        .expect("write adapter manifest");
+        std::fs::write(
+            source_directory.join("main.rs"),
+            format!("{generated}\n{harness}"),
+        )
+        .expect("write adapter source");
+        let run = Command::new("cargo")
+            .args(["run", "--offline", "--quiet"])
+            .current_dir(&directory)
+            .env("CARGO_TARGET_DIR", directory.join("target"))
+            .status()
+            .expect("run qualified adapter candidate");
+        assert!(run.success(), "qualified adapter semantics must hold");
+        std::fs::remove_dir_all(directory).expect("clean adapter test directory");
     }
 }
