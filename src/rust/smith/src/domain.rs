@@ -313,10 +313,10 @@ fn expr(v: &Value) -> Result<Expr, String> {
     let xs = list(v)?;
     let h = form_head(&xs)?;
     match (h.as_str(), xs.as_slice()) {
-        ("domain-expr", [_, kind, embedded])
+        ("domain-expr", [_, kind, static_type, embedded, node_identity])
             if atom(kind)? == "ByteChunkMaterializeV4" =>
         {
-            bcm4_ir_expr(embedded)
+            bcm4_ir_expr(static_type, embedded, node_identity)
         }
         ("byte-chunk-materialize-v4", [_, source]) => bcm4_expr(source),
         ("arg", [_, n]) => Ok(Expr::Arg(ident(&atom(n)?)?)),
@@ -482,8 +482,36 @@ fn expr(v: &Value) -> Result<Expr, String> {
     }
 }
 
-fn bcm4_ir_expr(value: &Value) -> Result<Expr, String> {
-    let encoded = atom(value)?;
+fn bcm4_ir_expr(
+    static_type: &Value,
+    embedded: &Value,
+    node_identity: &Value,
+) -> Result<Expr, String> {
+    let static_type = list(static_type)?;
+    let [static_type_head, static_type_value] = static_type.as_slice() else {
+        return Err("BCM4 domain expression has invalid static type".into());
+    };
+    if atom(static_type_head)? != "static-type"
+        || atom(static_type_value)? != "ByteChunkMaterializeResultV4"
+    {
+        return Err("BCM4 domain expression has invalid static type".into());
+    }
+
+    let embedded = list(embedded)?;
+    let [embedded_head, encoded] = embedded.as_slice() else {
+        return Err("BCM4 domain expression has malformed embedded IR4".into());
+    };
+    if atom(embedded_head)? != "embedded-ir4" {
+        return Err("BCM4 domain expression is missing embedded IR4".into());
+    }
+    let encoded = list(encoded)?;
+    let [hex_head, encoded] = encoded.as_slice() else {
+        return Err("BCM4 embedded IR4 must be exactly (hex HEX)".into());
+    };
+    if atom(hex_head)? != "hex" {
+        return Err("BCM4 embedded IR4 must be encoded as hex".into());
+    }
+    let encoded = atom(encoded)?;
     if encoded.len() % 2 != 0
         || !encoded
             .bytes()
@@ -512,6 +540,37 @@ fn bcm4_ir_expr(value: &Value) -> Result<Expr, String> {
     }
     let ir4 = shared::byte_chunk_materialize_v4::Ir4::decode(&bytes[4..])
         .map_err(|error| format!("BCM4 embedded IR refused: {error:?}"))?;
+
+    let node_identity = list(node_identity)?;
+    let [identity_head, identity] = node_identity.as_slice() else {
+        return Err("BCM4 domain expression has malformed node identity".into());
+    };
+    if atom(identity_head)? != "node-identity-v4" {
+        return Err("BCM4 domain expression is missing node identity".into());
+    }
+    let identity = list(identity)?;
+    let [sha256_head, identity] = identity.as_slice() else {
+        return Err("BCM4 node identity must be exactly (sha256 DIGEST)".into());
+    };
+    if atom(sha256_head)? != "sha256" {
+        return Err("BCM4 node identity must be encoded as sha256".into());
+    }
+    let identity = atom(identity)?;
+    if identity.len() != 64
+        || !identity
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err("BCM4 node identity must be 32 lowercase hexadecimal bytes".into());
+    }
+    let expected: Vec<u8> = identity
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| (nibble(pair[0]) << 4) | nibble(pair[1]))
+        .collect();
+    if expected.as_slice() != ir4.node_identity() {
+        return Err("BCM4 node identity does not match embedded IR4".into());
+    }
     Ok(Expr::ByteChunkMaterializeV4(ir4))
 }
 

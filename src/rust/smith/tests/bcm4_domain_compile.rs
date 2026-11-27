@@ -7,39 +7,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static NONCE: AtomicU64 = AtomicU64::new(0);
 
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-fn embedded_literal(payload: &[u8]) -> String {
-    let mut ir4 = Vec::from(b"RBCMIR04".as_slice());
-    ir4.extend_from_slice(&4u16.to_be_bytes());
-    ir4.extend_from_slice(&0x4243_4d34u32.to_be_bytes());
-    ir4.push(0);
-    ir4.extend_from_slice(&(payload.len() as u32).to_be_bytes());
-    ir4.extend_from_slice(payload);
-    let mut embedded = Vec::from((ir4.len() as u32).to_be_bytes());
-    embedded.extend_from_slice(&ir4);
-    hex(&embedded)
-}
-
-fn embedded_resource(identity: [u8; 32], resource_length: u64, offset: u64, n: u64) -> String {
-    let mut ir4 = Vec::from(b"RBCMIR04".as_slice());
-    ir4.extend_from_slice(&4u16.to_be_bytes());
-    ir4.extend_from_slice(&0x4243_4d34u32.to_be_bytes());
-    ir4.push(1);
-    ir4.extend_from_slice(&identity);
-    ir4.extend_from_slice(&resource_length.to_be_bytes());
-    ir4.extend_from_slice(&offset.to_be_bytes());
-    ir4.extend_from_slice(&n.to_be_bytes());
-    let mut embedded = Vec::from((ir4.len() as u32).to_be_bytes());
-    embedded.extend_from_slice(&ir4);
-    hex(&embedded)
-}
-
-fn typed_domain(embedded: &str) -> String {
-    format!("(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body (domain-expr ByteChunkMaterializeV4 {embedded})))))")
-}
+const REAL_SCRY_IR: &str = include_str!("fixtures/bcm4-real-scry.ir");
+const REAL_SOURCE: &str = include_str!("fixtures/bcm4-real-source.rune");
 
 fn temp_dir(label: &str) -> PathBuf {
     let nonce = NONCE.fetch_add(1, Ordering::Relaxed);
@@ -85,8 +54,8 @@ fn compile_source(label: &str, source: &str, typed_ir: &str) -> std::process::Ou
     output
 }
 
-fn assert_compile(label: &str, source: String, embedded: String) {
-    let output = compile_source(label, &source, &typed_domain(&embedded));
+fn compile_real_scry_capture(label: &str) -> String {
+    let output = compile_source(label, REAL_SOURCE, REAL_SCRY_IR);
     assert!(
         output.status.success(),
         "stderr: {}",
@@ -95,39 +64,49 @@ fn assert_compile(label: &str, source: String, embedded: String) {
     let generated = String::from_utf8(output.stdout).expect("generated Rust is UTF-8");
     assert!(generated.contains("ByteChunkMaterializeResultV4::from_ir4"));
     assert!(!generated.contains("byte-chunk-materialize-v4"));
+    generated
 }
 
 #[test]
 fn smith_compile_consumes_literal_one_embedded_ir4() {
-    assert_compile(
-        "literal-one",
-        "(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex 01)))))))".into(),
-        embedded_literal(&[1]),
-    );
+    let generated = compile_real_scry_capture("literal-one");
+    assert!(generated.contains("pub fn literal_one"));
 }
 
 #[test]
 fn smith_compile_consumes_resource_one_embedded_ir4() {
-    let digest = "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a";
-    let mut identity = [0; 32];
-    for (index, pair) in digest.as_bytes().chunks_exact(2).enumerate() {
-        identity[index] = u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap();
-    }
-    assert_compile(
-        "resource-one",
-        format!("(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (resource-slice (identity (sha256 {digest})) (resource-length (u64 1)) (offset (u64 0)) (length (u64 1))))))))"),
-        embedded_resource(identity, 1, 0, 1),
-    );
+    let generated = compile_real_scry_capture("resource-one");
+    assert!(generated.contains("pub fn resource_one"));
 }
 
 #[test]
 fn smith_compile_consumes_literal_4097_embedded_ir4() {
-    let zeros = vec![0; 4097];
-    assert_compile(
-        "literal-over",
-        format!("(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex {})))))))", hex(&zeros)),
-        embedded_literal(&zeros),
+    let generated = compile_real_scry_capture("literal-over");
+    assert!(generated.contains("pub fn literal_over"));
+}
+
+#[test]
+fn smith_compile_validates_real_scry_static_type() {
+    let invalid = REAL_SCRY_IR.replacen(
+        "(static-type ByteChunkMaterializeResultV4)",
+        "(static-type Unit)",
+        1,
     );
+    let output = compile_source("invalid-static-type", REAL_SOURCE, &invalid);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("invalid static type"));
+}
+
+#[test]
+fn smith_compile_validates_real_scry_node_identity() {
+    let invalid = REAL_SCRY_IR.replacen(
+        "9a0e35dad85524cd807b8b647aec1c2a228d36dcdde05c62446ccbc53c236370",
+        "0a0e35dad85524cd807b8b647aec1c2a228d36dcdde05c62446ccbc53c236370",
+        1,
+    );
+    let output = compile_source("invalid-node-identity", REAL_SOURCE, &invalid);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("does not match embedded IR4"));
 }
 
 #[test]
@@ -135,7 +114,7 @@ fn comment_refusal_belongs_to_scry_before_smith_canonicalization() {
     let output = compile_source(
         "comment-refusal",
         "; forbidden by Scry\n(domain bridge (version 1) (module bridge) (functions))",
-        &typed_domain(&embedded_literal(&[1])),
+        REAL_SCRY_IR,
     );
     assert_eq!(output.status.code(), Some(7));
     let stderr = String::from_utf8_lossy(&output.stderr);
