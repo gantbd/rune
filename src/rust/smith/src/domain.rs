@@ -313,6 +313,7 @@ fn expr(v: &Value) -> Result<Expr, String> {
     let xs = list(v)?;
     let h = form_head(&xs)?;
     match (h.as_str(), xs.as_slice()) {
+        ("ByteChunkMaterializeV4", [_, embedded]) => bcm4_ir_expr(embedded),
         ("byte-chunk-materialize-v4", [_, source]) => bcm4_expr(source),
         ("arg", [_, n]) => Ok(Expr::Arg(ident(&atom(n)?)?)),
         ("bool", [_, v]) => match atom(v)?.as_str() {
@@ -475,6 +476,39 @@ fn expr(v: &Value) -> Result<Expr, String> {
         )),
         _ => Err(format!("unsupported expression {h}")),
     }
+}
+
+fn bcm4_ir_expr(value: &Value) -> Result<Expr, String> {
+    let encoded = atom(value)?;
+    if encoded.len() % 2 != 0
+        || !encoded
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
+        return Err("BCM4 embedded IR must be lowercase even hexadecimal".into());
+    }
+    let nibble = |byte: u8| {
+        if byte <= b'9' {
+            byte - b'0'
+        } else {
+            byte - b'a' + 10
+        }
+    };
+    let bytes: Vec<u8> = encoded
+        .as_bytes()
+        .chunks_exact(2)
+        .map(|pair| (nibble(pair[0]) << 4) | nibble(pair[1]))
+        .collect();
+    let length_bytes = bytes
+        .get(..4)
+        .ok_or("BCM4 embedded IR is missing U32BE length")?;
+    let length = u32::from_be_bytes(length_bytes.try_into().expect("four bytes")) as usize;
+    if bytes.len() != 4usize.saturating_add(length) {
+        return Err("BCM4 embedded IR length mismatch".into());
+    }
+    let ir4 = shared::byte_chunk_materialize_v4::Ir4::decode(&bytes[4..])
+        .map_err(|error| format!("BCM4 embedded IR refused: {error:?}"))?;
+    Ok(Expr::ByteChunkMaterializeV4(ir4))
 }
 
 fn bcm4_expr(value: &Value) -> Result<Expr, String> {
@@ -786,7 +820,9 @@ pub fn parse_source(input: &str) -> Result<Domain, String> {
 }
 
 pub(crate) fn lexpr_compatible_source(input: &str) -> Result<String, String> {
-    if !input.contains("byte-chunk-materialize-v4") {
+    if !input.contains("byte-chunk-materialize-v4")
+        && !input.contains("ByteChunkMaterializeV4")
+    {
         return Ok(input.to_owned());
     }
     let bytes = input.as_bytes();
@@ -824,6 +860,38 @@ pub(crate) fn lexpr_compatible_source(input: &str) -> Result<String, String> {
                         .map_err(|_| "BCM4 lexical atom is not ASCII")?,
                 );
                 output.push('"');
+                continue;
+            }
+            let at_boundary = index == 0
+                || bytes[index - 1].is_ascii_whitespace()
+                || bytes[index - 1] == b'(';
+            if at_boundary && byte.is_ascii_digit() {
+                let start = index;
+                while index < bytes.len()
+                    && !bytes[index].is_ascii_whitespace()
+                    && bytes[index] != b')'
+                {
+                    index += 1;
+                }
+                let token = &bytes[start..index];
+                let is_lower_hex = token
+                    .iter()
+                    .all(|value| value.is_ascii_digit() || (b'a'..=b'f').contains(value));
+                let numeric_ambiguity = token.len() > 1 && token[0] == b'0'
+                    || token.iter().any(|value| (b'a'..=b'f').contains(value));
+                if is_lower_hex && numeric_ambiguity {
+                    output.push('"');
+                    output.push_str(
+                        std::str::from_utf8(token)
+                            .map_err(|_| "BCM4 typed IR atom is not ASCII")?,
+                    );
+                    output.push('"');
+                    continue;
+                }
+                output.push_str(
+                    std::str::from_utf8(token)
+                        .map_err(|_| "BCM4 typed IR atom is not ASCII")?,
+                );
                 continue;
             }
         }
