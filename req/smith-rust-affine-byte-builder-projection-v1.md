@@ -35,6 +35,11 @@ and latest HOLDs `3b14324e46130ac32d96af35490199d10ad9d5d3`
 (`bbdd2e5f4316fb51c877afb7f3ac9bc9a988f1b20764b3bd053e6600b3d85ceb`)
 and `ff941805d9e4b9aa8728e807cb980b30eb7f556a`
 (`f451d6cfa1d173c79930131dd32a89d92cb3f5ec0c45a8ad6ce23c1082bc9b2b`).
+It additionally binds formal/security HOLD
+`cdf45e4db003daab2d55cf27968d9a4c70370c66`
+(`fc381b396e16e9538a4d4e7b9057367c6e3c673ed0d43c92a7a5db6986eb015c`)
+and independent HOLD `b15cf52d6254c842eda0512d842f0ed6aac7346f`
+(`ce09f348f161b7771c7f52ef5956e7420fb87da00011e0b5cf6de7a9565a041d`).
 
 The only positive source forms are empty-freeze, push-freeze,
 literal-append-freeze, and literal append whose semantic outcome is
@@ -54,7 +59,7 @@ FabricId=SHA256(Frame("rune-compiler-profile-v3-canonical-fabric-v1",
   Bytes(exact complete canonical fabric-v3)))
 BuilderSourceSubjectId=SHA256(Frame("rune-smith-builder-source-subject-v2",
   Digest32(FabricId),U32(EntryFunctionId),Digest32(builder-contract-SHA256),
-  Digest32(exact Scry proof identity)))
+  U8(00),Digest32(exact successful Scry proof identity)))
 ProjectionContractId=SHA256(exact contract bytes)
 ProjectionFsmId=SHA256(exact governing FSM bytes)
 BuilderProjectionDesignId=SHA256(Frame(
@@ -72,7 +77,7 @@ are identity noninputs.
 BBQ1="BBQ1"||U16(1)||U64(total_after_length)||
   Digest32(RustTargetLawDesignId)||mode:u8||fault_tag:u8||
   EntryFunctionId:U32||Bytes(exact canonical fabric-v3)||
-  Digest32(exact Scry proof identity)
+  proof_kind:u8||Digest32(exact proof identity)
 ```
 
 Legal mode tuples are `(00,ff)` ordinary projection and `(01,t)` protected-fault
@@ -81,17 +86,30 @@ fabric field, semantic input, or artifact identity. Every `(01,t)` returns BBR1
 `UnsupportedFaultTag`; tag 7 has detail 7. No BBA/RAST is constructed and zero
 target bytes/files are emitted.
 
+The proof disposition is exact and separation-of-duties preserving:
+
+```text
+ScryAccepted = proof_kind 00 || Digest32(exact successful Scry proof identity)
+ScryRefused  = exact inherited Scry refusal bytes || no BBQ1 || Smith not invoked
+```
+
+Only `ScryAccepted` forms BBQ1. No negative-proof sentinel exists. Stale or
+duplicate owner use, unconsumed owner, use after move, and double freeze are owned
+and refused by upstream Scry before BBQ construction. Projection qualification may
+assert the inherited Scry refusal and `SmithInvocations=0`; Smith has no reachable
+`AffineUseInvalid` BBR1 row.
+
 Ordinary first-failure order is complete BBQ length, magic, version, declared
 length, Rust-target identity, mode tuple, fabric framing and `FabricId`, entry
-membership/multiplicity, bound-only role, `(bounded-bytes N)` result, Scry identity,
-canonical source-order feature scan, affine proof, static bounds, BBA derivation,
+membership/multiplicity, bound-only role, `(bounded-bytes N)` result, successful
+Scry proof identity, canonical source-order feature scan, successful affine proof,
+static bounds, BBA derivation,
 trailing bytes. Later checks are unattempted. Smith independently replays resolution,
 type and affine proof; it never trusts an assertion.
 
 Dynamic capacity/input/offset/conversion/slice is `UnsupportedDynamicResource`.
 Helper, call, fold, branch, alias, second builder, alternate operation, or other form
-is `UnsupportedBuilderForm`. Stale or duplicate owner use, unconsumed owner, and
-double freeze are `AffineUseInvalid`. Each emits BBR1 and zero BBA/RAST/target bytes.
+is `UnsupportedBuilderForm`. Each emits BBR1 and zero BBA/RAST/target bytes.
 
 ## 4. Total source to BBA1
 
@@ -100,8 +118,8 @@ EmptyFreeze(N)=(builder-freeze (builder-empty<N>))
 PushFreeze(N,V)=(builder-freeze (builder-push (builder-empty<N>) (u8 V)))
 AppendLiteralFreeze(N,K,B)=(builder-freeze
   (builder-append (builder-empty<N>) (bounded-bytes-literal<K> B)))
-AppendOverflow(N,K,B)=(builder-append
-  (builder-empty<N>) (bounded-bytes-literal<K> B)) where |B|>N
+AppendOverflow(N,K,B)=(builder-freeze
+  (builder-append (builder-empty<N>) (bounded-bytes-literal<K> B))) where |B|>N
 ```
 
 `N,K=1..4`, `V=0..255`, `|B|<=K`. Postorder nodes are:
@@ -119,8 +137,10 @@ BBA1="BBA1"||U16(3)||U64(total_after_length)||Digest32(FabricId)||
 Node=u8(tag)||Bytes(atom)
 ```
 
-Only `[00,03]`, `[00,01,03]`, `[00,02,03]`, and `[00,04]` are legal. Tag 04
-is supported semantic `BoundExceeded`, never BBR1. Scry derives BBA atomically and
+Only `[00,03]`, `[00,01,03]`, `[00,02,03]`, and `[00,04,03]` are legal. In the
+last sequence tag 03 is authored and preserves the entry result type
+`(bounded-bytes N)`, but tag 04 is the terminal runtime event and tag 03 is
+unreached. Tag 04 is supported semantic `BoundExceeded`, never BBR1. Scry derives BBA atomically and
 then recomputes fabric, subject, entry, ordinals, types, bounds, atoms, sequence and
 root; Smith repeats every check.
 
@@ -247,7 +267,7 @@ AppendLiteralFreeze(BYTES), d=|BYTES|:
    Write(j,(d>>(8*j))&255) for j=0..3 in ascending order,
    Ret(Frozen(SharedPrefix(4+d),Counters(1,4+N,3,3,d,d,1,0,d==N))))
 
-AppendOverflow(BYTES), d=|BYTES|:
+AppendOverflow(BYTES), d=|BYTES|, with authored outer Freeze unreached:
  B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
    Ret(Refused(Counters(1,4+N,2,1,0,0,0,1,false),Bound(d,N))))
 ```
@@ -282,20 +302,48 @@ BBR1="BBR1"||U16(3)||atom:u8||detail:u8||node:U32||
  observed:U64||limit:U64||phase:U32
 ```
 
-Atoms/phases: `00 RequestInvalid/0`, `01 AuthorityMismatch/1`,
-`02 EntryInvalid/2`, `03 UnsupportedBuilderForm/3`, `04 AffineUseInvalid/3`,
-`05 UnsupportedFaultTag/2`, `06 UnsupportedDynamicResource/3`,
-`07 StaticProjectionBound/4`. `node=ffffffff` means no node.
+Atoms/phases are `00 RequestInvalid/0`, `01 AuthorityMismatch/1`,
+`02 EntryInvalid/2`, `03 UnsupportedBuilderForm/3`,
+`04 UnsupportedFaultTag/2`, `05 UnsupportedDynamicResource/3`, and
+`06 StaticProjectionBound/4`. `node=ffffffff` means no source node. There is no
+BBR affine atom and no BBR restoration atom.
 
-Details: Request `0..5` length/magic/version/declared-length/target/mode; Entry
-`0..3` membership/multiplicity/role/result; builder `0..6` helper-call/alias/fold/
-branch/multiple/alternate/other; affine `0..3` stale/duplicate/double-freeze/
-unconsumed; fault detail exact tag `0..15`, observed tag, limit 15; dynamic `0..4`
-capacity/input/offset/conversion/slice; bound `0..9` N/K/literal/BBQ/BBA/BBA-node/
-RAST-node/RAST-depth/source/work. Numeric rows carry exact observed and inclusive
-limit; nonnumeric rows carry first differing ordinal and expected field length.
-Node is exact canonical source ordinal only for source-node rows. No other tuple is
-legal.
+The complete request, authority, and entry tuple table is:
+
+| atom/detail | exact failure | node | observed | limit |
+| --- | --- | --- | --- | --- |
+| 00/00 | input shorter than the fixed 93-byte zero-fabric envelope | ffffffff | actual input bytes | 93 |
+| 00/01 | magic mismatch | ffffffff | first differing byte ordinal | 4 |
+| 00/02 | version mismatch | ffffffff | decoded version | 1 |
+| 00/03 | declared remaining length mismatch | ffffffff | declared remaining bytes | actual remaining bytes |
+| 00/04 | illegal mode/fault tuple | ffffffff | `(mode<<8)|fault` | 010f |
+| 00/05 | trailing input | ffffffff | trailing byte count | 0 |
+| 00/06 | proof kind is not successful-proof kind 00 | ffffffff | decoded proof kind | 0 |
+| 01/00 | RustTargetLawDesignId mismatch | ffffffff | first differing digest-byte ordinal | 32 |
+| 01/01 | recomputed FabricId differs from the FabricId bound by the successful proof | ffffffff | first differing digest-byte ordinal | 32 |
+| 01/02 | proof identity differs from the successful proof identity bound by fabric | ffffffff | first differing digest-byte ordinal | 32 |
+| 01/03 | recomputed BuilderSourceSubjectId differs while validating derived BBA | ffffffff | first differing digest-byte ordinal | 32 |
+| 02/00 | entry ordinal absent | ffffffff | 0 | 1 |
+| 02/01 | entry ordinal multiplicity not one | ffffffff | actual match count | 1 |
+| 02/02 | invocation role not bound-only | ffffffff | role code ordinary=0, bound-only=1, builder-only=2 | 1 |
+| 02/03 | direct result outer value tag not bounded-bytes | ffffffff | canonical value-tag ordinal | 18 |
+
+Equal digests do not fail; digest mismatch ordinals are exactly `0..31`. The
+93-byte minimum includes `proof_kind` and a zero-length fabric `Bytes` field;
+canonical fabric legality is a later check. Request detail 00/04 admits only
+composites `00ff` and `0100..010f`; limit `010f` is a diagnostic ceiling, not an
+interval admission rule.
+
+The remaining complete rows are: builder detail `0..6` for helper-call, alias,
+fold, branch, multiple builder, alternate operation, and other, with exact source
+node, observed=detail, limit=6; fault detail exact tag `0..15`, node ffffffff,
+observed=tag, limit=15; dynamic detail `0..4` for capacity, input, offset,
+conversion, and slice, with exact source node, observed=detail, limit=4; bound
+detail `0..9` for N, K, literal bytes, BBQ bytes, BBA bytes, BBA nodes, RAST nodes,
+RAST depth, source bytes, and work, with exact numeric observed and inclusive
+configured limit. Bound node is the exact source ordinal only for N/K/literal and
+ffffffff otherwise. No other atom/detail/node/observed/limit/phase tuple is legal.
+First failure wins.
 
 ```text
 BBE1="BBE1"||U16(2)||stage:u8||reason:u8||ordinal:U32||
@@ -318,20 +366,23 @@ MaxN=4 MaxLiteralBytes=4 MaxRastNodes=65535 MaxRastDepth=256
 MaxRustSourceBytes=262144 MaxOutputFiles=3 MaxProjectionWork=4194304
 ```
 
-All arithmetic is checked before RAST; inherited qualification storage reserves
+All arithmetic is checked before RAST. Successful append tags 01 and 02 prove
+`Lnext<=N`, every payload index `<M`, and prefix `4+Lnext<=M`. Overflow tag 04
+instead proves exact checked `Lnext>N`, proves only Empty indices `0..3<M`,
+constructs no payload/final-prefix/freeze action, charges no payload-byte work, and
+emits exact Hb and `BoundExceeded`. The authored tag-03 freeze remains unreachable.
+This intentional overshoot is not StaticProjectionBound; that BBR atom covers only
+profile, envelope, AST, and work ceilings. Inherited qualification storage reserves
 all-or-zero. The lexicographic measure over remaining request bytes, source nodes,
 BBA nodes, RAST nodes, layout work, output work and restoration rows strictly
 decreases. There is no recursion, runtime loop, retry, repair or reclamation.
 
-Before candidate inspection TEST seals supported BBQ/BBA/RAST/Rust vectors,
-malformed/collision/refusal matrices, behavior, ownership mutants, deterministic
-regeneration and byte-identical restoration of all 25 rows from
-`req/smith-affine-runtime-projection-reconciliation-v1.md`: rust, domain-rust,
-domain-test-rust, erlang, gleam, nif, elixir, typescript, markdown, mermaid,
-plantuml, d2, nl, roundtrip, put-source-recovery, fmt, compile, build,
-compatibility, raw-codegen-provenance, finite-input, private-verification, staging,
-complete-set-commit and bounded-native-aot. Missing custody is BBE1/HOLD, never
-BBR1, baseline update or permission.
+This design requires nonregression of the existing Smith restoration surface
+referenced by `req/smith-affine-runtime-projection-reconciliation-v1.md`, but does
+not own its row inventory, expected bytes, acquisition, execution, or evidence.
+Independent TEST exclusively owns and seals restoration rows and receipts before
+candidate inspection. Missing restoration authority, custody, or execution is
+BBE1/HOLD, never BBR1, baseline update, or permission.
 
 This authorizes no Smith/Rune/Scry/Rust implementation, TEST, candidate, generated
 artifact, helper, refactor, backend, CompilerRune, C0, BSM2, state-fold, DDC,
