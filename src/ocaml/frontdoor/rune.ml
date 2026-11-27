@@ -7,6 +7,8 @@
 let usage =
   String.concat "\n"
     [ "usage:";
+      "  rune oracle";
+      "  rune oracle --format rune";
       "  rune scry RUNE";
       "  rune invoke actor SOURCE --transcript RAET";
       "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
@@ -49,6 +51,7 @@ let () =
   let build_root = Filename.dirname directory in
   match Sys.argv.(1) with
   | "help" | "--help" | "-h" -> print_endline usage
+  | "oracle" -> Oracle_core.run (tail ())
   | "scry" ->
       exec (Filename.concat build_root "scry.exe") "scry" (tail ())
   | "invoke" ->
