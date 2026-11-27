@@ -40,6 +40,15 @@ It additionally binds formal/security HOLD
 (`fc381b396e16e9538a4d4e7b9057367c6e3c673ed0d43c92a7a5db6986eb015c`)
 and independent HOLD `b15cf52d6254c842eda0512d842f0ed6aac7346f`
 (`ce09f348f161b7771c7f52ef5956e7420fb87da00011e0b5cf6de7a9565a041d`).
+The typing predecessor is `f9ded69831248e4dca0963e4c9416652d1c5f3bc`
+(contract `6abf91f760d5bd8dd9f9e88dc07c27588ddfcb9565ce1ddbfca8f3825a3a31a4`,
+FSM `75dbfdf0a71d3353fe42bba309e1418ca632adb8f932f1b72fdef801252c9ff6`,
+Scry IR `9a1130583f6adfd51b7f23fe88533e37dd9373a3b6f77112a66f4a1c036d47ee`)
+with independent DESIGN GO `0691915385e23b82512b304995fa46022bfb1676`
+(`7c724e0798708131b3ba1f0bfa4e01cd5794622f70830a9b9e7a2d0ce0cd2f63`)
+and formal/security DESIGN GO `c50fdd988d703304acc05a9d30f9e7b15e59f4a6`
+(`44ae1248c66f88cdfc5373eb9aadd3ef80bf6f176c7e45926369d09f7455f983`).
+Those reviews do not supply the pre-BBA proof identity defined below.
 
 The only positive source forms are empty-freeze, push-freeze,
 literal-append-freeze, and literal append whose semantic outcome is
@@ -57,9 +66,19 @@ Decoders require complete input and reject trailing bytes.
 ```text
 FabricId=SHA256(Frame("rune-compiler-profile-v3-canonical-fabric-v1",
   Bytes(exact complete canonical fabric-v3)))
+ScrySuccessObligationsV1=
+  U16(8)||U16(0)||U16(1)||U16(2)||U16(3)||U16(4)||U16(5)||U16(6)||U16(7)
+ScryAuthorityV1=SHA256(Frame("rune-compiler-profile-v3-scry-authority-v1",
+  Digest32(CompilerProfileV3Id),Digest32(BuilderFsmId),U16(3),U16(1),
+  ScrySuccessObligationsV1))
+ScryProofIdentityV1=SHA256(Frame(
+  "rune-smith-builder-pre-bba-scry-proof-v1",
+  Digest32(ScryAuthorityV1),U16(1),U8(00),Digest32(FabricId),
+  U32(EntryFunctionId),Bytes(exact complete canonical fabric-v3),
+  ScrySuccessObligationsV1))
 BuilderSourceSubjectId=SHA256(Frame("rune-smith-builder-source-subject-v2",
   Digest32(FabricId),U32(EntryFunctionId),Digest32(builder-contract-SHA256),
-  U8(00),Digest32(exact successful Scry proof identity)))
+  U8(00),Digest32(ScryProofIdentityV1)))
 ProjectionContractId=SHA256(exact contract bytes)
 ProjectionFsmId=SHA256(exact governing FSM bytes)
 BuilderProjectionDesignId=SHA256(Frame(
@@ -71,13 +90,24 @@ BuilderProjectionDesignId=SHA256(Frame(
 Paths, addresses, diagnostics, clocks, locale, environment, and candidate values
 are identity noninputs.
 
+`ScryAuthorityV1` is a design authority, not a build or executable identity.
+Its profile version is 3 and proof-identity version is 1. Obligation tags are,
+in exact numeric order: `0` complete-input/canonical fabric, `1` profile lineage,
+`2` capability manifest, `3` entry membership/multiplicity/role/result, `4` closed
+type proof, `5` affine ownership, `6` resource/halting, and `7` output/refusal roles.
+The existing successful Scry law emits the accepted canonical fabric form without
+semantic normalization; therefore its exact pre-BBA typed result bytes in this
+identity are the exact complete canonical fabric-v3 bytes already hashed by
+`FabricId`. No BBA, subject ID, Smith value, target value, implementation
+authorization, candidate, or post-authorization `ScryProofV2Id` is an operand.
+
 ## 3. Canonical request and unsupported scan
 
 ```text
 BBQ1="BBQ1"||U16(1)||U64(total_after_length)||
   Digest32(RustTargetLawDesignId)||mode:u8||fault_tag:u8||
   EntryFunctionId:U32||Bytes(exact canonical fabric-v3)||
-  proof_kind:u8||Digest32(exact proof identity)
+  proof_kind:u8||Digest32(ScryProofIdentityV1)
 ```
 
 Legal mode tuples are `(00,ff)` ordinary projection and `(01,t)` protected-fault
@@ -89,7 +119,7 @@ target bytes/files are emitted.
 The proof disposition is exact and separation-of-duties preserving:
 
 ```text
-ScryAccepted = proof_kind 00 || Digest32(exact successful Scry proof identity)
+ScryAccepted = proof_kind 00 || Digest32(ScryProofIdentityV1)
 ScryRefused  = exact inherited Scry refusal bytes || no BBQ1 || Smith not invoked
 ```
 
@@ -102,7 +132,8 @@ assert the inherited Scry refusal and `SmithInvocations=0`; Smith has no reachab
 Ordinary first-failure order is complete BBQ length, magic, version, declared
 length, Rust-target identity, mode tuple, fabric framing and `FabricId`, entry
 membership/multiplicity, bound-only role, `(bounded-bytes N)` result, successful
-Scry proof identity, canonical source-order feature scan, successful affine proof,
+Scry authority/profile/proof versions, exact obligation bytes, recomputed
+`ScryProofIdentityV1`, canonical source-order feature scan, successful affine proof,
 static bounds, BBA derivation,
 trailing bytes. Later checks are unattempted. Smith independently replays resolution,
 type and affine proof; it never trusts an assertion.
@@ -322,8 +353,8 @@ The complete request, authority, and entry tuple table is:
 | 00/05 | trailing input | ffffffff | trailing byte count | 0 |
 | 00/06 | proof kind is not successful-proof kind 00 | ffffffff | decoded proof kind | 0 |
 | 01/00 | RustTargetLawDesignId mismatch | ffffffff | first differing digest-byte ordinal | 32 |
-| 01/01 | recomputed FabricId differs from the FabricId bound by the successful proof | ffffffff | first differing digest-byte ordinal | 32 |
-| 01/02 | proof identity differs from the successful proof identity bound by fabric | ffffffff | first differing digest-byte ordinal | 32 |
+| 01/01 | canonical fabric profile lineage differs from the CompilerProfileV3Id bound by ScryAuthorityV1 | ffffffff | first differing digest-byte ordinal | 32 |
+| 01/02 | supplied proof identity differs from recomputed ScryProofIdentityV1 | ffffffff | first differing digest-byte ordinal | 32 |
 | 01/03 | recomputed BuilderSourceSubjectId differs while validating derived BBA | ffffffff | first differing digest-byte ordinal | 32 |
 | 02/00 | entry ordinal absent | ffffffff | 0 | 1 |
 | 02/01 | entry ordinal multiplicity not one | ffffffff | actual match count | 1 |
@@ -382,9 +413,12 @@ decreases. There is no recursion, runtime loop, retry, repair or reclamation.
 This design requires nonregression of the existing Smith restoration surface
 referenced by `req/smith-affine-runtime-projection-reconciliation-v1.md`, but does
 not own its row inventory, expected bytes, acquisition, execution, or evidence.
-Independent TEST exclusively owns and seals restoration rows and receipts before
-candidate inspection. Missing restoration authority, custody, or execution is
-BBE1/HOLD, never BBR1, baseline update, or permission.
+Independent TEST exclusively owns and seals restoration rows and receipts for the
+later admission gate. This design does not open a DEV candidate; if a separate
+future TEST GO and implementation authorization open one, the 25-row restoration
+campaign is not a prerequisite to that DEV opening or evaluation. Missing
+restoration authority, custody, or execution prevents admission and is BBE1/HOLD,
+never BBR1, baseline update, or permission.
 
 This authorizes no Smith/Rune/Scry/Rust implementation, TEST, candidate, generated
 artifact, helper, refactor, backend, CompilerRune, C0, BSM2, state-fold, DDC,
