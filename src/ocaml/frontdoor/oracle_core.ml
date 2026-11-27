@@ -53,6 +53,21 @@ let expected_fact_ids =
      "engrave"; "composition"; "equivalence"; "boolean"; "holofractal";
      "epistemic"; "provenance"; "andon"; "risks"; "maturity" |]
 
+let help_view =
+  String.concat "\n"
+    [ "usage:";
+      "  rune oracle";
+      "  rune oracle core";
+      "  rune oracle --format rune";
+      "  rune oracle core --format rune";
+      "  rune oracle --help";
+      "";
+      "The default view is approachable human text.";
+      "--format rune returns the exact canonical Rune grounding source.";
+      "core is the only admitted selector; no topic or arbitrary fact query exists.";
+      "Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.";
+      "" ]
+
 let refuse code orientation =
   prerr_endline (Printf.sprintf "rune: oracle: %s: %s" code orientation);
   exit 2
@@ -193,6 +208,10 @@ let success_receipt selected_format output_length work_used peak_memory_used =
     work_used peak_memory_used
 
 let run arguments =
+  if arguments = [ "--help" ] then (
+    output_string stdout help_view;
+    flush stdout;
+    exit 0);
   let command_frame_length = frame_length arguments in
   let selected_format = select_format arguments in
   if not (String.equal (digest authority_source) authority_digest) then

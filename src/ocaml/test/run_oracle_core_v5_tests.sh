@@ -76,5 +76,29 @@ test "$(cat "$tmp/overbound.err")" = \
 "$rune" --help >"$tmp/help.out"
 grep -q '^  rune oracle$' "$tmp/help.out"
 grep -q '^  rune oracle --format rune$' "$tmp/help.out"
+grep -q '^  rune weave TYPED_IR -o OBJECT$' "$tmp/help.out"
+grep -q '^    unavailable: MissingWeaveNeutralObjectImplementation$' "$tmp/help.out"
+
+"$rune" oracle --help >"$tmp/oracle-help.out" 2>"$tmp/oracle-help.err"
+"$rune" oracle --help >"$tmp/oracle-help-repeat.out" 2>"$tmp/oracle-help-repeat.err"
+cmp "$tmp/oracle-help.out" "$tmp/oracle-help-repeat.out"
+cmp "$tmp/oracle-help.err" "$tmp/oracle-help-repeat.err"
+test ! -s "$tmp/oracle-help.err"
+grep -q '^  rune oracle core$' "$tmp/oracle-help.out"
+grep -q '^  rune oracle core --format rune$' "$tmp/oracle-help.out"
+grep -q '^core is the only admitted selector' "$tmp/oracle-help.out"
+grep -q '^Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.$' \
+  "$tmp/oracle-help.out"
+
+set +e
+"$rune" weave "$authority" -o "$tmp/refused.runeo" \
+  >"$tmp/weave.out" 2>"$tmp/weave.err"
+weave_status=$?
+set -e
+test "$weave_status" -eq 2
+test ! -s "$tmp/weave.out"
+test ! -e "$tmp/refused.runeo"
+test "$(cat "$tmp/weave.err")" = \
+  'rune: weave: MissingWeaveNeutralObjectImplementation: unavailable'
 
 echo 'PASS Rune Oracle Core v5 exact authority, views, receipts, refusals, and discovery'

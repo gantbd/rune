@@ -2,7 +2,9 @@
 
    Routing is explicit and closed: Scry validates, Invoke interprets the
    admitted finite-input-v1 slice, and Engrave projects through unchanged
-   Smith. This dispatcher owns no language semantics and provides no fallback. *)
+   Smith. Weave is discoverable but unavailable until its qualified
+   implementation exists. This dispatcher owns no language semantics and
+   provides no fallback. *)
 
 let usage =
   String.concat "\n"
@@ -10,6 +12,8 @@ let usage =
       "  rune oracle";
       "  rune oracle --format rune";
       "  rune scry RUNE";
+      "  rune weave TYPED_IR -o OBJECT";
+      "    unavailable: MissingWeaveNeutralObjectImplementation";
       "  rune invoke actor SOURCE --transcript RAET";
       "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
       "    [--binding-hex BI4]";
@@ -20,6 +24,7 @@ let usage =
       "  rune engrave <SMITH_COMMAND> [ARGS...]";
       "";
       "Scry validates Rune source and returns a typed validation outcome.";
+      "Weave is specified but not implemented; invocation refuses without output.";
       "Invoke interprets admitted finite-input-v1, Actor Profile v1, and BCM4 slices.";
       "Engrave projects through the exact qualified Smith implementation.";
       "Unsupported commands and semantics refuse without fallback." ]
@@ -54,6 +59,10 @@ let () =
   | "oracle" -> Oracle_core.run (tail ())
   | "scry" ->
       exec (Filename.concat build_root "scry.exe") "scry" (tail ())
+  | "weave" ->
+      prerr_endline
+        "rune: weave: MissingWeaveNeutralObjectImplementation: unavailable";
+      exit 2
   | "invoke" ->
       exec (Filename.concat build_root "p1/invoke.exe") "invoke" (tail ())
   | "engrave" ->
