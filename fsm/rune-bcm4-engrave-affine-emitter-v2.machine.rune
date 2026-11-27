@@ -1,0 +1,321 @@
+(machine rune-bcm4-engrave-affine-emitter-v2
+  (rosetta
+    (intent "close the BCM4 Engrave-private artifact emitter over every live dynamic render site by adding only validated identifier and lowercase hexadecimal digest spans")
+    (values complete-byte-origin least-power Boolean-totality affine-ownership exact-resources no-generic-builder)
+    (outcomes "the v1 functional HOLD is bound" "every BCM4 artifact byte has one closed segment origin" "identifier digest decimal-list and static transforms are exact" "work memory refusal and halting laws are recomputed" "a complete v2 DESIGN is frozen without implementation authority")
+    (who "Rune Engrave BCM4 renderer formal resource and independent qualification owners")
+    (what "BCM4 Engrave-owned affine artifact emitter DESIGN version two")
+    (when "after v1 boundary GO and IV&V dynamic-site completeness HOLD")
+    (where "the private domain-rust BCM4 target-projection profile")
+    (why "v1 could not emit dynamic identifiers or lowercase provenance digests and therefore could not emit the complete live artifact")
+    (how "bind the live renderer enumerate all dynamic sites add two narrow transforms recompute totality and freeze")
+    (extent "BCM4-only domain-rust artifact; no public source constructor generic string renderer VM backend or host work")
+    (examples "module BcmBridge is a ValidatedIdentifierSpan" "a 32-byte source digest becomes exactly 64 lowercase hexadecimal ASCII bytes"))
+  (initial v1-unbound)
+
+  (state v1-unbound
+    (rosetta
+      (intent "hold zero successor authority before exact lineage")
+      (values provenance)
+      (outcomes "v1 binds or holds")
+      (who "DESIGN custodian")
+      (what "initial state")
+      (when "before audit")
+      (where "Rune authority")
+      (why "the first mismatch controls scope")
+      (how "verify identities")
+      (extent "one v1")
+      (examples 82454612)))
+
+  (state v1-bound
+    (rosetta
+      (intent "hold v1 boundary correction and its first completeness defect")
+      (values honest-successor)
+      (outcomes "live sites may be enumerated")
+      (who "DESIGN custodian")
+      (what "lineage state")
+      (when "source and IR reproduce")
+      (where "v2 DESIGN")
+      (why "no other v1 law changes")
+      (how "retain exact HOLD")
+      (extent "one defect")
+      (examples "identifier bytes missing")))
+
+  (state dynamic-sites-frozen
+    (rosetta
+      (intent "hold complete current BCM4 dynamic-site coverage")
+      (values closed-world)
+      (outcomes "four segment kinds may freeze")
+      (who "renderer and IV&V reviewers")
+      (what "coverage state")
+      (when "every format substitution is classified")
+      (where "live artifact layout")
+      (why "complete artifact needs complete origins")
+      (how "bind subject profile and site table")
+      (extent "one BCM4-only domain")
+      (examples "three provenance digests")))
+
+  (state algebra-and-resources-frozen
+    (rosetta
+      (intent "hold exact transforms bounds work memory halting and refusal precedence")
+      (values Boolean-totality)
+      (outcomes "v2 may freeze")
+      (who "formal and Engrave reviewers")
+      (what "totality state")
+      (when "all equations close")
+      (where "private profile evaluator")
+      (why "new transforms must not hide power or cost")
+      (how "stream into one affine cursor")
+      (extent "one projection")
+      (examples "W ceiling 1638496")))
+
+  (state design-complete
+    (rosetta
+      (intent "retain completed v2 DESIGN only")
+      (values separation-of-duties)
+      (outcomes "independent TEST may judge it")
+      (who "DESIGN custodian")
+      (what "successful terminal")
+      (when "all gates pass")
+      (where "Rune corpus")
+      (why "DESIGN is not implementation")
+      (how "provide no outgoing edge")
+      (extent v2)
+      (examples "no renderer retirement yet")))
+
+  (state held-quarantined
+    (rosetta
+      (intent "retain first mismatch as absorbing HOLD")
+      (values fail-closed)
+      (outcomes "a successor is required")
+      (who "custody owner")
+      (what "HOLD terminal")
+      (when "any gate fails")
+      (where quarantine)
+      (why "later evidence cannot repair upstream incompleteness")
+      (how "provide no outgoing edge")
+      (extent "whole v2")
+      (examples "digest transform accepts uppercase")))
+
+  (edge
+    (from v1-unbound)
+    (to v1-bound)
+    (emit v1-bound)
+
+    (rosetta
+      (intent "bind v1 and its independent HOLD")
+      (values immutable-lineage)
+      (outcomes "coverage audit opens")
+      (who "DESIGN custodian")
+      (what "lineage edge")
+      (when "commit source IR and mismatch match")
+      (where "isolated branch")
+      (why "v2 must close only observed incompleteness")
+      (how "verify exact identities")
+      (extent "one predecessor")
+      (examples "d84d8fd7 source"))
+    (precondition "v1 commit is exactly 82454612555a5f0fdb4d612d9fd0b3e498d32f36; fsm/rune-bcm4-engrave-affine-emitter-v1.machine.rune SHA-256 is d84d8fd7b55c2d37256a3ecba42a4edd11a6de1847d12a8bfff27dc577eeb5af and canonical Scry IR SHA-256 is 20774879628778145fd12d3f77f4a5d7f41877d3ba07eb3b8827027ccde428ab; independent IV&V accepts the public boundary and holds first because StaticSpan and U8DecimalListSpan cannot emit validated identifiers or lowercase hexadecimal provenance digests; all v1 public-route ownership affine-cursor qualification fixed-point renderer-denial nonclaim and no-host-work laws remain unchanged"))
+
+  (edge
+    (from v1-unbound)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold lineage mismatch")
+      (values provenance)
+      (outcomes "no audit authority")
+      (who "DESIGN custodian")
+      (what "lineage HOLD")
+      (when "one identity differs")
+      (where "initial gate")
+      (why "changed v1 changes the successor")
+      (how "retain expected and actual")
+      (extent v1)
+      (examples "wrong IR hash"))
+    (precondition "v1 commit source IR IV&V first defect preserved law or boundary GO is absent unavailable unequal or contradicted"))
+
+  (edge
+    (from v1-bound)
+    (to dynamic-sites-frozen)
+    (emit dynamic-sites-frozen)
+
+    (rosetta
+      (intent "freeze every live BCM4 dynamic render site")
+      (values complete-coverage)
+      (outcomes "a closed segment algebra is derivable")
+      (who "Engrave and IV&V reviewers")
+      (what "lineage-coverage edge")
+      (when "subject and renderer identities match")
+      (where "domain-rust live artifact")
+      (why "no dynamic byte may rely on host formatting")
+      (how "classify exact substitutions")
+      (extent "BCM4-only subject family")
+      (examples "IR4 decimal list"))
+    (precondition "live renderer src/rust/smith/src/domain.rs SHA-256 is 02b4f3956c57a19f33defa38862b4888301adc70174f9d406d2fb7ef27355e95; canonical BCM4 fixture src/rust/smith/tests/fixtures/bcm4-real-source.rune SHA-256 is 8e01641b2b369dd0edc61e4f489aae0e566029345e5bb51635cb448b53af8e8a and has empty types ports and codecs plus zero-argument BCM4 functions returning ByteChunkMaterializeResultV4; the complete dynamic-site table is D1 module declaration from validated module identifier D2 DOMAIN_NAME string payload from validated domain identifier D3 DOMAIN_MODULE string payload from validated module identifier D4 SOURCE_SHA256 from one exact 32-byte provenance digest D5 TYPED_IR_SHA256 from one exact 32-byte provenance digest D6 SMITH_SHA256 from one exact 32-byte provenance digest D7 each top-level BCM4 function declaration name from its validated function identifier D8 each BCM4 function body IR4 byte array from its validated typed-IR slice and D9 each BCM4 function body node-identity byte array from its validated 32-byte node identity; surrounding quotes punctuation keywords return type runtime library binding-refusal type and braces are immutable layout StaticSpan bytes; zero arguments and the fixed return type create no dynamic site; empty declarations ports codecs and absence of methods create no other dynamic site; any nonempty declaration port codec argument owner non-BCM4 function or new format substitution is outside this profile and refuses ProfileSubjectMismatch before output rather than using a generic renderer"))
+
+  (edge
+    (from v1-bound)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold incomplete site inventory")
+      (values honesty)
+      (outcomes "no algebra authority")
+      (who "IV&V reviewer")
+      (what "coverage HOLD")
+      (when "one dynamic byte is unclassified")
+      (where "live renderer")
+      (why "a partial site table recreates v1 defect")
+      (how "retain exact format site")
+      (extent "BCM4 subject")
+      (examples "dynamic codec name"))
+    (precondition "renderer or subject identity differs or any accepted subject can reach a dynamic substitution outside D1 through D9 or any D1 through D9 origin validation transform punctuation or repetition is absent ambiguous host-dependent or classified as static"))
+
+  (edge
+    (from dynamic-sites-frozen)
+    (to algebra-and-resources-frozen)
+    (emit algebra-frozen)
+
+    (rosetta
+      (intent "freeze four disjoint transforms and recomputed resource law")
+      (values least-power totality)
+      (outcomes "v2 can freeze")
+      (who "Engrave and formal reviewers")
+      (what "coverage-totality edge")
+      (when "every site maps exactly once")
+      (where "private Engrave profile")
+      (why "two new transforms must remain narrower than a string builder")
+      (how "stream validated bytes into one cursor")
+      (extent "four segment kinds")
+      (examples ValidatedIdentifierSpan))
+    (precondition "segment kinds are exactly StaticSpan U8DecimalListSpan ValidatedIdentifierSpan and LowerHexDigestSpan; StaticSpan is unchanged immutable layout offset and length; U8DecimalListSpan is unchanged and emits left bracket minimal unsigned decimal bytes separated by comma space then right bracket from a checked slice of typed IR or node identity; ValidatedIdentifierSpan accepts only nonempty ASCII matching first byte A through Z a through z or underscore and remaining bytes additionally zero through nine, emits those raw bytes unchanged, and may reference only D1 D2 D3 or D7 identity-bound fields; LowerHexDigestSpan accepts exactly 32 identity-bound bytes only at D4 D5 or D6 and emits exactly 64 ASCII bytes using lowercase alphabet 0123456789abcdef high nibble then low nibble; no transform accepts caller text quoting escaping Unicode case conversion formatting width delimiter choice arbitrary bytes or any site outside D1 through D9; let I be canonical typed IR bytes L immutable layout bytes S total segment count A total identifier input bytes H total provenance digest input bytes B total decimal-list input bytes O output length and C cursor capacity; bounds are I at most 262144 L at most 262144 S at most 65535 A at most 262144 H exactly 96 B at most 262144 O at most C and C exactly 262144; A and B are identity-bound slices already charged within I storage but are charged again for transform work; H is separately stored and charged; exact checked work is W=I+L+S+A+H+B+2*O+1 and must be at most 1638496; exact charged peak memory is M=I+L+C+32*S+4096+H+64 and must be at most 2887808; the 64-byte transform scratch is shared sequentially by all transforms and never aliases output, the 4096-byte evaluator metadata charge is unchanged, final output transfers cursor ownership, and no alias is double counted; lexicographic remaining-segments then remaining-transform-input then remaining-output-capacity strictly decreases; refusal precedence is UnsupportedTarget then AuthorityMissingOrMismatch then UnsupportedProfileVersion then NoncanonicalOrMismatchedTypedIR then InputBoundExceeded then LayoutIdentityMismatch then ProfileSubjectMismatch then SegmentCountExceeded then UnknownSegmentKind then ArithmeticOverflow then SpanOutOfRange then IdentifierMalformed then DigestCountOrLengthMismatch then DuplicateConsumption then PlanIncomplete then TrailingSegment then OutputCapacityExceeded then WorkExceeded then MemoryExceeded then ArtifactIdentityMismatch; first refusal is terminal with exact stage ordinal expected actual site and identity evidence and zero output; successful Finish proves every D1 through D9 occurrence consumed exactly once in authored artifact order exact plan exhaustion exact output length and artifact identity before publishing the private buffer; all v1 equivalence held-out perturbation N plus one N plus two hosted-renderer hard denial and honest nonclaims remain exact"))
+
+  (edge
+    (from dynamic-sites-frozen)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold transform resource or refusal weakness")
+      (values Boolean-totality)
+      (outcomes "v2 cannot freeze")
+      (who "formal reviewer")
+      (what "algebra HOLD")
+      (when "one operation or charge differs")
+      (where "private evaluator")
+      (why "undefined formatting or cost is a host escape")
+      (how "retain first byte or equation mismatch")
+      (extent "four kinds")
+      (examples "uppercase digest"))
+    (precondition "a fifth segment kind arbitrary text transform identifier escape digest alphabet digest width site cardinality bound equation charge alias rule scratch rule measure refusal code precedence evidence field zero-output rule or Finish coverage rule is added omitted ambiguous inferred host-dependent unchecked or bypassable"))
+
+  (edge
+    (from algebra-and-resources-frozen)
+    (to design-complete)
+    (emit design-frozen)
+
+    (rosetta
+      (intent "freeze v2 after complete site-to-segment proof")
+      (values semantic-preservation)
+      (outcomes "independent Rune TEST may derive qualification")
+      (who "DESIGN custodian")
+      (what "totality-completion edge")
+      (when "Scry hashes and diff pass")
+      (where "Rune corpus")
+      (why "the functional HOLD is closed without breadth")
+      (how "freeze one successor")
+      (extent "DESIGN only")
+      (examples "four transforms cover D1 through D9"))
+    (precondition "the D1 through D9 table maps every live BCM4 dynamic artifact occurrence to exactly one of the four segment kinds and independent recomputation proves no accepted BCM4-only subject reaches another dynamic path; exact source and Scry IR identities are reported; Rune formatting Scry determinism and diff checks pass; no TEST implementation execution host source host test tool modification renderer denial bootstrap exception general builder source-language capability new target backend admission production release push or self-hosting claim is present or authorized"))
+
+  (edge
+    (from algebra-and-resources-frozen)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold incomplete closure or scope drift")
+      (values no-waiver)
+      (outcomes "no downstream authority")
+      (who "independent reviewer")
+      (what "completion HOLD")
+      (when "coverage or restraint fails")
+      (where "final gate")
+      (why "v2 closes one functional defect only")
+      (how "retain first mismatch")
+      (extent "whole v2")
+      (examples "new generic target renderer"))
+    (precondition "any D1 through D9 site lacks exactly one transform an extra accepted subject creates another site a v1 law weakens a bound or refusal changes without recomputation or any implementation broader language backend admission production or self-hosting authority appears"))
+
+  (signal v1-bound
+    (rosetta
+      (intent "announce exact v1 and IV&V HOLD lineage")
+      (values provenance)
+      (outcomes "dynamic-site audit may freeze")
+      (who "DESIGN custodian")
+      (what "lineage signal")
+      (when "identities match")
+      (where "Rune corpus")
+      (why "v2 changes completeness only")
+      (how "bind commit source and first mismatch")
+      (extent "one predecessor")
+      (examples "two segment kinds insufficient")))
+
+  (signal dynamic-sites-frozen
+    (rosetta
+      (intent "announce the closed live artifact substitution table")
+      (values byte-accountability)
+      (outcomes "segment algebra may freeze")
+      (who "Engrave and IV&V reviewers")
+      (what "coverage signal")
+      (when "every dynamic site has one origin")
+      (where "current domain-rust BCM4 renderer")
+      (why "unclassified bytes would make complete emission false")
+      (how "enumerate identifiers digests and byte lists")
+      (extent "BCM4-only profile")
+      (examples "DOMAIN_NAME payload")))
+
+  (signal algebra-frozen
+    (rosetta
+      (intent "announce the four-kind private segment algebra")
+      (values least-power)
+      (outcomes "resource proof may freeze")
+      (who "Engrave profile owner")
+      (what "algebra signal")
+      (when "each transform is exact and disjoint")
+      (where "private projection IR")
+      (why "closed transforms prevent a general template engine")
+      (how "freeze static identifier digest and decimal-list spans")
+      (extent "four kinds")
+      (examples LowerHexDigestSpan)))
+
+  (signal design-frozen
+    (rosetta
+      (intent "announce complete bounded v2 DESIGN")
+      (values evidence-before-code)
+      (outcomes "independent Rune TEST may begin")
+      (who "DESIGN custodian")
+      (what "completion signal")
+      (when "coverage resources refusals and preservation close")
+      (where "Rune corpus")
+      (why "implementation follows frozen semantics")
+      (how "Scry and freeze")
+      (extent "DESIGN only")
+      (examples "hosted renderer remains active")))
+
+  (signal design-held
+    (rosetta
+      (intent "emit terminal typed HOLD")
+      (values no-waiver)
+      (outcomes "no implementation or renderer denial")
+      (who "first detecting reviewer")
+      (what "HOLD signal")
+      (when "one site transform equation or refusal differs")
+      (where "current gate")
+      (why "partial artifact coverage is not self-hosting")
+      (how "retain first counterexample")
+      (extent "whole v2")
+      (examples "unclassified dynamic type name")))
+  (epistemic-tier bool))
