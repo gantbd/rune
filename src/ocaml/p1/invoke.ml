@@ -11,6 +11,8 @@ let usage =
   String.concat "\n"
     [ "usage:";
       "  invoke actor SOURCE --transcript RAET";
+      "  invoke byte-chunk-materialize-v4 --request-hex RQ4 [--binding-hex BI4]";
+      "  invoke byte-chunk-materialize-v4 --source SOURCE --entry ENTRY [--binding-hex BI4]";
       "  invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "";
@@ -48,6 +50,8 @@ let () =
   match mode with
   | "help" | "--help" | "-h" -> print_endline usage
   | "actor" -> exec "../actor/actor_invoke.exe" "actor_invoke" (tail ())
+  | "byte-chunk-materialize-v4" ->
+      exec "byte_chunk_materialize_v4_cli.exe" "byte_chunk_materialize_v4" (tail ())
   | ("decode" | "run-word" | "step" | "decode-result-class" | "decode-phase") ->
       exec "finite_input_p1.exe" "finite_input_p1" (mode :: tail ())
   | unsupported ->

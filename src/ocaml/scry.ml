@@ -2696,7 +2696,7 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
 (* A domain artifact is a closed, non-Turing schema/program.  Scry emits the
    validated form as typed IR; Smith performs reference/type compatibility and
    deterministic material lowering.  There is deliberately no raw target text. *)
-let validate_domain (s : Sexp.t) : (unit, error list) result =
+let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
   let errs = ref [] in
   let add message = errs := Node_error message :: !errs in
   let valid_name value =
@@ -2720,6 +2720,59 @@ let validate_domain (s : Sexp.t) : (unit, error list) result =
     | Sexp.List [ Sexp.Atom "pair"; left; right ] -> valid_type left && valid_type right
     | Sexp.List [ Sexp.Atom "effect-request"; Sexp.Atom port ] -> valid_name port
     | _ -> false
+  in
+  let canonical_u64 text =
+    let maximum = "18446744073709551615" in
+    let length = String.length text in
+    if length = 0 || (length > 1 && text.[0] = '0')
+       || not (String.for_all (function '0' .. '9' -> true | _ -> false) text)
+       || length > String.length maximum
+       || (length = String.length maximum && String.compare text maximum > 0)
+    then None
+    else Some (String.fold_left (fun value digit ->
+      Int64.add (Int64.mul value 10L) (Int64.of_int (Char.code digit - Char.code '0'))) 0L text)
+  in
+  let parse_bcm4_expr = function
+    | Sexp.List [ Sexp.Atom "byte-chunk-materialize-v4"; source ] ->
+      (match source with
+       | Sexp.List [ Sexp.Atom "literal"; Sexp.List [ Sexp.Atom "hex"; Sexp.Atom encoded ] ] ->
+         (match Byte_chunk_materialize_v4.of_hex encoded with
+          | Error _ -> Error "domain: BCM4 literal hex must be lowercase, even, and hexadecimal"
+          | Ok bytes when String.length bytes > 4097 -> Error "domain: BCM4 literal exceeds the 4097-byte source ceiling"
+          | Ok bytes -> Ok (Byte_chunk_materialize_v4.ByteChunkMaterializeV4 (Byte_chunk_materialize_v4.Literal bytes)))
+       | Sexp.List (Sexp.Atom "literal" :: _) -> Error "domain: BCM4 literal must be exactly (literal (hex H))"
+       | Sexp.List
+           [ Sexp.Atom "resource-slice";
+             Sexp.List [ Sexp.Atom "identity"; Sexp.List [ Sexp.Atom "sha256"; Sexp.Atom digest ] ];
+             Sexp.List [ Sexp.Atom "resource-length"; Sexp.List [ Sexp.Atom "u64"; Sexp.Atom resource_length ] ];
+             Sexp.List [ Sexp.Atom "offset"; Sexp.List [ Sexp.Atom "u64"; Sexp.Atom offset ] ];
+             Sexp.List [ Sexp.Atom "length"; Sexp.List [ Sexp.Atom "u64"; Sexp.Atom requested_n ] ] ] ->
+         (match Byte_chunk_materialize_v4.of_hex digest with
+          | Error _ -> Error "domain: BCM4 sha256 must be exactly 64 lowercase hexadecimal digits"
+          | Ok digest when String.length digest <> 32 -> Error "domain: BCM4 sha256 must be exactly 64 lowercase hexadecimal digits"
+          | Ok digest ->
+            (match canonical_u64 resource_length, canonical_u64 offset, canonical_u64 requested_n with
+             | Some resource_length, Some offset, Some requested_n ->
+               Ok (Byte_chunk_materialize_v4.ByteChunkMaterializeV4
+                     (Byte_chunk_materialize_v4.Resource_slice
+                        { slice_digest = digest; resource_length; offset; requested_n }))
+             | _ -> Error "domain: BCM4 u64 fields must be canonical unsigned decimal"))
+       | Sexp.List (Sexp.Atom "resource-slice" :: _) ->
+         Error "domain: BCM4 resource fields are missing, unknown, duplicated, or out of order"
+       | _ -> Error "domain: BCM4 source variant must be literal or resource-slice")
+    | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) ->
+      Error "domain: BCM4 expression requires exactly one source variant"
+    | _ -> Error "domain: BCM4 expression head is malformed"
+  in
+  let rec contains_bcm4 = function
+    | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) -> true
+    | Sexp.List children -> List.exists contains_bcm4 children
+    | Sexp.Atom _ -> false
+  in
+  let rec constructs_bcm4_intrinsic = function
+    | Sexp.List (Sexp.Atom "construct" :: Sexp.Atom ("ByteChunkV4" | "ByteChunkMaterializeResultV4") :: _) -> true
+    | Sexp.List children -> List.exists constructs_bcm4_intrinsic children
+    | Sexp.Atom _ -> false
   in
   let rec valid_expr = function
     | Sexp.List [ Sexp.Atom "arg"; Sexp.Atom _ ] -> true
@@ -2768,6 +2821,7 @@ let validate_domain (s : Sexp.t) : (unit, error list) result =
     | _ -> false
   in
   let names = Hashtbl.create 32 in
+  let lowered_bodies = Hashtbl.create 8 in
   let declare kind name =
     if not (valid_name name) then add (Printf.sprintf "domain: invalid %s name '%s'" kind name)
     else if Hashtbl.mem names name then add (Printf.sprintf "domain: duplicate declaration '%s'" name)
@@ -2778,6 +2832,8 @@ let validate_domain (s : Sexp.t) : (unit, error list) result =
     | _ -> false
   in
   let validate_decl = function
+    | Sexp.List (_ :: Sexp.Atom ("ByteChunkV4" | "ByteChunkMaterializeResultV4") :: _) ->
+      add "domain: BCM4 intrinsic types cannot be declared by source"
     | Sexp.List [ Sexp.Atom "newtype"; Sexp.Atom name; ty ] when valid_type ty -> declare "type" name
     | Sexp.List [ Sexp.Atom "fixed-bytes"; Sexp.Atom name; Sexp.Atom width ] ->
       declare "type" name;
@@ -2815,8 +2871,35 @@ let validate_domain (s : Sexp.t) : (unit, error list) result =
       if not (valid_name name) then add "domain: invalid function name"
       else if not (valid_type ty) then add ("domain: invalid function return type for " ^ name)
       else if not (List.for_all (valid_field "arg") args) then add ("domain: invalid function arguments for " ^ name)
-      else if not (valid_expr body) then add ("domain: unsupported function body for " ^ name)
-      else declare "function" name
+      else
+        (match body with
+         | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) ->
+           (match parse_bcm4_expr body with
+            | Error message -> add message
+            | Ok node ->
+              if ty <> Sexp.Atom "ByteChunkMaterializeResultV4" then
+                add "domain: BCM4 expression requires return type ByteChunkMaterializeResultV4"
+              else begin
+                let ir4 = Byte_chunk_materialize_v4.encode_ir4 node in
+                let embedded = Byte_chunk_materialize_v4.embedded_ir4 ir4 in
+                let identity = Byte_chunk_materialize_v4.node_identity_v4 ir4 in
+                Hashtbl.replace lowered_bodies name
+                  (Sexp.List
+                     [ Sexp.Atom "domain-expr"; Sexp.Atom "ByteChunkMaterializeV4";
+                       Sexp.List [ Sexp.Atom "static-type"; Sexp.Atom "ByteChunkMaterializeResultV4" ];
+                       Sexp.List [ Sexp.Atom "embedded-ir4";
+                         Sexp.List [ Sexp.Atom "hex"; Sexp.Atom (Byte_chunk_materialize_v4.hex embedded) ] ];
+                       Sexp.List [ Sexp.Atom "node-identity-v4";
+                         Sexp.List [ Sexp.Atom "sha256"; Sexp.Atom (Byte_chunk_materialize_v4.hex identity) ] ] ]);
+                declare "function" name
+              end)
+         | _ ->
+           if contains_bcm4 body then
+             add "domain: BCM4 expression is allowed only as the complete function body"
+           else if constructs_bcm4_intrinsic body then
+             add "domain: BCM4 intrinsic types have no user constructor"
+           else if not (valid_expr body) then add ("domain: unsupported function body for " ^ name)
+           else declare "function" name)
     | Sexp.List [ Sexp.Atom "method"; Sexp.Atom owner; Sexp.Atom name; Sexp.List (Sexp.Atom "args" :: args);
                   Sexp.List [ Sexp.Atom "returns"; ty ]; Sexp.List [ Sexp.Atom "body"; body ] ] ->
       if not (valid_name owner && valid_name name) then add "domain: invalid method name"
@@ -2846,7 +2929,23 @@ let validate_domain (s : Sexp.t) : (unit, error list) result =
      List.iter (fun required -> if not (Hashtbl.mem seen required) then add ("domain: missing " ^ required ^ " section"))
        [ "version"; "module"; "types"; "ports"; "functions"; "codecs" ]
    | _ -> add "a domain rune is (domain NAME (version 1) (module NAME) (types ...) (ports ...) (functions ...) (codecs ...))");
-  match List.rev !errs with [] -> Ok () | es -> Error es
+  let lower = function
+    | Sexp.List (Sexp.Atom "domain" :: Sexp.Atom name :: clauses) ->
+      let clauses = List.map (function
+        | Sexp.List (Sexp.Atom "functions" :: functions) ->
+          Sexp.List (Sexp.Atom "functions" :: List.map (function
+            | Sexp.List [ Sexp.Atom "function"; Sexp.Atom function_name; args; returns;
+                          Sexp.List [ Sexp.Atom "body"; _ ] ] as original ->
+              (match Hashtbl.find_opt lowered_bodies function_name with
+               | None -> original
+               | Some body -> Sexp.List [ Sexp.Atom "function"; Sexp.Atom function_name;
+                                           args; returns; Sexp.List [ Sexp.Atom "body"; body ] ])
+            | other -> other) functions)
+        | clause -> clause) clauses in
+      Sexp.List (Sexp.Atom "domain" :: Sexp.Atom name :: clauses)
+    | other -> other
+  in
+  match List.rev !errs with [] -> Ok (lower s) | es -> Error es
 
 let validate_domain_test (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
@@ -3141,7 +3240,7 @@ let () =
         | Error errs -> report errs)
      | "domain" ->
        (match validate_domain sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok typed_ir -> print_endline (Sexp.to_string_hum typed_ir)
         | Error errs -> report errs)
      | "domain-test" ->
        (match validate_domain_test sexp with
