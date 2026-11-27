@@ -69,8 +69,18 @@ output, target, DCCARGO4, or DCBUILD4 identity exists.
 
 ## Cleanup receipt
 
-Cleanup is recorded in the successor evidence commit after exact attachment
-sealing. The v5 authority/evidence paths are consumed and must never be reused.
+After commit `7f3fe52` sealed every exact attachment, the authority and evidence
+paths were made owner-writable solely for reverse cleanup and removed. A final
+check returned:
+
+```text
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-authority
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-authority-evidence
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-a
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-b
+```
+
+All v5 paths are consumed and must never be reused.
 
 ## Verdict
 
