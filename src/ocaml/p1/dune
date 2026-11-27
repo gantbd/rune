@@ -21,7 +21,7 @@
 (executable
  (name byte_chunk_materialize_v4_cli)
  (modules byte_chunk_materialize_v4_cli)
- (libraries finite_input_p1_lib))
+ (libraries finite_input_p1_lib unix))
 
 (test
  (name byte_chunk_materialize_v4_test)

@@ -34,6 +34,14 @@ type result = {
 val typed_ir_tag : int32
 val parse : string -> (typed_ir, string) Stdlib.result
 val encode_request : typed_ir -> string
+val encode_ir4 : typed_ir -> string
+val decode_ir4 : string -> (typed_ir, string) Stdlib.result
+val node_identity_v4 : string -> string
+val embedded_ir4 : string -> string
+val request_of_ir4 : string -> (string, string) Stdlib.result
+val request_of_lowered_domain_ir :
+  entry:string -> string ->
+  (string * [ `Literal | `Resource ], string) Stdlib.result
 val encode_binding :
   slice_digest:string -> resource_length:int64 -> offset:int64 ->
   requested_n:int64 -> observed_slice:string -> string

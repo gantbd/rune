@@ -12,6 +12,7 @@ let usage =
     [ "usage:";
       "  invoke actor SOURCE --transcript RAET";
       "  invoke byte-chunk-materialize-v4 --request-hex RQ4 [--binding-hex BI4]";
+      "  invoke byte-chunk-materialize-v4 --source SOURCE --entry ENTRY [--binding-hex BI4]";
       "  invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "";

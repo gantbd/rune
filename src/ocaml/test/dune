@@ -13,6 +13,17 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} bash %{dep:run_0280_suffix_tests.sh}")))
 
+(rule
+ (alias runtest)
+ (deps
+  run_bcm4_rune_native_bridge_tests.sh
+  ../scry.exe
+  ../frontdoor/rune.exe
+  ../p1/invoke.exe
+  ../p1/byte_chunk_materialize_v4_cli.exe)
+ (action
+  (bash "SCRY=%{dep:../scry.exe} RUNE=%{dep:../frontdoor/rune.exe} INVOKE=%{dep:../p1/invoke.exe} bash %{dep:run_bcm4_rune_native_bridge_tests.sh}")))
+
 (executable
  (name finite_input_order_test)
  (modules finite_input_order_test)

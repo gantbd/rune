@@ -64,6 +64,26 @@ let set_byte bytes offset value =
 
 let () =
   check (B.typed_ir_tag = 0x42434d34l) "BCM4 typed IR tag";
+  let literal_one_node = B.ByteChunkMaterializeV4 (B.Literal "\001") in
+  let literal_one_ir4 = B.encode_ir4 literal_one_node in
+  check
+    (B.hex literal_one_ir4 = "5242434d49523034000442434d34000000000101")
+    "literal one canonical IR4";
+  check
+    (B.hex (B.embedded_ir4 literal_one_ir4) =
+       "000000145242434d49523034000442434d34000000000101")
+    "literal one embedded IR4 length";
+  check
+    (B.hex (B.node_identity_v4 literal_one_ir4) =
+       "9a0e35dad85524cd807b8b647aec1c2a228d36dcdde05c62446ccbc53c236370")
+    "literal one NodeIdentityV4";
+  (match B.request_of_ir4 literal_one_ir4 with
+  | Ok request ->
+      check (B.hex request = "5242434d525130340004000000000101")
+        "IR4-derived RQ4"
+  | Error message -> fail ("IR4-derived RQ4: " ^ message));
+  check (Result.is_error (B.decode_ir4 (literal_one_ir4 ^ "\000")))
+    "IR4 complete-input refusal";
   (match B.parse "(byte-chunk-materialize-v4 (literal (hex 00ff)))" with
   | Ok (B.ByteChunkMaterializeV4 (B.Literal "\000\255")) -> ()
   | _ -> fail "literal parser");

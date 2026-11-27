@@ -4,6 +4,7 @@ let typed_ir_tag = 0x42434d34l
 let request_magic = "RBCMRQ04"
 let binding_magic = "RBCMBI04"
 let receipt_magic = "RBCMRC04"
+let ir_magic = "RBCMIR04"
 let version = 4
 let zero32 = String.make 32 '\000'
 let max_chunk = 4096L
@@ -172,6 +173,24 @@ let encode_request (ByteChunkMaterializeV4 source) =
       add_u64 buffer requested_n);
   Buffer.contents buffer
 
+let encode_ir4 (ByteChunkMaterializeV4 source) =
+  let buffer = Buffer.create 84 in
+  Buffer.add_string buffer ir_magic;
+  add_u16 buffer version;
+  add_u32 buffer typed_ir_tag;
+  (match source with
+  | Literal bytes ->
+      add_u8 buffer 0;
+      add_u32 buffer (Int32.of_int (String.length bytes));
+      Buffer.add_string buffer bytes
+  | Resource_slice { slice_digest; resource_length; offset; requested_n } ->
+      add_u8 buffer 1;
+      Buffer.add_string buffer slice_digest;
+      add_u64 buffer resource_length;
+      add_u64 buffer offset;
+      add_u64 buffer requested_n);
+  Buffer.contents buffer
+
 let encode_binding ~slice_digest ~resource_length ~offset ~requested_n
     ~observed_slice =
   let buffer = Buffer.create (70 + String.length observed_slice) in
@@ -205,6 +224,123 @@ let get_u64 bytes offset =
         (Int64.of_int (Char.code bytes.[offset + index]))
   done;
   !value
+
+let decode_ir4 bytes =
+  if String.length bytes < 15 then Error "IR4 truncated"
+  else if String.sub bytes 0 8 <> ir_magic then Error "IR4 bad magic"
+  else if get_u16 bytes 8 <> version then Error "IR4 unsupported version"
+  else if get_u32 bytes 10 <> typed_ir_tag then Error "IR4 wrong typed tag"
+  else
+    match Char.code bytes.[14] with
+    | 0 ->
+        if String.length bytes < 19 then Error "IR4 literal length truncated"
+        else
+          let length =
+            Int64.logand (Int64.of_int32 (get_u32 bytes 15)) 0xffffffffL
+          in
+          if Int64.compare length 4097L > 0 then Error "IR4 literal exceeds 4097 bytes"
+          else
+            let length = Int64.to_int length in
+            if String.length bytes <> 19 + length then
+              Error "IR4 literal length or trailing bytes"
+            else
+              Ok
+                (ByteChunkMaterializeV4
+                   (Literal (String.sub bytes 19 length)))
+    | 1 ->
+        if String.length bytes <> 71 then Error "IR4 resource length or trailing bytes"
+        else
+          Ok
+            (ByteChunkMaterializeV4
+               (Resource_slice
+                  { slice_digest = String.sub bytes 15 32;
+                    resource_length = get_u64 bytes 47;
+                    offset = get_u64 bytes 55;
+                    requested_n = get_u64 bytes 63 }))
+    | _ -> Error "IR4 unknown source tag"
+
+let node_identity_v4 ir4 = Finite_input_sha256.digest ir4
+
+let embedded_ir4 ir4 =
+  let buffer = Buffer.create (4 + String.length ir4) in
+  add_u32 buffer (Int32.of_int (String.length ir4));
+  Buffer.add_string buffer ir4;
+  Buffer.contents buffer
+
+let request_of_ir4 ir4 =
+  match decode_ir4 ir4 with
+  | Error _ as error -> error
+  | Ok _ ->
+      let buffer = Buffer.create (String.length ir4 - 3) in
+      Buffer.add_string buffer request_magic;
+      add_u16 buffer version;
+      Buffer.add_substring buffer ir4 14 (String.length ir4 - 14);
+      Ok (Buffer.contents buffer)
+
+let request_of_lowered_domain_ir ~entry text =
+  let open Sexp in
+  let lowered =
+    match Parsexp.Single.parse_string text with
+    | Error error -> Error ("typed domain IR malformed: " ^ Parsexp.Parse_error.message error)
+    | Ok (List (Atom "domain" :: Atom _ :: clauses)) ->
+        let functions =
+          List.filter_map
+            (function List (Atom "functions" :: functions) -> Some functions | _ -> None)
+            clauses
+          |> List.concat
+        in
+        let matches =
+          List.filter
+            (function
+              | List
+                  [ Atom "function"; Atom name; List [ Atom "args" ];
+                    List [ Atom "returns"; Atom "ByteChunkMaterializeResultV4" ];
+                    List
+                      [ Atom "body";
+                        List
+                          [ Atom "domain-expr"; Atom "ByteChunkMaterializeV4";
+                            List [ Atom "static-type"; Atom "ByteChunkMaterializeResultV4" ];
+                            List [ Atom "embedded-ir4"; List [ Atom "hex"; Atom _ ] ];
+                            List [ Atom "node-identity-v4"; List [ Atom "sha256"; Atom _ ] ] ] ] ] ->
+                  name = entry
+              | _ -> false)
+            functions
+        in
+        (match matches with
+        | [ List
+              [ _; _; _; _;
+                List
+                  [ _;
+                    List
+                      [ _; _; _;
+                        List [ _; List [ _; Atom embedded_hex ] ];
+                        List [ _; List [ _; Atom identity_hex ] ] ] ] ] ] ->
+            (match (of_hex embedded_hex, of_hex identity_hex) with
+            | Ok embedded, Ok identity when String.length embedded >= 4 ->
+                let declared =
+                  Int64.logand (Int64.of_int32 (get_u32 embedded 0)) 0xffffffffL
+                in
+                let ir4 = String.sub embedded 4 (String.length embedded - 4) in
+                if declared <> Int64.of_int (String.length ir4) then
+                  Error "typed domain IR4 embedded length mismatch"
+                else if identity <> node_identity_v4 ir4 then
+                  Error "typed domain NodeIdentityV4 mismatch"
+                else
+                  (match decode_ir4 ir4 with
+                  | Error _ as error -> error
+                  | Ok (ByteChunkMaterializeV4 source) ->
+                      (match request_of_ir4 ir4 with
+                      | Error _ as error -> error
+                      | Ok request ->
+                          Ok
+                            (request,
+                             match source with Literal _ -> `Literal | Resource_slice _ -> `Resource)))
+            | _ -> Error "typed domain IR4 hex fields malformed")
+        | [] -> Error "entry is absent, nonzero-argument, wrongly typed, or not BCM4"
+        | _ -> Error "entry is not unique")
+    | Ok _ -> Error "typed domain IR must contain one domain"
+  in
+  lowered
 
 let unsigned_compare left right =
   Int64.compare (Int64.logxor left Int64.min_int)
