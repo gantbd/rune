@@ -1,0 +1,69 @@
+P0 candidate evidence v1
+scope Stage0 primitives 1-4 only
+stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+status candidate-pending-independent-formal-composition-test-bootstrap-adversarial-gates
+
+tests-first-red 2-pass-9-fail
+tests-first-red-cause incumbent-cli-and-grammar-do-not-admit-stage0-or-finite-input
+focused-green 38-pass-0-fail
+bounded-stage0-transport source-overflow-law-overflow-stage0-stdin-device-alias-redirected-alias-fifo-refusal 11-pass-0-fail
+legacy-stdin-preservation byte-equivalence-and-malformed-refusal-pass
+authority-order wrong-law-dominates-malformed-source-before-parse-pass
+parser-order-unit 4-pass-0-fail
+typed-ir-independent-fixtures 5-pass-0-fail
+typed-ir-hostile-fixtures 10-pass-0-fail
+full-ocaml-regression dune-runtest-force-exit-0
+legacy-differential 36-checked-0-mismatch
+
+law-digest-substitution-mutation 5-pass-8-fail
+law-digest-substitution-restoration pre-oracle-16-pass-0-fail
+finite-input-ir-section-omission-mutation 15-pass-1-fail
+finite-input-ir-section-restoration pre-oracle-16-pass-0-fail
+source-byte-mutation zero-stdout-refusal-pass
+
+candidate-scry-sha256 2a5c7493af755b3de78f6d12b6e51632577576bba2783d415c7883766fcd7ec2
+independent-oracle-sha256s 0cf93f836736318717a78363cba346b15c762e06d9668a05483b20ddbb047507
+independent-oracle-manifest-sha256 ac7dc1efeb12cd52449d020b39543c3e61713196be352482e57b5fceb1ea35ed
+independent-reference-lowerer-sha256 06bb4839b25e8958bc0482506bd937b6e24e392986e12d7a99335cd641572ba9
+independent-reference-candidate-scry-invoked false
+
+source fsm/rune-finite-input-code-v1.machine.rune
+canonical-ir-bytes 6347
+canonical-ir-sha256 98494144583dc99750934f1171cffa39a9c79dfe6ba54b93ff2682bea8c88f5a
+semantic-ir-id 66a213634320af1eba59ade6fc6466345bc91a19fb5f075a46bf8acb67fabe6c
+
+source fsm/rune-finite-input-advanced-test.machine.rune
+canonical-ir-bytes 21222
+canonical-ir-sha256 68006e88db711eceb8c3902343b1b53aa55cd4910ec2edd2f7bb71afb214d5da
+semantic-ir-id 8e7a2968db6c157a2c9dcb3e9d3d9c28336a0a3647052c0ae01d4d9754ce68a8
+
+source fsm/rune-finite-input-result-oracle-test.machine.rune
+canonical-ir-bytes 105398
+canonical-ir-sha256 4c58b8c4824c00eb522fb36807e06c9c1d284658d3a5e8169e326e710c5d8043
+semantic-ir-id 352710aa69d6e4e870b02c92311ce90f335d1499b571d98f9e6c89cb9910f713
+
+source fsm/fixtures/rune-finite-input-overlap-mutant.machine.rune
+canonical-ir-bytes 21222
+canonical-ir-sha256 de462690c67843d89ce94bfcd7aee3293f44031a87f44945f010d3633ff97797
+semantic-ir-id 912523f97db4c2cd369da3d137374438759f6bd68c0fd0d57292e34484003768
+
+source fsm/rune-p2p7-smith-custody-test-v1.machine.rune
+source-bytes-id 8ae008c064645f49451eab5d9ee492910821910999ae33c78a2186bfed91ee7b
+canonical-ir-bytes 2891009
+canonical-ir-sha256 c64f068bb551cbe45ce1f3c911c9c2a4c5b8fd05ecbf6c2b013699d8e75e2048
+semantic-ir-id 873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072
+independent-fifth-source-freeze-manifest-sha256 b31834b5dd7af628e7251c94188c103546c1340f2d2812fc4ea2b05dfef79c08
+sponsor-authority exact-replacement-sixth-source-final-stage0-source-closure-no-seventh-without-new-decision
+g4-accounting remove-fifth-and-sixth-source-and-ir-allowlist-hooks-with-byte-identical-public-results
+
+source fsm/rune-p2p8-rftb-test-v1.machine.rune
+source-bytes-id 73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b
+canonical-ir-bytes 95934
+canonical-ir-sha256 94aaafd2cb5534062e6f3fb1a806e7298c9fa14bb790402d88fe13ec57b2d3b5
+semantic-ir-id 78f3497421a757d740f4c36bba39e756ecb54c12681ee20d0f9d77fb06b14196
+independent-sixth-source-freeze-manifest-sha256 23b72ca6b8127c3be0a2e307345d2e8ca7e66346d7483d8875d8fee9fac4332c
+
+identity-preimage semantic-ir-id=SHA256(U16LE(19)||UTF8(rune-semantic-ir-v1)||U16LE(1)||U8(1)||U32LE(ir-byte-length)||exact-canonical-ir-bytes)
+canonical-codec compact-sexplib-sexp-plus-one-terminal-newline-full-consumption-decode-byte-identical-reencode
+
+nonclaim no-Step-no-RunWord-no-Smith-no-RFTB-no-executable-target-no-artifact-id-no-P1-no-P2

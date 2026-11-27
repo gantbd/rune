@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-grounding test-sme-surfaces test-routed-sme-surfaces test-tui-grounding test-data-lifecycle-grounding test-audit-routing test-itdd test-bdd test-uadd test-development-adversary test-fsm-cycle-routing test-context-engineering-grounding test-harness-grounding test-rust-grounding test-tech-stack-grounding test-cross-cutting-doctrines test-domain-doctrine-expansion test-operational-decision-disciplines test-release-packaging-routing test-smith-grounding-roundtrip test-domain-artifact test-native-aot-spike clean clean-links
+.PHONY: help build rust ocaml link self-assess test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-actor-profile-v1-mutations test-actor-profile-v1-release test-native-aot-spike clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -9,43 +9,33 @@ OCAML_BINS := scry t6_prover preservation_prover distinguishability_prover latti
 
 help:
 	@echo "Build:"
-	@echo "  make build       build runes/src/{rust,ocaml} and refresh bin symlinks"
-	@echo "  make self-assess  run Rune-owned corpus structure, routing, method, and roundtrip checks"
-	@echo "  make test-scry-stdin  verify exact Rune validation over a non-seekable stdin pipe"
-	@echo "  make test-flow-export  validate flow runes and render Mermaid, PlantUML, RDF, and SHACL"
-	@echo "  make test-theory-grounding  verify invocable theory grounding for ambient SMEs"
-	@echo "  make test-corpus-self-assessment  check local corpus syntax and cross-file routes"
+	@echo "  make build       build Rune's Rust and OCaml toolchain and refresh bin symlinks"
+	@echo "  make self-assess run language/toolchain checks using Rune-owned fixtures only"
 	@echo "  make rust        build the Rust tool workspace"
 	@echo "  make ocaml       build the OCaml workspace"
 	@echo "  make link        refresh bin symlinks only"
-	@echo "  make test-grounding  verify shared SME/FSM responsibility boundaries"
-	@echo "  make test-sme-surfaces  verify layered SME surface grammar"
-	@echo "  make test-routed-sme-surfaces  verify every routed SME has all three surfaces"
-	@echo "  make test-tui-grounding  verify terminal-UI grounding and routing"
-	@echo "  make test-data-lifecycle-grounding  verify retention/disposition grounding"
-	@echo "  make test-audit-routing  verify retrospective implementation-audit routing"
-	@echo "  make test-itdd      verify TDD/ITDD selection, framing, and SME routing"
-	@echo "  make test-bdd       verify BDD/instrumented-BDD frames and SME routing"
-	@echo "  make test-uadd      verify user-acceptance-driven development and its real acceptance gate"
-	@echo "  make test-development-adversary  verify SME separation and adversarial gates in all development frames"
-	@echo "  make test-fsm-cycle-routing  verify FSM cycle-shape grounding routing"
-	@echo "  make test-context-engineering-grounding  verify model-context grounding and routing"
-	@echo "  make test-harness-grounding  verify test-harness engineering grounding and routing"
-	@echo "  make test-rust-grounding  verify layered Rust engineering grounding"
-	@echo "  make test-tech-stack-grounding  verify attributable Axon/Dendrite language kernels"
-	@echo "  make test-cross-cutting-doctrines  verify attributable strategy-to-SRE doctrine kernels"
-	@echo "  make test-domain-doctrine-expansion  verify data/network/identity/humanism/creativity/refactoring plus activity FSMs"
-	@echo "  make test-operational-decision-disciplines  verify privacy/cost/outcome doctrine plus activity FSMs"
-	@echo "  make test-release-packaging-routing  verify release decisions recall packaging grounding"
-	@echo "  make test-smith-grounding-roundtrip  verify lossless grounding Markdown roundtrip"
-	@echo "  make test-domain-artifact  qualify the closed non-Turing domain artifact and domain-rust material"
-	@echo "  make test-native-aot-spike  qualify the native kernel, trust/authorization, reproducible bundle, and benchmark"
 	@echo "  make clean       clean both build trees and remove bin symlinks"
+	@echo "Qualification:"
+	@echo "  make test-tool-entrypoints  verify rune scry/invoke/engrave routing parity"
+	@echo "  make test-scry-stdin        verify exact validation over non-seekable stdin"
+	@echo "  make test-flow-export       qualify the closed flow projection fixtures"
+	@echo "  make test-language-grammar  qualify isolated accepted-dialect fixtures"
+	@echo "  make test-smith-roundtrip   verify presentation roundtrip on isolated fixtures"
+	@echo "  make test-domain-artifact   qualify closed domain CODE/TEST materials"
+	@echo "  make test-actor-profile-v1  qualify Invoke/Engrave Actor Profile equivalence"
+	@echo "  make test-actor-profile-v1-mutations  prove Actor Profile regression sensitivity/restoration"
+	@echo "  make test-actor-profile-v1-release  run the complete human-gated Actor Profile release qualification"
+	@echo "  make test-native-aot-spike  run the bounded native transition-kernel suite"
+	@echo "Knowledge corpus:"
+	@echo "  Dendrite-facing FSMs and SMEs are assessed by the sibling runes repository"
 
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-scry-stdin test-flow-export test-theory-grounding test-corpus-self-assessment test-sme-surfaces test-routed-sme-surfaces test-development-adversary test-itdd test-bdd test-uadd test-fsm-cycle-routing test-smith-grounding-roundtrip test-domain-artifact
+	$(MAKE) test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1
+
+test-tool-entrypoints:
+	sh $(OCAML_DIR)/test/run_tool_entrypoint_compatibility_tests.sh
 
 test-scry-stdin:
 	sh $(OCAML_DIR)/test/run_scry_stdin_tests.sh
@@ -53,80 +43,31 @@ test-scry-stdin:
 test-flow-export:
 	sh $(OCAML_DIR)/test/run_flow_export_tests.sh
 
-test-theory-grounding:
-	sh $(OCAML_DIR)/test/run_theory_grounding_tests.sh
-
-test-corpus-self-assessment:
-	sh src/ocaml/test/run_corpus_self_assessment_tests.sh
-
-rust:
-	cd $(RUST_DIR) && cargo build
-
-ocaml:
-	cd $(OCAML_DIR) && opam exec -- dune build
-
-test-grounding:
-	sh $(OCAML_DIR)/test/run_grounding_boundary_tests.sh
-
-test-sme-surfaces:
+test-language-grammar:
+	sh $(OCAML_DIR)/test/run_config_grammar_tests.sh
+	sh $(OCAML_DIR)/test/run_citation_grammar_tests.sh
+	sh $(OCAML_DIR)/test/run_fold_grammar_tests.sh
+	sh $(OCAML_DIR)/test/run_semantic_effect_grammar_tests.sh
 	sh $(OCAML_DIR)/test/run_sme_surface_grammar_tests.sh
+	sh $(OCAML_DIR)/test/run_rune_loader_tests.sh
 
-test-routed-sme-surfaces:
-	sh $(OCAML_DIR)/test/run_routed_sme_surface_coverage_tests.sh
-
-test-tui-grounding:
-	sh $(OCAML_DIR)/test/run_tui_grounding_tests.sh
-
-test-data-lifecycle-grounding:
-	sh $(OCAML_DIR)/test/run_data_lifecycle_grounding_tests.sh
-
-test-audit-routing:
-	sh $(OCAML_DIR)/test/run_audit_routing_tests.sh
-
-test-itdd:
-	sh $(OCAML_DIR)/test/run_itdd_tests.sh
-
-test-bdd:
-	sh $(OCAML_DIR)/test/run_bdd_tests.sh
-
-test-uadd:
-	sh $(OCAML_DIR)/test/run_uadd_tests.sh
-
-test-development-adversary:
-	sh $(OCAML_DIR)/test/run_development_adversary_tests.sh
-
-test-fsm-cycle-routing:
-	sh $(OCAML_DIR)/test/run_fsm_cycle_routing_tests.sh
-
-test-context-engineering-grounding:
-	sh $(OCAML_DIR)/test/run_context_engineering_grounding_tests.sh
-
-test-harness-grounding:
-	sh $(OCAML_DIR)/test/run_test_harness_grounding_tests.sh
-
-test-rust-grounding:
-	sh $(OCAML_DIR)/test/run_rust_grounding_tests.sh
-
-test-tech-stack-grounding:
-	bash $(OCAML_DIR)/test/run_tech_stack_grounding_tests.sh
-
-test-cross-cutting-doctrines:
-	bash $(OCAML_DIR)/test/run_cross_cutting_doctrine_tests.sh
-
-test-domain-doctrine-expansion:
-	bash $(OCAML_DIR)/test/run_domain_doctrine_expansion_tests.sh
-
-test-operational-decision-disciplines:
-	bash $(OCAML_DIR)/test/run_operational_decision_disciplines_tests.sh
-
-test-release-packaging-routing:
-	sh $(OCAML_DIR)/test/run_release_packaging_routing_tests.sh
-
-test-smith-grounding-roundtrip:
+test-smith-roundtrip:
 	sh $(OCAML_DIR)/test/run_smith_grounding_roundtrip_tests.sh
 
 test-domain-artifact:
 	bash $(RUST_DIR)/smith/test/run_domain_artifact.sh
+
+test-actor-profile-v1:
+	cargo test --manifest-path $(RUST_DIR)/Cargo.toml -p shared --lib
+	cargo test --manifest-path $(RUST_DIR)/Cargo.toml -p smith
+	cd $(OCAML_DIR) && opam exec -- dune runtest actor --force
+	bash $(OCAML_DIR)/test/run_actor_profile_v1_invoke_tests.sh
+
+test-actor-profile-v1-mutations:
+	ruby $(OCAML_DIR)/test/run_actor_profile_v1_mutation_tests.rb
+
+test-actor-profile-v1-release:
+	bash $(OCAML_DIR)/test/run_actor_profile_v1_release_gate.sh
 
 test-native-aot-spike:
 	bash $(RUST_DIR)/smith/test/run_native_aot_spike.sh
@@ -141,6 +82,12 @@ test-native-aot-spike:
 	bash $(RUST_DIR)/smith/test/run_native_aot_admission.sh
 	bash $(RUST_DIR)/smith/test/run_native_aot_benchmark.sh
 
+rust:
+	cd $(RUST_DIR) && cargo build
+
+ocaml:
+	cd $(OCAML_DIR) && opam exec -- dune build
+
 link:
 	mkdir -p $(BIN_DIR)
 	@set -e; \
@@ -149,7 +96,10 @@ link:
 	done; \
 	for bin in $(OCAML_BINS); do \
 		ln -sf ../$(OCAML_DIR)/_build/default/$$bin.exe $(BIN_DIR)/$$bin; \
-	done
+	done; \
+	ln -sf ../$(OCAML_DIR)/_build/default/frontdoor/rune.exe $(BIN_DIR)/rune; \
+	ln -sf ../$(OCAML_DIR)/_build/default/p1/invoke.exe $(BIN_DIR)/invoke; \
+	ln -sf ../$(RUST_DIR)/target/debug/smith $(BIN_DIR)/engrave
 
 clean: clean-links
 	cd $(RUST_DIR) && cargo clean
@@ -157,6 +107,6 @@ clean: clean-links
 
 clean-links:
 	@set -e; \
-	for bin in $(RUST_BINS) $(OCAML_BINS); do \
+	for bin in $(RUST_BINS) $(OCAML_BINS) rune invoke engrave; do \
 		rm -f $(BIN_DIR)/$$bin; \
 	done

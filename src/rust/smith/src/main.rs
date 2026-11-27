@@ -5,6 +5,7 @@
 //! contract at the smith boundary; scry is invoked as a subprocess.
 
 use clap::{Parser, Subcommand, ValueEnum};
+use sha2::{Digest, Sha256};
 use std::process::Stdio;
 use std::{
     collections::BTreeSet,
@@ -188,6 +189,7 @@ enum Command {
 #[derive(Copy, Clone, Debug, PartialEq, Eq, ValueEnum)]
 enum TargetKind {
     DomainRust,
+    DomainTestRust,
     Rust,
     Erlang,
     Gleam,
@@ -206,6 +208,9 @@ impl TargetKind {
         match self {
             TargetKind::DomainRust => {
                 unreachable!("domain artifacts use their typed domain renderer")
+            }
+            TargetKind::DomainTestRust => {
+                unreachable!("domain-test artifacts use their typed test renderer")
             }
             TargetKind::Rust => codegen_rust::render,
             TargetKind::Erlang => codegen_erlang::render,
@@ -226,6 +231,7 @@ impl TargetKind {
     fn from_material(name: &str) -> Option<TargetKind> {
         Some(match name {
             "domain-rust" => TargetKind::DomainRust,
+            "domain-test-rust" => TargetKind::DomainTestRust,
             "rust" => TargetKind::Rust,
             "erlang" => TargetKind::Erlang,
             "gleam" => TargetKind::Gleam,
@@ -433,6 +439,7 @@ fn target_label(target: &Target) -> &'static str {
 fn target_kind_label(target: TargetKind) -> &'static str {
     match target {
         TargetKind::DomainRust => "domain-rust",
+        TargetKind::DomainTestRust => "domain-test-rust",
         TargetKind::Rust => "rust",
         TargetKind::Erlang => "erlang",
         TargetKind::Gleam => "gleam",
@@ -603,13 +610,6 @@ fn validated_domain_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomain
             process::exit(1);
         }
     };
-    let canonical_source = match fmt::format_source(&source) {
-        Ok(source) => source,
-        Err(error) => {
-            eprintln!("smith: cannot canonicalize domain source: {error}");
-            process::exit(2);
-        }
-    };
     let output = match std::process::Command::new(scry)
         .arg(file)
         .stderr(Stdio::inherit())
@@ -625,24 +625,43 @@ fn validated_domain_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomain
         process::exit(output.status.code().unwrap_or(1));
     }
     let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
-    let source_value = match shared::parse(&canonical_source) {
-        Ok(value) => value,
+    let parser_source = domain::lexpr_compatible_source(&source).unwrap_or_else(|error| {
+        eprintln!("smith: cannot parse Scry-accepted BCM4 domain source: {error}");
+        process::exit(2)
+    });
+    let canonical_source = match fmt::format_source(&parser_source) {
+        Ok(source) => source,
         Err(error) => {
-            eprintln!("smith: canonical domain source is invalid: {error}");
+            eprintln!("smith: cannot canonicalize Scry-accepted domain source: {error}");
             process::exit(2);
         }
     };
-    let ir_value = match shared::parse(&typed_ir) {
+    let typed_ir_parser_source = domain::lexpr_compatible_source(&typed_ir).unwrap_or_else(|error| {
+        eprintln!("smith: cannot parse BCM4 typed IR: {error}");
+        process::exit(2)
+    });
+    let ir_value = match shared::parse(&typed_ir_parser_source) {
         Ok(value) => value,
         Err(error) => {
             eprintln!("smith: scry emitted invalid domain IR: {error}");
             process::exit(2);
         }
     };
-    if source_value != ir_value {
-        observability::category("domain-lineage-refused");
-        eprintln!("smith: domain source and Scry typed IR are not the same canonical value");
-        process::exit(3);
+    if !typed_ir.contains("(domain-expr ByteChunkMaterializeV4") {
+        let canonical_parser_source = domain::lexpr_compatible_source(&canonical_source)
+            .unwrap_or_else(|error| {
+                eprintln!("smith: cannot parse canonical domain source: {error}");
+                process::exit(2)
+            });
+        let source_value = shared::parse(&canonical_parser_source).unwrap_or_else(|error| {
+            eprintln!("smith: canonical domain source is invalid: {error}");
+            process::exit(2)
+        });
+        if source_value != ir_value {
+            observability::category("domain-lineage-refused");
+            eprintln!("smith: domain source and Scry typed IR are not the same canonical value");
+            process::exit(3);
+        }
     }
     let domain = match domain::parse(&ir_value) {
         Ok(domain) => domain,
@@ -680,17 +699,245 @@ fn render_validated_domain(validated: &ValidatedDomain) -> String {
     candidate
 }
 
-struct ValidatedActor {
-    actor: shared::ir::Actor,
+struct ValidatedDomainTest {
+    test: domain::DomainTest,
+    subject: ValidatedDomain,
     canonical_source: Vec<u8>,
     typed_ir: Vec<u8>,
+}
+
+fn validated_domain_test_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomainTest {
+    observability::stage("validated");
+    if file.as_os_str() == "-" {
+        observability::category("domain-test-stdin-refused");
+        eprintln!("smith: domain-test executable provenance requires a stable source file");
+        process::exit(3);
+    }
+    let source = std::fs::read_to_string(file).unwrap_or_else(|error| {
+        eprintln!(
+            "smith: cannot read domain-test source {}: {error}",
+            file.display()
+        );
+        process::exit(1)
+    });
+    let canonical_source = fmt::format_source(&source).unwrap_or_else(|error| {
+        eprintln!("smith: cannot canonicalize domain-test source: {error}");
+        process::exit(2)
+    });
+    let output = std::process::Command::new(scry)
+        .arg(file)
+        .stderr(Stdio::inherit())
+        .output()
+        .unwrap_or_else(|error| {
+            eprintln!("smith: failed to spawn scry at {}: {error}", scry.display());
+            process::exit(127)
+        });
+    if !output.status.success() {
+        process::exit(output.status.code().unwrap_or(1));
+    }
+    let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
+    let source_value = shared::parse(&canonical_source).unwrap_or_else(|error| {
+        eprintln!("smith: canonical domain-test source is invalid: {error}");
+        process::exit(2)
+    });
+    let ir_value = shared::parse(&typed_ir).unwrap_or_else(|error| {
+        eprintln!("smith: scry emitted invalid domain-test IR: {error}");
+        process::exit(2)
+    });
+    if source_value != ir_value {
+        observability::category("domain-test-lineage-refused");
+        eprintln!("smith: domain-test source and Scry typed IR are not the same canonical value");
+        process::exit(3);
+    }
+    let top: Vec<&shared::Value> = ir_value
+        .list_iter()
+        .expect("Scry domain-test list")
+        .collect();
+    let subject_form: Vec<&shared::Value> = top
+        .iter()
+        .skip(2)
+        .find_map(|value| {
+            let values: Vec<&shared::Value> = value.list_iter()?.collect();
+            (values
+                .first()
+                .and_then(|value| value.as_symbol().or_else(|| value.as_name()))
+                == Some("subject"))
+            .then_some(values)
+        })
+        .unwrap_or_else(|| {
+            eprintln!("smith: domain-test subject binding missing");
+            process::exit(3)
+        });
+    let subject_path = subject_form
+        .get(1)
+        .and_then(|value| {
+            value
+                .as_str()
+                .or_else(|| value.as_symbol())
+                .or_else(|| value.as_name())
+        })
+        .unwrap_or_else(|| {
+            eprintln!("smith: domain-test subject path malformed");
+            process::exit(3)
+        });
+    let subject_digest = subject_form
+        .get(2)
+        .and_then(|value| {
+            value
+                .as_str()
+                .or_else(|| value.as_symbol())
+                .or_else(|| value.as_name())
+        })
+        .unwrap_or_else(|| {
+            eprintln!("smith: domain-test subject digest malformed");
+            process::exit(3)
+        });
+    let relative = Path::new(subject_path);
+    if relative.is_absolute()
+        || relative
+            .components()
+            .any(|component| !matches!(component, Component::Normal(_)))
+    {
+        eprintln!("smith: domain-test subject path must be relative and traversal-free");
+        process::exit(3);
+    }
+    let subject_file = file
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .join(relative);
+    let subject_bytes = std::fs::read(&subject_file).unwrap_or_else(|error| {
+        eprintln!(
+            "smith: cannot read domain-test subject {}: {error}",
+            subject_file.display()
+        );
+        process::exit(1)
+    });
+    let actual_digest = format!("{:x}", Sha256::digest(&subject_bytes));
+    let expected_digest = subject_digest.strip_prefix("sha256:").unwrap_or("");
+    if actual_digest != expected_digest {
+        observability::category("domain-test-subject-stale");
+        eprintln!("smith: domain-test subject digest mismatch");
+        process::exit(3);
+    }
+    let subject = validated_domain_from_rune(&subject_file, scry);
+    let test = domain::parse_test(&ir_value, &subject.domain).unwrap_or_else(|error| {
+        observability::category("unsupported-domain-test-semantics");
+        eprintln!("smith: domain-test compatibility refused: {error}");
+        process::exit(3)
+    });
+    if test.subject_path != subject_path || test.subject_sha256 != subject_digest {
+        eprintln!("smith: domain-test subject binding changed during validation");
+        process::exit(3);
+    }
+    ValidatedDomainTest {
+        test,
+        subject,
+        canonical_source: canonical_source.into_bytes(),
+        typed_ir: typed_ir.into_bytes(),
+    }
+}
+
+fn render_validated_domain_test(validated: &ValidatedDomainTest) -> String {
+    let smith = running_smith_bytes();
+    let subject_lineage = codegen_rust::Lineage::bound(
+        &validated.subject.canonical_source,
+        &validated.subject.typed_ir,
+        &smith,
+    );
+    let test_lineage =
+        codegen_rust::Lineage::bound(&validated.canonical_source, &validated.typed_ir, &smith);
+    observability::lineage(
+        &test_lineage.source_sha256,
+        &test_lineage.typed_ir_sha256,
+        &test_lineage.smith_sha256,
+    );
+    let mut candidate = domain::render(
+        &validated.subject.domain,
+        &subject_lineage.source_sha256,
+        &subject_lineage.typed_ir_sha256,
+        &subject_lineage.smith_sha256,
+    );
+    candidate.push_str(&format!("pub const DOMAIN_TEST_SOURCE_SHA256:&str={:?};pub const DOMAIN_TEST_TYPED_IR_SHA256:&str={:?};pub const DOMAIN_TEST_SMITH_SHA256:&str={:?};\n", test_lineage.source_sha256, test_lineage.typed_ir_sha256, test_lineage.smith_sha256));
+    candidate.push_str(&domain::render_test(
+        &validated.test,
+        domain::module_name(&validated.subject.domain),
+    ));
+    observability::candidate(candidate.len());
+    verify_rust_candidate(&candidate);
+    observability::stage("domain-test-projected");
+    candidate
+}
+
+struct ValidatedActor {
+    actor: shared::ir::Actor,
+    exact_source: Vec<u8>,
+    canonical_source: Vec<u8>,
+    typed_ir: Vec<u8>,
+}
+
+fn actor_profile_bound(label: &str, len: usize) -> Result<(), String> {
+    if len > shared::actor_profile::MAX_PROFILE_BYTES {
+        Err(format!(
+            "Actor Profile v1 {label} exceeds {} byte bound",
+            shared::actor_profile::MAX_PROFILE_BYTES
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn actor_profile_bound_is_exact() {
+    assert!(actor_profile_bound("source", shared::actor_profile::MAX_PROFILE_BYTES).is_ok());
+    assert!(actor_profile_bound("source", shared::actor_profile::MAX_PROFILE_BYTES + 1).is_err());
+}
+
+fn enforce_actor_profile_bound(label: &str, len: usize) {
+    if let Err(error) = actor_profile_bound(label, len) {
+        observability::category("actor-profile-bound-refused");
+        observability::saturated();
+        eprintln!("smith: {error}");
+        process::exit(3);
+    }
+}
+
+fn admit_actor_profile_raw_ir(value: &shared::Value) -> Result<(), String> {
+    let unsupported = shared::actor_profile::classify_raw_fields(value)
+        .map_err(|error| format!("profile classifier refused raw typed IR: {error}"))?;
+    if unsupported.is_empty() {
+        Ok(())
+    } else {
+        Err(unsupported.join(", "))
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn actor_profile_raw_admission_preserves_invoke_diagnostic_order() {
+    let value = shared::parse(
+        "(actor hostile
+          (states ready done) (initial ready) (events (event advance))
+          (ambient world) (guards (guard guarded)) (zeta x) (alpha x)
+          (transitions (transition (from ready) (to done) (on advance)
+            (do mutate) (when guarded) (omega x) (beta x)))
+          (rungs (rung ready compelled)) (postconditions))",
+    )
+    .expect("well-formed hostile typed IR");
+    assert_eq!(
+        admit_actor_profile_raw_ir(&value),
+        Err("transitions.guard, guards, transitions.effects, ambient, unknown:alpha, unknown:beta, unknown:omega, unknown:zeta".into())
+    );
 }
 
 fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
     observability::stage("validated");
     let source = if file.as_os_str() == "-" {
         let mut source = String::new();
-        match std::io::stdin().read_to_string(&mut source) {
+        let limit = u64::try_from(shared::actor_profile::MAX_PROFILE_BYTES)
+            .expect("profile byte bound fits u64")
+            + 1;
+        match std::io::stdin().take(limit).read_to_string(&mut source) {
             Ok(_) => source,
             Err(e) => {
                 eprintln!("smith: cannot read source from stdin: {e}");
@@ -698,6 +945,14 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             }
         }
     } else {
+        if let Ok(metadata) = std::fs::metadata(file) {
+            let over_bound = usize::try_from(metadata.len())
+                .map(|len| len > shared::actor_profile::MAX_PROFILE_BYTES)
+                .unwrap_or(true);
+            if over_bound {
+                enforce_actor_profile_bound("source", usize::MAX);
+            }
+        }
         match std::fs::read_to_string(file) {
             Ok(source) => source,
             Err(e) => {
@@ -706,6 +961,7 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             }
         }
     };
+    enforce_actor_profile_bound("source", source.len());
     let canonical_source = match fmt::format_source(&source) {
         Ok(source) => source,
         Err(e) => {
@@ -713,6 +969,7 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             process::exit(2);
         }
     };
+    enforce_actor_profile_bound("canonical source", canonical_source.len());
 
     let output = if file.as_os_str() == "-" {
         let mut child = match std::process::Command::new(scry)
@@ -763,7 +1020,9 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
     if !output.status.success() {
         process::exit(output.status.code().unwrap_or(1));
     }
+    enforce_actor_profile_bound("typed IR transport", output.stdout.len());
     let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
+    enforce_actor_profile_bound("typed IR", typed_ir.len());
     let value = match shared::parse(&typed_ir) {
         Ok(value) => value,
         Err(e) => {
@@ -771,6 +1030,13 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
             process::exit(2);
         }
     };
+    if let Err(error) = admit_actor_profile_raw_ir(&value) {
+        observability::category("unsupported-semantics");
+        eprintln!(
+            "smith compile: executable target rust refused before Actor parsing — unsupported semantics: {error}"
+        );
+        process::exit(3);
+    }
     let actor = match shared::ir::parse_actor(&value) {
         Ok(actor) => actor,
         Err(e) => {
@@ -805,6 +1071,7 @@ fn validated_actor_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedActor {
 
     ValidatedActor {
         actor,
+        exact_source: source.into_bytes(),
         canonical_source: canonical_source.into_bytes(),
         typed_ir: typed_ir.into_bytes(),
     }
@@ -834,8 +1101,12 @@ fn render_validated_target(target: TargetKind, validated: &ValidatedActor) -> St
     if target == TargetKind::Rust {
         observability::stage("lineage-bound");
         let smith = running_smith_bytes();
-        let lineage =
-            codegen_rust::Lineage::bound(&validated.canonical_source, &validated.typed_ir, &smith);
+        let lineage = codegen_rust::Lineage::bound_with_profile_source(
+            &validated.canonical_source,
+            &validated.exact_source,
+            &validated.typed_ir,
+            &smith,
+        );
         observability::lineage(
             &lineage.source_sha256,
             &lineage.typed_ir_sha256,
@@ -870,17 +1141,21 @@ fn verify_rust_candidate(candidate: &str) {
     }
     let source = directory.join("candidate.rs");
     let metadata = directory.join("candidate.rmeta");
-    let verified = std::fs::write(&source, candidate).is_ok()
-        && std::process::Command::new("rustc")
+    let compiler_output = std::fs::write(&source, candidate).ok().and_then(|()| {
+        std::process::Command::new("rustc")
             .args(["--edition=2021", "--crate-type=lib", "--emit=metadata"])
             .arg(&source)
             .arg("-o")
             .arg(&metadata)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_ok_and(|status| status.success());
+            .stderr(Stdio::piped())
+            .output()
+            .ok()
+    });
+    let verified = compiler_output
+        .as_ref()
+        .is_some_and(|output| output.status.success());
     let source_removed = std::fs::remove_file(&source).is_ok() || !source.exists();
     let metadata_removed = std::fs::remove_file(&metadata).is_ok() || !metadata.exists();
     let directory_removed = std::fs::remove_dir(&directory).is_ok();
@@ -893,6 +1168,12 @@ fn verify_rust_candidate(candidate: &str) {
             eprintln!("smith compile: temporary verification cleanup refused before emission");
             "temporary-storage-cleanup-refused"
         } else {
+            if let Some(output) = &compiler_output {
+                let diagnostic = String::from_utf8_lossy(&output.stderr);
+                if !diagnostic.trim().is_empty() {
+                    eprintln!("{diagnostic}");
+                }
+            }
             eprintln!(
                 "smith compile: Rust target verification refused before emission; ensure rustc is available and the candidate is valid"
             );
@@ -923,6 +1204,10 @@ fn cmd_compile(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
         let validated = validated_domain_from_rune(file, scry);
         observability::stage("compatibility-assessed");
         emit_stdout(&render_validated_domain(&validated));
+    } else if target == TargetKind::DomainTestRust {
+        let validated = validated_domain_test_from_rune(file, scry);
+        observability::stage("compatibility-assessed");
+        emit_stdout(&render_validated_domain_test(&validated));
     } else if target == TargetKind::Rust {
         let validated = validated_actor_from_rune(file, scry);
         observability::stage("compatibility-assessed");
@@ -942,6 +1227,7 @@ fn executable_target(target: TargetKind) -> bool {
     matches!(
         target,
         TargetKind::DomainRust
+            | TargetKind::DomainTestRust
             | TargetKind::Rust
             | TargetKind::Erlang
             | TargetKind::Gleam
@@ -956,7 +1242,9 @@ fn compatibility_report(
     target: TargetKind,
 ) -> semantic_compatibility::Report {
     let support = match target {
-        TargetKind::DomainRust => unreachable!("domain compatibility uses the domain analyzer"),
+        TargetKind::DomainRust | TargetKind::DomainTestRust => {
+            unreachable!("domain compatibility uses the domain analyzer")
+        }
         TargetKind::Rust => semantic_compatibility::TargetSupport::Rust,
         TargetKind::Gleam => semantic_compatibility::TargetSupport::Gleam,
         _ => semantic_compatibility::TargetSupport::Structural,
@@ -994,6 +1282,17 @@ fn cmd_compatibility(file: &PathBuf, scry: &PathBuf, target: TargetKind) {
             serde_json::to_string_pretty(&domain::compatibility(&validated.domain))
                 .expect("domain compatibility JSON serialization")
         );
+        return;
+    }
+    if target == TargetKind::DomainTestRust {
+        let validated = validated_domain_test_from_rune(file, scry);
+        println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+            "version": 1, "artifact_kind": "domain-test", "target": "domain-test-rust",
+            "status": "complete", "subject": validated.test.subject_path,
+            "subject_sha256": validated.test.subject_sha256,
+            "unsupported": [],
+            "boundary": "material-bound executable closed domain tests; no live effects or host-language escape"
+        })).expect("domain-test compatibility JSON serialization"));
         return;
     }
     if matches!(
@@ -1091,6 +1390,22 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
     // Validate the complete material set before writing any output. A semantic
     // refusal or unknown material therefore leaves no partial generated set.
     for order in &orders {
+        let domain_test_material = order.outputs.iter().any(|(material, _)| {
+            TargetKind::from_material(material) == Some(TargetKind::DomainTestRust)
+        });
+        if domain_test_material {
+            if order.outputs.iter().any(|(material, _)| {
+                TargetKind::from_material(material) != Some(TargetKind::DomainTestRust)
+            }) {
+                observability::category("cross-kind-material-refused");
+                eprintln!(
+                    "smith build: a domain-test rune may produce only domain-test-rust materials"
+                );
+                process::exit(3);
+            }
+            let _ = validated_domain_test_from_rune(&root.join(&order.rune), scry);
+            continue;
+        }
         let domain_material = order.outputs.iter().any(|(material, _)| {
             TargetKind::from_material(material) == Some(TargetKind::DomainRust)
         });
@@ -1141,6 +1456,27 @@ fn cmd_build(manifest: Option<PathBuf>, scry: &PathBuf) {
     // therefore cannot leave an earlier material visible.
     let mut prepared = Vec::new();
     for order in &orders {
+        let domain_test_material = order.outputs.iter().any(|(material, _)| {
+            TargetKind::from_material(material) == Some(TargetKind::DomainTestRust)
+        });
+        if domain_test_material {
+            let validated = validated_domain_test_from_rune(&root.join(&order.rune), scry);
+            let text = render_validated_domain_test(&validated);
+            for (material, out) in &order.outputs {
+                if TargetKind::from_material(material) != Some(TargetKind::DomainTestRust) {
+                    observability::category("cross-kind-material-refused");
+                    process::exit(3);
+                }
+                validate_output_path(&order.rune, out);
+                prepared.push(PreparedOutput {
+                    rune: order.rune.clone(),
+                    material: material.clone(),
+                    destination: root.join(out),
+                    bytes: text.clone(),
+                });
+            }
+            continue;
+        }
         let domain_material = order.outputs.iter().any(|(material, _)| {
             TargetKind::from_material(material) == Some(TargetKind::DomainRust)
         });

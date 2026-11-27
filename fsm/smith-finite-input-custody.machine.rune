@@ -1,0 +1,120 @@
+(machine smith-finite-input-custody
+  (rosetta
+    (intent "represent the bounded primitive-7 Smith custody lifecycle after exact finite-input admission")
+    (values lossless-custody fail-closed-projection one-rune-kind deterministic-lifecycle)
+    (outcomes "validated finite-input IR is retained byte-identically and reported before an absorbing UnsupportedSemantic refusal" "zero target bytes are emitted")
+    (who "standalone Smith primitive 7")
+    (what "one admitted finite-input IR custody attempt")
+    (when "after the exact G1 digest and one frozen primitive-7 SemanticIrId have been recomputed and the closed IR has decoded fully")
+    (where "the isolated primitive-7 Smith command, outside generic Smith validation and projection")
+    (why "reachable state must embody completed admission without a host-selected generic-versus-finite branch")
+    (how "begin in validated-finite-input, retain and report exactly once, then refuse projection")
+    (extent "the four frozen custody inputs; primitive 8 and every target remain absent")
+    (examples "the CODE IR is retained then refused UnsupportedSemantic tag 16"))
+  (initial validated-finite-input)
+
+  (state validated-finite-input
+    (rosetta
+      (intent "embody completed exact finite-input admission")
+      (values closed-schema exact-authority)
+      (outcomes "the Stage0 law digest, SemanticIrId, bounds, fields, and full-consumption decode are established facts; no target bytes exist")
+      (who "Smith primitive 7")
+      (what "the initial custody state")
+      (when "only after the primitive-7 entry gate succeeds")
+      (where "the isolated custody machine")
+      (why "classification is an admission fact, not an event chooser")
+      (how "the command refuses before machine entry unless exact admission succeeds")
+      (extent "one exact IR")
+      (examples "an admitted frozen SemanticIrId")))
+
+  (state retained-finite-input
+    (rosetta
+      (intent "embody byte-identical retention and a complete computed custody report")
+      (values lossless-roundtrip exact-report)
+      (outcomes "canonical re-encode equals exact input bytes and ID; the report is complete; target bytes remain empty")
+      (who "Smith primitive 7")
+      (what "the retained custody state")
+      (when "after the sole retention transition")
+      (where "the isolated custody machine")
+      (why "reporting requires proved losslessness")
+      (how "canonical encode, compare, recompute, and construct fixed report fields")
+      (extent "one exact IR")
+      (examples "equal input and roundtrip hashes")))
+
+  (state failed
+    (rosetta
+      (intent "embody the absorbing primitive-7 projection refusal")
+      (values unsupported-semantic crash-only zero-target-bytes)
+      (outcomes "the report is observable; refusal is UnsupportedSemantic tag 16; target bytes are empty")
+      (who "Smith primitive 7")
+      (what "the terminal custody state")
+      (when "after retention and report construction")
+      (where "the isolated custody machine")
+      (why "primitive 7 has no projection authority")
+      (how "return the typed refusal and commit no target buffer")
+      (extent "one absorbing terminal state")
+      (examples "report then non-zero refusal")))
+
+  (signal retain-finite-input
+    (rosetta
+      (intent "announce lossless finite-input retention")
+      (values lossless-custody)
+      (outcomes "the complete report is available before refusal")
+      (who "Smith primitive 7")
+      (what "the retention signal")
+      (when "on the sole transition from validated to retained")
+      (where "the custody lifecycle")
+      (why "retention must precede refusal")
+      (how "emit after byte and identity equality")
+      (extent "once")
+      (examples "finite input retained")))
+
+  (signal refuse-unsupported-semantic
+    (rosetta
+      (intent "announce the fixed primitive-7 hard refusal")
+      (values fail-closed-projection)
+      (outcomes "UnsupportedSemantic tag 16 and zero target bytes")
+      (who "Smith primitive 7")
+      (what "the refusal signal")
+      (when "after the report is complete")
+      (where "the custody lifecycle")
+      (why "primitive 8 is locked")
+      (how "emit on entry to failed")
+      (extent "once")
+      (examples "projection refused")))
+
+  (edge
+    (from validated-finite-input)
+    (to retained-finite-input)
+    (emit retain-finite-input)
+    (rosetta
+      (intent "retain the admitted IR and construct its exact report")
+      (values lossless-roundtrip exact-report)
+      (outcomes "retained-finite-input is reached exactly once")
+      (who "Smith primitive 7")
+      (what "the sole retention transition")
+      (when "the initial validated fact holds")
+      (where "the isolated custody machine")
+      (why "there is no alternate compatibility or projection route")
+      (how "canonical re-encode and fixed-field report construction")
+      (extent "one finite fold")
+      (examples "roundtrip equality"))
+    (precondition "the canonical re-encode equals the admitted input bytes and SemanticIrId, the fixed report fields are computed, and target bytes are empty"))
+
+  (edge
+    (from retained-finite-input)
+    (to failed)
+    (emit refuse-unsupported-semantic)
+    (rosetta
+      (intent "make the report observable then refuse all projection")
+      (values atomic-refusal zero-target-bytes)
+      (outcomes "failed is reached with UnsupportedSemantic tag 16 and no target output")
+      (who "Smith primitive 7")
+      (what "the sole terminal transition")
+      (when "the retained fact and complete report hold")
+      (where "the isolated custody machine")
+      (why "primitive 7 cannot project")
+      (how "return fixed typed refusal after report construction")
+      (extent "one transition")
+      (examples "report then refusal"))
+    (precondition "the exact custody report is complete, the refusal is UnsupportedSemantic tag 16, primitive 8 is disabled, and target bytes are empty")))

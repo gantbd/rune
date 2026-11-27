@@ -1,0 +1,590 @@
+{
+  "schema": "p2p7-fifth-source-freeze-v1",
+  "parentCommit": "d3a14d6263470590852e69fb5332bb108d1e840e",
+  "g1Sha256": "12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a",
+  "oracleManifestSha256": "c272287673b3e18f591fad8572aaafe364a5086251ed5d12a6df0ffd7a464ca8",
+  "oracleObligations": 26,
+  "candidateInspectedOrInvoked": false,
+  "source": "source/rune-p2p7-smith-custody-test-v1.machine.rune",
+  "sourceBytes": 1895331,
+  "sourceRawSha256": "bafd8d1d353eb722a0b3187be31f8823ba9b6588ba3be7f983ce7531b082036a",
+  "sourceBytesId": "8ae008c064645f49451eab5d9ee492910821910999ae33c78a2186bfed91ee7b",
+  "evidenceWordBytes": 160275,
+  "evidenceWordRawSha256": "314634fdde9493782ced86b64da335c40264e8181922c9325d27aedabd268b31",
+  "symbolType": "p2p7-candidate-evidence-chunk-v1",
+  "width": 32,
+  "streamBound": 5009,
+  "costs": {
+    "onSymbol": 33,
+    "onEnd": 1,
+    "transition": 1,
+    "emit": 1,
+    "successSemanticCost": 170309,
+    "successDecodeCost": 185325
+  },
+  "denominators": {
+    "oracleObligations": 26,
+    "canonicalSuccess": 1,
+    "p2EvidenceMutants": 10,
+    "p1RefusalCases": 6,
+    "restorationRuns": 10,
+    "cleanReruns": 1,
+    "totalExecutableExpectations": 28
+  },
+  "mutations": [
+    {
+      "id": "omission-input-cost",
+      "word": "mutants/omission-input-cost.word.bin",
+      "stream": "mutants/omission-input-cost.stream.bin",
+      "wordBytes": 160232,
+      "streamCount": 5008,
+      "firstDifferentChunk": 4993,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 4993,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 4993,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q3up",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 4993,
+        "outputs": [
+
+        ],
+        "cost": 169795,
+        "remainingBudget": 514,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q3up",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 4993,
+        "outputs": [
+
+        ],
+        "decodeCost": 185277,
+        "semanticCost": 169795,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "substitution-ir-under-code-identity",
+      "word": "mutants/substitution-ir-under-code-identity.word.bin",
+      "stream": "mutants/substitution-ir-under-code-identity.stream.bin",
+      "wordBytes": 160275,
+      "streamCount": 5009,
+      "firstDifferentChunk": 75,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 75,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 75,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q23",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 75,
+        "outputs": [
+
+        ],
+        "cost": 2583,
+        "remainingBudget": 167726,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q23",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 75,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 2583,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "reorder-input-fields",
+      "word": "mutants/reorder-input-fields.word.bin",
+      "stream": "mutants/reorder-input-fields.stream.bin",
+      "wordBytes": 160275,
+      "streamCount": 5009,
+      "firstDifferentChunk": 273,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 273,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 273,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q7l",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 273,
+        "outputs": [
+
+        ],
+        "cost": 9315,
+        "remainingBudget": 160994,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q7l",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 273,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 9315,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "bound-ir-transport",
+      "word": "mutants/bound-ir-transport.word.bin",
+      "stream": "mutants/bound-ir-transport.stream.bin",
+      "wordBytes": 160330,
+      "streamCount": 5011,
+      "firstDifferentChunk": 5008,
+      "expectedRunWord": "Refused",
+      "expectedReason": "BoundExceeded",
+      "expectedCursor": 0,
+      "expectedChargedAtRefusal": 0,
+      "expectedPrefixLength": 0,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": null,
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "BoundExceeded",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 5,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7807"
+      }
+    },
+    {
+      "id": "overflow-u64-cost",
+      "word": "mutants/overflow-u64-cost.word.bin",
+      "stream": "mutants/overflow-u64-cost.stream.bin",
+      "wordBytes": 160275,
+      "streamCount": 5009,
+      "firstDifferentChunk": 5000,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 5000,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 5000,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q3uw",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 5000,
+        "outputs": [
+
+        ],
+        "cost": 170033,
+        "remainingBudget": 276,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q3uw",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 5000,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 170033,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "host-authority-project-true",
+      "word": "mutants/host-authority-project-true.word.bin",
+      "stream": "mutants/host-authority-project-true.stream.bin",
+      "wordBytes": 160294,
+      "streamCount": 5010,
+      "firstDifferentChunk": 5008,
+      "expectedRunWord": "Refused",
+      "expectedReason": "BoundExceeded",
+      "expectedCursor": 0,
+      "expectedChargedAtRefusal": 0,
+      "expectedPrefixLength": 0,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": null,
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "BoundExceeded",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 5,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7807"
+      }
+    },
+    {
+      "id": "stage0-digest-missing",
+      "word": "mutants/stage0-digest-missing.word.bin",
+      "stream": "mutants/stage0-digest-missing.stream.bin",
+      "wordBytes": 160228,
+      "streamCount": 5008,
+      "firstDifferentChunk": 3,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 3,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 3,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q3",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 3,
+        "outputs": [
+
+        ],
+        "cost": 135,
+        "remainingBudget": 170174,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q3",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 3,
+        "outputs": [
+
+        ],
+        "decodeCost": 185273,
+        "semanticCost": 135,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "stage0-law-substituted",
+      "word": "mutants/stage0-law-substituted.word.bin",
+      "stream": "mutants/stage0-law-substituted.stream.bin",
+      "wordBytes": 160275,
+      "streamCount": 5009,
+      "firstDifferentChunk": 3,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 3,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 3,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q3",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 3,
+        "outputs": [
+
+        ],
+        "cost": 135,
+        "remainingBudget": 170174,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q3",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 3,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 135,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "stage0-digest-claim-mismatch",
+      "word": "mutants/stage0-digest-claim-mismatch.word.bin",
+      "stream": "mutants/stage0-digest-claim-mismatch.stream.bin",
+      "wordBytes": 160275,
+      "streamCount": 5009,
+      "firstDifferentChunk": 3,
+      "expectedRunWord": "Refused",
+      "expectedReason": "NoTransition",
+      "expectedCursor": 3,
+      "expectedChargedAtRefusal": 33,
+      "expectedPrefixLength": 3,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q3",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 3,
+        "outputs": [
+
+        ],
+        "cost": 135,
+        "remainingBudget": 170174,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q3",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 3,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 135,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "candidate-expected-report-injection",
+      "word": "mutants/candidate-expected-report-injection.word.bin",
+      "stream": "mutants/candidate-expected-report-injection.stream.bin",
+      "wordBytes": 160302,
+      "streamCount": 5010,
+      "firstDifferentChunk": 5008,
+      "expectedRunWord": "Refused",
+      "expectedReason": "BoundExceeded",
+      "expectedCursor": 0,
+      "expectedChargedAtRefusal": 0,
+      "expectedPrefixLength": 0,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": null,
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "BoundExceeded",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 5,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7807"
+      }
+    }
+  ],
+  "p1Refusals": [
+    {
+      "id": "wrong-first-symbol",
+      "operation": "run-word",
+      "expectedPrefixLength": 0,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "cost": 33,
+        "remainingBudget": 170276,
+        "charged": 33,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "NoTransition",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 33,
+        "resultClassBytesHex": "430c7801"
+      }
+    },
+    {
+      "id": "premature-end-after-prefix",
+      "operation": "run-word",
+      "expectedPrefixLength": 5008,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "MissingRequiredEntry",
+        "state": "q3v4",
+        "phase": "Refused",
+        "phaseBytesHex": "0317",
+        "cursor": 5008,
+        "outputs": [
+
+        ],
+        "cost": 170273,
+        "remainingBudget": 36,
+        "charged": 1,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "MissingRequiredEntry",
+        "state": "q3v4",
+        "phase": "Refused",
+        "phaseBytesHex": "0317",
+        "cursor": 5008,
+        "outputs": [
+
+        ],
+        "decodeCost": 185301,
+        "semanticCost": 170273,
+        "resultClassBytesHex": "430c7817"
+      }
+    },
+    {
+      "id": "n-plus-one-stream",
+      "operation": "run-word",
+      "expectedPrefixLength": 0,
+      "expectedPrefixBudgetDelta": 0,
+      "expectedTerminalStep": null,
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "BoundExceeded",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "decodeCost": 5,
+        "semanticCost": 0,
+        "resultClassBytesHex": "430c7807"
+      }
+    },
+    {
+      "id": "budget-success-minus-one",
+      "operation": "run-word",
+      "expectedPrefixLength": 5009,
+      "expectedPrefixBudgetDelta": 1,
+      "expectedTerminalStep": {
+        "kind": "Refuse",
+        "reason": "CostExceeded",
+        "state": "q3v5",
+        "phase": "Refused",
+        "phaseBytesHex": "0308",
+        "cursor": 5009,
+        "outputs": [
+
+        ],
+        "cost": 170307,
+        "remainingBudget": 1,
+        "charged": 1,
+        "selectedOrdinal": null
+      },
+      "expectedTopLevel": {
+        "kind": "Refused",
+        "reason": "CostExceeded",
+        "state": "q3v5",
+        "phase": "Refused",
+        "phaseBytesHex": "0308",
+        "cursor": 5009,
+        "outputs": [
+
+        ],
+        "decodeCost": 185325,
+        "semanticCost": 170307,
+        "resultClassBytesHex": "430c7808"
+      }
+    },
+    {
+      "id": "standalone-refused-n-plus-one",
+      "operation": "step",
+      "expectedStep": {
+        "kind": "Refuse",
+        "reason": "BoundExceeded",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0307",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "cost": 0,
+        "remainingBudget": 170309,
+        "charged": 0,
+        "selectedOrdinal": null
+      }
+    },
+    {
+      "id": "absorbing-valid-refusal",
+      "operation": "step",
+      "expectedStep": {
+        "kind": "Refuse",
+        "reason": "NoTransition",
+        "state": "q0",
+        "phase": "Refused",
+        "phaseBytesHex": "0301",
+        "cursor": 0,
+        "outputs": [
+
+        ],
+        "cost": 0,
+        "remainingBudget": 170309,
+        "charged": 0,
+        "selectedOrdinal": null
+      }
+    }
+  ]
+}

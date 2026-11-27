@@ -10,3 +10,4 @@ path = "src/lib.rs"
 
 [dependencies]
 lexpr = "0.2"
+sha2 = "0.10"

@@ -1,0 +1,105 @@
+{
+  "schema": "p1-mutant-obligations-v1",
+  "mutants": [
+    {
+      "id": "decoder-ignore-trailing",
+      "primitive": "primitive5",
+      "mustBeKilledBy": "G0 codec-trailing and every *-trailing row"
+    },
+    {
+      "id": "decoder-accept-w-plus-one",
+      "primitive": "primitive5",
+      "mustBeKilledBy": "element-33 and every *-width-plus-one row"
+    },
+    {
+      "id": "decoder-accept-n-plus-one",
+      "primitive": "primitive5",
+      "mustBeKilledBy": "every *-count-plus-one row"
+    },
+    {
+      "id": "decoder-partial-payload",
+      "primitive": "primitive5",
+      "mustBeKilledBy": "truncated-payload row"
+    },
+    {
+      "id": "first-true-wins",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "G0 overlap-mutant"
+    },
+    {
+      "id": "consume-on-refusal",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "NoTransition/Ambiguous/RequestMismatch rows require unchanged cursor"
+    },
+    {
+      "id": "double-consume",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "every Continue row requires cursor+1 exactly"
+    },
+    {
+      "id": "event-stream-unbound",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "every request-mismatch row"
+    },
+    {
+      "id": "ambient-eof",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "empty RunWord explicitly calls OnEnd and no decoder row synthesizes end"
+    },
+    {
+      "id": "prefix-accept",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "G0 vector-9"
+    },
+    {
+      "id": "ignore-trailing-symbol",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "G0 vector-11/trailing-symbol"
+    },
+    {
+      "id": "budget-refill",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "code budget 4 vs 5 and exact remaining-budget traces"
+    },
+    {
+      "id": "cost-undercharge",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "all exact semantic costs and K-candidate overlap charges"
+    },
+    {
+      "id": "partial-output",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "refusal rows preserve exact output prefix"
+    },
+    {
+      "id": "repeated-end-accept",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "all Ended phase rows refuse UnexpectedEntry"
+    },
+    {
+      "id": "refusal-not-absorbing",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "all Refused phase rows return same reason/cost zero"
+    },
+    {
+      "id": "overflow-wrap",
+      "primitive": "primitive6",
+      "mustBeKilledBy": "code-accumulated-cost-overflow"
+    },
+    {
+      "id": "host-verdict",
+      "primitive": "boundary",
+      "mustBeKilledBy": "all expected rows are generated from frozen IR/law; candidate is never invoked"
+    },
+    {
+      "id": "source-or-law-substitution",
+      "primitive": "entry",
+      "mustBeKilledBy": "input identity table and frozen commit/law checks"
+    },
+    {
+      "id": "observation-feedback",
+      "primitive": "instrumentation",
+      "mustBeKilledBy": "trace is derived after result and excluded from evaluator input"
+    }
+  ]
+}

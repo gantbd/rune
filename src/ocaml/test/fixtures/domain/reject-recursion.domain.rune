@@ -1,0 +1,5 @@
+(domain RejectRecursion
+  (version 1) (module reject_recursion)
+  (types (newtype Value u64)) (ports)
+  (functions (function again (args (arg value u64)) (returns u64) (body (call again (arg value)))))
+  (codecs))

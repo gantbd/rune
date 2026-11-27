@@ -1,0 +1,13 @@
+{
+  "schema": "p2p7-fifth-source-p0-oracle-v1",
+  "candidateScryInvoked": false,
+  "referenceLowererSha256": "06bb4839b25e8958bc0482506bd937b6e24e392986e12d7a99335cd641572ba9",
+  "source": "source/rune-p2p7-smith-custody-test-v1.machine.rune",
+  "sourceBytes": 1895331,
+  "sourceRawSha256": "bafd8d1d353eb722a0b3187be31f8823ba9b6588ba3be7f983ce7531b082036a",
+  "sourceBytesId": "8ae008c064645f49451eab5d9ee492910821910999ae33c78a2186bfed91ee7b",
+  "canonicalIr": "p0/rune-p2p7-smith-custody-test-v1.semantic-ir.sexp",
+  "canonicalIrBytes": 2891009,
+  "canonicalIrRawSha256": "c64f068bb551cbe45ce1f3c911c9c2a4c5b8fd05ecbf6c2b013699d8e75e2048",
+  "semanticIrId": "873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072"
+}

@@ -1,0 +1,9 @@
+(domain RejectPortSynthesis
+  (version 1)
+  (module reject_port_synthesis)
+  (types (newtype Owner u64))
+  (ports (port Store (method save (args (arg owner Owner)) (returns bool))))
+  (functions
+    (function bypass (args (arg owner Owner)) (returns bool)
+      (body (call-port store save (arg owner)))))
+  (codecs))

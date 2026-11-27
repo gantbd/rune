@@ -1,0 +1,53 @@
+{
+  "schema": "rune-finite-input-rftb-v1-independent-oracle",
+  "candidateInspected": false,
+  "candidateInvoked": false,
+  "lawDigest": "12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a",
+  "lawSourceBytesId": "5da6527ab2714c0c79240aa5baabd16f563d1f066e2d56a9bbe060c10d514261",
+  "inputsSha256": "0cb83e06aed1636d9d21008ce7ce745c35bbbaeb3acf4491208ed3101bed2108",
+  "subjects": [
+    {
+      "key": "code",
+      "source": "fsm/rune-finite-input-code-v1.machine.rune",
+      "semanticIrId": "66a213634320af1eba59ade6fc6466345bc91a19fb5f075a46bf8acb67fabe6c",
+      "file": "expected/rune-finite-input-code-v1.rftb",
+      "bytes": 308,
+      "rawSha256": "431a5e79b0e4422ced0fce098971a428499236a40dbd280ee347240bb34e33de",
+      "artifactId": "64b404330a2c592a03b5d0b8b98935be3860720db7121d54846fc2afe60c6917",
+      "states": 3,
+      "signals": 1,
+      "transitions": 2
+    },
+    {
+      "key": "advanced",
+      "source": "fsm/rune-finite-input-advanced-test.machine.rune",
+      "semanticIrId": "8e7a2968db6c157a2c9dcb3e9d3d9c28336a0a3647052c0ae01d4d9754ce68a8",
+      "file": "expected/rune-finite-input-advanced-test.rftb",
+      "bytes": 870,
+      "rawSha256": "88ea9880641db067d0754090005387b3517af55787a91cd27b1dc8d01a104a89",
+      "artifactId": "2c859cee3b8d737fcff4e21091690171b12686461c622b1006e7fffa5194ee65",
+      "states": 13,
+      "signals": 1,
+      "transitions": 13
+    },
+    {
+      "key": "resultOracle",
+      "source": "fsm/rune-finite-input-result-oracle-test.machine.rune",
+      "semanticIrId": "352710aa69d6e4e870b02c92311ce90f335d1499b571d98f9e6c89cb9910f713",
+      "file": "expected/rune-finite-input-result-oracle-test.rftb",
+      "bytes": 4046,
+      "rawSha256": "55c2432065f78e462e4cd347713ffe8c4cba501772ef235b6971665990537da6",
+      "artifactId": "3419a0dcd3827ab079c2f466dd7ac5087580894db0ca84be315ed6e1f8280d30",
+      "states": 74,
+      "signals": 1,
+      "transitions": 73
+    }
+  ],
+  "testRune": {
+    "path": "fsm/rune-p2p8-rftb-test-v1.machine.rune",
+    "bytes": 63257,
+    "rawSha256": "a94d1bb6d35fec591f5a8473895a7b5dd0b9fda4a96cac78c83ef2ef4d5ec9a8",
+    "sourceBytesId": "73f5583f449cfee5501eaaaf343f22d01d24efeab1182025acf928c923a4d54b",
+    "symbolCount": 168
+  }
+}

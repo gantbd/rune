@@ -1,0 +1,34 @@
+(machine byte-chunk-materialize-bootstrap-exception-v1
+  (rosetta
+    (intent "record the human sponsor decision permitting exactly one bounded bootstrap generation for byte-chunk-materialize and no broader authority")
+    (values human-sovereignty least-authority Boolean-fidelity temporary-bootstrap explicit-expiry)
+    (outcomes "generation N may contain one independently authored OCaml reference implementation and one independently authored Rust target implementation" "all fixed-point differential and quarantine gates remain mandatory" "no production admission rollout general language extension or second constructor is approved")
+    (who "the accountable human sponsor")
+    (what "byte-chunk-materialize one-generation bootstrap exception receipt version one")
+    (when "after the Rune-only capability HOLD and before implementation authorship")
+    (where "the Rune DEV Boolean rail")
+    (why "the current admitted Rune grammar cannot materialize the first runtime byte chunk needed to self-host the bounded-byte algebra")
+    (how "permit only the minimum OCaml and Rust generation N implementation work needed to reach independently tested N plus one and N plus two fixed point and then revoke it")
+    (extent "one constructor one generation two isolated implementation roles; no other capability authority or production claim")
+    (examples "OCaml Invoke and Rust Engrave may implement byte-chunk-materialize only"))
+  (epistemic-tier mu)
+  (initial sponsor-decision-recorded)
+
+  (signal exception-bounded
+    (rosetta (intent "bind the exact temporary authority") (values least-authority) (outcomes "the expiration law can bind") (who "human sponsor") (what "bounded exception signal") (when "scope roles and prohibitions are exact") (where "canonical Rune receipt") (why "DEV approval must not become ambient authority") (how "enumerate positive and negative authority") (extent "generation N") (examples "no shared implementation source")))
+  (signal expiration-bound
+    (rosetta (intent "bind mandatory exception retirement") (values no-persistent-bootstrap) (outcomes "the decision receipt is complete") (who "human sponsor") (what "expiration signal") (when "fixed-point and quarantine conditions are explicit") (where "canonical Rune receipt") (why "temporary host code must not remain trusted") (how "require N plus one N plus two equality and generation N revocation") (extent "all exception artifacts") (examples "retired binary cannot execute")))
+
+  (state sponsor-decision-recorded
+    (rosetta (intent "hold the explicit human approval") (values Mu-authority) (outcomes "only the exact bounded exception may be derived") (who "human sponsor") (what "initial decision state") (when "the sponsor approves the exception") (where "canonical Rune source") (why "an agent cannot grant this authority") (how "make source bytes the decision record") (extent "one decision") (examples "no inferred approval")))
+  (state exception-scope-bounded
+    (rosetta (intent "hold exact implementation scope and prohibitions") (values separation-of-duties) (outcomes "expiration becomes compulsory") (who "human sponsor") (what "bounded authority state") (when "one constructor and two roles bind") (where "generation N") (why "scope creep would weaken the Boolean rail") (how "deny all unlisted authority") (extent "byte-chunk-materialize only") (examples "no concat or digest constructor")))
+  (state exception-expiration-bound
+    (rosetta (intent "retain the complete nonrenewing exception receipt") (values human-sovereignty retirement) (outcomes "its exact source SHA-256 is the sole decision identity") (who "human sponsor") (what "terminal receipt state") (when "retirement conditions bind") (where "Rune authority chain") (why "later tools need an immutable approval identity") (how "provide no outgoing edge") (extent "one source identity") (examples "a modified receipt has no authority")))
+
+  (edge (from sponsor-decision-recorded) (to exception-scope-bounded) (emit exception-bounded)
+    (rosetta (intent "bind the minimum approved implementation work") (values narrow-authority) (outcomes "no unlisted work is authorized") (who "human sponsor") (what "decision-scope edge") (when "the exact scope is read") (where "DEV bootstrap") (why "the exception exists only to unlock self-hosting") (how "permit two isolated roles and one constructor") (extent "generation N") (examples "OCaml reference and Rust target"))
+    (precondition "the approval permits exactly one generation N OCaml reference Invoke implementation and one independently authored generation N Rust Engrave implementation of byte-chunk-materialize; the roles share no implementation source algorithm template private reasoning expected receipt or candidate-derived fixture; only canonical Rune DESIGN and independent TEST authorities may guide both; no length concat slice splice repeat digest resource framework codec framework cross-kind port other constructor other language production admission rollout or human-decision authority is granted"))
+  (edge (from exception-scope-bounded) (to exception-expiration-bound) (emit expiration-bound)
+    (rosetta (intent "make bootstrap retirement nonoptional") (values fixed-point quarantine) (outcomes "the decision receipt seals") (who "human sponsor") (what "scope-expiration edge") (when "all termination conditions are exact") (where "self-hosting lifecycle") (why "temporary authority cannot persist") (how "require differential qualification N plus one rebuild N plus two fixed point and complete revocation") (extent "all generation N identities") (examples "evidence remains readable but code cannot execute"))
+    (precondition "implementation execution and rebuild remain closed until canonical DESIGN and TEST Scry and independent review; both implementations must produce exact differential receipts and pass perturbation restoration work memory halting and custody gates; generation N may build N plus one exactly once under the frozen lifecycle; N plus one alone must build byte-identical N plus two under the canonical comparison; every generation N source object executable cache package registry loader discovery and runnable identity must then be quarantined and lose execution linking loading discovery and rebuild authority; production admission release rollout and broader language authority remain closed and require a separate human sponsor decision; this exception cannot renew itself delegate itself or authorize its own expansion")))

@@ -18,7 +18,7 @@ The admitted version-one algebra contains:
 - `newtype`, `fixed-bytes`, `record`, `enum`, and bounded constants;
 - primitive `u8`, `u16`, `u32`, `u64`, `bool`, `unit`, named, option, result,
   and bounded-array type expressions;
-- typed effect-port traits whose implementations remain owner supplied;
+- typed effect-request data whose external performance remains outside the rail, followed by explicit result or `OutcomeUnknown` resumption;
 - total, nonrecursive pure functions and associated methods over a closed
   expression vocabulary;
 - canonical codecs with explicit public encode/decode names; and
@@ -49,16 +49,20 @@ exercised through the public generated functions.
 
 ## Kind and effect separation
 
-An order containing `domain-rust` may contain no presentation or FSM material.
+An order containing `domain-rust` may contain no TEST, presentation, or FSM
+material; an order containing `domain-test-rust` may contain no CODE,
+presentation, or FSM material.
 The complete order book is validated and all candidates are privately rendered
 and compiled before the first destination staging effect. Existing duplicate,
 normal-relative-path, staging, and complete-set commit checks remain in force.
 Raw typed IR is not an executable provenance source; public compilation begins
 from the authoritative Rune file and exact Scry result.
 
-Ports are traits only. A generated domain function cannot synthesize a port,
-select an adapter, obtain a credential, or perform I/O. Component hosts remain
-responsible for concrete effects and their settlement evidence.
+Ports lower only to closed request-data enums. A generated domain function
+cannot invoke a trait, select an adapter, obtain a credential, read ambient
+time, retry, or perform I/O. Component hosts perform concrete effects outside
+the rail and return an explicit typed result or `OutcomeUnknown` to a later,
+operation-correlated deterministic resumption transition.
 
 ## Instrumentation acceptance
 
@@ -82,7 +86,7 @@ they do not claim that a log proves absence of filesystem or owner effects.
 | STRIDE/Repudiation | Partial output or unsupported semantics is called complete. | Typed refusal, zero stdout, complete-set validation and staging before commit, terminal RED error. |
 | STRIDE/Information disclosure | Source, values, credentials, or paths leak through metrics. | Existing bounded content-free Smith observation schema; no business values or source text. |
 | STRIDE/Denial of service | Unbounded types, recursion, loops, allocation, or output growth. | Closed non-Turing grammar, numeric bounds, finite declarations, caller-owned codec buffers. |
-| STRIDE/Elevation | Generated code obtains effects or authority not present in ports. | Port traits only, no implementation synthesis, unsafe forbidden inside generated module, no host escape. |
+| STRIDE/Elevation | Generated code performs effects or accepts an uncorrelated result. | Request data only, operation-correlated explicit resumption, no effect traits or implementation synthesis, unsafe forbidden, no host escape. |
 | LINDDUN/Linkability and Identifiability | Compiler telemetry turns domain identifiers into metric dimensions. | No declaration, value, path, or identity labels; only bounded lineage in event evidence. |
 | LINDDUN/Non-repudiation | Immutable lineage is misrepresented as human or owner admission. | Explicit nonclaim: compiler lineage proves bytes, not design truth, authority, acceptance, or rollout. |
 | LINDDUN/Detectability and Disclosure | Output or diagnostic presence reveals protected domain content. | Content-free observations and closed error categories; component owners separately classify generated public API exposure. |
@@ -96,7 +100,7 @@ manifest without writing the Aegis repository:
 - 10 protocol algebra items;
 - 8 wire/profile items including four named canonical-codec operations;
 - 9 owner/service items including five associated methods; and
-- 7 client-boundary items including a typed effect port.
+- 7 client-boundary items including a typed effect-request data boundary.
 
 All 34 required names and their declaration/function/associated-method/port
 families are present in the private generated Rust, which compiles and executes

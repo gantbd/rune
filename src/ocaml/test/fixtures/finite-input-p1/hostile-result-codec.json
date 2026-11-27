@@ -1,0 +1,239 @@
+{
+  "schema": "p1-hostile-result-codec-v1",
+  "cases": [
+    {
+      "id": "NoTransition-trailing",
+      "bytesHex": "430c780100",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "NoTransition-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "AmbiguousTransition-trailing",
+      "bytesHex": "430c780200",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "AmbiguousTransition-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "ArithmeticOverflow-trailing",
+      "bytesHex": "430c780600",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "ArithmeticOverflow-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "BoundExceeded-trailing",
+      "bytesHex": "430c780700",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "BoundExceeded-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "CostExceeded-trailing",
+      "bytesHex": "430c780800",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "CostExceeded-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "CodecMalformed-trailing",
+      "bytesHex": "430c780900",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "CodecMalformed-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "RequestMismatch-trailing",
+      "bytesHex": "430c780e00",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "RequestMismatch-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "UnsupportedSemantic-trailing",
+      "bytesHex": "430c781000",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "UnsupportedSemantic-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "TypeMismatch-trailing",
+      "bytesHex": "430c781500",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "TypeMismatch-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "MissingRequiredEntry-trailing",
+      "bytesHex": "430c781700",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "MissingRequiredEntry-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "UnexpectedEntry-trailing",
+      "bytesHex": "430c781800",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "UnexpectedEntry-truncated",
+      "bytesHex": "430c78",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "advanced-exact",
+      "bytesHex": "400b",
+      "expected": "Advanced",
+      "referenceDecoded": {
+        "kind": "Advanced",
+        "reason": null
+      }
+    },
+    {
+      "id": "advanced-trailing",
+      "bytesHex": "400b00",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "unknown-refusal-tag",
+      "bytesHex": "430c78ff",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    },
+    {
+      "id": "wrong-outcome-tag",
+      "bytesHex": "410b",
+      "expectedRefusal": "CodecMalformed",
+      "referenceDecoded": {
+        "kind": "Refused",
+        "reason": "CodecMalformed"
+      }
+    }
+  ]
+}

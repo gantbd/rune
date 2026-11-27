@@ -1,0 +1,12 @@
+subject-source-commit 2c8d649ede86be4fbe7a9e231120505b2af2e973
+working-commit-before-build 3d6deee8dddc5ffe6ca9a1ca44785100ffdb4122
+source-diff-from-subject src/ocaml none
+opam-switch default
+ocaml-version 5.4.1
+dune-version 3.22.2
+build-a-command cd src/ocaml && opam exec -- dune clean && opam exec -- dune build scry.exe
+build-a-sha256 5368b1fb92be0967e79bf8da7af4e9a271a2299a1879dd0daa13fde33bcf0b06
+build-b-command cd src/ocaml && opam exec -- dune clean && opam exec -- dune build scry.exe
+build-b-sha256 5368b1fb92be0967e79bf8da7af4e9a271a2299a1879dd0daa13fde33bcf0b06
+claim exact local two-build byte equality only
+nonclaim hermetic build multi-builder reproducibility DDC provenance signature custody release admission

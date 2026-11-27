@@ -1,0 +1,4 @@
+actor-execution-profile-classifier-v1
+semantic=name,states,initial,events,transitions.from,transitions.to,transitions.event,transitions.precondition,postconditions,rungs,transitions.invoke
+nonsemantic=compass,narrative,source_override
+refused=transitions.guard,guards,transitions.effects,effect_decls,permits,gates,criteria,conditions,relations,ambient,unknown

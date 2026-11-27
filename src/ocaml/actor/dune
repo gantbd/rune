@@ -1,0 +1,25 @@
+(library
+ (name actor_profile_lib)
+ (wrapped false)
+ (modules actor_profile actor_classifier actor_sha256)
+ (libraries parsexp sexplib0 finite_input_p1_lib uutf unix))
+
+(executable
+ (name actor_invoke)
+ (modules actor_invoke)
+ (libraries actor_profile_lib unix))
+
+(rule
+ (targets actor-execution-profile-v1.classifier actor_classifier.ml)
+ (deps ../../../profile/actor-execution-profile-v1.classifier)
+ (action
+  (progn
+   (copy %{deps} actor-execution-profile-v1.classifier)
+   (with-stdout-to actor_classifier.ml
+    (echo "let filename = \"actor-execution-profile-v1.classifier\"")))))
+
+(test
+ (name actor_profile_test)
+ (modules actor_profile_test)
+ (libraries actor_profile_lib))
+

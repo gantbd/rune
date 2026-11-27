@@ -1,130 +1,83 @@
-# `runes` — The Substrate DSL
+# Rune — the deterministic language and toolchain
 
-The unified home for the substrate DSL, SMEs (Subject Matter Experts), and supporting tooling.
+Rune is the standalone, non-Turing language and deterministic toolchain. This
+repository owns the grammar, typed IR, validation and proof boundary, bounded
+reference interpretation, artifact projection, and their qualification
+evidence.
+
+Reusable agent knowledge written in Rune is a different product. Subject-matter
+groundings, method machines, stakeholder machines, and Dendrite's active corpus
+live in the sibling [`runes/`](../runes/) repository. Dendrite consumes Rune's
+tools and the Runes corpus independently; Rune does not load or depend on that
+corpus.
 
 ## Structure
 
-```
-runes/
-├── fsm/            # FSM specifications (moved from axon/fsm/)
-├── sme/            # Domain SMEs — tools to build agents (moved from axon/sme/)
-├── req/            # Requirements docs (reqs -> specs -> machines -> tests -> code)
-├── src/
-│   ├── ocaml/      # OCaml validator/prover toolchain (`scry` and siblings)
-│   └── rust/       # Rust tool family workspace (`smith`, `forge`, `ley`, ...)
-└── README.md       # This file
-
-# Spec files remain in axon/spec/
-# The rune MCP server lives in dendrite/ — see "Rune vs. its consumers" below
-# Loom tooling moved to forge/ at root
+```text
+rune/
+├── bin/            # canonical and compatibility command entrypoints
+├── fsm/            # Rune's own compiler/tool/qualification machines
+├── req/            # language, toolchain, and qualification requirements
+├── src/ocaml/      # Scry, Invoke, proof tools, and language utilities
+├── src/rust/       # Engrave/Smith, Forge, Ley, and shared support
+└── artifacts/      # qualified language/toolchain artifacts
 ```
 
-## Rune vs. its consumers
+The nine durable compiler/tool machines are the domain artifact and test pair,
+domain semantic artifact and test pair, native Smith admission, Rune authoring,
+Rune loader, Smith, and toolchain hardening. Qualification-specific finite-input
+machines remain alongside them because they bind the current Boolean rail.
 
-Rune is three layered things, kept distinct: **the language** (the
-`.rune` DSL itself), **rune's own tooling** operating on that language
-(`scry`, `smith`, `lattice_check`, `ref_resolve`, `rune_loader`), and
-**rune's own ecosystem** built on top of both. This repo holds only the
-first two — the ecosystem-layer product (the rune MCP server, a
-standalone service exposing rune's tooling as a queryable, long-lived
-process) lives in its own project, `dendrite/`, not here. It was
-prototyped directly in this repo (`src/elixir/`) before that repurposing;
-it has since moved out in full, on the same reasoning this section
-itself states — even rune's own ecosystem-layer product shouldn't live
-bundled inside the language+tooling repo, any more than it should live
-bundled inside a consumer's.
+## Canonical interface
 
-`axon`, `dendrite`, `engram`, and `pies` are separate, standalone
-projects, each with its own distribution and release lifecycle. They are
-*consumers* of rune — loading `.rune` specs, or (axon, engram, pies)
-connecting to dendrite's MCP server to query an already-loaded corpus —
-never a host for rune's infrastructure. Rune's ecosystem is never
-bundled into, or made a build-time/distribution-time part of, any one
-consumer's own release. A future "leader" instance of a consumer project
-loads dendrite's MCP server the same way any other consumer would, over
-the network, as an external dependency — never by containing it. Axon
-specifically is confirmed **not** itself an MCP server — it is a
-consumer, same as every other project here, not a second home for this
-infrastructure.
+```text
+rune scry …       # validate and examine an exact Rune
+rune invoke …     # execute the admitted bounded reference semantics
+rune engrave …    # produce a target artifact
+```
 
-Stated explicitly because this boundary erodes gradually, one
-individually-reasonable-looking decision at a time, if it isn't — the
-documented, real precedent for exactly this failure mode in this
-workspace is `axon/arch/PRINCIPLES.md`'s own "core holds only the
-headless runtime" principle, citing `engram/apps/engram/mix.exs`'s
-`earmark` dependency as a manifest leak that eroded a boundary the same
-way. That citation is about a boundary *within* one project (core vs.
-UI); this one is about the boundary *between* rune and every project
-that consumes it — same failure mode, one grain up.
+Bare `rune` and `rune --help` return the same standard help response. Direct
+`scry`, `invoke`, `engrave`, and `smith` entrypoints remain compatibility
+and historical provenance surfaces.
 
-## Contents
+`rune invoke` currently supports only the qualified finite-input-v1 semantic
+slice. It is total, bounded, explicit-input-only, and effect-free; it is not a
+claim of general Rune interpretation.
 
-### FSMs (`fsm/`)
-Executable finite state machines in the `.machine.rune` format.
-The shared development activities include TDD, instrumented TDD, BDD,
-instrumented BDD, and user-acceptance-driven development (UADD). BDD
-discovers an observable behavior through concrete examples; its instrumented
-variant also verifies consequential execution pathways. UADD requires the
-named user to act as the adversary and then explicitly accept the delivered
-version. Every frame has a separate adversarial STRIDE gate for any code
-boundary, not just HTTP. Attack routes and supporting instrumentation are
-checked as security surfaces; findings blocking the current ask are repaired,
-while adjacent discoveries are durably tracked. Network, identity, and data
-flows receive complementary architecture grounding. The SME division and
-method selection are in
-`req/development-method-grounding.md`.
+## Language authority
 
-### SMEs (`sme/`)
-Subject Matter Experts that provide domain knowledge and guidance for agent operations.
-The invocable [`theory` domain](req/theory-grounding.md) helps ground or
-challenge ambient SME entries without conflating theoretical warrants with
-source search or general rigor review.
+The executable grammar is implemented by
+[`src/ocaml/scry.ml`](src/ocaml/scry.ml). The entry guide is
+[`req/language-surface.md`](req/language-surface.md). Historical Pies grammar
+and the Runes knowledge corpus are prior art and consumers, not authorities for
+Rune acceptance.
 
-### OCaml toolchain (`src/ocaml/`)
-The OCaml validator/prover workspace centered on `scry`, plus related proof tooling and tests.
+Typed [`flow` runes](req/flow-graphs.md) are a domain-neutral graph dialect.
+`flow_export` produces Mermaid, PlantUML, RDF/Turtle, and SHACL presentations;
+none becomes a second source of truth.
 
-### Rust tools (`src/rust/`)
-The Rust tool family workspace: `smith`, `forge`, `ley`, shared support crates, and terminal helpers.
-## Grammar
+Closed domain artifacts and their CODE/TEST materials are described in
+[`req/domain-artifacts.md`](req/domain-artifacts.md). Engrave routes through the
+unchanged Smith implementation, so historical Smith names and provenance fields
+remain stable.
 
-Rune's executable grammar and validation rules live here in
-[`src/ocaml/scry.ml`](src/ocaml/scry.ml). The local
-[`req/language-surface.md`](req/language-surface.md) is the entry-point guide
-to its current dialects and typed filename rule. The old grammar under Pies
-describes a superseded actor form and is historical material, not a prerequisite
-or authority for using Rune.
+## Build and qualification
 
-`make self-assess` runs Rune-owned corpus checks without Pies or Dendrite.
-Its exact scope and the semantic questions it cannot decide are in
+```sh
+make build
+make self-assess
+```
+
+`make self-assess` exercises only Rune-owned language and toolchain fixtures. It
+does not scan `../runes`, start Dendrite, or judge the adequacy of agent knowledge.
+The exact claims and limits are recorded in
 [`req/self-assessment.md`](req/self-assessment.md).
+The corpus custody boundary and removed corpus-test residuals are recorded in
+[`req/runes-corpus-separation.md`](req/runes-corpus-separation.md).
 
-Typed [`flow` runes](req/flow-graphs.md) provide a domain-neutral graph with
-validated endpoints and boundaries. `bin/flow_export` projects that one model
-to Mermaid, PlantUML, or RDF/Turtle and emits companion SHACL Core shapes for
-the RDF graph; these outputs are not separate sources of truth.
+## History
 
-## Status
-
-- DSL syntax: S-expression based; current accepted forms are enforced locally by `scry`
-- FSM validator: `scry` (OCaml)
-- Codegen: `smith` to Rust/Erlang/Gleam/NIF targets plus the separately typed
-  closed `domain-rust` material described in
-  [`req/domain-artifacts.md`](req/domain-artifacts.md)
-
-## Vision
-
-A unified, model-agnostic agent system grounded in formal methods and operational rigor.
-
-## Consolidation History
-
-This repository was created by consolidating:
-- [axon/fsm/](https://github.com/gantbd/pies/axon/fsm/) — 13 FSMs
-- [axon/sme/](https://github.com/gantbd/pies/axon/sme/) — 72 SMEs
-- [forge/loom/](https://github.com/gantbd/pies/forge/loom/) — Elixir tooling (moved from pies/tool/loom/)
-- `pies/src/ocaml/` — OCaml validator/prover toolchain
-- `pies/src/rust/tool/` — Rust CLI tool family
-
-**Note:** Spec files remain in `axon/spec/` (they are used to spec out the axon app itself).
-Dendrite code remains in `dendrite/src/` (it is a separate component).
-
-See [CONSOLIDATION.md](./CONSOLIDATION.md) for detailed move history.
+Rune was distilled from language and tooling work in Pies and the earlier Axon
+workspace. [`CONSOLIDATION.md`](CONSOLIDATION.md) is retained as historical
+provenance; its former combined `runes/` layout is not the current ownership
+boundary.

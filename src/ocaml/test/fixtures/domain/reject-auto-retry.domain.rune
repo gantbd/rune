@@ -1,0 +1,5 @@
+(domain RejectAutoRetry
+  (version 1) (module reject_auto_retry)
+  (types (newtype Value u64)) (ports)
+  (functions (function retry (args (arg value u64)) (returns u64) (body (auto-retry (arg value)))))
+  (codecs))

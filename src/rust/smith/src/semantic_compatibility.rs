@@ -4,6 +4,7 @@
 //! emission gate. Keeping one analyzer prevents diagnostics and enforcement
 //! from drifting into different definitions of compatibility.
 
+use shared::actor_profile::{self, Classification};
 use shared::ir::Actor;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -58,7 +59,16 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
         .iter()
         .any(|transition| transition.precondition.is_some());
 
-    if has_guard {
+    if target == TargetSupport::Rust {
+        if let Classification::Refused {
+            unsupported: fields,
+        } = actor_profile::classify(actor)
+        {
+            unsupported.extend(fields);
+        }
+    }
+
+    if has_guard && target != TargetSupport::Rust {
         if target == TargetSupport::Gleam {
             preserved.push("guard-evaluation");
         } else {
@@ -72,7 +82,7 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
             unsupported.push("invoked-machine-evaluation");
         }
     }
-    if has_effect {
+    if has_effect && target != TargetSupport::Rust {
         if target == TargetSupport::Gleam {
             preserved.push("effect-enumeration");
         }
@@ -92,13 +102,13 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
             unsupported.push("destination-postcondition-evaluation");
         }
     }
-    if !actor.gates.is_empty() || !actor.criteria.is_empty() {
+    if target != TargetSupport::Rust && (!actor.gates.is_empty() || !actor.criteria.is_empty()) {
         unsupported.push("transition-authority-enforcement");
     }
-    if !actor.permits.is_empty() {
+    if target != TargetSupport::Rust && !actor.permits.is_empty() {
         unsupported.push("effect-permit-enforcement");
     }
-    if !actor.conditions.is_empty() {
+    if target != TargetSupport::Rust && !actor.conditions.is_empty() {
         unsupported.push("world-condition-evaluation");
     }
     if !actor.rungs.is_empty() {
@@ -118,7 +128,8 @@ pub fn analyze(actor: &Actor, target: TargetSupport) -> Report {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use shared::ir::{Event, Transition};
+    use shared::actor_profile::Classification;
+    use shared::ir::{EffectDecl, Event, Gate, GateCriteria, RelationDecl, Transition};
 
     fn actor() -> Actor {
         Actor {
@@ -212,10 +223,86 @@ mod tests {
             assert!(report.preserved.contains(&obligation), "{obligation}");
             assert!(!report.unsupported.contains(&obligation), "{obligation}");
         }
-        for obligation in ["guard-evaluation", "effect-owner-settlement"] {
+        for obligation in ["transitions.guard", "transitions.effects"] {
             assert!(report.unsupported.contains(&obligation), "{obligation}");
         }
         assert!(report.preserved.contains(&"invoked-machine-evaluation"));
         assert!(!report.unsupported.contains(&"invoked-machine-evaluation"));
+    }
+
+    #[test]
+    fn actor_profile_refuses_every_excluded_field_individually() {
+        fn admitted() -> Actor {
+            let mut actor = actor();
+            actor.transitions[0].guard = None;
+            actor.transitions[0].effects.clear();
+            actor
+        }
+        fn assert_only(actor: Actor, field: &'static str) {
+            assert_eq!(
+                shared::actor_profile::classify(&actor),
+                Classification::Refused {
+                    unsupported: vec![field]
+                },
+                "classifier must refuse exactly {field}"
+            );
+        }
+
+        let mut value = admitted();
+        value.transitions[0].guard = Some("guard".into());
+        assert_only(value, "transitions.guard");
+        let mut value = admitted();
+        value.guards.push("guard".into());
+        assert_only(value, "guards");
+        let mut value = admitted();
+        value.transitions[0].effects.push("effect".into());
+        assert_only(value, "transitions.effects");
+        let mut value = admitted();
+        value.effect_decls.push(EffectDecl {
+            name: "effect".into(),
+            kind: None,
+            domain: None,
+        });
+        assert_only(value, "effect_decls");
+        let mut value = admitted();
+        value.permits.push("permit".into());
+        assert_only(value, "permits");
+        let mut value = admitted();
+        value.gates.push(Gate {
+            party: "party".into(),
+            admits: vec!["advance".into()],
+        });
+        assert_only(value, "gates");
+        let mut value = admitted();
+        value.criteria.push(GateCriteria {
+            gate: "gate".into(),
+            clauses: Vec::new(),
+        });
+        assert_only(value, "criteria");
+        let mut value = admitted();
+        value.conditions.push("condition".into());
+        assert_only(value, "conditions");
+        let mut value = admitted();
+        value.relations.push(RelationDecl {
+            name: "relation".into(),
+            walks: Vec::new(),
+            bound: "finite".into(),
+        });
+        assert_only(value, "relations");
+        let mut value = admitted();
+        value.ambient = Some("world".into());
+        assert_only(value, "ambient");
+    }
+
+    #[test]
+    fn actor_ir_parser_refuses_unknown_fields_before_classification() {
+        let value = shared::parse(
+            "(actor unknown (states ready) (initial ready) (events) (transitions) (mystery x))",
+        )
+        .expect("well-formed S-expression");
+        assert!(matches!(
+            shared::ir::parse_actor(&value),
+            Err(shared::ir::IrError::UnknownSection(field)) if field == "mystery"
+        ));
     }
 }

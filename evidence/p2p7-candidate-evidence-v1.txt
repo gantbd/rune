@@ -1,0 +1,46 @@
+P2.7 primitive-7 Smith custody candidate evidence v1
+commit-parent 7b24c677f9b931ddb419f99a76e66e650392aa2e
+scope Stage0 primitive 7 only
+stage0-law-digest 12dda96d35df5b2325a500552d6ee817fdc2d32da1c1cdf7fdebef651724ba0a
+status candidate-pending-independent-five-domain-gate
+
+canonical-test-rune-sha256 bafd8d1d353eb722a0b3187be31f8823ba9b6588ba3be7f983ce7531b082036a
+canonical-test-semantic-ir-id 873a617418ce873c6c98a45a9a9c436f930417d37e67f826baace3b715735072
+canonical-custody-rune-sha256 337670f359546fb630884aeeee476922a233c2167b94ee98ee1594307f472706
+canonical-custody-scry-ir-sha256 3fc480f43e750ad75e57dac1f6bfd2b7010a57388095d76ccec04546b244defb
+generic-smith-sha256 45928c7d3013be9fe76afa55cec748e599138fae3ab9561ae97eb15fb9492c15
+
+test-first-red absent-candidate-exit-1-after-design-26-and-test-28-pass
+design-obligations 26-pass-0-fail
+ordinary-test-expectations 28-pass-0-fail
+primitive7-valid-subjects 4
+primitive7-roundtrip-comparisons 4-pass-0-fail
+primitive7-exact-report-comparisons 4-pass-0-fail
+primitive7-hard-unsupported-refusals 4-pass-0-fail
+primitive7-hostile-mutants 10-killed
+primitive7-p0-codec-mutants 10-killed-exact-canonical-refusal-classes
+primitive7-restorations 20-pass-0-fail
+primitive7-clean-rerun 1-pass-0-fail
+primitive7-total-candidate-expectations 53
+evidence-output-pair preexisting-second-destination-refused-first-removed-existing-preserved
+
+authority exact-four-literal-semantic-ir-ids-no-fifth-sixth-pattern-default-or-chooser
+entry-gate exact-law-file-digest-plus-exact-claimed-law-digest-every-run
+authority-dominance hostile-missing-law-and-wrong-law-return-request-mismatch-before-semantic-refusal
+codec full-consumption-canonical-decode-reencode-byte-and-id-equality
+report exact-sealed-bytes-computed-from-input-and-roundtrip
+terminal-result Refused-UnsupportedSemantic-tag16-exit16
+target-stdout zero-bytes-all-valid-and-refused-paths
+failure-artifacts no-report-no-roundtrip
+bounded-transport law-2mib-ir-4mib-regular-files-only
+full-ocaml-regression dune-runtest-force-exit-0
+git-diff-check pass
+candidate-binary-sha256 8fded09717e65218ee40e242665182b47a044242b2e748bfd040c80bd18744db
+
+implementation-host OCaml-replaceable-Stage0-Smith-projection
+generic-rust-smith unchanged
+primitive8 absent
+rftb-table absent
+codegen absent
+effects-children-consumer-policy absent
+g4-accounting remove-bootstrap-allowlist-and-private-entry-with-identical-public-bytes
