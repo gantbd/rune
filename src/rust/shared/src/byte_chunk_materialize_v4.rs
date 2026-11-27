@@ -13,6 +13,7 @@ pub const MAX_LITERAL_INPUT: u64 = 4097;
 pub const RC4_PREFIX_LEN: usize = 100;
 
 const RQ4_MAGIC: &[u8; 8] = b"RBCMRQ04";
+const IR4_MAGIC: &[u8; 8] = b"RBCMIR04";
 const BI4_MAGIC: &[u8; 8] = b"RBCMBI04";
 const RC4_MAGIC: &[u8; 8] = b"RBCMRC04";
 const ZERO32: [u8; 32] = [0; 32];
@@ -34,6 +35,107 @@ pub enum Source {
 pub struct TypedIr {
     pub tag: u32,
     pub source: Source,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ir4 {
+    bytes: Vec<u8>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ir4Error {
+    BadMagic,
+    UnsupportedVersion,
+    WrongTypedTag,
+    UnknownSourceTag,
+    MalformedPayload,
+    TrailingBytes,
+}
+
+impl Ir4 {
+    pub fn from_typed_ir(ir: &TypedIr) -> Self {
+        let mut bytes = Vec::new();
+        bytes.extend_from_slice(IR4_MAGIC);
+        bytes.extend_from_slice(&VERSION.to_be_bytes());
+        bytes.extend_from_slice(&TYPED_IR_TAG.to_be_bytes());
+        match &ir.source {
+            Source::Literal(payload) => {
+                bytes.push(0);
+                bytes.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+                bytes.extend_from_slice(payload);
+            }
+            Source::ResourceSlice {
+                identity,
+                resource_length,
+                offset,
+                length,
+            } => {
+                bytes.push(1);
+                bytes.extend_from_slice(identity);
+                bytes.extend_from_slice(&resource_length.to_be_bytes());
+                bytes.extend_from_slice(&offset.to_be_bytes());
+                bytes.extend_from_slice(&length.to_be_bytes());
+            }
+        }
+        Self { bytes }
+    }
+
+    pub fn decode(bytes: &[u8]) -> Result<Self, Ir4Error> {
+        if bytes.len() < 8 || &bytes[..8] != IR4_MAGIC {
+            return Err(Ir4Error::BadMagic);
+        }
+        if bytes.len() < 10 || bytes[8..10] != VERSION.to_be_bytes() {
+            return Err(Ir4Error::UnsupportedVersion);
+        }
+        if bytes.len() < 14 || bytes[10..14] != TYPED_IR_TAG.to_be_bytes() {
+            return Err(Ir4Error::WrongTypedTag);
+        }
+        let tag = *bytes.get(14).ok_or(Ir4Error::UnknownSourceTag)?;
+        let payload = &bytes[15..];
+        match tag {
+            0 => {
+                let encoded = payload.get(..4).ok_or(Ir4Error::MalformedPayload)?;
+                let n = u32::from_be_bytes(encoded.try_into().expect("four bytes")) as usize;
+                if n > MAX_LITERAL_INPUT as usize {
+                    return Err(Ir4Error::MalformedPayload);
+                }
+                if payload.len() < 4usize.saturating_add(n) {
+                    return Err(Ir4Error::MalformedPayload);
+                }
+                if payload.len() != 4 + n {
+                    return Err(Ir4Error::TrailingBytes);
+                }
+            }
+            1 => {
+                if payload.len() < 56 {
+                    return Err(Ir4Error::MalformedPayload);
+                }
+                if payload.len() != 56 {
+                    return Err(Ir4Error::TrailingBytes);
+                }
+            }
+            _ => return Err(Ir4Error::UnknownSourceTag),
+        }
+        Ok(Self {
+            bytes: bytes.to_vec(),
+        })
+    }
+
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    pub fn node_identity(&self) -> Digest32 {
+        sha256(&self.bytes)
+    }
+
+    pub fn derive_request(&self) -> Vec<u8> {
+        let mut request = Vec::with_capacity(self.bytes.len().saturating_sub(4));
+        request.extend_from_slice(RQ4_MAGIC);
+        request.extend_from_slice(&VERSION.to_be_bytes());
+        request.extend_from_slice(&self.bytes[14..]);
+        request
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

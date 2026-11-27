@@ -24,6 +24,7 @@ enum Ty {
     BoundedMap(Box<Ty>, Box<Ty>, usize),
     Pair(Box<Ty>, Box<Ty>),
     EffectRequest(String),
+    ByteChunkMaterializeResultV4,
 }
 #[derive(Clone, Debug)]
 struct Field {
@@ -100,6 +101,7 @@ enum Expr {
     None,
     Ok(Box<Expr>),
     Err(Box<Expr>),
+    ByteChunkMaterializeV4(shared::byte_chunk_materialize_v4::Ir4),
 }
 #[derive(Clone, Debug)]
 struct Function {
@@ -123,6 +125,58 @@ pub struct Domain {
     ports: Vec<Port>,
     functions: Vec<Function>,
     codecs: Vec<Codec>,
+}
+
+impl Domain {
+    pub fn bcm4_ir4(
+        &self,
+        entry: &str,
+    ) -> Result<&shared::byte_chunk_materialize_v4::Ir4, String> {
+        let function = self
+            .functions
+            .iter()
+            .find(|function| function.owner.is_none() && function.name == entry)
+            .ok_or_else(|| format!("unknown BCM4 entry {entry}"))?;
+        if !function.args.is_empty()
+            || function.returns != Ty::ByteChunkMaterializeResultV4
+        {
+            return Err(format!(
+                "BCM4 entry {entry} must be zero-argument and return ByteChunkMaterializeResultV4"
+            ));
+        }
+        match &function.body {
+            Expr::ByteChunkMaterializeV4(ir4) => Ok(ir4),
+            _ => Err(format!("BCM4 entry {entry} must evaluate exactly one BCM4 node")),
+        }
+    }
+
+    pub fn bcm4_engrave(
+        &self,
+        entry: &str,
+        binding: Option<&[u8]>,
+    ) -> Result<shared::byte_chunk_materialize_v4::Engraved, String> {
+        let request = self.bcm4_ir4(entry)?.derive_request();
+        Ok(shared::byte_chunk_materialize_v4::engrave(
+            &request, binding,
+        ))
+    }
+
+    pub fn bcm4_embedded_ir4(&self, entry: &str) -> Result<Vec<u8>, String> {
+        let ir4 = self.bcm4_ir4(entry)?;
+        let length = u32::try_from(ir4.as_bytes().len())
+            .map_err(|_| "BCM4 IR4 length exceeds U32".to_owned())?;
+        let mut embedded = Vec::with_capacity(4 + ir4.as_bytes().len());
+        embedded.extend_from_slice(&length.to_be_bytes());
+        embedded.extend_from_slice(ir4.as_bytes());
+        Ok(embedded)
+    }
+
+    pub fn bcm4_node_identity(
+        &self,
+        entry: &str,
+    ) -> Result<shared::byte_chunk_materialize_v4::Digest32, String> {
+        Ok(self.bcm4_ir4(entry)?.node_identity())
+    }
 }
 
 fn list(v: &Value) -> Result<Vec<&Value>, String> {
@@ -192,6 +246,7 @@ fn ty(v: &Value) -> Result<Ty, String> {
             "u64" => Ty::U64,
             "bool" => Ty::Bool,
             "unit" => Ty::Unit,
+            "ByteChunkMaterializeResultV4" => Ty::ByteChunkMaterializeResultV4,
             _ => Ty::Named(ident(&a)?),
         });
     }
@@ -258,6 +313,7 @@ fn expr(v: &Value) -> Result<Expr, String> {
     let xs = list(v)?;
     let h = form_head(&xs)?;
     match (h.as_str(), xs.as_slice()) {
+        ("byte-chunk-materialize-v4", [_, source]) => bcm4_expr(source),
         ("arg", [_, n]) => Ok(Expr::Arg(ident(&atom(n)?)?)),
         ("bool", [_, v]) => match atom(v)?.as_str() {
             "true" => Ok(Expr::Bool(true)),
@@ -419,6 +475,110 @@ fn expr(v: &Value) -> Result<Expr, String> {
         )),
         _ => Err(format!("unsupported expression {h}")),
     }
+}
+
+fn bcm4_expr(value: &Value) -> Result<Expr, String> {
+    use shared::byte_chunk_materialize_v4::{Ir4, Source, TypedIr, TYPED_IR_TAG};
+
+    let source = list(value)?;
+    let parsed = match (form_head(&source)?.as_str(), source.as_slice()) {
+        ("literal", [_, hex]) => {
+            let hex = list(hex)?;
+            if form_head(&hex)? != "hex" || hex.len() != 2 {
+                return Err("BCM4 literal requires exact (hex H)".into());
+            }
+            let mut text = atom(hex[1])?;
+            if hex[1].as_u64().is_some() && text.len() % 2 == 1 {
+                text.insert(0, '0');
+            }
+            if text.len() % 2 != 0
+                || !text
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            {
+                return Err("BCM4 literal hex must be lowercase and even".into());
+            }
+            if text.len() / 2 > 4097 {
+                return Err("BCM4 literal exceeds 4097 decoded bytes".into());
+            }
+            let nibble = |byte: u8| {
+                if byte <= b'9' {
+                    byte - b'0'
+                } else {
+                    byte - b'a' + 10
+                }
+            };
+            let payload = text
+                .as_bytes()
+                .chunks_exact(2)
+                .map(|pair| (nibble(pair[0]) << 4) | nibble(pair[1]))
+                .collect();
+            Source::Literal(payload)
+        }
+        ("resource-slice", [_, identity, resource_length, offset, length]) => {
+            let identity = list(identity)?;
+            let digest = list(*identity.get(1).ok_or("BCM4 identity missing digest")?)?;
+            if form_head(&identity)? != "identity"
+                || identity.len() != 2
+                || form_head(&digest)? != "sha256"
+                || digest.len() != 2
+            {
+                return Err("BCM4 identity requires exact (identity (sha256 D))".into());
+            }
+            let digest_text = atom(digest[1])?;
+            if digest_text.len() != 64
+                || !digest_text
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            {
+                return Err("BCM4 digest must be 64 lowercase hexadecimal digits".into());
+            }
+            let mut digest_bytes = [0; 32];
+            for (index, pair) in digest_text.as_bytes().chunks_exact(2).enumerate() {
+                let nibble = |byte: u8| {
+                    if byte <= b'9' {
+                        byte - b'0'
+                    } else {
+                        byte - b'a' + 10
+                    }
+                };
+                digest_bytes[index] = (nibble(pair[0]) << 4) | nibble(pair[1]);
+            }
+            Source::ResourceSlice {
+                identity: digest_bytes,
+                resource_length: bcm4_u64(resource_length, "resource-length")?,
+                offset: bcm4_u64(offset, "offset")?,
+                length: bcm4_u64(length, "length")?,
+            }
+        }
+        _ => return Err("BCM4 source variant must be literal or resource-slice".into()),
+    };
+    Ok(Expr::ByteChunkMaterializeV4(Ir4::from_typed_ir(
+        &TypedIr {
+            tag: TYPED_IR_TAG,
+            source: parsed,
+        },
+    )))
+}
+
+fn bcm4_u64(value: &Value, field: &str) -> Result<u64, String> {
+    let form = list(value)?;
+    if form_head(&form)? != field || form.len() != 2 {
+        return Err(format!("BCM4 requires exact ({field} (u64 N))"));
+    }
+    let number = list(form[1])?;
+    if form_head(&number)? != "u64" || number.len() != 2 {
+        return Err(format!("BCM4 requires exact ({field} (u64 N))"));
+    }
+    let text = atom(number[1])?;
+    if text.is_empty()
+        || (text.len() > 1 && text.starts_with('0'))
+        || !text.bytes().all(|byte| byte.is_ascii_digit())
+    {
+        return Err(format!("BCM4 {field} is not canonical U64"));
+    }
+    text.parse()
+        .map_err(|_| format!("BCM4 {field} is not canonical U64"))
 }
 
 pub fn parse(v: &Value) -> Result<Domain, String> {
@@ -614,6 +774,66 @@ pub fn parse(v: &Value) -> Result<Domain, String> {
     };
     validate(&domain)?;
     Ok(domain)
+}
+
+/// Parse a Rune domain source fixture while preserving BCM4 lexical atoms that
+/// `lexpr` would otherwise treat as numbers. Production execution consumes the
+/// resulting typed `Domain`; it never reparses this source.
+pub fn parse_source(input: &str) -> Result<Domain, String> {
+    let quoted = lexpr_compatible_source(input)?;
+    let value = shared::parse(&quoted).map_err(|error| format!("domain parse failed: {error}"))?;
+    parse(&value)
+}
+
+pub(crate) fn lexpr_compatible_source(input: &str) -> Result<String, String> {
+    if !input.contains("byte-chunk-materialize-v4") {
+        return Ok(input.to_owned());
+    }
+    let bytes = input.as_bytes();
+    let mut output = String::with_capacity(input.len() + 16);
+    let mut index = 0usize;
+    let mut in_string = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if byte == b'"' {
+            in_string = !in_string;
+            output.push('"');
+            index += 1;
+            continue;
+        }
+        if !in_string {
+            let marker = [b"(hex ".as_slice(), b"(sha256 ".as_slice(), b"(u64 ".as_slice()]
+                .into_iter()
+                .find(|marker| bytes[index..].starts_with(marker));
+            if let Some(marker) = marker {
+                output.push_str(std::str::from_utf8(marker).expect("ASCII marker"));
+                index += marker.len();
+                let start = index;
+                while index < bytes.len()
+                    && !bytes[index].is_ascii_whitespace()
+                    && bytes[index] != b')'
+                {
+                    index += 1;
+                }
+                if start == index {
+                    return Err("BCM4 lexical atom is missing".into());
+                }
+                output.push('"');
+                output.push_str(
+                    std::str::from_utf8(&bytes[start..index])
+                        .map_err(|_| "BCM4 lexical atom is not ASCII")?,
+                );
+                output.push('"');
+                continue;
+            }
+        }
+        output.push(char::from(byte));
+        index += 1;
+    }
+    if in_string {
+        return Err("unterminated domain string".into());
+    }
+    Ok(output)
 }
 
 fn decl_name(d: &Decl) -> &str {
@@ -856,7 +1076,8 @@ fn validate_call_graph(d: &Domain) -> Result<(), String> {
             | Expr::Constant(_)
             | Expr::Variant(_, _, None)
             | Expr::Empty
-            | Expr::None => {}
+            | Expr::None
+            | Expr::ByteChunkMaterializeV4(_) => {}
         }
     }
     let graph: BTreeMap<String, Vec<String>> = d
@@ -1276,6 +1497,7 @@ fn check_expr(
             check_expr(x, err, env, port_env, d)?;
             expected.clone()
         }
+        Expr::ByteChunkMaterializeV4(_) => Ty::ByteChunkMaterializeResultV4,
     };
     if &actual != expected {
         return Err(format!(
@@ -1498,6 +1720,7 @@ fn infer_expr(
         Expr::Empty | Expr::None | Expr::Ok(_) | Expr::Err(_) => {
             Err("expression requires an expected result type".into())
         }
+        Expr::ByteChunkMaterializeV4(_) => Ok(Ty::ByteChunkMaterializeResultV4),
     }
 }
 
@@ -1518,6 +1741,7 @@ fn rust_ty(t: &Ty) -> String {
         Ty::BoundedMap(k, v, n) => format!("BoundedMap<{},{},{}>", rust_ty(k), rust_ty(v), n),
         Ty::Pair(left, right) => format!("({},{})", rust_ty(left), rust_ty(right)),
         Ty::EffectRequest(port) => format!("{port}Request"),
+        Ty::ByteChunkMaterializeResultV4 => "ByteChunkMaterializeResultV4".into(),
     }
 }
 fn rust_expr(e: &Expr) -> String {
@@ -1633,6 +1857,11 @@ fn rust_expr(e: &Expr) -> String {
         Expr::None => "None".into(),
         Expr::Ok(e) => format!("Ok({})", rust_expr(e)),
         Expr::Err(e) => format!("Err({})", rust_expr(e)),
+        Expr::ByteChunkMaterializeV4(ir4) => format!(
+            "ByteChunkMaterializeResultV4::from_ir4(&{:?}, {:?})",
+            ir4.as_bytes(),
+            ir4.node_identity()
+        ),
     }
 }
 fn sum_max(types: impl Iterator<Item = String>) -> String {
@@ -1647,6 +1876,12 @@ pub fn render(d: &Domain, source: &str, ir: &str, smith: &str) -> String {
     let mut o = String::new();
     o.push_str(&format!("// @generated by smith domain-rust-v1; no target text was accepted\npub mod {} {{\n#![forbid(unsafe_code)]\n", d.module));
     o.push_str(&format!("pub const DOMAIN_NAME:&str={:?};pub const DOMAIN_MODULE:&str={:?};pub const SOURCE_SHA256:&str={:?};pub const TYPED_IR_SHA256:&str={:?};pub const SMITH_SHA256:&str={:?};\n",d.name,d.module,source,ir,smith));
+    if d.functions
+        .iter()
+        .any(|function| matches!(function.body, Expr::ByteChunkMaterializeV4(_)))
+    {
+        o.push_str("#[derive(Clone,Debug,PartialEq,Eq)]pub struct ByteChunkMaterializeResultV4{ir4:Vec<u8>,node_identity:[u8;32]}impl ByteChunkMaterializeResultV4{fn from_ir4(ir4:&[u8],node_identity:[u8;32])->Self{Self{ir4:ir4.to_vec(),node_identity}}pub fn ir4(&self)->&[u8]{&self.ir4}pub fn node_identity(&self)->[u8;32]{self.node_identity}}\n");
+    }
     o.push_str("#[derive(Clone,Copy,Debug,PartialEq,Eq)]pub enum CodecError{Truncated,Trailing,InvalidTag}\npub trait DomainCodec:Sized{const MAX_ENCODED_LEN:usize;fn encode_into(&self,o:&mut[u8],a:&mut usize)->Result<(),CodecError>;fn decode_from(i:&[u8],a:&mut usize)->Result<Self,CodecError>;fn encode(&self,o:&mut[u8])->Result<usize,CodecError>{let mut a=0;self.encode_into(o,&mut a)?;Ok(a)}fn decode(i:&[u8])->Result<Self,CodecError>{let mut a=0;let v=Self::decode_from(i,&mut a)?;if a!=i.len(){return Err(CodecError::Trailing)}Ok(v)}}\n");
     o.push_str("macro_rules! fixed{($t:ty,$n:expr)=>{impl DomainCodec for $t{const MAX_ENCODED_LEN:usize=$n;fn encode_into(&self,o:&mut[u8],a:&mut usize)->Result<(),CodecError>{let e=a.checked_add($n).ok_or(CodecError::Truncated)?;if e>o.len(){return Err(CodecError::Truncated)}o[*a..e].copy_from_slice(&self.to_le_bytes());*a=e;Ok(())}fn decode_from(i:&[u8],a:&mut usize)->Result<Self,CodecError>{let e=a.checked_add($n).ok_or(CodecError::Truncated)?;let s=i.get(*a..e).ok_or(CodecError::Truncated)?;let mut b=[0u8;$n];b.copy_from_slice(s);*a=e;Ok(<$t>::from_le_bytes(b))}}}}fixed!(u8,1);fixed!(u16,2);fixed!(u32,4);fixed!(u64,8);\n");
     o.push_str("impl DomainCodec for bool{const MAX_ENCODED_LEN:usize=1;fn encode_into(&self,o:&mut[u8],a:&mut usize)->Result<(),CodecError>{(*self as u8).encode_into(o,a)}fn decode_from(i:&[u8],a:&mut usize)->Result<Self,CodecError>{match u8::decode_from(i,a)?{0=>Ok(false),1=>Ok(true),_=>Err(CodecError::InvalidTag)}}}impl DomainCodec for(){const MAX_ENCODED_LEN:usize=0;fn encode_into(&self,_:&mut[u8],_:&mut usize)->Result<(),CodecError>{Ok(())}fn decode_from(_:&[u8],_:&mut usize)->Result<Self,CodecError>{Ok(())}}\n");
@@ -1872,4 +2107,107 @@ pub fn render_test(test: &DomainTest, subject_module: &str) -> String {
 
 pub fn module_name(domain: &Domain) -> &str {
     &domain.module
+}
+
+#[cfg(test)]
+mod bcm4_bridge_tests {
+    use super::*;
+
+    fn domain_with(body: &str) -> Domain {
+        let source = format!(
+            "(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body {body}))))"
+        );
+        parse_source(&source).expect("validate BCM4 domain fixture")
+    }
+
+    fn decode_hex(text: &str) -> Vec<u8> {
+        let nibble = |byte: u8| {
+            if byte <= b'9' {
+                byte - b'0'
+            } else {
+                byte - b'a' + 10
+            }
+        };
+        text.as_bytes()
+            .chunks_exact(2)
+            .map(|pair| (nibble(pair[0]) << 4) | nibble(pair[1]))
+            .collect()
+    }
+
+    #[test]
+    fn literal_one_lowers_to_exact_ir4_and_rc4_without_source_reparse() {
+        let domain = domain_with("(byte-chunk-materialize-v4 (literal (hex 01)))");
+        let ir4 = domain.bcm4_ir4("entry").unwrap();
+        assert_eq!(
+            ir4.as_bytes(),
+            decode_hex("5242434d49523034000442434d34000000000101")
+        );
+        assert_eq!(
+            shared::byte_chunk_materialize_v4::Ir4::decode(ir4.as_bytes()).unwrap(),
+            *ir4
+        );
+        assert_eq!(
+            ir4.derive_request(),
+            decode_hex("5242434d525130340004000000000101")
+        );
+        assert_eq!(&domain.bcm4_embedded_ir4("entry").unwrap()[..4], &20u32.to_be_bytes());
+        assert_eq!(domain.bcm4_node_identity("entry").unwrap(), ir4.node_identity());
+        let result = domain.bcm4_engrave("entry", None).unwrap();
+        assert_eq!(
+            result.receipt,
+            decode_hex("5242434d5243303400043dc9d94e013c24182dbfc7f2372b93dcee08eced9df2c8ce74ba1e340c1593180000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000001000000000000000000101")
+        );
+    }
+
+    #[test]
+    fn literal_4097_is_source_valid_then_runtime_bound_exceeded() {
+        let zeros = "00".repeat(4097);
+        let domain = domain_with(&format!(
+            "(byte-chunk-materialize-v4 (literal (hex {zeros})))"
+        ));
+        assert_eq!(domain.bcm4_ir4("entry").unwrap().as_bytes().len(), 4116);
+        let result = domain.bcm4_engrave("entry", None).unwrap();
+        assert_eq!(result.outcome.channel, shared::byte_chunk_materialize_v4::Channel::Refusal);
+        assert_eq!(result.outcome.code, 1);
+        assert_eq!((result.outcome.fact0, result.outcome.fact1), (4097, 4096));
+        assert_eq!(result.receipt.len(), 100);
+    }
+
+    #[test]
+    fn resource_expression_lowers_in_field_order_and_uses_explicit_binding() {
+        let domain = domain_with("(byte-chunk-materialize-v4 (resource-slice (identity (sha256 4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a)) (resource-length (u64 1)) (offset (u64 0)) (length (u64 1))))");
+        assert_eq!(domain.bcm4_ir4("entry").unwrap().as_bytes().len(), 71);
+        assert_eq!(&domain.bcm4_embedded_ir4("entry").unwrap()[..4], &71u32.to_be_bytes());
+        let binding = decode_hex("5242434d4249303400044bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a0000000000000001000000000000000000000000000000010000000101");
+        let result = domain.bcm4_engrave("entry", Some(&binding)).unwrap();
+        assert_eq!(result.outcome.channel, shared::byte_chunk_materialize_v4::Channel::Success);
+        assert_eq!(result.output, vec![1]);
+    }
+
+    #[test]
+    fn bridge_refuses_wrong_context_and_noncanonical_forms() {
+        let wrong_return = "(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns u64) (body (byte-chunk-materialize-v4 (literal (hex 01)))))))";
+        assert!(parse_source(wrong_return)
+            .unwrap_err()
+            .contains("expression type mismatch"));
+
+        for body in [
+            "(byte-chunk-materialize-v4)",
+            "(byte-chunk-materialize-v4 (unknown))",
+            "(byte-chunk-materialize-v4 (literal (hex FF)))",
+            "(byte-chunk-materialize-v4 (literal (hex 000)))",
+        ] {
+            let source = format!("(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body {body}))))");
+            assert!(parse_source(&source).is_err(), "unexpectedly accepted {body}");
+        }
+    }
+
+    #[test]
+    fn generated_target_embeds_ir_not_rune_source() {
+        let domain = domain_with("(byte-chunk-materialize-v4 (literal (hex 01)))");
+        let generated = render(&domain, "source", "ir", "smith");
+        assert!(generated.contains("ByteChunkMaterializeResultV4::from_ir4"));
+        assert!(!generated.contains("byte-chunk-materialize-v4"));
+        syn::parse_file(&generated).expect("generated BCM4 domain target is valid Rust");
+    }
 }

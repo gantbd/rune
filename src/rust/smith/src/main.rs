@@ -610,7 +610,11 @@ fn validated_domain_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomain
             process::exit(1);
         }
     };
-    let canonical_source = match fmt::format_source(&source) {
+    let parser_source = domain::lexpr_compatible_source(&source).unwrap_or_else(|error| {
+        eprintln!("smith: cannot parse BCM4 domain source: {error}");
+        process::exit(2)
+    });
+    let canonical_source = match fmt::format_source(&parser_source) {
         Ok(source) => source,
         Err(error) => {
             eprintln!("smith: cannot canonicalize domain source: {error}");
@@ -632,14 +636,23 @@ fn validated_domain_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomain
         process::exit(output.status.code().unwrap_or(1));
     }
     let typed_ir = decode_ocaml_byte_escapes(&String::from_utf8_lossy(&output.stdout));
-    let source_value = match shared::parse(&canonical_source) {
+    let canonical_parser_source = domain::lexpr_compatible_source(&canonical_source)
+        .unwrap_or_else(|error| {
+            eprintln!("smith: cannot parse canonical BCM4 domain source: {error}");
+            process::exit(2)
+        });
+    let source_value = match shared::parse(&canonical_parser_source) {
         Ok(value) => value,
         Err(error) => {
             eprintln!("smith: canonical domain source is invalid: {error}");
             process::exit(2);
         }
     };
-    let ir_value = match shared::parse(&typed_ir) {
+    let typed_ir_parser_source = domain::lexpr_compatible_source(&typed_ir).unwrap_or_else(|error| {
+        eprintln!("smith: cannot parse BCM4 typed IR: {error}");
+        process::exit(2)
+    });
+    let ir_value = match shared::parse(&typed_ir_parser_source) {
         Ok(value) => value,
         Err(error) => {
             eprintln!("smith: scry emitted invalid domain IR: {error}");
