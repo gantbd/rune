@@ -1,0 +1,7 @@
+error: no matching package named `anstyle-wincon` found
+location searched: crates.io index
+required by package `anstream v1.0.0`
+    ... which satisfies dependency `anstream = "^1.0.0"` (locked to 1.0.0) of package `clap_builder v4.6.6`
+    ... which satisfies dependency `clap_builder = "=4.6.6"` (locked to 4.6.6) of package `clap v4.6.6`
+    ... which satisfies dependency `clap = "^4"` (locked to 4.6.6) of package `forge v0.0.0 (/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v3-b/input/work/src/rust/forge)`
+As a reminder, you're using offline mode (--frozen) which can sometimes cause surprising resolution failures, if this error is too confusing you may wish to retry without `--frozen`.
