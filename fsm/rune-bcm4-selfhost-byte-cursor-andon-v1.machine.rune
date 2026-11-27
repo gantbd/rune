@@ -1,0 +1,264 @@
+(machine rune-bcm4-selfhost-byte-cursor-andon-v1
+  (rosetta
+    (intent "stop the BCM4-only self-hosting slice at the first Rune-native expressivity gap and freeze the smallest successor boundary without treating a hosted renderer or a generic builder as self-hosting")
+    (values oracle-grounding Boolean-honesty boundedness affine-ownership semantic-preservation no-host-escape vertical-replacement)
+    (outcomes "the public Oracle identity is bound" "the admitted Rune surface is audited" "the complete BCM4 artifact obligation is exact" "the first missing typed constructor and projection port are named" "the milestone remains held until a Rune-native successor closes that gap")
+    (who "Rune language Scry Invoke Engrave BCM4 projection and independent qualification owners")
+    (what "the canonical Rune-only ANDON for the BCM4 self-hosting vertical slice")
+    (when "after operational Oracle core and admitted BCM4 Rune-native bridge but before any new constructor implementation or host bootstrap")
+    (where "canonical Rune source typed IR direct Invoke and Engrave boundaries")
+    (why "current Rune can describe and execute BCM4 materialization but cannot itself assemble the complete live BCM4 artifact bytes that the hosted renderer emits")
+    (how "bind Oracle audit the admitted grammar bind the vertical replacement law prove the first missing constructor freeze one bounded successor request and stop")
+    (extent "BCM4-only artifact emission; no generic builder VM compiler rewrite backend breadth hardening host source test or bootstrap exception")
+    (examples "an immutable IR byte span is appended once to a bounded artifact cursor" "a hosted renderer beside a Rune builder does not satisfy replacement"))
+  (initial oracle-authority-unbound)
+
+  (state oracle-authority-unbound
+    (rosetta
+      (intent "hold zero design authority before public Oracle grounding")
+      (values explicit-authority)
+      (outcomes "Oracle binds or the audit cannot start")
+      (who "DESIGN custodian")
+      (what "initial state")
+      (when "before assessment")
+      (where "Rune public interface")
+      (why "repo spelunking cannot replace canonical grounding")
+      (how "query rune oracle in Rune format")
+      (extent "one receipt")
+      (examples "no inferred tool capability")))
+
+  (state oracle-authority-bound
+    (rosetta
+      (intent "hold exact Oracle source receipt and admitted base")
+      (values provenance)
+      (outcomes "current constructors may be audited")
+      (who "DESIGN custodian")
+      (what "Oracle state")
+      (when "identities match")
+      (where "self-hosting worktree")
+      (why "subsequent facts must be traceable")
+      (how "retain immutable hashes")
+      (extent "one authority tuple")
+      (examples "27732528 source")))
+
+  (state admitted-surface-audited
+    (rosetta
+      (intent "hold the admitted BCM4 grammar IR and execution capabilities")
+      (values honest-capability)
+      (outcomes "the vertical exit can be compared with available constructs")
+      (who "Rune language reviewer")
+      (what "surface state")
+      (when "admitted and merely proposed forms are separated")
+      (where "Scry Invoke and Engrave")
+      (why "syntactic collection forms do not imply byte artifact assembly")
+      (how "audit exact source and IR authorities")
+      (extent "one critical slice")
+      (examples "bounded sequence has no byte-span finish port")))
+
+  (state vertical-obligation-bound
+    (rosetta
+      (intent "hold the complete BCM4-only replacement obligation")
+      (values vertical-value)
+      (outcomes "composition succeeds or the first gap is proved")
+      (who "self-hosting director")
+      (what "obligation state")
+      (when "public-route and fixed-point laws are complete")
+      (where "one RuneProgram")
+      (why "partial builders and hosted fallbacks do not move the load-bearing path")
+      (how "require exact artifact and receipts")
+      (extent "one live renderer arm")
+      (examples "direct and engraved invocation agree")))
+
+  (state byte-cursor-gap-bound
+    (rosetta
+      (intent "hold the first missing typed affine assembly capability")
+      (values minimal-successor)
+      (outcomes "one canonical ANDON may freeze")
+      (who "Rune language and projection owners")
+      (what "gap state")
+      (when "admitted composition is impossible")
+      (where "domain expression typed IR Invoke and Engrave")
+      (why "complete bytes cannot be assembled or returned")
+      (how "freeze a BCM4-specific successor signature")
+      (extent "no generic byte platform")
+      (examples Bcm4ArtifactCursorV1)))
+
+  (state selfhost-held
+    (rosetta
+      (intent "retain the exact ANDON without outgoing transition")
+      (values fail-closed)
+      (outcomes "no implementation qualification renderer denial or fixed-point claim")
+      (who "custody and sponsor")
+      (what "absorbing HOLD state")
+      (when "gap is frozen")
+      (where "Rune authority")
+      (why "only a Rune-native successor can reopen the milestone")
+      (how "provide no outgoing edge")
+      (extent "BCM4 self-hosting slice")
+      (examples "host renderer remains admitted bootstrap")))
+
+  (edge
+    (from oracle-authority-unbound)
+    (to oracle-authority-bound)
+    (emit oracle-authority-bound)
+
+    (rosetta
+      (intent "bind operational Oracle authority")
+      (values provenance)
+      (outcomes "audit opens")
+      (who "DESIGN custodian")
+      (what "Oracle binding edge")
+      (when "exact output reproduces")
+      (where "public rune tool")
+      (why "the team must share one capability truth")
+      (how "verify receipt and source identities")
+      (extent "one invocation")
+      (examples "machine-readable Rune view"))
+    (precondition "the public invocation is rune oracle --format rune; its canonical Rune source SHA-256 is 27732528b122b5b26702eb74838e6f6aeb3f208aadd05917fe90c0244cb7c28d; its receipt SHA-256 is 8f08be9a90724f6a3a37cd6c89f277b04ca16993645aa3373a1ae35312c62d00; its exact receipt is rune-oracle-receipt-v4|4|27732528b122b5b26702eb74838e6f6aeb3f208aadd05917fe90c0244cb7c28d|b3a6d5b63a762f545a5b70731b14f26b0b8df7ec|cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19|12|rune|7595|15221|19301|success; the isolated admitted base is 63f2a0d3c1c4fc0c850fdfeae9441ae4ee149ced; Oracle states current general Invoke and Engrave absence honestly and grants no host escape"))
+
+  (edge
+    (from oracle-authority-bound)
+    (to admitted-surface-audited)
+    (emit admitted-surface-audited)
+
+    (rosetta
+      (intent "classify the current BCM4 critical surface")
+      (values evidence)
+      (outcomes "only executable authority is retained")
+      (who "Rune language reviewer")
+      (what "Oracle audit edge")
+      (when "relevant sources reproduce")
+      (where "admitted head")
+      (why "DESIGN precedent cannot be mistaken for grammar")
+      (how "hash and inspect admitted Rune forms")
+      (extent "five Rune precedents and live Scry boundary")
+      (examples "BCM4 bridge versus C4 proposal"))
+    (precondition "admitted bcm4-rune-native-bridge-v1 source SHA-256 is c3bd8156a123681b64f22e66c068dc6edb31dfc246d4cde36a803020d88fdf3d; byte-chunk-materialize-v4 DESIGN and TEST source SHA-256 values are a0613654478a9658b02fd1404dcb8b145949f1f49823e90d98e57f46e82cf720 and 5a1200196c4d19fac4fc7e6a392a5b025408ab90e8299845a3ef8a882f2bb8ef; current Scry admits bounded arrays bounded sequences constants folds checked add and subtract and the complete-body BCM4 intrinsic, but admits no general runtime byte literal or immutable ByteSpan value no byte index or iterator no affine write cursor no append-span operation and no finish operation returning complete artifact bytes; p10-bounded-byte-algebra-v1-hold SHA-256 fbaf763afa4c7b06513e66fd73665a259a7e801a54c90f1b0493eed99ae5b6d1 and smith-rust-affine-byte-builder-implementation-constructor-gap-v1 SHA-256 6a0ce53e11098c11e829ad22571f8e2fcb1d2fa23a0d138abbd2dce4738195be are informative Rune precedents only and do not make those constructors admitted"))
+
+  (edge
+    (from admitted-surface-audited)
+    (to vertical-obligation-bound)
+    (emit vertical-obligation-bound)
+
+    (rosetta
+      (intent "bind the only self-hosting value claim")
+      (values exact-equivalence)
+      (outcomes "expressivity is tested against a complete obligation")
+      (who "self-hosting director")
+      (what "surface-obligation edge")
+      (when "one public path is named")
+      (where "RuneProgram execution")
+      (why "horizontal capability without replacement is theater")
+      (how "require artifact and fixed-point equality")
+      (extent "BCM4-only slice")
+      (examples "hosted fallback is denied after GO"))
+    (precondition "there is exactly one RuneProgram P for the BCM4-only artifact projector; for every admitted BCM4 input x the direct public result Invoke(P,x) and the result Invoke(Engrave_T(P),x) are byte-identical across outcome or refusal evidence exact work and memory usage and provenance; unsupported target refuses before output; success emits the complete live BCM4-only artifact bytes within the existing 262144-byte projection ceiling rather than a fragment plan or helper; qualification disables and denies the hosted BCM4 renderer arm whose current source is src/rust/smith/src/domain.rs SHA-256 02b4f3956c57a19f33defa38862b4888301adc70174f9d406d2fb7ef27355e95; no silent fallback repair normalization or target text authority exists; two successive projections from the qualified Rune projector satisfy byte and receipt equality N+1=N+2 on held-out inputs; self-description general Scry and non-BCM4 projection remain hosted and are explicit nonclaims"))
+
+  (edge
+    (from vertical-obligation-bound)
+    (to byte-cursor-gap-bound)
+    (emit byte-cursor-gap-bound)
+
+    (rosetta
+      (intent "prove the first missing source-level capability")
+      (values minimality)
+      (outcomes "the successor boundary is exact")
+      (who "Rune source and IR owners")
+      (what "obligation-gap edge")
+      (when "all admitted compositions are exhausted")
+      (where "typed domain expression")
+      (why "complete artifact bytes need ordered single-owner assembly")
+      (how "derive required operations from the live artifact")
+      (extent "one opaque BCM4-specific intrinsic family")
+      (examples "literal span and canonical byte-list span"))
+    (precondition "the admitted Rune expression algebra cannot construct or observe an ordered byte value from current constants collections or BCM4 IR and cannot allocate advance or finish an output cursor, so no Scry-valid RuneProgram can emit the complete artifact required by the prior edge; the first missing capability is one opaque Bcm4ArtifactAssemblyV1 expression and shared typed IR node containing a statically bounded affine Bcm4ArtifactCursorV1 with capacity 262144, immutable ByteSpanV1 values from frozen literal segments and validated BCM4 IR or node-identity slices, append-literal-span and append-canonical-u8-decimal-list-span steps needed by the exact existing artifact layout, and finish producing either exact Bcm4ArtifactBytesV1 or one typed refusal; each span is consumed in authored order exactly once; cursor position is checked U64; required capacity is the checked sum of segment lengths; overflow identity mismatch malformed span capacity exceeded work exceeded memory exceeded duplicate consumption unfinished cursor and trailing segment have distinct first-refusal codes with zero output; work is one plus bytes examined or emitted per step and bounded by a frozen multiple of 262144; peak memory charges immutable inputs once plus cursor capacity output and fixed metadata without alias double-counting; the lexicographic measure of remaining segments then remaining bytes strictly decreases; source lowering Invoke and Engrave consume the same node; no generic string template parser callback raw target collection recursion VM arbitrary backend or ambient resource is admitted; independent DESIGN and TEST must prove that this exact family is sufficient for the complete live BCM4 artifact before any implementation opens"))
+
+  (edge
+    (from byte-cursor-gap-bound)
+    (to selfhost-held)
+    (emit selfhost-held)
+
+    (rosetta
+      (intent "freeze the Rune-native capability ANDON")
+      (values no-waiver)
+      (outcomes "the milestone stops at an actionable boundary")
+      (who "DESIGN custodian")
+      (what "gap-HOLD edge")
+      (when "the first gap and successor are exact")
+      (where "canonical Rune corpus")
+      (why "host implementation would bypass FSM-first law")
+      (how "enter the absorbing state")
+      (extent "one missing constructor and port")
+      (examples MissingBcm4ArtifactAssemblyV1))
+    (precondition "the typed ANDON code is MissingBcm4ArtifactAssemblyV1; no current Rune source grammar typed IR direct Invoke result or Engrave result provides the capability bound by the prior edge; no Rune DESIGN TEST implementation host source host test renderer modification bootstrap exception qualification renderer denial N+1=N+2 claim self-hosting claim production claim push or unrelated cleanup is authorized by this machine; reopening requires a Scry-valid Rune successor DESIGN and independent Rune TEST that bind exact syntax IR codecs bounds refusal order evidence differential law and the complete-artifact sufficiency proof without weakening Rune Scry Invoke Engrave or the Boolean rail"))
+
+  (signal oracle-authority-bound
+    (rosetta
+      (intent "announce exact public Oracle grounding")
+      (values provenance)
+      (outcomes "surface audit may begin")
+      (who "DESIGN custodian")
+      (what "Oracle binding signal")
+      (when "source and receipt reproduce")
+      (where "public rune oracle interface")
+      (why "self-hosting claims must begin from current Rune truth")
+      (how "bind source receipt tool and base identities")
+      (extent "one Oracle packet")
+      (examples "rune oracle --format rune")))
+
+  (signal admitted-surface-audited
+    (rosetta
+      (intent "announce the exact admitted Rune surface")
+      (values current-truth)
+      (outcomes "vertical obligation may bind")
+      (who "Rune language reviewer")
+      (what "surface audit signal")
+      (when "grammar IR Invoke and Engrave are classified")
+      (where "admitted Rune head")
+      (why "prior DESIGN vocabulary is not executable authority")
+      (how "separate admitted constructors from proposals")
+      (extent "BCM4 critical path only")
+      (examples "BCM4 intrinsic is admitted while affine cursor is not")))
+
+  (signal vertical-obligation-bound
+    (rosetta
+      (intent "announce the exact self-hosting exit law")
+      (values semantic-preservation)
+      (outcomes "expressivity may be decided")
+      (who "self-hosting and qualification owners")
+      (what "vertical obligation signal")
+      (when "artifact bounds parity replacement and fixed point are exact")
+      (where "public Rune path")
+      (why "a helper that leaves the hosted renderer live is theater")
+      (how "bind one program one artifact and exact equality")
+      (extent "BCM4-only artifact")
+      (examples "N plus one equals N plus two")))
+
+  (signal byte-cursor-gap-bound
+    (rosetta
+      (intent "announce the first missing Rune-native capability")
+      (values least-power)
+      (outcomes "one successor request may freeze")
+      (who "Rune Scry Invoke and Engrave owners")
+      (what "gap signal")
+      (when "no admitted composition can emit the artifact")
+      (where "source typed IR and projection boundary")
+      (why "complete artifact bytes require affine assembly")
+      (how "name exact opaque types operations bounds and refusal")
+      (extent "one BCM4-specific assembly algebra")
+      (examples "append immutable span then finish")))
+
+  (signal selfhost-held
+    (rosetta
+      (intent "emit a terminal typed ANDON")
+      (values no-approximation)
+      (outcomes "implementation and self-hosting claims remain closed")
+      (who "any Rune owner")
+      (what "ANDON signal")
+      (when "the missing constructor or port is confirmed")
+      (where "Boolean rail")
+      (why "host prose or untyped bytes cannot close a Rune capability")
+      (how "retain exact gap and successor boundary")
+      (extent "current vertical milestone")
+      (examples MissingTypedByteCursor)))
+  (epistemic-tier bool))
