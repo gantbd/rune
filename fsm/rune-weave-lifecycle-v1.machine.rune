@@ -1,0 +1,253 @@
+(machine rune-weave-lifecycle-v1
+  (rosetta
+    (intent "freeze the explicit Scry Weave Invoke Engrave lifecycle around one canonical target-neutral fabric object")
+    (values one-job-per-phase semantic-preservation boundedness target-neutrality provenance)
+    (outcomes "Scry remains validation and typing" "Weave owns neutral object crystallization" "Invoke owns runtime execution" "Engrave owns final target executable projection")
+    (who "Rune language and toolchain owners")
+    (what "Rune public lifecycle and neutral fabric object DESIGN version one")
+    (when "after the BCM4 kernel DESIGN and before any implementation or backend admission")
+    (where "the public rune scry weave invoke and engrave phase boundaries")
+    (why "an identity optimization must not erase the bytecode phase or let targets define Rune meaning")
+    (how "wrap admitted profile payloads in one versioned language-and-profile-typed neutral object and compare direct and engraved observations")
+    (extent "DESIGN only; BCM4 is the first profile cell; no implementation VM backend or production claim")
+    (examples "candidate to Scry IR to Weave fabric to Invoke or Engrave native"))
+
+  (initial oracle-bound)
+
+  (state oracle-bound
+    (rosetta
+      (intent "bind the public Rune grounding packet")
+      (values provenance)
+      (outcomes "the prior evidence and current fabric may be audited")
+      (who "DESIGN author")
+      (what "Oracle authority state")
+      (when "before architecture decisions")
+      (where "public rune oracle")
+      (why "prompt restatement is not language authority")
+      (how "bind exact source and receipt digests")
+      (extent "one Oracle core packet")
+      (examples "27732528 and 8f08be9a")))
+
+  (state fabric-audited
+    (rosetta
+      (intent "retain what admitted IR4 does and does not already prove")
+      (values dry yagni epistemic-honesty)
+      (outcomes "the smallest neutral object option may be chosen")
+      (who "Rune architecture reviewer")
+      (what "current fabric audit state")
+      (when "profile payload semantics and missing bindings are exact")
+      (where "Scry IR4 Invoke and Engrave precedent")
+      (why "neither a new ISA nor an implicit phase is acceptable")
+      (how "separate payload meaning from object authority")
+      (extent "BCM4 profile cell and general lifecycle boundary")
+      (examples "IR4 is payload-complete but not object-complete")))
+
+  (state options-compared
+    (rosetta
+      (intent "retain a closed architecture decision")
+      (values minimality)
+      (outcomes "one lifecycle contract may freeze")
+      (who "Rune architecture reviewer")
+      (what "option comparison state")
+      (when "the first missing object field is known")
+      (where "typed IR to neutral executable object boundary")
+      (why "permanent layers require proof")
+      (how "compare bare payload universal ISA target objects and typed envelope")
+      (extent "four options")
+      (examples "typed envelope preserves identity lowering")))
+
+  (state lifecycle-frozen
+    (rosetta
+      (intent "retain one explicit public phase algebra")
+      (values phase-separation)
+      (outcomes "equivalence and qualification laws may freeze")
+      (who "Rune language owner")
+      (what "Scry Weave Invoke Engrave contract state")
+      (when "each phase has one input output and refusal domain")
+      (where "public rune CLI and internal phase ports")
+      (why "composition must not duplicate semantics")
+      (how "bind exact codecs receipts bounds and refusal precedence")
+      (extent "one language lifecycle and one BCM4 profile instance")
+      (examples "rune weave --profile bcm4 --entry f -o f.runeo typed.ir")))
+
+  (state equivalence-frozen
+    (rosetta
+      (intent "retain exact composed direct and target execution equality")
+      (values holofractal-preservation)
+      (outcomes "DESIGN may settle GO")
+      (who "independent qualification owner")
+      (what "observation equivalence state")
+      (when "all paths share one object and kernel semantics")
+      (where "bare rune InvokeObject and target executable invocation")
+      (why "different transport cannot change Rune meaning")
+      (how "compare complete semantic observations and independent receipts")
+      (extent "all admitted inputs for one profile object and target")
+      (examples "Invoke object equals Run engraved native executable")))
+
+  (state design-go
+    (rosetta
+      (intent "retain the accepted neutral object DESIGN")
+      (values boolean-rail)
+      (outcomes "qualification DESIGN may begin; implementation remains closed")
+      (who "Rune language owner and independent reviewer")
+      (what "DESIGN GO terminal")
+      (when "codec lifecycle bounds refusals and equivalence are complete")
+      (where "Rune DESIGN authority")
+      (why "one frozen contract must precede implementation")
+      (how "absorb exact DESIGN identity")
+      (extent "architecture and BCM4 profile cell only")
+      (examples "MissingWeaveAndNeutralObjectImplementation remains")))
+
+  (state held
+    (rosetta
+      (intent "retain the first contradiction or unavailable authority")
+      (values fail-closed)
+      (outcomes "no implementation authority exists")
+      (who "any reviewer")
+      (what "absorbing HOLD terminal")
+      (when "one invariant is absent ambiguous or weakened")
+      (where "current DESIGN gate")
+      (why "unknown behavior cannot become bytecode law")
+      (how "retain first typed HOLD with zero downstream authority")
+      (extent "whole decision")
+      (examples "language version omitted")))
+
+  (signal fabric-audited
+    (rosetta (intent "announce current fabric audit") (values evidence) (outcomes "option comparison opens") (who "DESIGN author") (what "audit signal") (when "payload and envelope facts separate") (where "IR boundary") (why "reuse must be earned") (how "bind current evidence") (extent "one profile") (examples "IR4 payload")))
+  (signal options-compared
+    (rosetta (intent "announce closed option comparison") (values yagni) (outcomes "lifecycle selection opens") (who "architecture reviewer") (what "decision signal") (when "pros cons and rejection reasons are exact") (where "object boundary") (why "avoid accidental ISA") (how "compare four options") (extent "four options") (examples "typed envelope selected")))
+  (signal lifecycle-frozen
+    (rosetta (intent "announce public lifecycle contract") (values separation-of-concerns) (outcomes "equivalence proof opens") (who "Rune language owner") (what "lifecycle signal") (when "all phase laws close") (where "public CLI") (why "each verb needs one job") (how "freeze codecs receipts and refusals") (extent "four phases plus bare rune composition") (examples "weave emits object")))
+  (signal equivalence-frozen
+    (rosetta (intent "announce exact observational preservation") (values semantic-fidelity) (outcomes "DESIGN may settle GO") (who "independent qualification owner") (what "equivalence signal") (when "all observations compare") (where "Invoke and engraved execution") (why "targets are representations not semantics") (how "byte-compare semantic observations") (extent "one admitted profile and target") (examples "same refusal ordinal")))
+  (signal design-go
+    (rosetta (intent "announce DESIGN acceptance") (values scope-control) (outcomes "qualification DESIGN is next") (who "Rune language owner") (what "GO signal") (when "independent review agrees") (where "DESIGN authority") (why "implementation remains downstream") (how "bind source and Scry IR") (extent "no implementation") (examples "Weave unavailable today")))
+  (signal design-hold
+    (rosetta (intent "announce first DESIGN HOLD") (values no-waiver) (outcomes "upstream DESIGN revision is required") (who "first detector") (what "HOLD signal") (when "one law fails") (where "current gate") (why "later evidence cannot repair it") (how "retain exact mismatch") (extent "whole decision") (examples "target field enters fabric payload")))
+
+  (edge
+    (from oracle-bound)
+    (to fabric-audited)
+    (emit fabric-audited)
+    (rosetta
+      (intent "audit admitted fabric without inheriting the prior decision as authority")
+      (values grounded-reuse)
+      (outcomes "the exact missing neutral-object boundary is known")
+      (who "Rune architecture reviewer")
+      (what "Oracle-to-audit edge")
+      (when "Oracle and prior evidence reproduce")
+      (where "admitted Rune corpus")
+      (why "the sponsor correction supersedes the previous phase collapse")
+      (how "compare IR4 fields to neutral object requirements")
+      (extent "BCM4 first cell and public phase model")
+      (examples "payload identity is not object identity"))
+    (precondition "public rune oracle source SHA-256 is 27732528b122b5b26702eb74838e6f6aeb3f208aadd05917fe90c0244cb7c28d and its exact stderr receipt SHA-256 is 8f08be9a90724f6a3a37cd6c89f277b04ca16993645aa3373a1ae35312c62d00 at Oracle core commit 63f2a0d3c1c4fc0c850fdfeae9441ae4ee149ced; prior executable-IR decision commit 6eb69676c1104cac6a6c24f9adad8996838280cb is reproducible evidence but has no authority over this sponsor-corrected lifecycle. Scry already validates a BCM4 source expression and emits canonical IR4 bytes RBCMIR04 followed by U16BE version four U32BE typed tag 42434d34 source tag and exact literal or immutable-resource-slice payload; IR4 has complete-input decoding and exact profile payload meaning for MaterializeLiteralV4 and MaterializeImmutableResourceSliceV4 and is target-neutral. IR4 alone is not the complete neutral executable object: it does not bind Rune language identity and version, execution-profile identity and version, selected entry identity, source and whole-Scry-IR identities, Weave law identity, kernel-profile identity, input and observation schema identities, or a phase receipt. Therefore existing IR4 exactly satisfies the BCM4 neutral payload and identity-lowering requirement but not the language-version plus execution-profile typed object envelope. The first gap is MissingWeaveNeutralObjectEnvelope, not MissingBytecodeISA and not MissingProgramSemantics"))
+
+  (edge
+    (from fabric-audited)
+    (to options-compared)
+    (emit options-compared)
+    (rosetta
+      (intent "compare the only bounded architecture choices")
+      (values dry yagni)
+      (outcomes "one minimal object law is selected")
+      (who "Rune architecture reviewer")
+      (what "audit-to-options edge")
+      (when "payload and envelope gaps are separate")
+      (where "Weave boundary")
+      (why "a new VM or target object would weaken neutrality")
+      (how "freeze pros cons and rejection reasons")
+      (extent "four choices")
+      (examples "envelope around unchanged payload"))
+    (precondition "Option one BareProfilePayload treats IR4 or another profile payload as the whole public bytecode object: pros are smallest bytes and apparent identity lowering; cons are absent language profile entry schemas kernel provenance and phase identity plus collision across unrelated profiles; reject because Invoke and Engrave would require ambient metadata. Option two UniversalInstructionBytecode creates one new ISA and VM-shaped instruction algebra: pros are one apparent execution form and future optimizer opportunities; cons are speculative breadth duplicated profile semantics increased attack surface and no current need; reject under YAGNI and non-Turing scope. Option three TargetObjectPerBackend lowers typed IR directly into Rust native Go Ada OCaml or other artifacts: pros are fast individual backends; cons are duplicated semantics no common Invoke object and backend drift; reject because targets must be peer representations of one meaning. Option four VersionedNeutralFabricEnvelope wraps one already-admitted profile payload with exact language execution-profile entry schema kernel provenance and identity fields while leaving payload bytes unchanged; pros are one explicit Weave artifact target-neutral Invoke input shared Engrave input and lawful identity-payload optimization; cons are one envelope codec and receipt that require qualification; select as the smallest sufficient architecture"))
+
+  (edge
+    (from options-compared)
+    (to lifecycle-frozen)
+    (emit lifecycle-frozen)
+    (rosetta
+      (intent "freeze the neutral object codec and one-job phase contracts")
+      (values totality target-neutrality)
+      (outcomes "composed and projected paths become decidable")
+      (who "Rune language owner")
+      (what "options-to-lifecycle edge")
+      (when "the selected envelope is field-total")
+      (where "Scry Weave Invoke Engrave ports")
+      (why "the public floor must be explicit and independently testable")
+      (how "bind exact object receipt bounds phases and refusals")
+      (extent "one general envelope and BCM4 profile instance")
+      (examples "RUNEFAB1 contains unchanged RBCMIR04 payload"))
+    (precondition "NeutralFabricObjectV1 is exact bytes: ASCII magic RUNEFAB1 then U16BE object_version one then Bytes16 language_id then U16BE language_version then Bytes16 execution_profile_id then U16BE execution_profile_version then Digest32 execution_profile_sha256 then Bytes16 payload_kind then U16BE payload_version then Bytes16 entry_id then U32BE payload_length then Digest32 payload_sha256 then exact payload bytes. Bytes16 is U16BE length followed by exact UTF-8 bytes restricted to lowercase ASCII letters digits and hyphen; each identifier is one through sixty-four bytes; payload_length is at most 262144 and equals the complete remaining bytes; payload_sha256 hashes payload bytes only; NeutralFabricObjectIdentityV1 is SHA-256 of every object byte and is external so no digest cycle exists. The header is exactly 92 plus the four identifier byte lengths, at most 348 bytes, and the whole object is at most 262492 bytes. Both language identity plus version and execution-profile identity plus version and digest are mandatory: language version owns syntax and typed-IR compatibility while the profile digest owns the exact total operational meaning input and observation schemas bounds refusal order allowed effects and kernel law; neither may be inferred from the other or from a target. The object contains no source identity Scry or Weave tool identity environment phase receipt target identifier target layout OS ABI linker loader optimizer host telemetry clock filesystem path or backend syntax; those nonsemantic production and custody facts remain in external phase receipts. For the admitted BCM4 cell language_id is rune language_version one execution_profile_id byte-chunk-materialize-v4 execution_profile_version four payload_kind bcm4-ir payload_version four and payload is exact admitted IR4; selected entry_id names one Scry-validated zero-argument BCM4 function; the exact execution-profile digest must bind before object creation and transitively binds its kernel input and observation schemas bounds refusals and semantic provenance law. The internal BCM4 payload lowerer is identity L_BCM4(IR4)=IR4, but Weave still validates every envelope authority emits NeutralFabricObjectV1 computes its object identity and emits an independent WeaveReceiptV1; repeated Weave over the same bound typed IR profile and entry yields byte-identical object and receipt semantic fields, so identity lowering is a fixed point optimization and never phase erasure. Scry has exactly one job: source bytes to either one typed refusal plus zero typed-IR bytes or one canonical typed IR plus ScryReceiptV1; it performs parsing validation typing canonicalization and admissibility only and never emits fabric executes semantics or selects a target. Weave has exactly one job: canonical typed IR plus explicit execution profile and entry authority to either one typed refusal plus zero object bytes or one NeutralFabricObjectV1 plus WeaveReceiptV1; public form is rune weave --profile PROFILE --entry ENTRY -o OBJECT TYPED_IR and accepts no source target or runtime input. Invoke has exactly one job: validate one NeutralFabricObjectV1 and runtime input then apply the bound profile kernel to return one SemanticObservation plus InvokeReceipt; public form is rune invoke OBJECT with profile-defined input options and accepts no source typed IR target or backend. Engrave has exactly one job: validate one NeutralFabricObjectV1 and one target profile then produce one final typed OS-native executable artifact plus EngraveReceipt; public form is rune engrave OBJECT --target TARGET -o ARTIFACT and accepts no source typed IR or runtime input. Bare rune PROGRAM composes Scry then in-memory Weave then Invoke using an explicit or uniquely admissible execution profile and entry; it obtains the same phase receipts and exact object identity even when intermediate object bytes are not written, and ambiguity refuses before Weave. Bare rune with flags that would change Scry Weave or Invoke semantics is refused rather than interpreted differently. Help and Oracle discover all four public phases and the bare composition. WeaveReceiptV1 is exact ordered semantic fields receipt_version U16BE one, weave_tool_sha256 Digest32, source_sha256 Digest32, canonical_scry_ir_sha256 Digest32, weave_law_sha256 Digest32, execution_profile_sha256 Digest32, payload_sha256 Digest32, fabric_object_sha256 Digest32, work_ceiling U64BE, work_used U64BE, memory_ceiling U64BE, peak_memory_used U64BE, result_tag U8 success zero refusal one, refusal_ordinal U16BE zero on success and one through fourteen on refusal, status U16BE, stdout_length U32BE, stdout_sha256 Digest32, stderr_length U32BE and stderr_sha256 Digest32. The receipt rather than the object owns phase tool source Scry environment and custody provenance; transport stdout stderr may vary only where the phase freezes exact bytes, while the object and semantic receipt fields never depend on output path. Weave finite phases ValidateAuthority ValidateTypedIR SelectEntry ValidateProfile LowerPayload AssembleEnvelope ValidateCompleteObject SealReceipt each advance once; within payload processing remaining_typed_ir_bytes and remaining_object_capacity strictly decrease; all arithmetic is checked U64. With typed IR length I at most 262144 payload P at most 262144 and object F at most 262492, exact semantic work is W_weave=I+P+F+1 at most 786781 and exact peak memory is M_weave=I+P+F+4096 at most 790876; aliases are charged once only when they are the same immutable bytes and the receipt records that identity. Refusal precedence is AuthorityMissingOrMismatch, UnsupportedObjectVersion, UnsupportedLanguageVersion, UnsupportedExecutionProfile, UnsupportedPayloadKindOrVersion, NoncanonicalTypedIR, EntryMissingOrAmbiguous, ProfileSubjectMismatch, ExecutionProfileBindingMissingOrMismatch, PayloadBoundExceeded, ArithmeticOverflow, WorkExceeded, MemoryExceeded, TrailingBytes; every refusal has one exact ordinal in that order, exact stage field expected actual offset current work and peak memory evidence, zero fabric-object bytes, zero partial output and terminal status. Object validation by Invoke and Engrave orders bad magic object version identifier framing language identity and version execution-profile identity version and digest payload kind and version entry identity payload length payload digest trailing bytes object identity resource ceilings and target admission; first failure emits a typed pre-semantic refusal and zero observation or target bytes. Unknown versions profiles kinds entries fields targets or trailing bytes never default normalize repair reparse source retry or fall back"))
+
+  (edge
+    (from lifecycle-frozen)
+    (to equivalence-frozen)
+    (emit equivalence-frozen)
+    (rosetta
+      (intent "freeze one semantics across written in-memory interpreted and engraved paths")
+      (values observational-equivalence independent-evidence)
+      (outcomes "DESIGN GO becomes reviewable")
+      (who "independent qualification owner")
+      (what "lifecycle-to-equivalence edge")
+      (when "every path binds the same object identity")
+      (where "bare rune InvokeObject and engraved executable invocation")
+      (why "a target artifact may change representation but not Rune truth")
+      (how "compare complete observations and independently obtained receipts")
+      (extent "all admitted inputs refusals held-outs and mutations")
+      (examples "written and in-memory Weave objects are byte-identical"))
+    (precondition "For every admitted source P execution profile p entry e runtime input x and admitted target T, let I=Scry(P), F=Weave_p,e(I), A=Engrave_T(F), O_direct=Invoke(F,x), O_bare=Rune(P,p,e,x), and O_target=RunTypedExecutable(A,x). Successful qualification requires the in-memory object used by O_bare to be byte-identical to written F including NeutralFabricObjectIdentityV1, O_bare SemanticObservation bytes equal O_direct SemanticObservation bytes, and O_direct SemanticObservation bytes equal O_target SemanticObservation bytes. SemanticObservation equality includes outcome or first typed refusal, final profile state, emitted signals in order, effect requests in order, transcript consumption, output bytes and identity, evidence, semantic work and memory ceilings and usage, exact bounds, object identity, source and Scry-IR identities, language and execution-profile identities and semantic provenance. Host timing allocator addresses process identifiers filesystem output path executor identity and separately typed transport resource measurements are excluded from semantic equality and remain in independent execution receipts. Direct Invoke and target executable execution must use independent executors and independently obtained receipts; the comparator validates both receipt identities and full observations so shared-law agreement is not a vacuous shared-implementation oracle. Qualification includes zero one maximum and plus-one object and profile bounds; every Weave refusal alone and each adjacent collision; bad magic version language profile kind entry schema kernel payload length digest trailing object identity and target fields; written versus in-memory object custody; source spelling variants that Scry-normalize to one IR; BCM4 literal and immutable-resource-slice success and every existing RC4 refusal; held-outs varying all admitted literal bytes slice identities offsets lengths and entries; mutations that skip duplicate reorder substitute or normalize envelope fields alter L_BCM4 payload add target facts accept unknown versions bypass bounds change first-refusal order emit partial bytes reparse source introduce a second Invoke evaluator let Engrave execute instead of project change target safety into semantic meaning or make bare rune bypass a phase receipt. Each mutant dies once, exact authorities restore, and the baseline reruns. Engrave unsupported target refuses before artifact allocation; a successful target artifact is a final typed OS-native executable for that target and not neutral fabric source IR or a partial object. A future interpreter or VM may consume NeutralFabricObjectV1 only as an alternative Invoke executor and must prove the same SemanticObservation law; no VM is required or authorized by this DESIGN. BCM4 D1 through D9 and its four closed complete-artifact transforms remain solely the transitional domain-rust target profile and are absent from NeutralFabricObjectV1 and K semantic meaning. Native Rust Go Ada OCaml and other targets are peer target profiles only after separate admission; none is implied available here"))
+
+  (edge
+    (from equivalence-frozen)
+    (to design-go)
+    (emit design-go)
+    (rosetta
+      (intent "settle the corrected lifecycle DESIGN")
+      (values honest-maturity)
+      (outcomes "the next missing capability is exact and bounded")
+      (who "Rune language owner and independent IV and V")
+      (what "equivalence-to-GO edge")
+      (when "review confirms no hidden second semantics")
+      (where "DESIGN authority")
+      (why "implementation must follow the frozen public floor")
+      (how "bind source Scry IR and review identities")
+      (extent "DESIGN only")
+      (examples "MissingWeaveNeutralObjectImplementation"))
+    (precondition "this Rune source is the only new DESIGN authority in the tranche; it is Scry-valid and source-driven Engrave-compatible through the current transparent bootstrap, but neither result implements Weave InvokeObject or any target. Current public rune has no admitted weave verb no general NeutralFabricObjectV1 emitter no object-only Invoke and no object-only typed native Engrave pipeline, so the exact operational ANDON is MissingWeaveNeutralObjectImplementation. This DESIGN authorizes only independent qualification DESIGN for the codec phase composition receipts bounds refusals and equivalence; it authorizes no host-language code bootstrap exception compiler modification VM interpreter target backend renderer denial native admission production release or self-hosting claim. Prior kernel Rust specialization DESIGN e7d8d468dafd06ab096cdd7647d2193ac848effb remains retained evidence and transitional target work but cannot redefine the lifecycle or neutral object"))
+
+  (edge
+    (from oracle-bound)
+    (to held)
+    (emit design-hold)
+    (rosetta (intent "hold unbound grounding") (values provenance) (outcomes "audit does not begin") (who "Rune custody") (what "Oracle HOLD") (when "authority differs") (where "entry") (why "ambient grounding is forbidden") (how "retain mismatch") (extent "one packet") (examples "receipt drift"))
+    (precondition "if the exact Oracle source receipt or commit differs then the audit settles held with zero lifecycle authority"))
+
+  (edge
+    (from fabric-audited)
+    (to held)
+    (emit design-hold)
+    (rosetta (intent "hold an incomplete fabric audit") (values no-invention) (outcomes "no object is selected") (who "architecture reviewer") (what "audit HOLD") (when "payload or envelope claims are symbolic") (where "Weave boundary") (why "reuse and invention both require exact fields") (how "retain first missing fact") (extent "one audit") (examples "profile identity inferred"))
+    (precondition "if payload semantics language version execution profile entry schemas kernel identity target neutrality or existing capability is unexamined ambiguous or inferred then the decision settles held"))
+
+  (edge
+    (from options-compared)
+    (to held)
+    (emit design-hold)
+    (rosetta (intent "hold phase collapse or platform expansion") (values scope-control) (outcomes "no lifecycle authority") (who "Rune custody") (what "scope HOLD") (when "one verb owns another job or a VM is assumed") (where "architecture selection") (why "optimization cannot erase law") (how "reject expansion or collapse") (extent "whole recommendation") (examples "Scry emits executable"))
+    (precondition "if Scry emits fabric Weave executes Engrave interprets Invoke selects a target bare rune bypasses receipts IR4 is accepted without language and profile typing a universal ISA or VM becomes mandatory or a target backend defines K semantics then the decision settles held"))
+
+  (edge
+    (from lifecycle-frozen)
+    (to held)
+    (emit design-hold)
+    (rosetta (intent "hold an incomplete codec or phase law") (values boolean-totality) (outcomes "equivalence does not open") (who "independent reviewer") (what "lifecycle HOLD") (when "one byte bound refusal or receipt is nonunique") (where "phase contract") (why "two implementations could diverge") (how "retain first ambiguous field") (extent "whole object") (examples "object identity embedded recursively"))
+    (precondition "if the object codec identity language profile entry schema kernel payload phase receipt bounds halting refusal precedence zero-output public CLI or bare composition is absent circular overlapping host-defined or bypassable then the DESIGN settles held"))
+
+  (edge
+    (from equivalence-frozen)
+    (to held)
+    (emit design-hold)
+    (rosetta (intent "hold a weaker equivalence claim") (values holofractal-law) (outcomes "DESIGN GO is denied") (who "independent qualification owner") (what "equivalence HOLD") (when "one semantic field or mutation is excluded") (where "Invoke and target comparison") (why "result-only equality hides drift") (how "retain exact counterexample") (extent "all admitted paths") (examples "target refusal reordered"))
+    (precondition "if written and in-memory fabric differ direct bare or target SemanticObservation differs an execution receipt is not independent a target changes meaning a held-out or mutation family is absent renderer fallback or source reparse is permitted or unsupported behavior emits partial bytes then the DESIGN settles held"))
+
+  (epistemic-tier bool))
