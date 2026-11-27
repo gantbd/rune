@@ -18,6 +18,9 @@ wrong_law="$root/req/finite-input-code-v1.md"
 ir="$root/src/ocaml/test/fixtures/finite-input-p0/expected/rune-finite-input-code-v1.semantic-ir.sexp"
 valid="$root/fsm/toolchain-hardening.machine.rune"
 invalid="$root/src/ocaml/test/fixtures/finite-input-p0/hostile/missing-input-cost.semantic-ir.sexp"
+smith_fmt_input="$root/src/ocaml/test/fixtures/tool-entrypoint/smith-fmt-v1.input.rune"
+smith_fmt_stdout="$root/src/ocaml/test/fixtures/tool-entrypoint/smith-fmt-v1.stdout"
+smith_fmt_stderr="$root/src/ocaml/test/fixtures/tool-entrypoint/smith-fmt-v1.stderr"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
@@ -108,14 +111,23 @@ compare_input wrong-law '{}' decode --stage0-law "$wrong_law"
 
 # Engrave is an exact filesystem alias to the unchanged Smith executable.
 test "$(readlink "$engrave")" = "../src/rust/target/debug/smith"
-"$rune" engrave fmt "$valid" --stdout >"$tmp/rune-engrave.out" 2>"$tmp/rune-engrave.err"
-"$engrave" fmt "$valid" --stdout >"$tmp/engrave.out" 2>"$tmp/engrave.err"
-"$smith" fmt "$valid" --stdout >"$tmp/smith.out" 2>"$tmp/smith.err"
+set +e
+"$smith" fmt "$smith_fmt_input" --stdout >"$tmp/smith.out" 2>"$tmp/smith.err"
+smith_status=$?
+"$rune" engrave fmt "$smith_fmt_input" --stdout >"$tmp/rune-engrave.out" 2>"$tmp/rune-engrave.err"
+rune_engrave_status=$?
+"$engrave" fmt "$smith_fmt_input" --stdout >"$tmp/engrave.out" 2>"$tmp/engrave.err"
+engrave_status=$?
+set -e
+test "$smith_status" -eq 0
+cmp "$tmp/smith.out" "$smith_fmt_stdout"
+cmp "$tmp/smith.err" "$smith_fmt_stderr"
+test "$rune_engrave_status" -eq "$smith_status"
+test "$engrave_status" -eq "$smith_status"
 cmp "$tmp/rune-engrave.out" "$tmp/smith.out"
 cmp "$tmp/rune-engrave.err" "$tmp/smith.err"
 cmp "$tmp/engrave.out" "$tmp/smith.out"
 cmp "$tmp/engrave.err" "$tmp/smith.err"
-git -C "$root" diff --quiet f54eb371 -- src/rust/smith
 
 "$rune" --help >"$tmp/rune-help.out"
 grep -q '^  rune scry RUNE$' "$tmp/rune-help.out"

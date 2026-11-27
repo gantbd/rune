@@ -1,0 +1,1 @@
+(machine smith-fmt-v1(initial ready)(state ready(rosetta(intent "freeze smith formatter entrypoint bytes"))))
