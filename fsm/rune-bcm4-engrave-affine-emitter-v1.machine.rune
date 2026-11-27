@@ -1,0 +1,387 @@
+(machine rune-bcm4-engrave-affine-emitter-v1
+  (rosetta
+    (intent "correct the BCM4 self-hosting boundary by placing the minimum bounded affine artifact emitter exclusively inside Engrave while ordinary Rune programs remain unchanged")
+    (values canonical-public-route separation-of-concerns Boolean-totality affine-ownership exact-equivalence no-fallback vertical-replacement)
+    (outcomes "the predecessor ANDON and boundary defect are bound" "ordinary RuneProgram semantics remain unchanged" "one private Engrave projection profile has exact byte work memory halting and refusal laws" "qualification proves direct versus engraved invocation equivalence" "hosted BCM4 rendering may be denied only after complete qualification")
+    (who "Rune Scry Engrave Invoke BCM4 projection and independent qualification owners")
+    (what "BCM4 Engrave-owned affine artifact emitter DESIGN version one")
+    (when "after ANDON abeea019 and before any implementation qualification or hosted-renderer change")
+    (where "the private Rune Engrave target-projection profile behind the canonical public engrave phase")
+    (why "artifact assembly is projection machinery and must not become a user-program expression or alter ordinary FSM semantics")
+    (how "bind the public route preserve source grammar freeze a private two-segment algebra prove exact resources bind qualification and retain implementation closure")
+    (extent "complete BCM4-only artifact projection; no generic builder VM source-language constructor backend breadth compiler rewrite or host work")
+    (examples "rune engrave consumes canonical typed IR and privately emits a bounded artifact" "Invoke compares behavior but never constructs the production artifact"))
+  (initial predecessor-unbound)
+
+  (state predecessor-unbound
+    (rosetta
+      (intent "hold zero successor authority before exact lineage")
+      (values provenance)
+      (outcomes "lineage binds or holds")
+      (who "DESIGN custodian")
+      (what "initial state")
+      (when "before correction")
+      (where "Rune corpus")
+      (why "the defect cannot be corrected by implication")
+      (how "verify commit and source")
+      (extent "one predecessor")
+      (examples abeea019)))
+
+  (state predecessor-bound
+    (rosetta
+      (intent "hold exact evidence that the predecessor placed projection assembly in user semantics")
+      (values honest-correction)
+      (outcomes "phase ownership may freeze")
+      (who "DESIGN custodian")
+      (what "lineage state")
+      (when "identities reproduce")
+      (where "successor DESIGN")
+      (why "ownership is the only corrected category")
+      (how "retain defect and preserved obligations")
+      (extent "one issue")
+      (examples "Bcm4ArtifactAssemblyV1 moves under Engrave")))
+
+  (state public-boundary-frozen
+    (rosetta
+      (intent "hold the canonical public projection path and unchanged program model")
+      (values canonical-interface)
+      (outcomes "private emitter may freeze")
+      (who "Rune interface owner")
+      (what "phase state")
+      (when "source IR projection and qualification roles are exact")
+      (where "rune scry invoke and engrave")
+      (why "public and private semantics must not leak")
+      (how "bind one RuneProgram type")
+      (extent "BCM4 slice")
+      (examples "Invoke is differential oracle only")))
+
+  (state emitter-algebra-frozen
+    (rosetta
+      (intent "hold the Engrave-private typed assembly plan")
+      (values affine-safety)
+      (outcomes "resource proof may freeze")
+      (who "Engrave owner")
+      (what "algebra state")
+      (when "every emitted byte has one typed origin")
+      (where "target projection profile")
+      (why "no target text or ambient builder may escape")
+      (how "use immutable spans and one cursor")
+      (extent "complete BCM4 artifact")
+      (examples U8DecimalListSpan)))
+
+  (state resource-law-frozen
+    (rosetta
+      (intent "hold total bounded evaluation and zero-output refusal")
+      (values resource-honesty)
+      (outcomes "qualification may freeze")
+      (who "formal reviewer")
+      (what "resource state")
+      (when "equations and precedence are exact")
+      (where "projection evaluator")
+      (why "bounded syntax alone does not prove bounded projection")
+      (how "preflight then privately assemble")
+      (extent "one invocation")
+      (examples "peak memory 2887648")))
+
+  (state design-complete
+    (rosetta
+      (intent "retain completed DESIGN only")
+      (values separation-of-duties)
+      (outcomes "independent Rune TEST may judge it")
+      (who "DESIGN custodian")
+      (what "successful terminal")
+      (when "all laws close")
+      (where "Rune authority")
+      (why "no implementation is authorized by design alone")
+      (how "provide no outgoing edge")
+      (extent "BCM4 Engrave profile v1")
+      (examples "renderer denial remains unopened")))
+
+  (state held-quarantined
+    (rosetta
+      (intent "retain first defect as absorbing HOLD")
+      (values fail-closed)
+      (outcomes "successor revision required")
+      (who "custody owner")
+      (what "HOLD terminal")
+      (when "any gate fails")
+      (where quarantine)
+      (why "later gates cannot repair an upstream mismatch")
+      (how "provide no outgoing edge")
+      (extent "whole DESIGN")
+      (examples "resource equation incomplete")))
+
+  (edge
+    (from predecessor-unbound)
+    (to predecessor-bound)
+    (emit predecessor-bound)
+
+    (rosetta
+      (intent "bind the predecessor and sponsor correction")
+      (values immutable-lineage)
+      (outcomes "ownership correction opens")
+      (who "DESIGN custodian")
+      (what "lineage edge")
+      (when "identities match")
+      (where "isolated branch")
+      (why "no silent reinterpretation")
+      (how "verify commit source and Oracle")
+      (extent "one predecessor")
+      (examples "source hash b15935b5"))
+    (precondition "predecessor commit is exactly abeea0198d35ff7498ba9f30c6807cce28acd343 and fsm/rune-bcm4-selfhost-byte-cursor-andon-v1.machine.rune SHA-256 is b15935b5a1262baa4cc6c19f06300af9f5fa072f776d2ded675d675adc38d65a; public Oracle source SHA-256 remains 27732528b122b5b26702eb74838e6f6aeb3f208aadd05917fe90c0244cb7c28d and receipt SHA-256 remains 8f08be9a90724f6a3a37cd6c89f277b04ca16993645aa3373a1ae35312c62d00; the predecessor correctly proved missing affine assembly but incorrectly placed Bcm4ArtifactAssemblyV1 in ordinary domain-expression semantics; complete artifact emission exact differential equivalence hosted-renderer denial and held-out fixed point remain required"))
+
+  (edge
+    (from predecessor-unbound)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold lineage mismatch")
+      (values provenance)
+      (outcomes "no correction authority")
+      (who "DESIGN custodian")
+      (what "lineage HOLD")
+      (when "one identity differs")
+      (where "initial gate")
+      (why "changed evidence changes scope")
+      (how "retain expected and actual")
+      (extent predecessor)
+      (examples "wrong source hash"))
+    (precondition "the predecessor commit source SHA Oracle source SHA receipt SHA boundary defect or preserved obligations are absent unavailable unequal or contradicted"))
+
+  (edge
+    (from predecessor-bound)
+    (to public-boundary-frozen)
+    (emit public-boundary-frozen)
+
+    (rosetta
+      (intent "move assembly ownership under Engrave")
+      (values phase-separation)
+      (outcomes "ordinary Rune semantics stay unchanged")
+      (who "Rune public-interface owner")
+      (what "lineage-boundary edge")
+      (when "phase contracts are exact")
+      (where "public tool")
+      (why "projection mechanics are not user-program capabilities")
+      (how "bind source Scry IR Engrave artifact and qualification")
+      (extent "one vertical route")
+      (examples "no emitter expression in P"))
+    (precondition "the Oracle-bound rune tool SHA-256 is e3c5d84b11dac04d545e2bb41c98f1ecc17d0bc2606d403b3ff25f32cb75f2b5; rune scry of the predecessor source b15935b5a1262baa4cc6c19f06300af9f5fa072f776d2ded675d675adc38d65a succeeds with canonical IR 16852ba24685c8052a8c476f76548be18ab551512a5a6ab452f7b4f1391155d2; raw-IR rune engrave codegen refuses provenance-less input with zero artifact and stderr SHA-256 3c1c5cd2e90473271493d2a9b2a7cd1632214b8b12cecea63cdb0a14aa60226c; canonical source-driven rune engrave compile succeeds with zero stderr and emits a 67999-byte artifact SHA-256 6a516816a620c4e9d0ecca22f57e43c33c9d722c849052e95b8418786c828d4f which unchanged pre-existing rustc accepts as a 146712-byte rlib SHA-256 1041e3004cda2eaeba5114b972daddb5562924ce615e1869bcc6e32806c4a2d6; that artifact implements only the generic ANDON FSM state signal obligation refusal and observation logic and does not emit the complete BCM4 artifact; therefore generic Engrave is operational while its Rune-authored BCM4 layout slice is absent; the canonical public invocation is rune engrave compile --target domain-rust --scry BOUND_SCRY SOURCE where SOURCE is RuneProgram P, the bound Scry phase produces one canonical typed IR with source IR and tool identities, and only that provenance-bound IR plus the bound target profile enters the Engrave projection phase which emits one artifact or one typed refusal; provenance-less raw typed IR remains refused; P remains an ordinary RuneProgram and gains no byte span cursor append finish renderer target template or emitter expression type port capability or effect; the private emitter profile is not nameable constructible callable observable or serializable by P and cannot change Scry program semantics; rune invoke P x and invocation of the engraved artifact with x are qualification surfaces only and compare exact outcome or refusal evidence bounds usage and provenance; Invoke never emits the production artifact and is not a production route step; unsupported target refuses before output"))
+
+  (edge
+    (from predecessor-bound)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold any ownership leak")
+      (values separation)
+      (outcomes "no emitter algebra")
+      (who "interface reviewer")
+      (what "boundary HOLD")
+      (when "ordinary source changes")
+      (where "Scry or program IR")
+      (why "user semantics cannot own projection machinery")
+      (how "retain first leaked form")
+      (extent "public boundary")
+      (examples "append-span callable from FSM"))
+    (precondition "ordinary Rune source grammar public program typed IR direct Invoke behavior or program effect authority gains any artifact-assembly construct or Invoke is required to construct or route a production artifact or Engrave reparses source accepts host target text or bypasses canonical Scry IR"))
+
+  (edge
+    (from public-boundary-frozen)
+    (to emitter-algebra-frozen)
+    (emit emitter-algebra-frozen)
+
+    (rosetta
+      (intent "freeze the least private projection algebra")
+      (values least-power)
+      (outcomes "resource proof may close")
+      (who "Engrave profile owner")
+      (what "boundary-algebra edge")
+      (when "layout and segment origins are total")
+      (where "Engrave typed projection profile")
+      (why "the live artifact has static and IR-derived bytes")
+      (how "use one immutable plan and affine cursor")
+      (extent "BCM4 target only")
+      (examples "StaticSpan and U8DecimalListSpan"))
+    (precondition "Engrave owns one versioned Bcm4ArtifactEmitterProfileV1 unavailable outside target projection; its inputs are canonical typed IR bytes of length I at most 262144 with exact Scry identity, an immutable layout table of length L at most 262144 with exact profile identity, and an authored ordered plan of S at most 65535 segments; segment kinds are exactly StaticSpan with checked offset and length into the layout table and U8DecimalListSpan with checked offset and length into validated typed IR or its validated node-identity bytes; U8DecimalListSpan emits ASCII left bracket then each unsigned byte as minimal decimal digits with comma space between values then right bracket; all other punctuation keywords and layout bytes are StaticSpan; one private Bcm4ArtifactCursorV1 has capacity C exactly 262144 and single ownership; every segment is consumed once in authored order; Finish consumes the cursor and yields one opaque Bcm4ArtifactBytesV1 whose prefix length and bytes are the complete current BCM4-only artifact; no general byte type string template raw target parser callback recursion collection backend effect dynamic segment kind or ambient input is admitted"))
+
+  (edge
+    (from public-boundary-frozen)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold overbroad or incomplete projection algebra")
+      (values least-power)
+      (outcomes "resource proof remains closed")
+      (who "security and language reviewer")
+      (what "algebra HOLD")
+      (when "one byte origin is missing or general")
+      (where "private profile")
+      (why "a generic builder expands the trusted base")
+      (how "retain minimal artifact counterexample")
+      (extent "BCM4 layout")
+      (examples "arbitrary template callback"))
+    (precondition "one required artifact byte has no exact static or validated-IR origin or a segment can reorder repeat alias mutate escape the cursor read ambient bytes parse target text invoke a callback recurse choose a backend exceed a frozen bound or become visible to ordinary Rune programs"))
+
+  (edge
+    (from emitter-algebra-frozen)
+    (to resource-law-frozen)
+    (emit resource-law-frozen)
+
+    (rosetta
+      (intent "close exact total resource and refusal law")
+      (values Boolean-totality)
+      (outcomes "qualification can be bounded")
+      (who "formal reviewer")
+      (what "algebra-resource edge")
+      (when "preflight and execution measures close")
+      (where "Engrave evaluator")
+      (why "hidden allocation or ambiguous refusal weakens the rail")
+      (how "charge every byte and descriptor before publication")
+      (extent "one projection")
+      (examples "W equals I plus S plus two O plus one"))
+    (precondition "let I be canonical typed IR bytes L immutable layout bytes S segment count O exact finished artifact length and C 262144; all values and intermediate sums use checked U64; preflight computes required output length and validates the complete plan before allocation or emission; exact work W is I+S+2*O+1 and must be at most 851968; exact charged peak memory M is I+L+C+32*S+4096 and must be at most 2887648; the final artifact transfers ownership of the same cursor buffer and therefore is not double charged while immutable IR layout descriptors cursor capacity and fixed 4096-byte evaluator metadata are each charged once; current memory and peak memory are semantic evidence; the lexicographic measure remaining-segments then remaining-input-bytes then remaining-output-capacity decreases on every evaluation step; refusal precedence is UnsupportedTarget then AuthorityMissingOrMismatch then UnsupportedProfileVersion then NoncanonicalOrMismatchedTypedIR then InputBoundExceeded then LayoutIdentityMismatch then SegmentCountExceeded then ArithmeticOverflow then SpanOutOfRange then DuplicateConsumption then PlanIncomplete then TrailingSegment then OutputCapacityExceeded then WorkExceeded then MemoryExceeded then ArtifactIdentityMismatch; first refusal is terminal with exact stage ordinal expected actual and identity evidence and zero artifact bytes; assembly occurs in a private buffer and publishes only after Finish verifies exact plan exhaustion output length and artifact identity; no retry fallback partial output repair normalization or host exception exists"))
+
+  (edge
+    (from emitter-algebra-frozen)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold resource or refusal ambiguity")
+      (values totality)
+      (outcomes "qualification remains closed")
+      (who "formal reviewer")
+      (what "resource HOLD")
+      (when "one charge order or measure differs")
+      (where "preflight and evaluation")
+      (why "undefined resource semantics are not Boolean")
+      (how "retain first equation counterexample")
+      (extent "one projection")
+      (examples "output buffer double counted"))
+    (precondition "any bound charge operand equation ceiling refusal code precedence evidence field zero-output rule private-publication rule arithmetic check or decreasing component is absent ambiguous inferred unchecked duplicated bypassable target-dependent or dependent on host capacity"))
+
+  (edge
+    (from resource-law-frozen)
+    (to design-complete)
+    (emit design-frozen)
+
+    (rosetta
+      (intent "freeze qualification and replacement gates")
+      (values lossless-projection)
+      (outcomes "independent Rune TEST may begin")
+      (who "DESIGN custodian")
+      (what "resource-DESIGN edge")
+      (when "differential and fixed-point laws are exact")
+      (where "Rune corpus")
+      (why "renderer retirement needs behavior and projection proof")
+      (how "bind held-out direct engraved and generational equality")
+      (extent "BCM4-only slice")
+      (examples "N plus one equals N plus two"))
+    (precondition "independent Rune TEST must derive from this frozen DESIGN and prove for every canonical positive boundary malformed and combined-fault case that direct Invoke(P,x) equals Invoke(Engrave_domain_rust(P),x) across exact outcome or refusal bytes evidence W M current and peak usage bounds and provenance; tests include literal and immutable-resource BCM4 cases n zero one 4096 and 4097 plus held-out IR and layout identities; qualification separately proves the artifact is complete and invokable, the private emitter is unreachable from P, every listed refusal and precedence collision has zero output, and one-byte perturbations in source IR layout plan result and receipt are detected then exact restoration passes; generation N plus one and generation N plus two use their engraved emitter artifacts on the same held-out canonical typed IR and produce byte-identical complete artifacts and receipts; only after all evidence and independent review GO does the domain-rust BCM4 projection path hard-deny the hosted renderer at src/rust/smith/src/domain.rs with no feature flag environment path retry or fallback; general self-hosting Scry Oracle other targets and non-BCM4 projection remain explicit hosted nonclaims; this DESIGN contains no TEST implementation execution host source host test tool modification renderer denial bootstrap exception admission production release or push"))
+
+  (edge
+    (from resource-law-frozen)
+    (to held-quarantined)
+    (emit design-held)
+
+    (rosetta
+      (intent "hold incomplete qualification or replacement")
+      (values no-theater)
+      (outcomes "no implementation authority")
+      (who "independent reviewer")
+      (what "qualification HOLD")
+      (when "one parity or retirement obligation is missing")
+      (where "final DESIGN gate")
+      (why "a parallel builder is not vertical replacement")
+      (how "retain first uncovered input or fallback")
+      (extent "BCM4 milestone")
+      (examples "hosted renderer still reachable after GO"))
+    (precondition "qualification omits any semantic evidence bound provenance refusal collision perturbation held-out input complete-artifact check private-surface check or N plus one N plus two equality or hosted rendering can remain reachable after claimed GO or any broader self-hosting implementation admission or production claim appears"))
+
+  (signal predecessor-bound
+    (rosetta
+      (intent "announce exact ANDON lineage and corrected boundary")
+      (values provenance)
+      (outcomes "public phase ownership may freeze")
+      (who "DESIGN custodian")
+      (what "lineage signal")
+      (when "source and commit identities match")
+      (where "Rune corpus")
+      (why "the successor must repair rather than reinterpret the defect")
+      (how "bind predecessor and correction")
+      (extent "one ANDON")
+      (examples "ordinary RuneProgram remains ordinary")))
+
+  (signal public-boundary-frozen
+    (rosetta
+      (intent "announce canonical source Scry Engrave artifact ownership")
+      (values phase-clarity)
+      (outcomes "private emitter algebra may freeze")
+      (who "Rune public-interface owner")
+      (what "boundary signal")
+      (when "all public roles are exact")
+      (where "rune command phases")
+      (why "Invoke is qualification not production projection")
+      (how "bind phase inputs and outputs")
+      (extent "BCM4 slice")
+      (examples "typed IR enters Engrave")))
+
+  (signal emitter-algebra-frozen
+    (rosetta
+      (intent "announce the exact private affine byte emitter")
+      (values least-power boundedness)
+      (outcomes "resource and refusal proof may freeze")
+      (who "Engrave profile owner")
+      (what "emitter signal")
+      (when "segment kinds ownership and layout are closed")
+      (where "private projection IR")
+      (why "complete artifact bytes require deterministic assembly")
+      (how "freeze two segment kinds and one cursor")
+      (extent "BCM4 target only")
+      (examples "static span then canonical byte-list span")))
+
+  (signal resource-law-frozen
+    (rosetta
+      (intent "announce exact bounds halting memory work and refusal precedence")
+      (values totality)
+      (outcomes "qualification contract may freeze")
+      (who "formal and resource reviewers")
+      (what "resource signal")
+      (when "every execution succeeds or names one refusal")
+      (where "Engrave profile evaluator")
+      (why "a private primitive must remain Boolean")
+      (how "bind equations ceilings and decreasing measure")
+      (extent "one projection")
+      (examples "work ceiling 851968")))
+
+  (signal design-frozen
+    (rosetta
+      (intent "announce completed DESIGN without implementation authority")
+      (values evidence-before-code)
+      (outcomes "independent Rune TEST may begin")
+      (who "DESIGN custodian")
+      (what "DESIGN signal")
+      (when "public route algebra resources and qualification close")
+      (where "Rune corpus")
+      (why "implementation follows frozen semantics")
+      (how "Scry and freeze source")
+      (extent "one DESIGN")
+      (examples "hosted renderer still active")))
+
+  (signal design-held
+    (rosetta
+      (intent "emit a terminal typed HOLD")
+      (values no-waiver)
+      (outcomes "no implementation or renderer denial")
+      (who "first detecting reviewer")
+      (what "HOLD signal")
+      (when "one identity boundary equation refusal or qualification law differs")
+      (where "current gate")
+      (why "partial projection authority is unsafe")
+      (how "retain first counterexample")
+      (extent "whole successor")
+      (examples "ordinary source can call emitter")))
+  (epistemic-tier bool))
