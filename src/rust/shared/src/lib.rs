@@ -11,6 +11,7 @@ use std::path::Path;
 
 pub mod case;
 pub mod actor_profile;
+pub mod byte_chunk_materialize_v4;
 pub mod discovery;
 pub mod ir;
 
