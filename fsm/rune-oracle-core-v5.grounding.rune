@@ -8,7 +8,7 @@
     (when "before validating weaving invoking engraving or running any Rune program")
     (where "the canonical rune oracle grounding boundary")
     (why "optimization must not collapse architectural phases or split executable meaning across targets")
-    (how "Scry this exact ordered packet and bind it with rune-weave-lifecycle-v1 source d7ab532f4d3f1b3bdb72edd66da04cfc0a6cba6a223e854b4a3cf7c14e3df1e6 and canonical IR 15840b070b93070082d77cea4494ad2fb7e37c17b92af56ed51f391d6ed860e3")
+    (how "Scry this exact ordered packet and bind it with rune-weave-lifecycle-v1 source 7768cd28ae38ce3cd0fce186cd6789fb0d5b5a0f34083496d84ac7d0382f722e and canonical IR b276eb02e2fe743c1a62d5b2c7727a14339c5009cdd0e9229afdf2b4f3b186da")
     (extent "lifecycle doctrine only; no implementation VM backend admission production or self-hosting claim")
     (examples "rune scry program.rune" "rune weave --profile byte-chunk-materialize-v4 --entry literal-one -o literal.runeo program.ir" "rune invoke literal.runeo" "rune engrave literal.runeo --target native -o literal"))
   (surface activated
