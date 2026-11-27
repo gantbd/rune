@@ -96,9 +96,17 @@ no baseline equality or correctness claim follows.
 
 ## Cleanup receipt
 
-Cleanup is recorded in the successor evidence commit after exact attachment
-sealing. The shared authority and both v4 roots are consumed and must never be
-reused.
+After commit `853e66a` sealed every exact attachment, the shared authority and
+both run roots were made owner-writable solely for reverse cleanup and removed.
+A subsequent existence check returned:
+
+```text
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-authority
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-a
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-b
+```
+
+All three v4 paths are consumed and must never be reused.
 
 ## Verdict
 
