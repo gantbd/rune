@@ -1,0 +1,340 @@
+# Smith Rust affine byte-builder core projection v1
+
+Status: **immutable DEV DESIGN authority; independent review, TEST,
+implementation, candidate Rust, admission, release, and production remain held**.
+
+## 1. Authorities and exact scope
+
+This successor binds final builder design
+`59db276b649d3b4ad797f8b85f6558c92952a599` (contract
+`840dc72f41238d3ec9b6f027f3ef7719b6e68e0792214327a36ed7d6f459e409`, FSM
+`4c7873dab8617adfcd0de3d7a280319674fcf0c66fa05d97baad01866c4d99be`, Scry
+`491c455633e7b351328e93dfbdea54ab5d129dcb9356cb1593ca18a5cea72fff`) and its
+DESIGN GOs `dcc56dfe57def73201f8c4fd2b967aa6ab742437` and
+`8569ed44867dc94427a3861c37e42c2c6e92336e`; BuilderDevSmokeV2
+`3b92e1150cb7911fa3fd4d2bdb4bda5a199fe87a` (contract
+`0273637b1057e822954f8c9ea0a2218ecd460af79e5f02108b7065bc08d997c9`, FSM
+`d302cb623e9d98b34de7106a43b0b67d29490ebe7318c572e37b8e8efd481f86`);
+TEST charter `eb79c24d838b663077ed29733d658777bc5439d9` (contract
+`974d405c1ba936c906dfb817d5b48c27410c43c404f8dcd980def985bc3c5c2f`, FSM
+`fb5cfd14ea5bee9342007664fa80df71fd3d1d932093c921b1e1cbec7edde3a4`);
+and Rust target `20f615644034c302566cc584856c405401c5da09` (contract
+`314af8e9cd8a056ea48fc545d59678551e0edcfe40e428d697a9c4d5adbcdf06`, FSM
+`2c55ebba629dd60ace6f36491cba74585b8d051f8b6ccaa3d96663857af58275`)
+with DESIGN GO `b685aeb41d0a69dab7f6adf26a9d205c026e564b`.
+
+It retains original HOLDs `56adafd1bf6fd90b0011d4bd0a218dc209dcb259`
+(`f391097cb6519309935709d798cd49e24cefef6368719a523dc1198fe776531b`) and
+`9b8b0d347aac5fc26b73e0820f249a404a3a9e37`
+(`8b1d5f73d3e4ab24a0fa2bb92f139145290134b3e9a1c5b184c387ed682c2001`);
+held predecessor `1038b09e09fccac22f2a09208f0950fb3f0e9877` (contract
+`071774b8ebbbac229823d173cf9229c3f13cae80b0222a08ba9f09c0888e5f21`, FSM
+`490e0815dcbe278de9b0d982a0afff834d94507c3cd93c1b38a005b69ffe1789`,
+Scry `43788d33578dd1f736ac1f30f220d2a0d8515483560d6d76707f6695a20bb2a3`);
+and latest HOLDs `3b14324e46130ac32d96af35490199d10ad9d5d3`
+(`bbdd2e5f4316fb51c877afb7f3ac9bc9a988f1b20764b3bd053e6600b3d85ceb`)
+and `ff941805d9e4b9aa8728e807cb980b30eb7f556a`
+(`f451d6cfa1d173c79930131dd32a89d92cb3f5ec0c45a8ad6ce23c1082bc9b2b`).
+
+The only positive source forms are empty-freeze, push-freeze,
+literal-append-freeze, and literal append whose semantic outcome is
+`BoundExceeded`. Protected tags, dynamic resource/input forms, helpers, calls,
+folds, branches, aliases, multiple builders, quarantine, and every other form
+hard-refuse structurally with zero target bytes/files. Full builder and deferred
+production laws are unchanged.
+
+## 2. Codecs and identities
+
+`U16/U32/U64` are unsigned big-endian. `Bytes(x)=U64(|x|)||x`.
+`Frame(tag,parts...)=Bytes(ASCII(tag))||parts...`; `Digest32` is 32 raw bytes.
+Decoders require complete input and reject trailing bytes.
+
+```text
+FabricId=SHA256(Frame("rune-compiler-profile-v3-canonical-fabric-v1",
+  Bytes(exact complete canonical fabric-v3)))
+BuilderSourceSubjectId=SHA256(Frame("rune-smith-builder-source-subject-v2",
+  Digest32(FabricId),U32(EntryFunctionId),Digest32(builder-contract-SHA256),
+  Digest32(exact Scry proof identity)))
+ProjectionContractId=SHA256(exact contract bytes)
+ProjectionFsmId=SHA256(exact governing FSM bytes)
+BuilderProjectionDesignId=SHA256(Frame(
+  "rune-smith-rust-affine-byte-builder-core-projection-design-v2",
+  Digest32(builder-contract-SHA256),Digest32(Rust-target-contract-SHA256),
+  Digest32(ProjectionContractId),Digest32(ProjectionFsmId)))
+```
+
+Paths, addresses, diagnostics, clocks, locale, environment, and candidate values
+are identity noninputs.
+
+## 3. Canonical request and unsupported scan
+
+```text
+BBQ1="BBQ1"||U16(1)||U64(total_after_length)||
+  Digest32(RustTargetLawDesignId)||mode:u8||fault_tag:u8||
+  EntryFunctionId:U32||Bytes(exact canonical fabric-v3)||
+  Digest32(exact Scry proof identity)
+```
+
+Legal mode tuples are `(00,ff)` ordinary projection and `(01,t)` protected-fault
+qualification for `t=0..15`. The selector is qualification-only, not a Rune value,
+fabric field, semantic input, or artifact identity. Every `(01,t)` returns BBR1
+`UnsupportedFaultTag`; tag 7 has detail 7. No BBA/RAST is constructed and zero
+target bytes/files are emitted.
+
+Ordinary first-failure order is complete BBQ length, magic, version, declared
+length, Rust-target identity, mode tuple, fabric framing and `FabricId`, entry
+membership/multiplicity, bound-only role, `(bounded-bytes N)` result, Scry identity,
+canonical source-order feature scan, affine proof, static bounds, BBA derivation,
+trailing bytes. Later checks are unattempted. Smith independently replays resolution,
+type and affine proof; it never trusts an assertion.
+
+Dynamic capacity/input/offset/conversion/slice is `UnsupportedDynamicResource`.
+Helper, call, fold, branch, alias, second builder, alternate operation, or other form
+is `UnsupportedBuilderForm`. Stale or duplicate owner use, unconsumed owner, and
+double freeze are `AffineUseInvalid`. Each emits BBR1 and zero BBA/RAST/target bytes.
+
+## 4. Total source to BBA1
+
+```text
+EmptyFreeze(N)=(builder-freeze (builder-empty<N>))
+PushFreeze(N,V)=(builder-freeze (builder-push (builder-empty<N>) (u8 V)))
+AppendLiteralFreeze(N,K,B)=(builder-freeze
+  (builder-append (builder-empty<N>) (bounded-bytes-literal<K> B)))
+AppendOverflow(N,K,B)=(builder-append
+  (builder-empty<N>) (bounded-bytes-literal<K> B)) where |B|>N
+```
+
+`N,K=1..4`, `V=0..255`, `|B|<=K`. Postorder nodes are:
+
+```text
+00 Empty           U32(N)
+01 PushU8          U32(child)||u8(V)
+02 AppendLiteral  U32(child)||U32(K)||Bytes(B) when |B|<=N
+03 Freeze          U32(child)
+04 AppendOverflow U32(child)||U32(K)||Bytes(B) when |B|>N
+
+BBA1="BBA1"||U16(3)||U64(total_after_length)||Digest32(FabricId)||
+  EntryFunctionId||Digest32(BuilderSourceSubjectId)||U32(node_count)||
+  Node*||U32(root)
+Node=u8(tag)||Bytes(atom)
+```
+
+Only `[00,03]`, `[00,01,03]`, `[00,02,03]`, and `[00,04]` are legal. Tag 04
+is supported semantic `BoundExceeded`, never BBR1. Scry derives BBA atomically and
+then recomputes fabric, subject, entry, ordinals, types, bounds, atoms, sequence and
+root; Smith repeats every check.
+
+## 5. Exact RAST-representable Rust shape
+
+For an admitted BBA let `M=4+N`; let `L=0`, `1`, or `|B|` for successful empty,
+push, or append. Exact public declarations are:
+
+```text
+pub enum BuilderCountersV1 {
+  Values {
+    regions_reserved:u64, reserved_bytes:u64,
+    operations_attempted:u64, operations_committed:u64,
+    payload_byte_work_charged:u64, payload_bytes_committed:u64,
+    freezes_committed:u64, bound_refusals:u64,
+    collection_saturated:bool, semantic_trace_events:u64
+  }
+}
+pub enum BuilderRefusalV1 { BoundExceeded { observed:u64, limit:u64 } }
+pub enum BuilderOutcomeV1<'s> {
+  Frozen { bytes:&'s [u8], counters:BuilderCountersV1 },
+  Refused { counters:BuilderCountersV1, refusal:BuilderRefusalV1 }
+}
+pub fn invoke_builder_v1<'s>(backing:&'s mut [u8;M])->BuilderOutcomeV1<'s>
+```
+
+There is no other type, function, method, trait, conversion, accessor, callback,
+or drop behavior. The one-variant counters enum is the exact existing RAST
+named-variant construction shape; it adds no semantic alternative.
+
+Exact array length makes backing capacity structural. Every checked-write index is
+a constant proven `<M`; inherited checked-write `None` is unreachable by Rust array
+semantics without optimizer reliance. Successful freeze returns only a shared
+`&backing[..4+L]` with lifetime `'s`. Rust reborrows the unique mutable array as a
+shared prefix slice: while the outcome/shared slice is live the caller cannot use the
+original mutable borrow; after that shared borrow ends, caller ownership resumes.
+No mutable reference, unused `[4+L,M)` tail, second buffer, clone, allocation,
+unsafe code, hidden mutation, or alias is exposed.
+
+Invocation writes zero LE32 during Empty. Successful push/append writes payload once
+in ascending order and commits final LE32 last. Returned bytes are exactly
+`u32le(L)||payload`. Final observations are:
+
+```text
+EmptyFreeze:           (1,4+N,2,2,0,0,1,0,false,0)
+PushFreeze:            (1,4+N,3,3,1,1,1,0,N==1,0)
+AppendLiteralFreeze d: (1,4+N,3,3,d,d,1,0,d==N,0)
+AppendOverflow d:      (1,4+N,2,1,0,0,0,1,false,0)
+                       BoundExceeded{observed=d,limit=N}
+```
+
+The first eight fields are the canonical counters in canonical order; saturation
+and zero semantic trace follow separately. Overflow retains exact semantic Hb.
+
+## 6. Total BBA1 to inherited RAST1
+
+Only RAST1/LayoutV1/toolchain/manifest/promotion from `20f61564` are used. No
+renderer, helper, raw text, template, inferred node, or primitive is added.
+
+Let `R(tag,atom,children)=u8(tag)||Bytes(atom)||U64(|children|)||concat(children)`.
+Let `V`, `LL`, `FL`, `VL`, `PL`, `AL`, `NAL`, `B`, `T`, `LT`, `AT`, `RT`, `F`,
+`E`, `P`, `Lit`, `Local`, `Field`, `Ret`, `CW`, `Prefix`, `UIndex`, `QPath`,
+`NArg`, `NCtor` denote exactly the inherited visibility, lifetime-list,
+field-list, variant-list, parameter-list, argument-list, named-argument-list,
+block, scalar-type, lifetime, array-type, reference-type, field, enum, pattern,
+literal, local, field-expression, return, checked-write, prefix-slice,
+u64-to-index, qualified-path, named-argument and named-constructor tags with their
+frozen schemas. They are abbreviations for `R`, never new nodes or helpers.
+
+```text
+CountersType=T(named BuilderCountersV1)
+RefusalType=T(named BuilderRefusalV1)
+OutcomeType=applied-named-type(BuilderOutcomeV1,[LT(s)])
+BackingType=RT(mutable,LT(s),AT(T(u8),Lit(M)))
+SharedBytesType=RT(shared,LT(s),slice-type(T(u8)))
+
+Counters(r,b,oa,oc,w,p,f,br,sat)=
+  NCtor(QPath(BuilderCountersV1,Values),NAL(
+    NArg(regions_reserved,Lit(r)),NArg(reserved_bytes,Lit(b)),
+    NArg(operations_attempted,Lit(oa)),NArg(operations_committed,Lit(oc)),
+    NArg(payload_byte_work_charged,Lit(w)),NArg(payload_bytes_committed,Lit(p)),
+    NArg(freezes_committed,Lit(f)),NArg(bound_refusals,Lit(br)),
+    NArg(collection_saturated,Lit(sat)),NArg(semantic_trace_events,Lit(0))))
+
+Frozen(bytes,counters)=NCtor(QPath(BuilderOutcomeV1,Frozen),NAL(
+  NArg(bytes,bytes),NArg(counters,counters)))
+Refused(counters,refusal)=NCtor(QPath(BuilderOutcomeV1,Refused),NAL(
+  NArg(counters,counters),NArg(refusal,refusal)))
+Bound(d,N)=NCtor(QPath(BuilderRefusalV1,BoundExceeded),NAL(
+  NArg(observed,Lit(d)),NArg(limit,Lit(N))))
+Write(i,v)=expression-statement(CW(Local(backing),UIndex(Lit(i)),Lit(v)))
+SharedPrefix(P)=Prefix(Local(backing),UIndex(Lit(P)))
+```
+
+The complete envelope and roots are exactly:
+
+```text
+RAST1="RAST1"||U32(1)||U64(6)||
+  crate-attribute(no_std)||crate-attribute(forbid_unsafe_code)||
+  E(BuilderCountersV1,V(public),LL(),VL(Values(FL(exact ten V(private) fields))))||
+  E(BuilderRefusalV1,V(public),LL(),VL(BoundExceeded(FL(observed,limit))))||
+  E(BuilderOutcomeV1,V(public),LL(LT(s)),VL(
+    Frozen(FL(V(private) bytes:SharedBytesType,V(private) counters:CountersType)),
+    Refused(FL(V(private) counters:CountersType,V(private) refusal:RefusalType))))||
+  function(invoke_builder_v1,V(public),LL(LT(s)),
+    PL(backing:BackingType),OutcomeType,ExactBody)
+```
+
+`ExactBody` is one of:
+
+```text
+EmptyFreeze:
+ B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
+   Ret(Frozen(SharedPrefix(4),Counters(1,4+N,2,2,0,0,1,0,false))))
+
+PushFreeze(V):
+ B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),Write(4,V),
+   Write(0,1),Write(1,0),Write(2,0),Write(3,0),
+   Ret(Frozen(SharedPrefix(5),Counters(1,4+N,3,3,1,1,1,0,N==1))))
+
+AppendLiteralFreeze(BYTES), d=|BYTES|:
+ B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
+   Write(4+i,BYTES[i]) for i=0..d-1 in ascending source order,
+   Write(j,(d>>(8*j))&255) for j=0..3 in ascending order,
+   Ret(Frozen(SharedPrefix(4+d),Counters(1,4+N,3,3,d,d,1,0,d==N))))
+
+AppendOverflow(BYTES), d=|BYTES|:
+ B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
+   Ret(Refused(Counters(1,4+N,2,1,0,0,0,1,false),Bound(d,N))))
+```
+
+Every `for` above is design-time finite node concatenation, never a RAST/Rust loop.
+Every Boolean/counter argument includes the final zero trace literal fixed above.
+All field/variant/named-argument order is declaration order. Node ordinals are
+preorder over the frozen root and statement order. These equations determine one
+complete RAST1; any other type, lifetime, name, node, byte, order, root, or body is a
+target mismatch.
+
+Canonical LayoutV1, target refusal registry, provisional capture, rustfmt normalize,
+zero-change check, verification capture, compilation, atomic promotion and sorted
+three-file manifest are inherited unchanged.
+
+```text
+BuilderRustArtifactId=SHA256(Frame("rune-smith-builder-rust-core-artifact-v2",
+ Digest32(BuilderProjectionDesignId),Digest32(BuilderSourceSubjectId),
+ Digest32(SHA256(BBQ1)),Digest32(SHA256(BBA1)),Digest32(SHA256(RAST1)),
+ Bytes(exact complete sorted output manifest bytes)))
+```
+
+## 7. Failure channels
+
+BBR1 is deterministic pre-target source/projection refusal. Inherited RTR1 is the
+sole deterministic post-RAST target/toolchain refusal. BBE1 is external
+qualification evidence only, never Bool/runtime/artifact identity. Every failure
+exposes zero promoted target bytes/files.
+
+```text
+BBR1="BBR1"||U16(3)||atom:u8||detail:u8||node:U32||
+ observed:U64||limit:U64||phase:U32
+```
+
+Atoms/phases: `00 RequestInvalid/0`, `01 AuthorityMismatch/1`,
+`02 EntryInvalid/2`, `03 UnsupportedBuilderForm/3`, `04 AffineUseInvalid/3`,
+`05 UnsupportedFaultTag/2`, `06 UnsupportedDynamicResource/3`,
+`07 StaticProjectionBound/4`. `node=ffffffff` means no node.
+
+Details: Request `0..5` length/magic/version/declared-length/target/mode; Entry
+`0..3` membership/multiplicity/role/result; builder `0..6` helper-call/alias/fold/
+branch/multiple/alternate/other; affine `0..3` stale/duplicate/double-freeze/
+unconsumed; fault detail exact tag `0..15`, observed tag, limit 15; dynamic `0..4`
+capacity/input/offset/conversion/slice; bound `0..9` N/K/literal/BBQ/BBA/BBA-node/
+RAST-node/RAST-depth/source/work. Numeric rows carry exact observed and inclusive
+limit; nonnumeric rows carry first differing ordinal and expected field length.
+Node is exact canonical source ordinal only for source-node rows. No other tuple is
+legal.
+
+```text
+BBE1="BBE1"||U16(2)||stage:u8||reason:u8||ordinal:U32||
+ observed:U64||limit:U64||Digest32(BuilderSourceSubjectId)
+```
+
+Stages: `00 store acquisition`, `01 process`, `02 capture I/O`, `03 cleanup`,
+`04 restoration custody`, `05 self-check infrastructure`. Reasons:
+`00 unavailable`, `01 loss`, `02 timeout`, `03 capacity`, `04 custody-mismatch`.
+Legal pairs are `00/{00,03}`, `01/{00,01,02,03}`, `02/{00,01,03}`,
+`03/{01,04}`, `04/{00,04}`, `05/{00,01,02,03}`. Ordinal is zero-based attempted
+resource/process/capture/row/check. Capacity and timeout carry exact observed/limit;
+other reasons carry zero/zero. Impossible tuples fail decode. First stage wins.
+
+## 8. Bounds, halting, restoration and nonclaims
+
+```text
+MaxFabricBytes=1048576 MaxBbqBytes=1049000 MaxBbaBytes=512 MaxBbaNodes=3
+MaxN=4 MaxLiteralBytes=4 MaxRastNodes=65535 MaxRastDepth=256
+MaxRustSourceBytes=262144 MaxOutputFiles=3 MaxProjectionWork=4194304
+```
+
+All arithmetic is checked before RAST; inherited qualification storage reserves
+all-or-zero. The lexicographic measure over remaining request bytes, source nodes,
+BBA nodes, RAST nodes, layout work, output work and restoration rows strictly
+decreases. There is no recursion, runtime loop, retry, repair or reclamation.
+
+Before candidate inspection TEST seals supported BBQ/BBA/RAST/Rust vectors,
+malformed/collision/refusal matrices, behavior, ownership mutants, deterministic
+regeneration and byte-identical restoration of all 25 rows from
+`req/smith-affine-runtime-projection-reconciliation-v1.md`: rust, domain-rust,
+domain-test-rust, erlang, gleam, nif, elixir, typescript, markdown, mermaid,
+plantuml, d2, nl, roundtrip, put-source-recovery, fmt, compile, build,
+compatibility, raw-codegen-provenance, finite-input, private-verification, staging,
+complete-set-commit and bounded-native-aot. Missing custody is BBE1/HOLD, never
+BBR1, baseline update or permission.
+
+This authorizes no Smith/Rune/Scry/Rust implementation, TEST, candidate, generated
+artifact, helper, refactor, backend, CompilerRune, C0, BSM2, state-fold, DDC,
+expanded campaign, admission, release, push or production. If inherited RAST cannot
+express these exact enums, shared reborrow, prefix slice, constructors or checked
+writes, one ANDON replaces authority and emits zero target bytes.
