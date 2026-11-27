@@ -1,7 +1,7 @@
 (library
  (name finite_input_p1_lib)
  (wrapped false)
- (modules finite_input_sha256 finite_input_reference)
+ (modules finite_input_sha256 finite_input_reference byte_chunk_materialize_v4)
  (libraries parsexp sexplib0 finite_input_order unix))
 
 (executable
@@ -17,3 +17,13 @@
  (name invoke)
  (modules invoke)
  (libraries unix))
+
+(executable
+ (name byte_chunk_materialize_v4_cli)
+ (modules byte_chunk_materialize_v4_cli)
+ (libraries finite_input_p1_lib))
+
+(test
+ (name byte_chunk_materialize_v4_test)
+ (modules byte_chunk_materialize_v4_test)
+ (libraries finite_input_p1_lib))

@@ -9,12 +9,14 @@ let usage =
     [ "usage:";
       "  rune scry RUNE";
       "  rune invoke actor SOURCE --transcript RAET";
+      "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
+      "    [--binding-hex BI4]";
       "  rune invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "  rune engrave <SMITH_COMMAND> [ARGS...]";
       "";
       "Scry validates Rune source and returns a typed validation outcome.";
-      "Invoke interprets admitted finite-input-v1 and Actor Profile v1 slices.";
+      "Invoke interprets admitted finite-input-v1, Actor Profile v1, and BCM4 slices.";
       "Engrave projects through the exact qualified Smith implementation.";
       "Unsupported commands and semantics refuse without fallback." ]
 
