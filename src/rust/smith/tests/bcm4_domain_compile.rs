@@ -129,7 +129,7 @@ fn check(receipt:&[u8],channel:u8,code:u8,fact0:u64,fact1:u64,output:&[u8]){
 fn exact(value:&BcmBridge::ByteChunkMaterializeResultV4,binding:Option<&[u8]>)->Vec<u8>{
     let ir4=shared::byte_chunk_materialize_v4::Ir4::decode(value.ir4()).unwrap();
     let expected=shared::byte_chunk_materialize_v4::engrave(&ir4.derive_request(),binding).receipt;
-    let actual=value.engrave(binding);assert_eq!(actual,expected);actual
+    let actual=value.engrave(binding).unwrap();assert_eq!(actual,expected);actual
 }
 fn main(){
     let literal=exact(&BcmBridge::literal_one(),None);
@@ -150,6 +150,25 @@ fn main(){
         "generated artifact stderr: {}",
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+#[test]
+fn generated_artifact_refuses_invalid_binding_arity_without_rc4() {
+    let program = r#"
+fn main(){
+    let surplus=BcmBridge::literal_one().engrave(Some(b"not-a-binding"));
+    assert_eq!(surplus,Err(BcmBridge::ByteChunkMaterializeBindingRefusalV4::SurplusBinding));
+    let missing=BcmBridge::resource_one().engrave(None);
+    assert_eq!(missing,Err(BcmBridge::ByteChunkMaterializeBindingRefusalV4::MissingBinding));
+}
+"#;
+    let output = run_generated_artifact("binding-arity-refusal", program);
+    assert!(
+        output.status.success(),
+        "generated artifact stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(output.stdout.is_empty(), "binding refusal emitted artifact bytes");
 }
 
 #[test]
