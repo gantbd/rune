@@ -1,0 +1,34 @@
+(grounding rune-oracle-core-v2
+  (rosetta
+    (intent "provide the smallest deterministic grounding needed to use the current Rune tool correctly without repository or external-corpus inspection")
+    (values exact-authority semantic-preservation boundedness epistemic-honesty actionable-refusal)
+    (outcomes "a human or agent can identify Rune's current surfaces and limits" "the safe workflow and escalation boundary are explicit" "unavailable broader capability is Deferred rather than inferred")
+    (who "Rune user Rune tool owner independent reviewer and accountable human sponsor")
+    (what "Rune Oracle core grounding version two")
+    (when "before invoking or engraving a Rune program")
+    (where "the canonical rune oracle interface")
+    (why "safe use requires one small authoritative packet rather than host-code or repository spelunking")
+    (how "Scry this exact source preserve the twelve ordered facts and bind its SHA-256 in the rendered receipt")
+    (extent "core grounding only; no arbitrary query corpus historical catalog external integration proof of full lattice or category BCM projection or self-hosting claim")
+    (examples "rune oracle" "rune oracle --format rune"))
+  (surface activated
+    (entry authority guidance "C01 Rune Oracle Core is version 2; the authority is these exact Scry-valid source bytes, their SHA-256, and Rune tool authority commit b3a6d5b63a762f545a5b70731b14f26b0b8df7ec; a path or branch name alone is not authority")
+    (entry surfaces guidance "C02 The canonical public tool is rune: bare rune and rune help discover oracle, scry, invoke, and engrave; Scry is current; Invoke is current only for named admitted finite-input-v1 Actor-profile-v1 and BCM4 slices; Engrave is current only for named admitted targets; general Oracle Invoke and Engrave remain absent until this core bootstrap is implemented and qualified")
+    (entry rune-program guidance "C03 RuneProgram is one exact Rune source, its canonical Scry IR identity, its admitted profile, and explicit input; DESIGN TEST fixture and production are roles, not distinct semantic program types")
+    (entry equivalence guidance "C04 The normative preservation law is Invoke(P,x) equals Invoke(Engrave_T(P),x) for every admitted P x and target T across outcome or typed refusal, public bytes, semantic evidence, resource usage, bounds, provenance, and zero-partial-output; current limited slices do not prove the general law operational")
+    (entry boolean guidance "C05 Bool owns total bounded deterministic inference-free validation and execution under one admitted profile; unknown missing ambiguous unsupported or overbound input returns a typed refusal and never a guessed value")
+    (entry maybe guidance "C06 Maybe owns explicit judgment observation and uncertainty data; it may propose or characterize but cannot silently become Boolean truth or repair a Boolean refusal")
+    (entry mu guidance "C07 Mu is an explicit human authorization at a named gate; it may choose policy authority or residual risk but cannot change a digest equality validation result or Boolean fact and is never inferred from signer actor delegation correlation or development mode")
+    (entry holofractal guidance "C08 Holofractal preservation means finite per-scale equality of named semantic obligations across Source canonical IR Artifact and invocation boundaries; it does not prove unbounded recursion universal self-similarity full lattice or categorical completeness")
+    (entry workflow guidance "C09 Safe workflow: bind this Oracle source identity; Scry the complete Rune source; Invoke directly only when its profile is available; Engrave only to an available named target; invoke the validated artifact; compare complete receipts; on any mismatch or unavailable capability stop without normalization fallback repair retry or weaker projection")
+    (entry andon hazard "C10 Rune owns typed HOLD refusal semantic evidence and actionable orientation; an authority bounds identity completeness or equivalence mismatch pulls ANDON and stops Boolean work; Maybe may investigate and Mu may decide a named gate, while external systems may route or retain the immutable reference but never redefine it")
+    (entry bounds hazard "C11 Tokens after oracle use canonical ArgvFrameV2 bytes U8 token_count then for each token U8 UTF8_byte_length followed by exact UTF8 bytes; lengths are checked before allocation by scanning at most 33 framed bytes; accepted frames are 00, 01 04 core, 02 08 --format 04 rune, or 03 04 core 08 --format 04 rune; frame length greater than 32 or an unrepresentable count or token length is InvocationMalformed before format classification; authority source and either rendered view are each at most 32768 bytes; work is at most framed command bytes examined capped at 33 plus source bytes plus selected view bytes plus 16 fixed phases; peak semantic memory is at most min framed command length 33 plus source plus selected view plus 4096 receipt bytes; checked U64 arithmetic applies; remaining refusal precedence is UnsupportedFormat, AuthorityMismatch, SourceInvalid, SourceOverbound, WorkExceeded, MemoryExceeded, ViewOverbound, DigestMismatch; every refusal emits zero standard-output bytes")
+    (entry provenance reference "C12 Every success binds Oracle version, exact authority source SHA-256, Rune tool authority commit, Scry authority SHA-256, ordered fact count 12, selected format, output byte length, work used, peak memory used, and success; source identity proves bytes not truth or human approval; the current host bootstrap is a pre-existing transparent exception that may only embed and render exact Rune authority and retires when an admitted Rune-produced Oracle artifact reproduces both views and refusals exactly; Rune-only DESIGN and TEST remain canonical and any future host authoring requires explicit Mu; general query topics arbitrary facts external grounding full algebra proofs self-hosting and broader runtime support are Deferred and must not be silently omitted inferred or advertised"))
+  (concern rune-safe-use)
+  (foundations
+    (citation "Rune README canonical interface and language authority" (rationale "states the current public surfaces and honest limited Invoke boundary"))
+    (citation "Rune language surface" (rationale "defines Scry as the executable grammar authority")))
+  (standards
+    (citation "Rune Boolean rail" (rationale "requires total bounded deterministic refusal-complete behavior"))
+    (citation "Holofractal semantic preservation" (rationale "requires no weaker authoritative projection across admitted boundaries"))))
+
