@@ -116,6 +116,24 @@ regular file would change the subject or codec and is not authorized.
 No repair or retry was attempted. Root A was not reused, and B was not started after
 the first decisive contradiction.
 
+## Reverse-cleanup receipt
+
+After this counterevidence and all 15 symlink rows were sealed, custody deleted only
+the exact consumed disposable root:
+
+```text
+/private/tmp/direct-c0-bootstrap-evidence-profile-v1-a
+```
+
+Independent pathname checks then proved both required roots absent:
+
+```text
+/private/tmp/direct-c0-bootstrap-evidence-profile-v1-a  absent
+/private/tmp/direct-c0-bootstrap-evidence-profile-v1-b  absent
+```
+
+No cleanup failure, survivor path, artifact promotion, or second attempt occurred.
+
 ## Exact next gate
 
 The accountable authority must choose and freeze one nonambiguous subject law before
