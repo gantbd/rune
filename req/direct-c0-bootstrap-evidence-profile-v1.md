@@ -88,6 +88,16 @@ rustc-driver 203,876,200/
 `d41766d9ed6e9c7959eeb7678b9a6bb301f70948664cd39a8a0d2d83ad23d54e`;
 rustfmt 4,476,008/
 `2462eda2ece5926a3b09538850c6c21ffd9100c3bc4573093c9e9b0f60785c6f`.
+Within the shared authority root their exact relative paths, modes, sizes, and hashes
+are: `toolchain/bin/cargo` 0555/31,232,696/
+`c512bff73c86143b557463f021d0c3d5b0490d97d65040ba59ea2b3427784758`;
+`toolchain/bin/rustc` 0555/412,504/
+`b829b733131d4e1673eeebd1f34d06ae1e9ff4977b051313cf42e2a9e79ecf1c`;
+`toolchain/bin/rustfmt` 0555/4,476,008/
+`2462eda2ece5926a3b09538850c6c21ffd9100c3bc4573093c9e9b0f60785c6f`; and
+`toolchain/lib/librustc_driver-eea6b8737cd03a8e.dylib`
+0444/203,876,200/
+`d41766d9ed6e9c7959eeb7678b9a6bb301f70948664cd39a8a0d2d83ad23d54e`.
 Custody binds top-level linker path/bytes/size/SHA/version and SDK path/identity as
 Mu-accepted DEV TCB. Internal linker argv/environment is derived runtime evidence,
 not pre-build authority; unprivileged verbose diagnostics may be retained as
@@ -197,13 +207,16 @@ The independent observation request is exact and nonauthorizing:
 - consumed v3 INFRA-HOLD observation commit
   `23973c354c0846d5ed8163c9e7875e68f6c0469c`, evidence SHA-256
   `a37a7520036637bbdc7ed843e36e6bbdf958fefcb80df1cc2535ee5419417323`;
+- consumed v4 path-refusal observation commit
+  `6e2226734fa5b9c988ab0817f3067308393af3f5`, evidence SHA-256
+  `fd5097e5dd14d6801330c09bc1b19255d457da4bee24fa84d39a9c59e370e969`;
 - one initially absent shared authority root
-  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-authority`, materialized
+  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-authority`, materialized
   once, content-addressed, made read-only, and used without mutation by both runs for
   exact toolchain and Cargo-home bytes;
 - initially absent, single-use roots
-  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-a` and
-  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-b`, each containing only
+  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-a` and
+  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-b`, each containing only
   `input/work`, `scratch/tmp`, `output/build`, and `evidence`;
 - exact top-level linker
   `/Library/Developer/CommandLineTools/usr/bin/clang`, 124,676,976 bytes,
@@ -232,10 +245,17 @@ The independent observation request is exact and nonauthorizing:
   `CARGO_NET_OFFLINE=true`,
   `SOURCE_DATE_EPOCH=0`, `TZ=UTC`, `LC_ALL=C`, and `LANG=C`;
 - exact argv, shown on one physical line with no shell interpretation:
-  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v4-authority/toolchain/cargo build --frozen --offline --release --target aarch64-apple-darwin --manifest-path input/work/src/rust/Cargo.toml --package smith --bin smith --target-dir output/build`;
+  `/private/tmp/direct-c0-bootstrap-evidence-profile-v1-v5-authority/toolchain/bin/cargo build --frozen --offline --release --target aarch64-apple-darwin --manifest-path input/work/src/rust/Cargo.toml --package smith --bin smith --target-dir output/build`;
 - one attempt per root, bounded captures, no network/retry; seal complete input and
   output DCTREE4, DCCARGO4/DCBUILD4, target result, status/captures, then reverse
   cleanup and prove both roots absent.
+
+The shared authority is materialized first. Before either A/B root is allocated,
+custody validates every frozen executable and input path for exact relative path,
+kind, mode, size, and complete SHA-256, plus the complete read-only toolchain and
+Cargo-home DCTREE4 identities. Any missing, extra, mutable, wrong-kind, wrong-mode,
+wrong-size, or wrong-hash path consumes and cleans only the authority root and emits
+INFRA-HOLD when unavailable or HOLD when contradictory; it creates zero A/B roots.
 
 Windows-only locked packages have exact resolution metadata but no archive in this
 target closure. Ordinary unprivileged verbose link diagnostics may be retained as
