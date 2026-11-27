@@ -59,7 +59,16 @@ claim is minted. Exact attachments are under
 
 ## Cleanup receipt
 
-Cleanup is recorded in the successor evidence commit after attachment sealing.
+After commit `5ff9fc1` sealed every exact attachment, all v6 paths were made
+owner-writable solely for reverse cleanup and removed. A final check returned:
+
+```text
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v6-authority
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v6-authority-evidence
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v6-a
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v6-b
+```
+
 All v6 paths are consumed and must never be reused.
 
 ## Verdict
