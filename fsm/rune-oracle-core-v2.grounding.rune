@@ -31,4 +31,3 @@
   (standards
     (citation "Rune Boolean rail" (rationale "requires total bounded deterministic refusal-complete behavior"))
     (citation "Holofractal semantic preservation" (rationale "requires no weaker authoritative projection across admitted boundaries"))))
-
