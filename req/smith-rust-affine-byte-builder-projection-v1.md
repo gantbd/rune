@@ -201,18 +201,20 @@ Only RAST1/LayoutV1/toolchain/manifest/promotion from `20f61564` are used. No
 renderer, helper, raw text, template, inferred node, or primitive is added.
 
 Let `R(tag,atom,children)=u8(tag)||Bytes(atom)||U64(|children|)||concat(children)`.
-Let `V`, `LL`, `FL`, `VL`, `PL`, `AL`, `NAL`, `B`, `T`, `LT`, `AT`, `RT`, `F`,
+Let `V`, `LL`, `FL`, `VL`, `PL`, `AL`, `NAL`, `B`, `T`, `NT`, `LT`, `AT`, `RT`, `F`,
 `E`, `P`, `Lit`, `Local`, `Field`, `Ret`, `CW`, `Prefix`, `UIndex`, `QPath`,
 `NArg`, `NCtor` denote exactly the inherited visibility, lifetime-list,
 field-list, variant-list, parameter-list, argument-list, named-argument-list,
-block, scalar-type, lifetime, array-type, reference-type, field, enum, pattern,
+block, scalar-type, named-type, lifetime, array-type, reference-type, field, enum, pattern,
 literal, local, field-expression, return, checked-write, prefix-slice,
 u64-to-index, qualified-path, named-argument and named-constructor tags with their
 frozen schemas. They are abbreviations for `R`, never new nodes or helpers.
 
 ```text
-CountersType=T(named BuilderCountersV1)
-RefusalType=T(named BuilderRefusalV1)
+T(n)=R(10,n,[]), where n is exactly bool/u8/u16/u32/u64/i64
+NT(n)=R(14,n,[]), where n is an exact admitted named type
+CountersType=NT(BuilderCountersV1)
+RefusalType=NT(BuilderRefusalV1)
 OutcomeType=applied-named-type(BuilderOutcomeV1,[LT(s)])
 BackingType=RT(mutable,LT(s),AT(T(u8),Lit(M)))
 SharedBytesType=RT(shared,LT(s),slice-type(T(u8)))
