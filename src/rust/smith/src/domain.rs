@@ -313,7 +313,11 @@ fn expr(v: &Value) -> Result<Expr, String> {
     let xs = list(v)?;
     let h = form_head(&xs)?;
     match (h.as_str(), xs.as_slice()) {
-        ("ByteChunkMaterializeV4", [_, embedded]) => bcm4_ir_expr(embedded),
+        ("domain-expr", [_, kind, embedded])
+            if atom(kind)? == "ByteChunkMaterializeV4" =>
+        {
+            bcm4_ir_expr(embedded)
+        }
         ("byte-chunk-materialize-v4", [_, source]) => bcm4_expr(source),
         ("arg", [_, n]) => Ok(Expr::Arg(ident(&atom(n)?)?)),
         ("bool", [_, v]) => match atom(v)?.as_str() {
@@ -821,7 +825,7 @@ pub fn parse_source(input: &str) -> Result<Domain, String> {
 
 pub(crate) fn lexpr_compatible_source(input: &str) -> Result<String, String> {
     if !input.contains("byte-chunk-materialize-v4")
-        && !input.contains("ByteChunkMaterializeV4")
+        && !input.contains("(domain-expr ByteChunkMaterializeV4")
     {
         return Ok(input.to_owned());
     }

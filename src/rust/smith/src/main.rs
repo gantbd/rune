@@ -647,7 +647,7 @@ fn validated_domain_from_rune(file: &PathBuf, scry: &PathBuf) -> ValidatedDomain
             process::exit(2);
         }
     };
-    if !typed_ir.contains("ByteChunkMaterializeV4") {
+    if !typed_ir.contains("(domain-expr ByteChunkMaterializeV4") {
         let canonical_parser_source = domain::lexpr_compatible_source(&canonical_source)
             .unwrap_or_else(|error| {
                 eprintln!("smith: cannot parse canonical domain source: {error}");

@@ -38,7 +38,7 @@ fn embedded_resource(identity: [u8; 32], resource_length: u64, offset: u64, n: u
 }
 
 fn typed_domain(embedded: &str) -> String {
-    format!("(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body (ByteChunkMaterializeV4 {embedded})))))")
+    format!("(domain bridge (version 1) (module bridge) (functions (function entry (args) (returns ByteChunkMaterializeResultV4) (body (domain-expr ByteChunkMaterializeV4 {embedded})))))")
 }
 
 fn temp_dir(label: &str) -> PathBuf {
