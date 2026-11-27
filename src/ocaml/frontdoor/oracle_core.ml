@@ -1,12 +1,12 @@
 module Sexp = Sexplib0.Sexp
 
-let authority_source = {|(grounding rune-oracle-core-v3
+let authority_source = {|(grounding rune-oracle-core-v4
   (rosetta
     (intent "provide the smallest deterministic grounding needed to use the current Rune tool correctly without repository or external-corpus inspection")
     (values exact-authority semantic-preservation boundedness epistemic-honesty actionable-refusal)
     (outcomes "a human or agent can identify Rune's current surfaces and limits" "the safe workflow and escalation boundary are explicit" "unavailable broader capability is Deferred rather than inferred")
     (who "Rune user Rune tool owner independent reviewer and accountable human sponsor")
-    (what "Rune Oracle core grounding version three")
+    (what "Rune Oracle core grounding version four")
     (when "before invoking or engraving a Rune program")
     (where "the canonical rune oracle interface")
     (why "safe use requires one small authoritative packet rather than host-code or repository spelunking")
@@ -14,8 +14,8 @@ let authority_source = {|(grounding rune-oracle-core-v3
     (extent "core grounding only; no arbitrary query corpus historical catalog external integration proof of full lattice or category BCM projection or self-hosting claim")
     (examples "rune oracle" "rune oracle --format rune"))
   (surface activated
-    (entry authority guidance "C01 Rune Oracle Core is version 3; the authority is these exact Scry-valid source bytes, their SHA-256, and Rune tool authority commit b3a6d5b63a762f545a5b70731b14f26b0b8df7ec; a path or branch name alone is not authority")
-    (entry surfaces guidance "C02 The canonical public tool is rune: bare rune and rune help discover oracle, scry, invoke, and engrave; Scry is current; Invoke is current only for named admitted finite-input-v1 Actor-profile-v1 and BCM4 slices; Engrave is current only for named admitted targets; general Oracle Invoke and Engrave remain absent until this core bootstrap is implemented and qualified")
+    (entry authority guidance "C01 Rune Oracle Core is version 4; the authority is these exact Scry-valid source bytes, their SHA-256, and Rune tool authority commit b3a6d5b63a762f545a5b70731b14f26b0b8df7ec; a path or branch name alone is not authority")
+    (entry surfaces guidance "C02 The canonical public tool is rune: bare rune and rune help discover oracle, scry, invoke, and engrave; Scry is current; Oracle Core is current only when this exact authority identity is served and independently qualified; Invoke is current only for named admitted finite-input-v1 Actor-profile-v1 and BCM4 slices; Engrave is current only for named admitted targets; operating Oracle Core neither implements nor authorizes general Invoke or Engrave, and both general runtimes remain absent")
     (entry rune-program guidance "C03 RuneProgram is one exact Rune source, its canonical Scry IR identity, its admitted profile, and explicit input; DESIGN TEST fixture and production are roles, not distinct semantic program types")
     (entry equivalence guidance "C04 The normative preservation law is Invoke(P,x) equals Invoke(Engrave_T(P),x) for every admitted P x and target T across outcome or typed refusal, public bytes, semantic evidence, resource usage, bounds, provenance, and zero-partial-output; current limited slices do not prove the general law operational")
     (entry boolean guidance "C05 Bool owns total bounded deterministic inference-free validation and execution under one admitted profile; unknown missing ambiguous unsupported or overbound input returns a typed refusal and never a guessed value")
@@ -24,8 +24,8 @@ let authority_source = {|(grounding rune-oracle-core-v3
     (entry holofractal guidance "C08 Holofractal preservation means finite per-scale equality of named semantic obligations across Source canonical IR Artifact and invocation boundaries; it does not prove unbounded recursion universal self-similarity full lattice or categorical completeness")
     (entry workflow guidance "C09 Safe workflow: bind this Oracle source identity; Scry the complete Rune source; Invoke directly only when its profile is available; Engrave only to an available named target; invoke the validated artifact; compare complete receipts; on any mismatch or unavailable capability stop without normalization fallback repair retry or weaker projection")
     (entry andon hazard "C10 Rune owns typed HOLD refusal semantic evidence and actionable orientation; an authority bounds identity completeness or equivalence mismatch pulls ANDON and stops Boolean work; Maybe may investigate and Mu may decide a named gate, while external systems may route or retain the immutable reference but never redefine it")
-    (entry bounds hazard "C11 RawArgvScanV3 observes host argv token count and raw token byte lengths without copying token bytes; raw_argv_measure starts at one and folds tokens in order as min(33,current+one+min(raw_token_byte_length,33)) with checked U64 addition, stopping when it reaches 33, so at most 32 token descriptors contribute and no unbounded sum exists; if raw_argv_measure is 33 then InvocationMalformed Overbound owns the first refusal before UTF8 validation or frame construction; when raw_argv_measure is at most 32 every raw token byte is examined once for UTF8 and invalid UTF8 returns InvocationMalformed InvalidUtf8; only after both checks pass ArgvFrameV3 exists as U8 token_count then for each token U8 UTF8_byte_length followed by exact UTF8 bytes and its length equals raw_argv_measure; accepted frames are 00, 01 04 core, 02 08 --format 04 rune, or 03 04 core 08 --format 04 rune; malformed evidence command_scanned is exactly raw_argv_measure, work_used is raw_argv_measure plus one, and peak_memory_used is raw_argv_measure with maximum 33; authority source and either rendered view are each at most 32768 bytes; accepted success work is frame length plus source bytes plus selected view bytes plus 16 fixed phases and peak semantic memory is frame length plus source plus selected view plus 4096 receipt bytes; remaining refusal precedence is UnsupportedFormat, AuthorityMismatch, SourceInvalid, SourceOverbound, WorkExceeded, MemoryExceeded, ViewOverbound, DigestMismatch; every refusal emits zero standard-output bytes")
-    (entry provenance reference "C12 Every success binds Oracle version, exact authority source SHA-256, Rune tool authority commit, Scry authority SHA-256, ordered fact count 12, selected format, output byte length, work used, peak memory used, and success; source identity proves bytes not truth or human approval; the current host bootstrap is a pre-existing transparent exception that may only embed and render exact Rune authority and retires when an admitted Rune-produced Oracle artifact reproduces both views and refusals exactly; Rune-only DESIGN and TEST remain canonical and any future host authoring requires explicit Mu; general query topics arbitrary facts external grounding full algebra proofs self-hosting and broader runtime support are Deferred and must not be silently omitted inferred or advertised"))
+    (entry bounds hazard "C11 RawArgvScanV4 observes host argv token count and raw token byte lengths without copying token bytes; raw_argv_measure starts at one and folds tokens in order as min(33,current+one+min(raw_token_byte_length,33)) with checked U64 addition, stopping when it reaches 33, so at most 32 token descriptors contribute and no unbounded sum exists; if raw_argv_measure is 33 then InvocationMalformed Overbound owns the first refusal before UTF8 validation or frame construction; when raw_argv_measure is at most 32 every raw token byte is examined once for UTF8 and invalid UTF8 returns InvocationMalformed InvalidUtf8; only after both checks pass ArgvFrameV4 exists as U8 token_count then for each token U8 UTF8_byte_length followed by exact UTF8 bytes and its length equals raw_argv_measure; accepted frames are 00, 01 04 core, 02 08 --format 04 rune, or 03 04 core 08 --format 04 rune; malformed evidence command_scanned is exactly raw_argv_measure, work_used is raw_argv_measure plus one, and peak_memory_used is raw_argv_measure with maximum 33; authority source and either rendered view are each at most 32768 bytes; accepted success work is frame length plus source bytes plus selected view bytes plus 16 fixed phases and peak semantic memory is frame length plus source plus selected view plus 4096 receipt bytes; remaining refusal precedence is UnsupportedFormat, AuthorityMismatch, SourceInvalid, SourceOverbound, WorkExceeded, MemoryExceeded, ViewOverbound, DigestMismatch; every refusal emits zero standard-output bytes")
+    (entry provenance reference "C12 Every success keeps the selected view alone on stdout and emits exactly one OracleCoreReceiptV4 frame on stderr after settlement: ASCII rune-oracle-receipt-v4 then vertical-bar-delimited fields version, authority_source_sha256, tool_authority_commit, scry_source_sha256, fact_count, format, output_byte_length, work_used, peak_memory_used, result and one final LF; exact values use version 4, 64 lowercase hex, 40 lowercase hex, 64 lowercase hex, decimal 12, atom human or rune, minimal unsigned decimal numbers, and atom success; source identity proves bytes not truth or human approval; the current host bootstrap is a pre-existing transparent exception that may only embed and render exact Rune authority and retires when an admitted Rune-produced Oracle artifact reproduces both views refusals and receipts exactly; Rune-only DESIGN and TEST remain canonical and any future host authoring requires explicit Mu; general query topics arbitrary facts external grounding full algebra proofs self-hosting and broader runtime support are Deferred and must not be silently omitted inferred or advertised"))
   (concern rune-safe-use)
   (foundations
     (citation "Rune README canonical interface and language authority" (rationale "states the current public surfaces and honest limited Invoke boundary"))
@@ -36,9 +36,12 @@ let authority_source = {|(grounding rune-oracle-core-v3
 |}
 
 let authority_digest =
-  "b1a81f2d44346c8ae8180af7ad7aec0b836f9e05ca028678fcc7297ac7f95ad0"
+  "27732528b122b5b26702eb74838e6f6aeb3f208aadd05917fe90c0244cb7c28d"
 
 let tool_authority = "b3a6d5b63a762f545a5b70731b14f26b0b8df7ec"
+
+let scry_source_digest =
+  "cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19"
 
 let expected_fact_ids =
   [| "authority"; "surfaces"; "rune-program"; "equivalence"; "boolean"; "maybe";
@@ -127,7 +130,7 @@ let parse_facts () =
   | Error _ -> None
   | Ok
       (Sexp.List
-         (Sexp.Atom "grounding" :: Sexp.Atom "rune-oracle-core-v3" :: clauses)) ->
+         (Sexp.Atom "grounding" :: Sexp.Atom "rune-oracle-core-v4" :: clauses)) ->
       let surfaces =
         List.filter_map
           (function
@@ -158,7 +161,7 @@ let parse_facts () =
 
 let human_view facts =
   String.concat "\n"
-    ([ "Rune Oracle Core v3";
+    ([ "Rune Oracle Core v4";
        "Authority source sha256: " ^ authority_digest;
        "Tool authority: " ^ tool_authority;
        "" ]
@@ -171,6 +174,17 @@ let checked_sum values code orientation =
       if value < 0 || total > max_int - value then refuse code orientation;
       total + value)
     0 values
+
+let success_receipt selected_format output_length work_used peak_memory_used =
+  let format =
+    match selected_format with
+    | `Human -> "human"
+    | `Rune -> "rune"
+  in
+  Printf.sprintf
+    "rune-oracle-receipt-v4|4|%s|%s|%s|12|%s|%d|%d|%d|success\n"
+    authority_digest tool_authority scry_source_digest format output_length
+    work_used peak_memory_used
 
 let run arguments =
   let command_frame_length = frame_length arguments in
@@ -191,11 +205,11 @@ let run arguments =
     | `Rune -> authority_source
   in
   let view_length = String.length view in
-  let _work_used =
+  let work_used =
     checked_sum [ command_frame_length; source_length; view_length; 16 ]
       "WorkExceeded" "reduce-command-or-source"
   in
-  let _peak_memory_used =
+  let peak_memory_used =
     checked_sum [ command_frame_length; source_length; view_length; 4096 ]
       "MemoryExceeded" "reduce-live-bytes"
   in
@@ -204,7 +218,13 @@ let run arguments =
    | `Rune when not (String.equal (digest view) authority_digest) ->
        refuse "DigestMismatch" "rebuild-and-verify"
    | `Human | `Rune -> ());
+  let receipt =
+    success_receipt selected_format view_length work_used peak_memory_used
+  in
+  if String.length receipt > 512 then
+    refuse "MemoryExceeded" "reduce-live-bytes";
   output_string stdout view;
-  flush stdout
-
-
+  output_string stderr receipt;
+  flush stdout;
+  flush stderr;
+  ()
