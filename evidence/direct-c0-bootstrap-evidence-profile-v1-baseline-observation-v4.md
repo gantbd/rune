@@ -121,8 +121,18 @@ binary identities are the values above. Per-run output/capture identities are:
 
 ## Cleanup receipt
 
-Cleanup is recorded in the successor evidence commit after exact attachment
-sealing. Both consumed v3 roots must be absent and must never be reused.
+After commit `e088681` sealed every exact attachment, both consumed roots were
+made owner-writable solely for reverse cleanup and removed. A subsequent
+existence check returned:
+
+```text
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v3-a
+ABSENT /private/tmp/direct-c0-bootstrap-evidence-profile-v1-v3-b
+```
+
+The sealed common input attachment remained readable with SHA-256
+`716dfe419ade3a59deb658aaa162b1cb16a20b6a803f2ec6d391d9d985c08b1e`.
+The v3 roots are consumed and must never be reused.
 
 ## Verdict
 
