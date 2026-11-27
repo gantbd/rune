@@ -60,7 +60,11 @@ B was prepared but never invoked after the first unavailable observation.
 - B materialization consumed once; B Cargo invocation zero.
 - No retry, DCCARGO4/DCBUILD4, target result, A/B equality, or promoted authority.
 
-Reverse cleanup is pending this evidence seal. Neither root may be reused.
+After the first evidence seal, the initial reverse-delete attempt correctly refused
+the read-only input copies. Custody then changed only the two consumed disposable
+root copies to owner-writable, deleted exactly those roots, and proved both paths
+absent. No external authority or source bytes were modified. Neither root may be
+reused.
 
 ## Required correction
 
