@@ -68,8 +68,24 @@ are superseded as PASS only by the SmokeV2-row HOLDs
 (`d288028e5950261251a5a9f19f25a8148bd7f54de018af9a2a11318af36fc175`)
 and `2fea9613f7e5075a2f9b3968de58ba5db80e8ead`
 (`e56db0c6ffd079c9443df173c961a4716a4e74612780d63ffdee2c61440f4ab0`).
-This successor changes only those authority bindings; every projection equation
-and semantic law below is unchanged.
+That predecessor changed only those authority bindings; every projection equation
+and semantic law remained unchanged from e5fa.
+
+The corrected-Smoke authority-binding predecessor is
+`c91f3b064c355c6935f0698c1afc2baa69bace94` (contract
+`28e3970ab300cd201d518db6587250d11fbd889cfff97c9e262730d9757cc4ff`, FSM
+`05f9bcf5d4914cd14639ddbde3c4ffb5e676009bc879d7a1503e13487588b7dd`,
+Scry IR `74e604583cd52d25b4a4c50d9a8cae3f64ab9e7558bf68ecc360f155ee4cd22f`)
+with independent review `3bce04b554e3223a598ba8ad674f5808d784fac7` / review SHA-256
+`1959e59846a5abbf892a32989662d8cd08e5f98da29f71f6e27820f7531a4a4f`
+and formal/security review `9e87c2b6899587bf26e26faf4c665718d54b527c` / review SHA-256
+`2895282a1dc8b0050fd62c1dcc67dc9c5f96268bab4b6de6bd98738f34810bce`.
+The independent PASS is superseded by Q9 HOLD
+`f0038c4758938f75a88588b7db07cdb57fdb0f70` / review SHA-256
+`26e1611f520f2d0e034989a1d75595ae762d399dff298d535f19dd2d3d5a2f67`.
+Q9 changes only the exact RAST construction below; the source/BBA identity,
+builder semantics, counters, channels, target law, SmokeV3 authority and all other
+predecessor laws remain unchanged.
 
 The only positive source forms are empty-freeze, push-freeze,
 literal-append-freeze, and literal append whose semantic outcome is
@@ -254,10 +270,10 @@ renderer, helper, raw text, template, inferred node, or primitive is added.
 
 Let `R(tag,atom,children)=u8(tag)||Bytes(atom)||U64(|children|)||concat(children)`.
 Let `V`, `LL`, `FL`, `VL`, `PL`, `AL`, `NAL`, `B`, `T`, `NT`, `LT`, `AT`, `RT`, `F`,
-`E`, `P`, `Lit`, `Local`, `Field`, `Ret`, `CW`, `Prefix`, `UIndex`, `QPath`,
+`E`, `P`, `Let`, `Lit`, `Local`, `Field`, `Ret`, `CW`, `Prefix`, `UIndex`, `QPath`,
 `NArg`, `NCtor` denote exactly the inherited visibility, lifetime-list,
 field-list, variant-list, parameter-list, argument-list, named-argument-list,
-block, scalar-type, named-type, lifetime, array-type, reference-type, field, enum, pattern,
+block, scalar-type, named-type, lifetime, array-type, reference-type, field, enum, pattern, let,
 literal, local, field-expression, return, checked-write, prefix-slice,
 u64-to-index, qualified-path, named-argument and named-constructor tags with their
 frozen schemas. They are abbreviations for `R`, never new nodes or helpers.
@@ -285,9 +301,28 @@ Refused(counters,refusal)=NCtor(QPath(BuilderOutcomeV1,Refused),NAL(
   NArg(counters,counters),NArg(refusal,refusal)))
 Bound(d,N)=NCtor(QPath(BuilderRefusalV1,BoundExceeded),NAL(
   NArg(observed,Lit(d)),NArg(limit,Lit(N))))
-Write(i,v)=expression-statement(CW(Local(backing),UIndex(Lit(i)),Lit(v)))
-SharedPrefix(P)=Prefix(Local(backing),UIndex(Lit(P)))
+AccessName(write,q)=builder_index_||decimal(q)
+AccessName(prefix,q)=builder_prefix_||decimal(q)
+LetU64(kind,q,x)=Let(AccessName(kind,q),T(u64),Lit(x))
+TypedIndex(kind,q)=UIndex(Local(AccessName(kind,q)))
+WriteUse(q,i,v)=LetU64(write,q,i),
+                expression-statement(CW(Local(backing),TypedIndex(write,q),Lit(v)))
+PrefixUse(q,P,counters)=LetU64(prefix,q,P),
+  Ret(Frozen(Prefix(Local(backing),TypedIndex(prefix,q)),counters))
 ```
+
+The comma in `WriteUse` and `PrefixUse` denotes two consecutive block statements,
+not a RAST tuple or helper. Each access-use ordinal `q` is zero-based in emitted
+statement order within the selected body. Decimal names have no leading zero. The
+only parameter/local namespace is `backing` followed by these exact generated names;
+all are pairwise distinct, are not Rust keywords, do not use the inherited
+`__rune_` injected-name prefix, and cannot be influenced by fabric/source names.
+Any collision or alternate spelling is a noncanonical RAST and refuses before target
+bytes through inherited RTR1; Smith exposes no derived target bytes. Each `LetU64`
+immediately precedes its sole consuming checked-write or prefix return, so every
+`to_be_bytes` method receiver is a typed `u64` local. Direct
+`UIndex(Lit(x))`, literal suffixes, casts, raw text, templates, and inferred receiver
+types are forbidden.
 
 The complete envelope and roots are exactly:
 
@@ -307,31 +342,48 @@ RAST1="RAST1"||U32(1)||U64(6)||
 
 ```text
 EmptyFreeze:
- B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
-   Ret(Frozen(SharedPrefix(4),Counters(1,4+N,2,2,0,0,1,0,false))))
+ B(WriteUse(0,0,0),WriteUse(1,1,0),WriteUse(2,2,0),WriteUse(3,3,0),
+   PrefixUse(4,4,Counters(1,4+N,2,2,0,0,1,0,false)))
 
 PushFreeze(V):
- B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),Write(4,V),
-   Write(0,1),Write(1,0),Write(2,0),Write(3,0),
-   Ret(Frozen(SharedPrefix(5),Counters(1,4+N,3,3,1,1,1,0,N==1))))
+ B(WriteUse(0,0,0),WriteUse(1,1,0),WriteUse(2,2,0),WriteUse(3,3,0),
+   WriteUse(4,4,V),WriteUse(5,0,1),WriteUse(6,1,0),WriteUse(7,2,0),
+   WriteUse(8,3,0),
+   PrefixUse(9,5,Counters(1,4+N,3,3,1,1,1,0,N==1)))
 
 AppendLiteralFreeze(BYTES), d=|BYTES|:
- B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
-   Write(4+i,BYTES[i]) for i=0..d-1 in ascending source order,
-   Write(j,(d>>(8*j))&255) for j=0..3 in ascending order,
-   Ret(Frozen(SharedPrefix(4+d),Counters(1,4+N,3,3,d,d,1,0,d==N))))
+ B(WriteUse(0,0,0),WriteUse(1,1,0),WriteUse(2,2,0),WriteUse(3,3,0),
+   WriteUse(4+i,4+i,BYTES[i]) for i=0..d-1 in ascending source order,
+   WriteUse(4+d+j,j,(d>>(8*j))&255) for j=0..3 in ascending order,
+   PrefixUse(8+d,4+d,Counters(1,4+N,3,3,d,d,1,0,d==N)))
 
 AppendOverflow(BYTES), d=|BYTES|, with authored outer Freeze unreached:
- B(Write(0,0),Write(1,0),Write(2,0),Write(3,0),
+ B(WriteUse(0,0,0),WriteUse(1,1,0),WriteUse(2,2,0),WriteUse(3,3,0),
    Ret(Refused(Counters(1,4+N,2,1,0,0,0,1,false),Bound(d,N))))
 ```
 
 Every `for` above is design-time finite node concatenation, never a RAST/Rust loop.
 Every Boolean/counter argument includes the final zero trace literal fixed above.
 All field/variant/named-argument order is declaration order. Node ordinals are
-preorder over the frozen root and statement order. These equations determine one
-complete RAST1; any other type, lifetime, name, node, byte, order, root, or body is a
-target mismatch.
+preorder over the frozen root and expanded two-statement `WriteUse`/`PrefixUse`
+order; all checked-write injected ordinals are recomputed after the inserted lets,
+and no predecessor ordinal is retained. These equations determine one complete
+RAST1; any other type, lifetime, name, node, byte, order, root, or body is a target
+mismatch.
+
+Let `A` be the exact static index/slice-bound use count: Empty `5`, Push `10`,
+successful Append `9+d`, and Overflow `4`; hence `A<=13`. Exact body statement
+counts are respectively `10`, `20`, `18+2d`, and `9`. Relative to the Q9-held
+predecessor, each use replaces one literal child with one local child and adds
+exactly one let node plus its scalar-type and literal children: the exact RAST-node
+delta is `3*A`, at most `39`. The exact net encoded RAST-byte delta is
+`sum(q=0..A-1, |LetU64(kind(q),q,value(q))|+
+|Local(AccessName(kind(q),q))|-|Lit(value(q))|)` under `R`; there is no implicit
+node or byte. Those nodes and bytes are charged once to RAST-node, RAST-byte, layout,
+Rust-source-byte and projection-work accounting. Their let subtree has depth two
+below its body statement, `A` is finite before construction, and the unchanged
+`MaxRastNodes`, `MaxRastDepth`, `MaxRustSourceBytes`, and `MaxProjectionWork` checks
+must all pass before target emission.
 
 Canonical LayoutV1, target refusal registry, provisional capture, rustfmt normalize,
 zero-change check, verification capture, compilation, atomic promotion and sorted
