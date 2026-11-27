@@ -1,0 +1,5 @@
+cargo	/Users/brian/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo	31232696	c512bff73c86143b557463f021d0c3d5b0490d97d65040ba59ea2b3427784758
+rustc	/Users/brian/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustc	412504	b829b733131d4e1673eeebd1f34d06ae1e9ff4977b051313cf42e2a9e79ecf1c
+rustc-driver	/Users/brian/.rustup/toolchains/1.95.0-aarch64-apple-darwin/lib/librustc_driver-eea6b8737cd03a8e.dylib	203876200	d41766d9ed6e9c7959eeb7678b9a6bb301f70948664cd39a8a0d2d83ad23d54e
+rustfmt	/Users/brian/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustfmt	4476008	2462eda2ece5926a3b09538850c6c21ffd9100c3bc4573093c9e9b0f60785c6f
+linker	/Library/Developer/CommandLineTools/usr/bin/clang	124676976	1590ac950a3d627817d09ade5cb60b2115f17a72182a3141e010b4bcc482a0c9
