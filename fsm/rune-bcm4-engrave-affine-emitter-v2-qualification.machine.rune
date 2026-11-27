@@ -1,0 +1,462 @@
+(machine rune-bcm4-engrave-affine-emitter-v2-qualification
+  (rosetta
+    (intent "independently qualify the frozen BCM4 Engrave affine emitter DESIGN without inventing a candidate or exercising the hosted renderer as a surrogate")
+    (values Oracle-bound Boolean-totality falsifiability exact-equivalence affine-custody no-fallback)
+    (outcomes "the qualification envelope is frozen" "candidate absence produces PendingCandidate ANDON" "a real candidate either proves complete vertical replacement or is held")
+    (who "independent Rune qualification owner")
+    (what "ordinary RuneProgram qualification machine for BCM4 Engrave affine emitter v2")
+    (when "after DESIGN e0998872 and before any renderer denial")
+    (where "canonical rune scry invoke engrave surfaces")
+    (why "self-hosting requires falsifiable complete-artifact evidence rather than a generic projector or hosted emulation")
+    (how "bind Oracle and DESIGN freeze one finite corpus require exact direct-versus-engraved observations fixed point and fallback denial")
+    (extent "one BCM4-only domain-rust projection slice")
+    (examples "missing candidate is PendingCandidate not GO"))
+  (initial oracle-unbound)
+
+  (state oracle-unbound
+    (rosetta
+      (intent "hold zero authority before Oracle binding")
+      (values grounding)
+      (outcomes "Oracle binds or qualification holds")
+      (who "qualification owner")
+      (what "initial state")
+      (when "before corpus derivation")
+      (where "public rune oracle")
+      (why "prompt text is not Rune authority")
+      (how "bind exact source and receipt")
+      (extent "one Oracle packet")
+      (examples "source digest")))
+
+  (state authority-bound
+    (rosetta
+      (intent "hold exact Oracle and DESIGN identities")
+      (values provenance)
+      (outcomes "challenge corpus may freeze")
+      (who "qualification owner")
+      (what "authority state")
+      (when "identities reproduce")
+      (where "Rune corpus")
+      (why "qualification cannot repair DESIGN")
+      (how "Scry exact sources")
+      (extent "Oracle plus DESIGN")
+      (examples e0998872)))
+
+  (state corpus-frozen
+    (rosetta
+      (intent "hold the complete finite qualification corpus")
+      (values completeness)
+      (outcomes "a real candidate may be evaluated")
+      (who "independent qualification owner")
+      (what "corpus state")
+      (when "all transforms sites bounds refusals held-outs and mutants bind")
+      (where "Rune qualification program")
+      (why "baseline success alone is insufficient")
+      (how "freeze ordered rows and exact comparisons")
+      (extent "one closed corpus")
+      (examples "twenty refusal collisions")))
+
+  (state candidate-qualified
+    (rosetta
+      (intent "hold exact direct and engraved equality for a real Rune-owned emitter")
+      (values semantic-preservation)
+      (outcomes "fixed-point qualification may run")
+      (who "independent comparator")
+      (what "candidate state")
+      (when "all corpus rows agree")
+      (where "fresh isolated roots")
+      (why "Invoke is qualification semantics and Engrave is artifact production")
+      (how "compare complete observations")
+      (extent "one candidate identity")
+      (examples "same artifact digest and usage")))
+
+  (state fixed-point-qualified
+    (rosetta
+      (intent "hold N plus one equals N plus two")
+      (values Holofractal-preservation)
+      (outcomes "hosted-renderer denial may be proved")
+      (who "independent custody owner")
+      (what "fixed-point state")
+      (when "two clean Rune-owned generations agree")
+      (where "fresh roots")
+      (why "one projection is not recursive closure")
+      (how "compare complete bytes receipts and identities")
+      (extent "two successor generations")
+      (examples "no normalization")))
+
+  (state qualification-go
+    (rosetta
+      (intent "retain complete vertical-slice GO")
+      (values no-fallback)
+      (outcomes "separate implementation custody may deny the hosted renderer")
+      (who "independent qualification owner")
+      (what "GO terminal")
+      (when "all evidence and denial probes pass")
+      (where "Rune evidence")
+      (why "qualification itself does not modify implementation")
+      (how "absorb exact receipt")
+      (extent "BCM4-only slice")
+      (examples "hosted path unreachable")))
+
+  (state pending-candidate
+    (rosetta
+      (intent "retain typed ANDON without surrogate execution")
+      (values epistemic-honesty)
+      (outcomes "candidate implementation remains required")
+      (who "qualification owner")
+      (what "PendingCandidate terminal")
+      (when "no bound Rune-owned Engrave emitter exists")
+      (where "candidate gate")
+      (why "the hosted renderer cannot prove its own replacement")
+      (how "emit zero qualification output")
+      (extent "whole run")
+      (examples PendingCandidate)))
+
+  (state missing-typed-qualification-observation
+    (rosetta
+      (intent "retain typed ANDON when Rune cannot execute the frozen qualification observation algebra")
+      (values no-host-substitution)
+      (outcomes "Rune-native typed fixtures comparisons and observations remain required before candidate evaluation")
+      (who "qualification owner")
+      (what "MissingTypedQualificationObservation terminal")
+      (when "public Invoke has no admitted general RuneProgram observation mode")
+      (where "qualification observation gate")
+      (why "host evaluation would move Boolean meaning outside Rune")
+      (how "retain exact public refusal and zero candidate execution")
+      (extent "one missing Rune capability")
+      (examples "general Rune interpretation is not admitted")))
+
+  (state qualification-held
+    (rosetta
+      (intent "retain first exact mismatch")
+      (values fail-closed)
+      (outcomes "DESIGN or candidate must be corrected then the whole corpus reruns")
+      (who "first detecting reviewer")
+      (what "HOLD terminal")
+      (when "one invariant differs")
+      (where "current gate")
+      (why "later evidence cannot repair an earlier mismatch")
+      (how "record first refusal with zero artifact authority")
+      (extent "whole run")
+      (examples "partial output mutant survives")))
+
+  (edge
+    (from oracle-unbound)
+    (to authority-bound)
+    (emit authority-bound)
+
+    (rosetta
+      (intent "bind public Oracle and frozen DESIGN")
+      (values immutable-authority)
+      (outcomes "corpus derivation opens")
+      (who "qualification owner")
+      (what "authority edge")
+      (when "all identities match")
+      (where "isolated worktree")
+      (why "only Rune authority governs")
+      (how "verify source receipt commit and Scry IR")
+      (extent "two authorities")
+      (examples "Oracle source 27732528"))
+    (precondition "public rune oracle format rune source SHA-256 is 27732528b122b5b26702eb74838e6f6aeb3f208aadd05917fe90c0244cb7c28d and receipt SHA-256 is 8f08be9a90724f6a3a37cd6c89f277b04ca16993645aa3373a1ae35312c62d00; DESIGN commit is e0998872c502998099acd3aca1c3e6d304fd1dbd; fsm/rune-bcm4-engrave-affine-emitter-v2.machine.rune SHA-256 is 13e0c1ec5df2624885d537a2aae26219922dd1e94b3295d90b58f23580e048c3 and canonical Scry IR SHA-256 is 6659aaead7624a11689b74d79cc747e71984c5effa6dfb88c56cbbaaf4100516; this program is a RuneProgram qualification role and introduces no competing TEST ontology semantic authority implementation authority or host-language escape"))
+
+  (edge
+    (from oracle-unbound)
+    (to qualification-held)
+    (emit qualification-held)
+
+    (rosetta
+      (intent "hold authority mismatch")
+      (values provenance)
+      (outcomes "no corpus authority")
+      (who "qualification owner")
+      (what "authority HOLD")
+      (when "one identity differs")
+      (where "entry gate")
+      (why "unbound rules are ambient authority")
+      (how "retain first mismatch")
+      (extent "one identity")
+      (examples "wrong DESIGN IR"))
+    (precondition "any Oracle source receipt DESIGN commit source or canonical Scry IR identity is absent duplicated stale or unequal"))
+
+  (edge
+    (from authority-bound)
+    (to corpus-frozen)
+    (emit corpus-frozen)
+
+    (rosetta
+      (intent "freeze complete exact challenge corpus")
+      (values falsifiability)
+      (outcomes "candidate gate opens")
+      (who "independent qualification owner")
+      (what "authority-corpus edge")
+      (when "every row is finite and exact")
+      (where RuneProgram)
+      (why "all DESIGN obligations need killing evidence")
+      (how "bind transforms sites resources refusals held-outs and mutants")
+      (extent "one ordered corpus")
+      (examples "D1 through D9"))
+    (precondition "the only transforms are StaticSpan U8DecimalListSpan ValidatedIdentifierSpan and LowerHexDigestSpan; coverage is exactly D1 module identifier D2 domain-name string payload D3 module-name string payload D4 source SHA-256 D5 typed-IR SHA-256 D6 emitter SHA-256 D7 function identifiers D8 typed-IR byte arrays and D9 node-identity byte arrays, each live occurrence consumed exactly once in authored artifact order and no accepted subject has another dynamic site; exact maxima are I<=262144 L<=262144 S<=65535 A<=262144 H=96 B<=262144 O<=C C=262144 W=I+L+S+A+H+B+2*O+1<=1638496 and M=I+L+C+32*S+4096+H+64<=2887808 with checked unsigned arithmetic, sequential nonaliasing scratch, one affine cursor, and lexicographic measure remaining-segments then remaining-transform-input then remaining-output-capacity; refusal precedence is exactly UnsupportedTarget, AuthorityMissingOrMismatch, UnsupportedProfileVersion, NoncanonicalOrMismatchedTypedIR, InputBoundExceeded, LayoutIdentityMismatch, ProfileSubjectMismatch, SegmentCountExceeded, UnknownSegmentKind, ArithmeticOverflow, SpanOutOfRange, IdentifierMalformed, DigestCountOrLengthMismatch, DuplicateConsumption, PlanIncomplete, TrailingSegment, OutputCapacityExceeded, WorkExceeded, MemoryExceeded, ArtifactIdentityMismatch; every collision fixture proves first refusal with stage ordinal expected actual site identities exact checked current and peak usage and zero output; positive rows cover each transform and D1 through D9 at zero one maximum and adjacent legal cardinalities; held-outs independently vary valid identifiers all byte values in decimal lists all digest nibbles segment order maximum output and multiple BCM4 functions; separate mutants add a fifth transform accept an extra subject skip or duplicate each D1 through D9 site change punctuation reorder segments accept invalid identifier accept wrong digest length or uppercase alphabet alter decimal encoding use unchecked arithmetic alias or double-use cursor bypass each bound swap each adjacent refusal pair emit partial failure output omit exact Finish identity consult environment retry recurse normalize repair fall back to hosted rendering weaken evidence exceed W or M survive N plus one drift survive N plus two drift or leave hosted rendering reachable; each mutant dies once, exact candidate identities restore, and the full baseline reruns; complete artifact identity binds target profile version canonical source digest typed-IR digest emitter digest layout digest subject identity output length and SHA-256 of every output byte, with no fragment plan ignored field normalization or host-local substitution"))
+
+  (edge
+    (from corpus-frozen)
+    (to pending-candidate)
+    (emit pending-candidate)
+
+    (rosetta
+      (intent "stop honestly when no Rune-owned candidate exists")
+      (values ANDON)
+      (outcomes "implementation remains the next dependency")
+      (who "qualification owner")
+      (what "candidate absence edge")
+      (when "candidate binding is unavailable")
+      (where "pre-execution gate")
+      (why "host emulation would be theater")
+      (how "emit PendingCandidate and no qualification artifact")
+      (extent "one candidate slot")
+      (examples "hosted renderer still active"))
+    (precondition "Rune-native typed qualification fixtures comparisons and observation receipts are admitted and public Invoke can execute this RuneProgram semantics; no candidate packet binds a Scry-valid Rune-owned Engrave emitter program source canonical typed IR engraved artifact invocation profile complete identity and independent custody receipt; result is typed PendingCandidate with ANDON owner Engrave implementation, zero candidate execution, zero surrogate execution, zero hosted-renderer execution, zero qualification output, and no GO fixed-point denial self-hosting admission or production claim"))
+
+  (edge
+    (from corpus-frozen)
+    (to missing-typed-qualification-observation)
+    (emit missing-typed-qualification-observation)
+
+    (rosetta
+      (intent "stop before candidate judgment when Rune lacks the typed observation capability")
+      (values Rune-only Boolean-authority)
+      (outcomes "the first missing capability is explicit")
+      (who "qualification owner")
+      (what "observation ANDON edge")
+      (when "public Invoke refuses the qualification RuneProgram")
+      (where "canonical public surface")
+      (why "an external evaluator cannot supply authoritative Boolean results")
+      (how "bind the exact public refusal without fallback")
+      (extent "one Invoke capability")
+      (examples "unsupported mode"))
+    (precondition "the exact Scry-valid DESIGN and this exact Scry-valid qualification RuneProgram are each presented through public rune invoke and public Invoke refuses because general Rune interpretation is not admitted; no admitted Rune construct supplies exact typed fixture bytes layout plan complete-artifact comparison direct-versus-engraved observation or mutation observation receipts; result is typed MissingTypedQualificationObservation with ANDON owner Rune Invoke qualification semantics, exact tool source IR stdout stderr status and refusal identities, zero candidate execution, zero engraved-artifact invocation, zero host evaluator, zero fallback, zero repair and no qualification GO"))
+
+  (edge
+    (from corpus-frozen)
+    (to candidate-qualified)
+    (emit candidate-qualified)
+
+    (rosetta
+      (intent "qualify one real candidate over the complete corpus")
+      (values exact-equivalence)
+      (outcomes "fixed-point gate opens")
+      (who "independent comparator")
+      (what "candidate edge")
+      (when "real candidate packet and all rows bind")
+      (where "fresh isolated roots")
+      (why "artifact production and qualification semantics must agree")
+      (how "compare canonical observations")
+      (extent "one candidate")
+      (examples "Invoke P x equals Invoke engraved P x"))
+    (precondition "a real candidate packet binds exact Rune source canonical Scry IR Engrave artifact invocation and custody identities before execution; for every frozen positive refusal held-out and restored-mutant input x, direct qualification semantics Invoke(P,x) and invocation of Engrave(P) are exactly equal across outcome or first refusal, complete output bytes and artifact identity, stage ordinal expected actual site evidence, current and peak resource usage, bounds, provenance and zero-output disposition; source-to-Scry-to-Engrave is the artifact-production route, Invoke remains qualification semantics only, unsupported target refuses before output, no hosted renderer generic projector fallback repair retry normalization environment or candidate-selected oracle participates, and any unavailable timeout crash mismatch excess survivor or incomplete observation reaches qualification-held"))
+
+  (edge
+    (from corpus-frozen)
+    (to qualification-held)
+    (emit qualification-held)
+
+    (rosetta
+      (intent "hold incomplete or weak corpus")
+      (values no-waiver)
+      (outcomes "no candidate GO")
+      (who "independent reviewer")
+      (what "corpus HOLD")
+      (when "one required row or law is missing")
+      (where "corpus gate")
+      (why "partial qualification cannot retire the host")
+      (how "retain first missing row")
+      (extent "whole corpus")
+      (examples "D6 untested"))
+    (precondition "any transform D1 through D9 site bound equation checked-arithmetic step halting zero-output evidence field refusal code precedence held-out mutant restoration complete-artifact identity or candidate-independent rule is absent ambiguous inferred weakened overbound or bypassable"))
+
+  (edge
+    (from candidate-qualified)
+    (to fixed-point-qualified)
+    (emit fixed-point-qualified)
+
+    (rosetta
+      (intent "prove recursive projection stability")
+      (values fixed-point)
+      (outcomes "renderer-denial probe opens")
+      (who "independent custody owner")
+      (what "candidate-fixed-point edge")
+      (when "two clean successor generations seal")
+      (where "fresh roots")
+      (why "one successful emission is not self-hosting closure")
+      (how "N plus one emits N plus two and compare exactly")
+      (extent "two generations")
+      (examples "same complete bytes"))
+    (precondition "qualified Rune-owned generation N plus one alone projects the same frozen BCM4 subject into N plus two in fresh isolated roots; N plus one and N plus two source typed IR emitter artifact projected BCM4 artifact executable manifest invocation environment complete qualification observation receipt resource evidence and provenance bytes are exactly equal with no ignored normalized substituted host-local or target-local field; both generations rerun the full corpus and held-outs, generation N hosted-renderer output is absent from N plus two inputs, and any difference or unavailable observation reaches qualification-held"))
+
+  (edge
+    (from fixed-point-qualified)
+    (to qualification-go)
+    (emit qualification-go)
+
+    (rosetta
+      (intent "prove hosted renderer can be denied without fallback")
+      (values vertical-replacement)
+      (outcomes "qualification GO is complete but performs no modification")
+      (who "independent qualification owner")
+      (what "fixed-point-GO edge")
+      (when "all denial probes refuse old authority and preserve new behavior")
+      (where "isolated denial fixture")
+      (why "a parallel generic builder is theater")
+      (how "remove old route from discovery in the fixture and rerun")
+      (extent "BCM4-only live route")
+      (examples "no feature flag fallback"))
+    (precondition "an independent nonmutating denial fixture proves every identity entry point discovery path feature flag environment retry cache registry link loader and fallback for hosted BCM4 renderer source src/rust/smith/src/domain.rs SHA-256 02b4f3956c57a19f33defa38862b4888301adc70174f9d406d2fb7ef27355e95 is unreachable for the BCM4-only route while the qualified Rune-owned emitter alone reproduces every baseline held-out refusal mutant restoration and fixed-point observation; general Scry Oracle other targets non-BCM4 projection admission production and full self-hosting remain explicit nonclaims; this qualification program itself does not disable modify or retire any renderer"))
+
+  (edge
+    (from candidate-qualified)
+    (to qualification-held)
+    (emit qualification-held)
+
+    (rosetta
+      (intent "hold fixed-point mismatch")
+      (values recursive-honesty)
+      (outcomes "no renderer denial")
+      (who "custody owner")
+      (what "fixed-point HOLD")
+      (when "one complete identity differs")
+      (where "successor roots")
+      (why "unstable projection cannot replace its host")
+      (how "retain first byte mismatch")
+      (extent "N plus one and N plus two")
+      (examples "receipt drift"))
+    (precondition "N plus one or N plus two is unavailable overbound impure host-influenced or unequal in any declared byte identity observation bound usage provenance or corpus result"))
+
+  (edge
+    (from fixed-point-qualified)
+    (to qualification-held)
+    (emit qualification-held)
+
+    (rosetta
+      (intent "hold reachable hosted fallback")
+      (values no-theater)
+      (outcomes "vertical replacement is not proved")
+      (who "independent reviewer")
+      (what "denial HOLD")
+      (when "one old path remains reachable")
+      (where "denial fixture")
+      (why "parallel capability does not move self-hosting")
+      (how "retain reachable identity")
+      (extent "BCM4-only route")
+      (examples "environment fallback"))
+    (precondition "any hosted renderer identity path feature flag environment retry cache registry loader link discovery or fallback remains reachable, or denial changes behavior, or the Rune-owned emitter is not the sole producer of complete BCM4 artifacts"))
+
+  (signal authority-bound
+    (rosetta
+      (intent "announce Oracle and DESIGN binding")
+      (values provenance)
+      (outcomes "corpus may freeze")
+      (who "qualification owner")
+      (what "authority signal")
+      (when "identities match")
+      (where "Rune corpus")
+      (why "authority precedes qualification")
+      (how "emit exact identities")
+      (extent "two authorities")
+      (examples e0998872)))
+
+  (signal corpus-frozen
+    (rosetta
+      (intent "announce complete finite challenge set")
+      (values falsifiability)
+      (outcomes "candidate gate opens")
+      (who "qualification owner")
+      (what "corpus signal")
+      (when "all rows bind")
+      (where RuneProgram)
+      (why "weakening must be observable")
+      (how "freeze rows and mutations")
+      (extent "closed corpus")
+      (examples "twenty refusal codes")))
+
+  (signal candidate-qualified
+    (rosetta
+      (intent "announce exact candidate equivalence")
+      (values semantic-preservation)
+      (outcomes "fixed-point gate opens")
+      (who "independent comparator")
+      (what "candidate signal")
+      (when "all observations agree")
+      (where "fresh roots")
+      (why "direct and engraved modes share one Rune meaning")
+      (how "compare exact receipts")
+      (extent "one candidate")
+      (examples "same bounds")))
+
+  (signal fixed-point-qualified
+    (rosetta
+      (intent "announce N plus one equals N plus two")
+      (values recursive-fidelity)
+      (outcomes "denial proof opens")
+      (who "custody owner")
+      (what "fixed-point signal")
+      (when "complete identities agree")
+      (where "fresh roots")
+      (why "recursive replacement must stabilize")
+      (how "byte compare")
+      (extent "two generations")
+      (examples "no normalization")))
+
+  (signal qualification-go
+    (rosetta
+      (intent "announce complete qualification GO")
+      (values vertical-slice)
+      (outcomes "separate custody may alter implementation")
+      (who "qualification owner")
+      (what "GO signal")
+      (when "denial probes pass")
+      (where evidence)
+      (why "qualification is nonmutating")
+      (how "seal receipt")
+      (extent BCM4-only)
+      (examples "no fallback")))
+
+  (signal pending-candidate
+    (rosetta
+      (intent "announce typed PendingCandidate ANDON")
+      (values honesty)
+      (outcomes "implementation is required")
+      (who "qualification owner")
+      (what "ANDON signal")
+      (when "candidate is absent")
+      (where "candidate gate")
+      (why "no surrogate is allowed")
+      (how "emit zero output")
+      (extent "one missing dependency")
+      (examples PendingCandidate)))
+
+  (signal missing-typed-qualification-observation
+    (rosetta
+      (intent "announce typed qualification-observation ANDON")
+      (values no-surrogate)
+      (outcomes "Rune-native observation capability must be designed before candidate qualification")
+      (who "qualification owner")
+      (what "observation ANDON signal")
+      (when "public Invoke refuses general RuneProgram semantics")
+      (where "canonical public surface")
+      (why "host comparison is not Rune authority")
+      (how "emit exact refusal and zero output")
+      (extent "one missing capability")
+      (examples MissingTypedQualificationObservation)))
+
+  (signal qualification-held
+    (rosetta
+      (intent "announce first exact HOLD")
+      (values fail-closed)
+      (outcomes "upstream correction is required")
+      (who "first detector")
+      (what "HOLD signal")
+      (when "one law differs")
+      (where "current gate")
+      (why "no later evidence repairs it")
+      (how "retain counterexample")
+      (extent "whole run")
+      (examples "mutant survives")))
+  (epistemic-tier bool))
