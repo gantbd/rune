@@ -11,13 +11,17 @@ This successor binds final builder design
 `4c7873dab8617adfcd0de3d7a280319674fcf0c66fa05d97baad01866c4d99be`, Scry
 `491c455633e7b351328e93dfbdea54ab5d129dcb9356cb1593ca18a5cea72fff`) and its
 DESIGN GOs `dcc56dfe57def73201f8c4fd2b967aa6ab742437` and
-`8569ed44867dc94427a3861c37e42c2c6e92336e`; BuilderDevSmokeV2
-`3b92e1150cb7911fa3fd4d2bdb4bda5a199fe87a` (contract
-`0273637b1057e822954f8c9ea0a2218ecd460af79e5f02108b7065bc08d997c9`, FSM
-`d302cb623e9d98b34de7106a43b0b67d29490ebe7318c572e37b8e8efd481f86`);
-TEST charter `eb79c24d838b663077ed29733d658777bc5439d9` (contract
-`974d405c1ba936c906dfb817d5b48c27410c43c404f8dcd980def985bc3c5c2f`, FSM
-`fb5cfd14ea5bee9342007664fa80df71fd3d1d932093c921b1e1cbec7edde3a4`);
+`8569ed44867dc94427a3861c37e42c2c6e92336e`; corrected
+BuilderDevSmokeV3 and TEST-charter authority
+`55dc96ea10f4f0021ba375fb4fd05065c51f9354` (smoke contract
+`7bdcedae0ad9f1c7c820e41d5c189f46dba16135a172330e3ee33c9738b0b673`, smoke
+FSM `0255b4f5adae7853100f2b09ab417c366b97ece6a32790776fa62075286dfe98`,
+expected bytes
+`27c0bb8cfa52f37971000a925a0b16820f22793f5df79f715dc901b7b44957b2`, verifier
+`681dc6ade6a8c3c1a81a782a4b300bd251e4b46c9df6961b1f6384a85153621f`,
+charter `faa68cc84997e36fc6df4c60e35bcca1e9b0ef665400e5d6bc9e465416b6ad54`,
+charter FSM
+`0f7c28023dc935ee3ebdacb29e1d95996698549a559f22f42f80ab1bebe20107`),
 and Rust target `20f615644034c302566cc584856c405401c5da09` (contract
 `314af8e9cd8a056ea48fc545d59678551e0edcfe40e428d697a9c4d5adbcdf06`, FSM
 `2c55ebba629dd60ace6f36491cba74585b8d051f8b6ccaa3d96663857af58275`)
@@ -49,6 +53,23 @@ with independent DESIGN GO `0691915385e23b82512b304995fa46022bfb1676`
 and formal/security DESIGN GO `c50fdd988d703304acc05a9d30f9e7b15e59f4a6`
 (`44ae1248c66f88cdfc5373eb9aadd3ef80bf6f176c7e45926369d09f7455f983`).
 Those reviews do not supply the pre-BBA proof identity defined below.
+
+The pre-BBA identity predecessor is
+`e5fa8b5dc552128ec507f1635c087ee88e0ca730` (contract
+`4e70d422e0a6004e73ad5a049b963984633a1fc67978267e968a7a20b7d703a4`, FSM
+`9e371074a623eb10f94d1d6ecf5347781fd1238822115a88546f2b617b87b60c`,
+Scry IR `bad90d0e848aa22c3313c89336e35e1bd6fbf6f5cc0b5906b0f7f10e703f1d3e`).
+Its independent review `441c4abcc77555f3e149ce5eaee8ed93e4af9030`
+(`92d7d5fa0c3fcc2326b78fe09a57d650a6c29a760c3f6e933d798a439c3ed71e`)
+and formal/security review `7e66bb2d4a25be767c11ae0c2673cc00dd057c4b`
+(`3d2ca2203b3912323467cfa2b9041eeb5a49d66007dc06a13c86aad75226485b`)
+are superseded as PASS only by the SmokeV2-row HOLDs
+`d7705996849b644d6c737136670f1e65b0c4ac66`
+(`d288028e5950261251a5a9f19f25a8148bd7f54de018af9a2a11318af36fc175`)
+and `2fea9613f7e5075a2f9b3968de58ba5db80e8ead`
+(`e56db0c6ffd079c9443df173c961a4716a4e74612780d63ffdee2c61440f4ab0`).
+This successor changes only those authority bindings; every projection equation
+and semantic law below is unchanged.
 
 The only positive source forms are empty-freeze, push-freeze,
 literal-append-freeze, and literal append whose semantic outcome is
