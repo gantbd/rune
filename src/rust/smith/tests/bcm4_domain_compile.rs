@@ -67,6 +67,36 @@ fn compile_real_scry_capture(label: &str) -> String {
     generated
 }
 
+fn run_generated_artifact(label: &str, program: &str) -> std::process::Output {
+    let directory = temp_dir(label);
+    let source_directory = directory.join("src");
+    std::fs::create_dir(&source_directory).expect("create generated artifact crate");
+    let shared = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("Smith and shared are workspace siblings")
+        .join("shared");
+    std::fs::write(
+        directory.join("Cargo.toml"),
+        format!(
+            "[package]\nname='bcm4-generated-artifact-test'\nversion='0.0.0'\nedition='2021'\n[dependencies]\nshared={{path={:?}}}\n",
+            shared
+        ),
+    )
+    .expect("write generated artifact manifest");
+    std::fs::write(
+        source_directory.join("main.rs"),
+        format!("{}\n{}", compile_real_scry_capture(label), program),
+    )
+    .expect("write generated artifact program");
+    let output = Command::new("cargo")
+        .args(["run", "--quiet", "--offline"])
+        .current_dir(&directory)
+        .output()
+        .expect("compile and run generated artifact");
+    std::fs::remove_dir_all(&directory).expect("remove generated artifact crate");
+    output
+}
+
 #[test]
 fn smith_compile_consumes_literal_one_embedded_ir4() {
     let generated = compile_real_scry_capture("literal-one");
@@ -83,6 +113,43 @@ fn smith_compile_consumes_resource_one_embedded_ir4() {
 fn smith_compile_consumes_literal_4097_embedded_ir4() {
     let generated = compile_real_scry_capture("literal-over");
     assert!(generated.contains("pub fn literal_over"));
+}
+
+#[test]
+fn generated_artifact_public_engrave_path_is_complete_rc4() {
+    let program = r#"
+fn be(bytes:&[u8])->u64{u64::from_be_bytes(bytes.try_into().unwrap())}
+fn check(receipt:&[u8],channel:u8,code:u8,fact0:u64,fact1:u64,output:&[u8]){
+    assert_eq!(&receipt[..8],b"RBCMRC04");
+    assert_eq!(&receipt[8..10],&4u16.to_be_bytes());
+    assert_eq!(receipt[74],channel);assert_eq!(receipt[75],code);
+    assert_eq!(be(&receipt[76..84]),fact0);assert_eq!(be(&receipt[84..92]),fact1);
+    assert_eq!(be(&receipt[92..100]),output.len() as u64);assert_eq!(&receipt[100..],output);
+}
+fn exact(value:&BcmBridge::ByteChunkMaterializeResultV4,binding:Option<&[u8]>)->Vec<u8>{
+    let ir4=shared::byte_chunk_materialize_v4::Ir4::decode(value.ir4()).unwrap();
+    let expected=shared::byte_chunk_materialize_v4::engrave(&ir4.derive_request(),binding).receipt;
+    let actual=value.engrave(binding);assert_eq!(actual,expected);actual
+}
+fn main(){
+    let literal=exact(&BcmBridge::literal_one(),None);
+    check(&literal,0,0,1,4096,&[1]);
+
+    let identity:[u8;32]=[0x4b,0xf5,0x12,0x2f,0x34,0x45,0x54,0xc5,0x3b,0xde,0x2e,0xbb,0x8c,0xd2,0xb7,0xe3,0xd1,0x60,0x0a,0xd6,0x31,0xc3,0x85,0xa5,0xd7,0xcc,0xe2,0x3c,0x77,0x85,0x45,0x9a];
+    let mut binding=Vec::new();binding.extend_from_slice(b"RBCMBI04");binding.extend_from_slice(&4u16.to_be_bytes());binding.extend_from_slice(&identity);binding.extend_from_slice(&1u64.to_be_bytes());binding.extend_from_slice(&0u64.to_be_bytes());binding.extend_from_slice(&1u64.to_be_bytes());binding.extend_from_slice(&1u32.to_be_bytes());binding.push(1);
+    let resource=exact(&BcmBridge::resource_one(),Some(&binding));
+    check(&resource,0,0,1,4096,&[1]);
+
+    let over=exact(&BcmBridge::literal_over(),None);
+    check(&over,3,1,4097,4096,&[]);
+}
+"#;
+    let output = run_generated_artifact("public-engrave", program);
+    assert!(
+        output.status.success(),
+        "generated artifact stderr: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
 }
 
 #[test]
