@@ -12,6 +12,8 @@ let usage =
       "  rune oracle --format rune";
       "  rune scry SOURCE [-o OUTPUT]";
       "  rune weave --profile PROFILE --entry ENTRY INPUT [-o OUTPUT]";
+      "  rune invoke --profile byte-chunk-materialize-v4 --entry ENTRY INPUT [--binding-hex BI4]";
+      "  rune invoke OBJECT.rune.obj [--binding-hex BI4]";
       "  rune invoke actor SOURCE --transcript RAET";
       "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
       "    [--binding-hex BI4]";
@@ -71,7 +73,21 @@ let () =
         (Composition_core.run_weave
            ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | "invoke" ->
-      exec (Filename.concat build_root "p1/invoke.exe") "invoke" (tail ())
+      let arguments = tail () in
+      let canonical =
+        match arguments with
+        | "--profile" :: _ -> true
+        | input :: _ ->
+            Composition_core.ends_with input ".rune"
+            || Composition_core.ends_with input ".rune.ir"
+            || Composition_core.ends_with input ".rune.obj"
+        | [] -> false
+      in
+      if canonical then
+        exit
+          (Composition_core.run_invoke
+             ~scry_path:(Filename.concat build_root "scry.exe") arguments)
+      else exec (Filename.concat build_root "p1/invoke.exe") "invoke" arguments
   | "engrave" ->
       exit
         (Composition_core.run_engrave

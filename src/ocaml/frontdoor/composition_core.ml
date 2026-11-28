@@ -317,6 +317,254 @@ let run_engrave ~scry_path arguments =
        "rune: engrave: MissingObjectEngraveImplementation: unavailable\n")
     2
 
+type invoke_command = {
+  invoke_kind : kind;
+  invoke_input : string;
+  invoke_profile : string option;
+  invoke_entry : string option;
+  invoke_binding_hex : string option;
+}
+
+let add_u8 buffer value = Buffer.add_char buffer (Char.chr value)
+
+let add_u16 buffer value =
+  add_u8 buffer ((value lsr 8) land 0xff);
+  add_u8 buffer (value land 0xff)
+
+let add_u32 buffer value =
+  for shift = 3 downto 0 do
+    add_u8 buffer
+      (Int32.to_int
+         (Int32.logand (Int32.shift_right_logical value (8 * shift)) 0xffl))
+  done
+
+let add_u64 buffer value =
+  for shift = 7 downto 0 do
+    add_u8 buffer
+      (Int64.to_int
+         (Int64.logand (Int64.shift_right_logical value (8 * shift)) 0xffL))
+  done
+
+let zero32 = String.make 32 '\000'
+let profile_authority = Weave_core.profile_digest
+let invoke_work_ceiling = 304_298L
+let invoke_memory_ceiling = 304_281L
+
+let invoke_argv_bytes arguments =
+  List.fold_left
+    (fun total token -> total + 2 + String.length token)
+    2 arguments
+
+let parse_invoke arguments =
+  let binding, core =
+    match List.rev arguments with
+    | hex :: "--binding-hex" :: rest -> (Some hex, List.rev rest)
+    | _ -> (None, arguments)
+  in
+  match core with
+  | [ "--profile"; profile; "--entry"; entry; input ]
+    when profile <> "" && entry <> "" ->
+      (match classify input with
+      | Some (Source | Typed_ir as kind) ->
+          Ok
+            { invoke_kind = kind; invoke_input = input;
+              invoke_profile = Some profile; invoke_entry = Some entry;
+              invoke_binding_hex = binding }
+      | Some Neutral_object | None -> Error (3, 1))
+  | [ input ] ->
+      (match classify input with
+      | Some Neutral_object ->
+          Ok
+            { invoke_kind = Neutral_object; invoke_input = input;
+              invoke_profile = None; invoke_entry = None;
+              invoke_binding_hex = binding }
+      | Some (Source | Typed_ir) | None -> Error (3, 1))
+  | _ -> Error (2, 1)
+
+let seal_private_receipt receipt =
+  let fd = Custody.anonymous_temp () in
+  Fun.protect
+    ~finally:(fun () -> try Unix.close fd with _ -> ())
+    (fun () ->
+      let bytes = Bytes.of_string receipt in
+      if not (Custody.write_once_at_zero fd bytes (Bytes.length bytes)) then
+        error "invoke" "ReceiptCustodyFailure" "private-receipt-write";
+      ignore (Unix.lseek fd 0 Unix.SEEK_SET);
+      let observed = Bytes.create (Bytes.length bytes) in
+      let rec read_all offset =
+        if offset < Bytes.length observed then
+          let count = Unix.read fd observed offset (Bytes.length observed - offset) in
+          if count = 0 then error "invoke" "ReceiptCustodyFailure" "private-receipt-read"
+          else read_all (offset + count)
+      in
+      read_all 0;
+      if observed <> bytes then
+        error "invoke" "ReceiptCustodyFailure" "private-receipt-mismatch";
+      Bytes.unsafe_to_string observed)
+
+let encode_invoke_receipt ~tool_sha ~object_sha ~binding_sha ~observation_sha
+    ~work ~memory ~result ~ordinal ~detail ~status ~stdout ~pre_stderr =
+  let buffer = Buffer.create 306 in
+  Buffer.add_string buffer "RUNEIV02";
+  add_u16 buffer 2;
+  add_u8 buffer 0;
+  Buffer.add_string buffer tool_sha;
+  Buffer.add_string buffer object_sha;
+  Buffer.add_string buffer binding_sha;
+  Buffer.add_string buffer observation_sha;
+  Buffer.add_string buffer profile_authority;
+  Buffer.add_string buffer profile_authority;
+  add_u64 buffer work;
+  add_u64 buffer memory;
+  add_u8 buffer result;
+  add_u16 buffer ordinal;
+  add_u16 buffer detail;
+  add_u16 buffer status;
+  add_u64 buffer (Int64.of_int (String.length stdout));
+  Buffer.add_string buffer (Finite_input_sha256.digest stdout);
+  add_u64 buffer (Int64.of_int (String.length pre_stderr));
+  Buffer.add_string buffer (Finite_input_sha256.digest pre_stderr);
+  let receipt = Buffer.contents buffer in
+  if String.length receipt <> 306 then
+    error "invoke" "ReceiptCustodyFailure" "receipt-size";
+  seal_private_receipt receipt
+
+let encode_observation ~object_sha ~entry result =
+  let rc4 = result.Byte_chunk_materialize_v4.receipt in
+  let metrics = result.Byte_chunk_materialize_v4.metrics in
+  let buffer = Buffer.create (152 + String.length entry + String.length rc4) in
+  Buffer.add_string buffer "RUNEBO01";
+  add_u16 buffer 1;
+  Buffer.add_string buffer object_sha;
+  Buffer.add_string buffer profile_authority;
+  Buffer.add_string buffer profile_authority;
+  add_u16 buffer (String.length entry);
+  Buffer.add_string buffer entry;
+  add_u32 buffer (Int32.of_int (String.length rc4));
+  Buffer.add_string buffer rc4;
+  add_u32 buffer 0l;
+  add_u16 buffer 0;
+  add_u16 buffer 0;
+  add_u32 buffer 0l;
+  add_u8 buffer metrics.structural_phase_steps;
+  add_u64 buffer metrics.payload_work;
+  add_u64 buffer (Int64.of_int metrics.output_memory);
+  add_u8 buffer metrics.phase_remaining;
+  add_u64 buffer metrics.payload_remaining;
+  add_u8 buffer metrics.result_field_remaining;
+  add_u8 buffer metrics.terminal_count;
+  Buffer.contents buffer
+
+let run_invoke ~scry_path arguments =
+  let argv_bytes = invoke_argv_bytes arguments in
+  let executable =
+    try Unix.realpath Sys.executable_name
+    with _ -> error "invoke" "InfrastructureUnavailable" "running-tool-identity"
+  in
+  let tool_bytes = read "invoke" ~maximum:(64 * 1024 * 1024) executable in
+  let tool_sha = Finite_input_sha256.digest tool_bytes in
+  let refuse ?(object_sha = zero32) ?(binding_sha = zero32) ?(pre_stderr = "")
+      ?(work = Int64.of_int argv_bytes) ?(memory = Int64.of_int (argv_bytes + 4096))
+      ordinal detail =
+    let receipt =
+      encode_invoke_receipt ~tool_sha ~object_sha ~binding_sha
+        ~observation_sha:zero32 ~work ~memory ~result:1 ~ordinal ~detail
+        ~status:2 ~stdout:"" ~pre_stderr
+    in
+    stop ~stderr_bytes:(pre_stderr ^ receipt) 2
+  in
+  if argv_bytes > 16_384 then refuse 2 2;
+  let command =
+    match parse_invoke arguments with Ok command -> command | Error (ordinal, detail) -> refuse ordinal detail
+  in
+  let profile, explicit_entry =
+    match (command.invoke_profile, command.invoke_entry) with
+    | Some profile, Some entry ->
+        if profile <> "byte-chunk-materialize-v4" then refuse 2 3;
+        (profile, Some entry)
+    | None, None -> ("byte-chunk-materialize-v4", None)
+    | _ -> refuse 2 1
+  in
+  let object_path, pre_stderr =
+    match command.invoke_kind with
+    | Source | Typed_ir as kind ->
+        (try
+           let ir = ensure_ir ~scry_path command.invoke_input kind in
+           let destination = derive_object ir in
+           let receipt =
+             weave_to_path ~profile
+               ~entry:(match explicit_entry with Some value -> value | None -> assert false)
+               ir destination
+           in
+           (destination, receipt)
+         with Stop child -> refuse ~pre_stderr:child.stderr_bytes 6 1)
+    | Neutral_object -> (command.invoke_input, "")
+  in
+  let object_bytes =
+    try read "invoke" ~maximum:Weave_core.max_object object_path
+    with Stop child -> refuse ~pre_stderr:child.stderr_bytes 4 1
+  in
+  let object_sha = Finite_input_sha256.digest object_bytes in
+  let entry, ir4 =
+    match Weave_core.inspect_object object_bytes with
+    | Ok value -> value
+    | Error ordinal -> refuse ~object_sha 8 ordinal
+  in
+  (match explicit_entry with Some expected when expected <> entry -> refuse ~object_sha 8 8 | _ -> ());
+  let binding =
+    match command.invoke_binding_hex with
+    | None -> None
+    | Some encoded when String.length encoded > 8_334 -> refuse ~object_sha 9 1
+    | Some encoded ->
+        (match Byte_chunk_materialize_v4.of_hex encoded with
+        | Ok bytes when String.length bytes <= 4_167 -> Some bytes
+        | _ -> refuse ~object_sha 9 2)
+  in
+  let binding_sha =
+    match binding with None -> zero32 | Some bytes -> Finite_input_sha256.digest bytes
+  in
+  let decoded_ir4 =
+    match Byte_chunk_materialize_v4.decode_ir4 ir4 with
+    | Ok value -> value
+    | Error _ -> refuse ~object_sha ~binding_sha 11 1
+  in
+  (match (decoded_ir4, binding) with
+  | Byte_chunk_materialize_v4.ByteChunkMaterializeV4
+      (Byte_chunk_materialize_v4.Literal _), Some _ ->
+      refuse ~object_sha ~binding_sha 10 1
+  | _ -> ());
+  let rq4 =
+    match Byte_chunk_materialize_v4.request_of_ir4 ir4 with
+    | Ok bytes -> bytes
+    | Error _ -> refuse ~object_sha ~binding_sha 11 1
+  in
+  let result = Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding in
+  let observation = encode_observation ~object_sha ~entry result in
+  let rc4 = result.Byte_chunk_materialize_v4.receipt in
+  let binding_length = match binding with None -> 0 | Some bytes -> String.length bytes in
+  let work =
+    Int64.of_int
+      (argv_bytes + String.length object_bytes + 14 + binding_length
+       + String.length ir4 + String.length rq4 + String.length rc4
+       + String.length observation + 306 + 1)
+    |> Int64.add result.metrics.payload_work
+  in
+  let memory =
+    Int64.of_int
+      (argv_bytes + String.length object_bytes + binding_length + String.length ir4
+       + String.length rq4 + String.length rc4 + String.length observation + 306 + 4096)
+  in
+  if Int64.compare work invoke_work_ceiling > 0 then
+    refuse ~object_sha ~binding_sha ~work:invoke_work_ceiling ~memory 13 1;
+  if Int64.compare memory invoke_memory_ceiling > 0 then
+    refuse ~object_sha ~binding_sha ~work ~memory:invoke_memory_ceiling 14 1;
+  let receipt =
+    encode_invoke_receipt ~tool_sha ~object_sha ~binding_sha
+      ~observation_sha:(Finite_input_sha256.digest observation) ~work ~memory
+      ~result:0 ~ordinal:0 ~detail:0 ~status:0 ~stdout:observation ~pre_stderr
+  in
+  { status = 0; stdout_bytes = observation; stderr_bytes = pre_stderr ^ receipt }
+
 let render result =
   output_string stdout result.stdout_bytes;
   output_string stderr result.stderr_bytes;
@@ -329,4 +577,5 @@ let invoke action =
 
 let run_scry ~scry_path arguments = render (invoke (fun () -> run_scry ~scry_path arguments))
 let run_weave ~scry_path arguments = render (invoke (fun () -> run_weave ~scry_path arguments))
+let run_invoke ~scry_path arguments = render (invoke (fun () -> run_invoke ~scry_path arguments))
 let run_engrave ~scry_path arguments = render (invoke (fun () -> run_engrave ~scry_path arguments))
