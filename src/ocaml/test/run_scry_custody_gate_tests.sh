@@ -12,6 +12,15 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 cp "$root/fsm/rune-parent-lifecycle-v1.machine.rune" "$tmp/source.rune"
 "$rune" scry "$tmp/source.rune" -o "$tmp/expected.rune.ir"
 
+ln -s source.rune "$tmp/source-link.rune"
+set +e
+"$rune" scry "$tmp/source-link.rune" -o "$tmp/source-link.rune.ir" \
+  >"$tmp/source-entry-link.out" 2>"$tmp/source-entry-link.err"
+source_entry_link_status=$?
+set -e
+test "$source_entry_link_status" -eq 2
+test ! -e "$tmp/source-link.rune.ir"
+
 mkdir "$tmp/real-parent"
 cp "$tmp/source.rune" "$tmp/real-parent/source.rune"
 ln -s real-parent "$tmp/link-parent"
