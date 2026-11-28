@@ -153,6 +153,10 @@ ordinal5_work=$(printf '%016x' $((33025 + 4413 + 4)))
 ordinal5_memory=$(printf '%016x' $((33025 + 264 + 4412 + 4096)))
 test "$(dd if="$tmp/ordinal5.receipt" bs=1 skip=195 count=8 2>/dev/null | xxd -p)" = "$ordinal5_work"
 test "$(dd if="$tmp/ordinal5.receipt" bs=1 skip=203 count=8 2>/dev/null | xxd -p)" = "$ordinal5_memory"
+test "$(dd if="$tmp/ordinal5.receipt" bs=1 skip=115 count=8 2>/dev/null | xxd -p)" = \
+  000000000000113c
+prefix_sha=$(dd if=/dev/zero bs=4412 count=1 2>/dev/null | shasum -a 256 | awk '{print $1}')
+test "$(dd if="$tmp/ordinal5.receipt" bs=1 skip=123 count=32 2>/dev/null | xxd -p -c 32)" = "$prefix_sha"
 
 printf '#!/bin/sh\ncat %s\nprintf x >&2\nexit 0\n' "$tmp/one-direct.obs" \
   >"$tmp/stderr-mismatch"
@@ -171,6 +175,16 @@ assert_refusal "$tmp/mismatch.receipt" 6 3
 "$artifact_qualifier" "$tmp/one-source" "$tmp/one-direct.obs" \
   --force-receipt-failure >"$tmp/ordinal7.receipt"
 assert_refusal "$tmp/ordinal7.receipt" 7 3
+
+set +e
+"$artifact_qualifier" "$tmp/one-source" "$tmp/one-direct.obs" \
+  --force-persistent-receipt-failure >"$tmp/persistent-seal.out" \
+  2>"$tmp/persistent-seal.err"
+persistent_seal_status=$?
+set -e
+test "$persistent_seal_status" -eq 2
+test ! -s "$tmp/persistent-seal.out"
+test ! -s "$tmp/persistent-seal.err"
 
 max_hex=$(dd if=/dev/zero bs=4096 count=1 2>/dev/null | xxd -p -c 4096 | tr -d '\n')
 max_entry=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee

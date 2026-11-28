@@ -52,11 +52,15 @@ run_mutant receipt-authority-drift src/ocaml/frontdoor/native_literal_core.ml \
 run_mutant fake-observation-equality src/ocaml/frontdoor/native_literal_core.ml \
   's/else if stdout <> expected_observation then/else if false then/'
 run_mutant bypass-receipt-seal src/ocaml/frontdoor/native_literal_core.ml \
-  's/      seal_artifact_execution_receipt receipt/      receipt/'
+  's/Sealed \(seal_artifact_execution_receipt receipt\)/Sealed receipt/'
 run_mutant one-buffer-peak src/ocaml/frontdoor/native_literal_core.ml \
   's/maximum_image \+ e \+ c \+ 4_096/maximum_image + e + 4_096/g'
 run_mutant omit-stderr-work src/ocaml/frontdoor/native_literal_core.ml \
   's/maximum_image \+ e \+ c \+ d \+ 5/maximum_image + e + c + 5/g'
+run_mutant fstat-only-output-bound src/ocaml/frontdoor/native_literal_core.ml \
+  's/Capture_bound \(Bytes\.unsafe_to_string prefix, maximum \+ 1\)/Capture_bound ("", maximum + 1)/'
+run_mutant publish-unsealed-receipt src/ocaml/frontdoor/native_literal_core.ml \
+  's/with _ -> EvidenceUnavailable/with _ -> Sealed custody/'
 run_mutant custody-mode-preparation-omitted src/ocaml/custody/custody_stubs.c \
   's/fchmod\(fd, 0700\) != 0/0 != 0/'
 run_mutant custody-mode-preparation-fails src/ocaml/custody/custody_stubs.c \

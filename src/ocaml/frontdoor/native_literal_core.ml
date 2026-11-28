@@ -391,20 +391,43 @@ let seal_artifact_execution_receipt receipt =
 
 type bounded_capture =
   | Captured of string
-  | Capture_bound of int
+  | Capture_bound of string * int
   | Capture_failed
+
+type sealed_artifact_evidence =
+  | Sealed of string
+  | EvidenceUnavailable
 
 let capture_bounded fd maximum =
   try
     let before = Unix.fstat fd in
     if before.Unix.st_kind <> Unix.S_REG then Capture_failed
-    else if before.Unix.st_size > maximum then Capture_bound (maximum + 1)
+    else if before.Unix.st_size > maximum then
+      let () = ignore (Unix.lseek fd 0 Unix.SEEK_SET) in
+      let prefix = Bytes.create maximum in
+      let rec read_prefix offset =
+        if offset = maximum then ()
+        else
+          let count = Unix.read fd prefix offset (maximum - offset) in
+          if count = 0 then invalid_arg "artifact capture truncated"
+          else read_prefix (offset + count)
+      in
+      read_prefix 0;
+      let excess = Bytes.create 1 in
+      if Unix.read fd excess 0 1 <> 1 then invalid_arg "artifact capture missing excess";
+      let after = Unix.fstat fd in
+      if before.Unix.st_dev <> after.Unix.st_dev
+         || before.Unix.st_ino <> after.Unix.st_ino
+         || before.Unix.st_size <> after.Unix.st_size
+      then Capture_failed
+      else Capture_bound (Bytes.unsafe_to_string prefix, maximum + 1)
     else
       let bytes = read_capture fd maximum in
       Captured bytes
   with _ -> Capture_failed
 
 let qualify_artifact ?(runtime_args = []) ?(force_receipt_failure = false)
+    ?(force_persistent_receipt_failure = false)
     ~artifact ~artifact_sha ~expected_observation () =
   let zero32 = String.make 32 '\000' in
   let e = String.length expected_observation in
@@ -432,7 +455,7 @@ let qualify_artifact ?(runtime_args = []) ?(force_receipt_failure = false)
   let seal_or_receipt_custody (receipt, stdout_inspected, stderr_inspected) =
     try
       if force_receipt_failure then invalid_arg "forced receipt custody";
-      seal_artifact_execution_receipt receipt
+      Sealed (seal_artifact_execution_receipt receipt)
     with _ ->
       let work = Int64.of_int (maximum_image + e + stdout_inspected + stderr_inspected + 5) in
       let memory = Int64.of_int (maximum_image + e + min stdout_inspected 4_412 + 4_096) in
@@ -441,7 +464,11 @@ let qualify_artifact ?(runtime_args = []) ?(force_receipt_failure = false)
           ~bound_artifact:true ~observation_sha:zero32 ~captured_status:0xffff
           ~stdout:None ~stderr:None ~stdout_inspected ~stderr_inspected ~work ~memory
       in
-      (try seal_artifact_execution_receipt custody with _ -> custody)
+      (try
+         if force_persistent_receipt_failure then
+           invalid_arg "forced persistent receipt custody";
+         Sealed (seal_artifact_execution_receipt custody)
+       with _ -> EvidenceUnavailable)
   in
   let settle ?(bound_artifact = false) ?(observation_sha = zero32)
       ?(captured_status = 0xffff) ?stdout ?stderr ?(stdout_inspected = 0)
@@ -534,15 +561,15 @@ let qualify_artifact ?(runtime_args = []) ?(force_receipt_failure = false)
                                   ~result:1 ~ordinal:4 ~detail:4 ~process_status:2
                                   ~work:33_029L
                                   ~memory:(Int64.of_int (maximum_image + e + 4_096)) ()
-                            | None, Capture_bound c, _ ->
+                            | None, Capture_bound (stdout, c), _ ->
                                 settle ~bound_artifact:true ~captured_status
-                                  ~stdout_inspected:c ~result:1 ~ordinal:5 ~detail:1
+                                  ~stdout ~stdout_inspected:c ~result:1 ~ordinal:5 ~detail:1
                                   ~process_status:2
                                   ~work:(Int64.of_int (maximum_image + c + 4))
                                   ~memory:(Int64.of_int (maximum_image + e + 4_412 + 4_096)) ()
-                            | None, Captured stdout, Capture_bound d ->
+                            | None, Captured stdout, Capture_bound (stderr, d) ->
                                 let c = String.length stdout in
-                                settle ~bound_artifact:true ~captured_status ~stdout
+                                settle ~bound_artifact:true ~captured_status ~stdout ~stderr
                                   ~stdout_inspected:c ~stderr_inspected:d
                                   ~result:1 ~ordinal:5 ~detail:2 ~process_status:2
                                   ~work:(Int64.of_int (maximum_image + c + d + 4))
