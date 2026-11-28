@@ -7,7 +7,7 @@ ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
-capture_names_before=$(find /tmp -maxdepth 1 -name 'rune-capture-*' -print | sort)
+capture_names_before=$(find /private/tmp -maxdepth 1 -name 'rune-capture-*' -print 2>/dev/null | sort)
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
 cp "$root/fsm/rune-parent-lifecycle-v1.machine.rune" "$tmp/source.rune"
@@ -97,7 +97,7 @@ while test "$iteration" -lt 64; do
   iteration=$((iteration + 1))
 done
 test -z "$(find "$tmp" -name '.rune-custody-*' -print)"
-capture_names_after=$(find /tmp -maxdepth 1 -name 'rune-capture-*' -print | sort)
+capture_names_after=$(find /private/tmp -maxdepth 1 -name 'rune-capture-*' -print 2>/dev/null | sort)
 test "$capture_names_after" = "$capture_names_before"
 
 echo 'PASS retained-parent no-follow custody, exact reuse, conflict, and no-replace race'
