@@ -136,4 +136,51 @@ test "$generic_rc" -eq 3
 test ! -s "$tmp/generic.out"
 test ! -e "$tmp/generic.rune.ir"
 
-echo "PASS bounded regular-file Scry custody, reuse, conflict, and refusals"
+expect_taxonomy_success() {
+  label=$1
+  body=$2
+  printf '(config taxonomy (%s))\n' "$body" >"$tmp/$label.rune"
+  "$rune" scry "$tmp/$label.rune"
+  test -s "$tmp/$label.rune.ir"
+}
+
+expect_taxonomy_refusal() {
+  label=$1
+  body=$2
+  printf '(config taxonomy (%s))\n' "$body" >"$tmp/$label.rune"
+  set +e
+  "$rune" scry "$tmp/$label.rune" >"$tmp/$label.out" 2>"$tmp/$label.err"
+  rc=$?
+  set -e
+  test "$rc" -eq 3
+  test ! -s "$tmp/$label.out"
+  test ! -e "$tmp/$label.rune.ir"
+}
+
+digest64=$(printf '%064d' 0)
+digest63=$(printf '%063d' 0)
+digest65=$(printf '%065d' 0)
+expect_taxonomy_success digest64 "source-sha256 $digest64"
+expect_taxonomy_refusal digest63 "source-sha256 $digest63"
+expect_taxonomy_refusal digest65 "source-sha256 $digest65"
+expect_taxonomy_refusal digest_upper "source-sha256 A${digest63}"
+expect_taxonomy_refusal digest_nonhex "source-sha256 g${digest63}"
+
+expect_taxonomy_success decimal_zero 'version 0'
+expect_taxonomy_success decimal_max 'version 18446744073709551615'
+expect_taxonomy_refusal decimal_overflow 'version 18446744073709551616'
+expect_taxonomy_refusal decimal_sign 'version +1'
+expect_taxonomy_refusal decimal_leading_zero 'version 01'
+
+# The exact field role, not value spelling, selects the validator.
+expect_taxonomy_success spelling_collision "source-sha25 A${digest63}"
+expect_taxonomy_refusal wrong_field "untyped-digest $(printf '%0129d' 0 | tr 0 a)"
+
+quoted128=$(printf '%0128d' 0 | tr 0 q)
+quoted8192=$(printf '%08192d' 0 | tr 0 q)
+quoted8193=$(printf '%08193d' 0 | tr 0 q)
+expect_taxonomy_success quoted128 "scope \"$quoted128\""
+expect_taxonomy_success quoted8192 "scope \"$quoted8192\""
+expect_taxonomy_refusal quoted8193 "scope \"$quoted8193\""
+
+echo "PASS bounded regular-file Scry custody, closed taxonomy, reuse, conflict, and refusals"

@@ -565,16 +565,44 @@ let lowercase_hex value =
     (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false)
     value
 
-let semantic_string_heads =
+let quoted_string_field_heads =
   [ "intent"; "values"; "outcomes"; "who"; "what"; "when"; "where";
     "why"; "how"; "extent"; "examples"; "precondition"; "rationale";
     "row-key-preimage"; "row-order"; "aggregate-preimage"; "path-law";
     "duplicate-law"; "scope" ]
 
+(* Closed public field-role table.  These are grammar roles, not spelling
+   heuristics: only an argument of a listed field head receives the role. *)
+let digest_hex_field_heads =
+  [ "DCBUILD3_sha256"; "DCCARGO3_sha256";
+    "a_joint_tree_sha256_or_zero"; "aggregate-sha256";
+    "b_joint_tree_sha256_or_zero"; "cargo_sha256"; "dc0g1_sha256";
+    "dc0g2_sha256"; "dc0i1_sha256"; "dc0p1_sha256"; "dc0s2_sha256";
+    "executable_sha256"; "fabric_sha256"; "inner_manifest_sha256_or_zero";
+    "ir-sha256"; "ir_sha256"; "mu_receipt_sha256";
+    "outer_dc0c1_sha256_or_zero"; "post_overlay_tree_sha256";
+    "proof_sha256"; "public_manifest_sha256"; "rustc_sha256";
+    "scry-executable-sha256"; "sha256"; "source-sha256";
+    "source_review_sha256"; "source_sha256"; "stage0_result_tree_sha256";
+    "stage1_result_tree_sha256"; "typed_ir_sha256"; "v2_contract_sha256";
+    "v2_fsm_sha256" ]
+
+let decimal_u64_field_heads =
+  [ "allocation-count"; "allocation_count"; "artifact-count";
+    "byte-length"; "capacity"; "child-count"; "child_evidence_count";
+    "count"; "detail"; "fact-count"; "input-length"; "ir-length";
+    "ir_length"; "item-count"; "length"; "limit"; "memory";
+    "offset"; "ordinal"; "phase"; "receipt-count"; "row-count";
+    "row_count"; "size"; "source-length"; "source_length";
+    "status"; "subject-count"; "target-row-count"; "tool-count";
+    "version"; "work" ]
+
 type public_atom_context =
   | Identifier
   | Semantic_string
   | Hex_payload
+  | Digest_hex
+  | Decimal_u64
   | Bcm_context
   | Literal_context
 
@@ -590,6 +618,21 @@ let check_public_atom_taxonomy sexp =
     if size > 8194 || size mod 2 <> 0 || not (lowercase_hex value) then
       refuse "typed HexPayload must be lowercase even hexadecimal of at most 8194 characters"
   in
+  let check_digest_hex value =
+    if String.length value <> 64 || not (lowercase_hex value) then
+      refuse "typed DigestHex64 must be exactly 64 lowercase hexadecimal characters"
+  in
+  let check_decimal_u64 value =
+    let size = String.length value in
+    let digits = size > 0 && String.for_all (function '0' .. '9' -> true | _ -> false) value in
+    let canonical = size = 1 || (size > 1 && value.[0] <> '0') in
+    let in_range =
+      size < 20 ||
+      (size = 20 && String.compare value "18446744073709551615" <= 0)
+    in
+    if not digits || not canonical || not in_range then
+      refuse "typed DecimalU64 must be canonical unsigned decimal in range 0..18446744073709551615"
+  in
   let rec walk context = function
     | Sexp.Atom value ->
         (match context with
@@ -597,6 +640,8 @@ let check_public_atom_taxonomy sexp =
              if String.length value > 8192 then
                refuse "semantic string bound exceeded (maximum 8192 bytes)"
          | Hex_payload -> check_hex_payload value
+         | Digest_hex -> check_digest_hex value
+         | Decimal_u64 -> check_decimal_u64 value
          | Identifier | Bcm_context | Literal_context -> check_identifier value)
     | Sexp.List values ->
         let head = match values with Sexp.Atom value :: _ -> Some value | _ -> None in
@@ -625,7 +670,9 @@ let check_public_atom_taxonomy sexp =
                else
                  match head with
                  | Some "entry" when index = List.length values - 1 -> Semantic_string
-                 | Some name when List.mem name semantic_string_heads -> Semantic_string
+                 | Some name when List.mem name quoted_string_field_heads -> Semantic_string
+                 | Some name when List.mem name digest_hex_field_heads && index = 1 -> Digest_hex
+                 | Some name when List.mem name decimal_u64_field_heads && index = 1 -> Decimal_u64
                  | _ -> Identifier
              in
              walk child_context child)
