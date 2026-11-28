@@ -194,6 +194,9 @@ let observation_of_plan ~object_sha plan =
     invalid_arg "native plan observation digest";
   observation
 
+(* Retired hosted image emitter retained temporarily as non-executable review history.
+   The live public route is Native_transducer_object -> Bounded_transducer_executor. *)
+(*
 let variable_word base value shift =
   Int32.logor base (Int32.shift_left (Int32.of_int value) shift)
 
@@ -296,6 +299,7 @@ let encode_image ~plan ~plan_sha ~object_sha =
   set_string image (cd + 141) (page_hash 0x4000 0x4000);
   set_string image (cd + 173) (page_hash 0x8000 0x20);
   Bytes.unsafe_to_string image
+*)
 
 let encode_receipt ~magic ~authority_sha ~input_sha ~output_sha ~work ~memory =
   let buffer = Buffer.create 129 in
