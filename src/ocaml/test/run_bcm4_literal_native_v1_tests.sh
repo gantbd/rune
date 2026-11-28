@@ -61,6 +61,22 @@ engrave_all_routes "$tmp/zero.rune" literal_zero zero
 make_literal "$tmp/one.rune" literal_one 01
 engrave_all_routes "$tmp/one.rune" literal_one one
 
+cp "$tmp/one.rune" "$tmp/default-source.rune"
+"$rune" engrave --target "$target" --profile byte-chunk-materialize-v4 \
+  --entry literal_one "$tmp/default-source.rune" 2>"$tmp/default-source.evidence"
+test -x "$tmp/default-source"
+cp "$tmp/one.rune.ir" "$tmp/default-ir.rune.ir"
+"$rune" engrave --target "$target" --profile byte-chunk-materialize-v4 \
+  --entry literal_one "$tmp/default-ir.rune.ir" 2>"$tmp/default-ir.evidence"
+test -x "$tmp/default-ir"
+cp "$tmp/one.rune.obj" "$tmp/default-object.rune.obj"
+"$rune" engrave --target "$target" "$tmp/default-object.rune.obj" \
+  2>"$tmp/default-object.evidence"
+test -x "$tmp/default-object"
+cmp "$tmp/one-source" "$tmp/default-source"
+cmp "$tmp/one-source" "$tmp/default-ir"
+cmp "$tmp/one-source" "$tmp/default-object"
+
 max_hex=$(dd if=/dev/zero bs=4096 count=1 2>/dev/null | xxd -p -c 4096 | tr -d '\n')
 make_literal "$tmp/max.rune" literal_max "$max_hex"
 engrave_all_routes "$tmp/max.rune" literal_max max
