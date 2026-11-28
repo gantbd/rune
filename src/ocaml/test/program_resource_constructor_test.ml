@@ -8,6 +8,15 @@ let require label actual expected =
   if actual <> expected then failwith (label ^ ": " ^ actual ^ " <> " ^ expected)
 
 let () =
+  List.iter (fun length ->
+    let value = String.init length (fun index -> Char.chr ((index * 37 + 11) land 255)) in
+    let state = Program_resource_constructor.Incremental_sha256.create () in
+    let split = length / 3 in
+    Program_resource_constructor.Incremental_sha256.update_substring state value 0 split;
+    Program_resource_constructor.Incremental_sha256.update_substring state value split (length - split);
+    if Program_resource_constructor.Incremental_sha256.finalize state <>
+       Finite_input_sha256.digest value then failwith "incremental SHA differential")
+    [0;1;63;64;65;4096;38650];
   let first = Program_resource_constructor.construct () in
   let second = Program_resource_constructor.construct () in
   if first.program <> second.program then failwith "nondeterministic RUNETP03";

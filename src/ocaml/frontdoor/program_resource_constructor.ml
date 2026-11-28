@@ -1,6 +1,82 @@
 let digest = Finite_input_sha256.digest
 let zero32 = String.make 32 '\000'
 
+module Incremental_sha256 = struct
+  type t = { h : int32 array; block : bytes; mutable used : int; mutable total : int64 }
+
+  let create () =
+    { h = [|0x6a09e667l;0xbb67ae85l;0x3c6ef372l;0xa54ff53al;
+           0x510e527fl;0x9b05688cl;0x1f83d9abl;0x5be0cd19l|];
+      block = Bytes.make 64 '\000'; used = 0; total = 0L }
+
+  let compress state =
+    let w = Array.make 64 0l in
+    for index = 0 to 15 do
+      let offset = 4 * index in
+      w.(index) <- Int32.logor
+        (Int32.shift_left (Int32.of_int (Char.code (Bytes.get state.block offset))) 24)
+        (Int32.logor
+           (Int32.shift_left (Int32.of_int (Char.code (Bytes.get state.block (offset + 1)))) 16)
+           (Int32.logor
+              (Int32.shift_left (Int32.of_int (Char.code (Bytes.get state.block (offset + 2)))) 8)
+              (Int32.of_int (Char.code (Bytes.get state.block (offset + 3))))))
+    done;
+    for index = 16 to 63 do
+      w.(index) <- Int32.add (Finite_input_sha256.small1 w.(index - 2))
+        (Int32.add w.(index - 7)
+           (Int32.add (Finite_input_sha256.small0 w.(index - 15)) w.(index - 16)))
+    done;
+    let a = ref state.h.(0) and b = ref state.h.(1) and c = ref state.h.(2)
+    and d = ref state.h.(3) and e = ref state.h.(4) and f = ref state.h.(5)
+    and g = ref state.h.(6) and hh = ref state.h.(7) in
+    for index = 0 to 63 do
+      let t1 = Int32.add !hh
+        (Int32.add (Finite_input_sha256.big1 !e)
+           (Int32.add (Finite_input_sha256.ch !e !f !g)
+              (Int32.add Finite_input_sha256.k.(index) w.(index)))) in
+      let t2 = Int32.add (Finite_input_sha256.big0 !a)
+        (Finite_input_sha256.maj !a !b !c) in
+      hh := !g; g := !f; f := !e; e := Int32.add !d t1;
+      d := !c; c := !b; b := !a; a := Int32.add t1 t2
+    done;
+    Array.iteri (fun index value -> state.h.(index) <- Int32.add state.h.(index) value)
+      [|!a;!b;!c;!d;!e;!f;!g;!hh|];
+    state.used <- 0
+
+  let update_substring state value offset length =
+    if offset < 0 || length < 0 || offset > String.length value - length then invalid_arg "sha slice";
+    if Int64.compare state.total (Int64.sub Int64.max_int (Int64.of_int length)) > 0 then
+      invalid_arg "sha length overflow";
+    state.total <- Int64.add state.total (Int64.of_int length);
+    for index = offset to offset + length - 1 do
+      Bytes.set state.block state.used value.[index]; state.used <- state.used + 1;
+      if state.used = 64 then compress state
+    done
+
+  let update state value = update_substring state value 0 (String.length value)
+
+  let finalize state =
+    let total = state.total in
+    Bytes.set state.block state.used '\128'; state.used <- state.used + 1;
+    if state.used > 56 then begin
+      Bytes.fill state.block state.used (64 - state.used) '\000'; compress state
+    end;
+    Bytes.fill state.block state.used (56 - state.used) '\000';
+    let bits = Int64.mul total 8L in
+    for index = 0 to 7 do
+      Bytes.set state.block (63 - index)
+        (Char.chr (Int64.to_int (Int64.logand (Int64.shift_right_logical bits (8 * index)) 0xffL)))
+    done;
+    compress state;
+    let out = Bytes.create 32 in
+    Array.iteri (fun index value -> for byte = 0 to 3 do
+      Bytes.set out (4 * index + byte)
+        (Char.chr (Int32.to_int (Int32.logand
+          (Int32.shift_right_logical value (24 - (8 * byte))) 0xffl)))
+    done) state.h;
+    Bytes.unsafe_to_string out
+end
+
 let add_u8 b value = Buffer.add_char b (Char.chr (value land 0xff))
 let add_u16 b value = add_u8 b (value lsr 8); add_u8 b value
 let add_u32 b value =
