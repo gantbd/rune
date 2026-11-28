@@ -8,9 +8,11 @@ rune="$root/bin/rune"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
+(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe \
+  ./p1/invoke.exe ./p1/byte_chunk_materialize_v4_cli.exe)
 
 zeros=$(printf '%08194d' 0)
+max_zeros=$(printf '%08192d' 0)
 cat >"$tmp/bcm4.domain.rune" <<EOF
 (domain BcmWeave
 (version 1)
@@ -20,6 +22,8 @@ cat >"$tmp/bcm4.domain.rune" <<EOF
 (functions
   (function literal_one (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex 01)))))
   (function resource_one (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (resource-slice (identity (sha256 4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a)) (resource-length (u64 1)) (offset (u64 0)) (length (u64 1))))))
+  (function literal_max (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex $max_zeros)))))
+  (function resource_max (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (resource-slice (identity (sha256 ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7)) (resource-length (u64 4096)) (offset (u64 0)) (length (u64 4096))))))
   (function literal_over (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex $zeros)))))
 )
 (codecs)
@@ -112,6 +116,16 @@ run_weave resource_one "$tmp/resource.object" "$tmp/resource.receipt"
 test "$(tail -c 71 "$tmp/resource.object" | head -c 8)" = RBCMIR04
 run_weave literal_over "$tmp/over.object" "$tmp/over.receipt"
 test "$(tail -c 4116 "$tmp/over.object" | head -c 8)" = RBCMIR04
+run_weave literal_max "$tmp/literal-max.object" "$tmp/literal-max.receipt"
+test "$(tail -c 4115 "$tmp/literal-max.object" | head -c 8)" = RBCMIR04
+run_weave resource_max "$tmp/resource-max.object" "$tmp/resource-max.receipt"
+test "$(tail -c 71 "$tmp/resource-max.object" | head -c 8)" = RBCMIR04
+"$rune" invoke byte-chunk-materialize-v4 --source "$tmp/bcm4.domain.rune" \
+  --entry literal_over >"$tmp/plus-one.rc4"
+test "$(wc -c <"$tmp/plus-one.rc4" | tr -d ' ')" -eq 201
+test "$(cut -c 149-152 "$tmp/plus-one.rc4")" = 0301
+test "$(cut -c 153-168 "$tmp/plus-one.rc4")" = 0000000000001001
+test "$(cut -c 169-184 "$tmp/plus-one.rc4")" = 0000000000001000
 
 cp "$tmp/literal.object" "$tmp/existing.object"
 existing_sha=$(shasum -a 256 "$tmp/existing.object" | awk '{print $1}')

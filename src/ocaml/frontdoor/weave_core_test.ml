@@ -39,6 +39,18 @@ let () =
   require
     (Weave_core.validate_object ~entry:"literal_one" ~payload object_bytes = Ok ())
     "valid object";
+  for length = 0 to String.length object_bytes - 1 do
+    require
+      (Weave_core.validate_object ~entry:"literal_one" ~payload
+         (String.sub object_bytes 0 length) <> Ok ())
+      (Printf.sprintf "truncation accepted at byte %d" length)
+  done;
+  for trailing = 1 to 16 do
+    require
+      (Weave_core.validate_object ~entry:"literal_one" ~payload
+         (object_bytes ^ String.make trailing '\000') = Error 14)
+      (Printf.sprintf "trailing bytes accepted at length %d" trailing)
+  done;
   require
     (Weave_core.validate_object ~entry:"literal_one" ~payload
        (mutate object_bytes 8 1) = Error 2)
