@@ -165,9 +165,11 @@ let run_scry ~scry_path arguments =
       { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
 let parse_weave = function
-  | [ "--profile"; profile; "--entry"; entry; input ] ->
+  | [ "--profile"; profile; "--entry"; entry; input ]
+    when profile <> "" && entry <> "" ->
       (profile, entry, input, None)
-  | [ "--profile"; profile; "--entry"; entry; input; "-o"; output ] ->
+  | [ "--profile"; profile; "--entry"; entry; input; "-o"; output ]
+    when profile <> "" && entry <> "" ->
       (profile, entry, input, Some output)
   | _ -> error "weave" "InvocationMalformed" "provide-profile-entry-and-input"
 
@@ -189,9 +191,11 @@ let parse_engrave arguments =
   match arguments with
   | [ input ] -> (None, None, input, None)
   | [ input; "-o"; output ] -> (None, None, input, Some output)
-  | [ "--profile"; profile; "--entry"; entry; input ] ->
+  | [ "--profile"; profile; "--entry"; entry; input ]
+    when profile <> "" && entry <> "" ->
       (Some profile, Some entry, input, None)
-  | [ "--profile"; profile; "--entry"; entry; input; "-o"; output ] ->
+  | [ "--profile"; profile; "--entry"; entry; input; "-o"; output ]
+    when profile <> "" && entry <> "" ->
       (Some profile, Some entry, input, Some output)
   | _ -> error "engrave" "InvocationMalformed" "provide-canonical-input"
 

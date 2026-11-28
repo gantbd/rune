@@ -71,6 +71,43 @@ test ! -e "$tmp/missing.rune.ir"
 test ! -e "$tmp/missing.rune.obj"
 grep -q 'InvocationMalformed' "$tmp/missing.err"
 
+for phase in weave engrave; do
+  for empty_field in profile entry; do
+    cp "$tmp/sample.rune" "$tmp/empty-$phase-$empty_field.rune"
+    if [ "$empty_field" = profile ]; then profile=''; entry=literal_one
+    else profile=byte-chunk-materialize-v4; entry=''; fi
+    set +e
+    "$rune" "$phase" --profile "$profile" --entry "$entry" \
+      "$tmp/empty-$phase-$empty_field.rune" \
+      >"$tmp/empty-$phase-$empty_field.out" \
+      2>"$tmp/empty-$phase-$empty_field.err"
+    empty_status=$?
+    set -e
+    test "$empty_status" -eq 2
+    test ! -s "$tmp/empty-$phase-$empty_field.out"
+    test ! -e "$tmp/empty-$phase-$empty_field.rune.ir"
+    test ! -e "$tmp/empty-$phase-$empty_field.rune.obj"
+    test "$(cat "$tmp/empty-$phase-$empty_field.err")" = \
+      "rune: $phase: InvocationMalformed: $(if [ "$phase" = weave ]; then printf provide-profile-entry-and-input; else printf provide-canonical-input; fi)"
+
+    cp "$tmp/sample.rune.ir" "$tmp/empty-$phase-$empty_field.rune.ir"
+    ir_before=$(shasum -a 256 "$tmp/empty-$phase-$empty_field.rune.ir" | awk '{print $1}')
+    set +e
+    "$rune" "$phase" --profile "$profile" --entry "$entry" \
+      "$tmp/empty-$phase-$empty_field.rune.ir" \
+      >"$tmp/empty-ir-$phase-$empty_field.out" \
+      2>"$tmp/empty-ir-$phase-$empty_field.err"
+    empty_ir_status=$?
+    set -e
+    test "$empty_ir_status" -eq 2
+    test ! -s "$tmp/empty-ir-$phase-$empty_field.out"
+    test "$ir_before" = "$(shasum -a 256 "$tmp/empty-$phase-$empty_field.rune.ir" | awk '{print $1}')"
+    test ! -e "$tmp/empty-$phase-$empty_field.rune.obj"
+    test "$(cat "$tmp/empty-ir-$phase-$empty_field.err")" = \
+      "rune: $phase: InvocationMalformed: $(if [ "$phase" = weave ]; then printf provide-profile-entry-and-input; else printf provide-canonical-input; fi)"
+  done
+done
+
 cp "$tmp/sample.rune.ir" "$tmp/conflict.rune.ir"
 printf 'conflict' >"$tmp/conflict.rune.obj"
 before=$(shasum -a 256 "$tmp/conflict.rune.obj" | awk '{print $1}')
