@@ -24,6 +24,11 @@
  (action
   (bash "SCRY=%{dep:../scry.exe} RUNE=%{dep:../frontdoor/rune.exe} INVOKE=%{dep:../p1/invoke.exe} bash %{dep:run_bcm4_rune_native_bridge_tests.sh}")))
 
+(test
+ (name program_resource_constructor_test)
+ (modules program_resource_constructor_test)
+ (libraries rune_frontdoor_core finite_input_p1_lib))
+
 (executable
  (name finite_input_order_test)
  (modules finite_input_order_test)
