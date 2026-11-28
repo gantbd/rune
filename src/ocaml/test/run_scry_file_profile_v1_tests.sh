@@ -66,7 +66,10 @@ for input in "$tmp/link.rune" "$tmp/directory.rune" "$tmp/fifo.rune"; do
   test ! -e "$input.ir"
 done
 
-dd if=/dev/zero of="$tmp/over.rune" bs=131073 count=1 2>/dev/null
+printf '(config overbound (value ok))' >"$tmp/over.rune"
+over_prefix=$(wc -c <"$tmp/over.rune" | tr -d ' ')
+dd if=/dev/zero bs=1 count=$((131073 - over_prefix)) 2>/dev/null | \
+  tr '\000' ' ' >>"$tmp/over.rune"
 set +e
 "$rune" scry "$tmp/over.rune" >"$tmp/over.out" 2>"$tmp/over.err"
 over_rc=$?
