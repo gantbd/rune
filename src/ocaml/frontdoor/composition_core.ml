@@ -47,32 +47,42 @@ let publish_or_reuse phase ~maximum path bytes =
     else error phase "CustodyFailure" "atomic-publication-failed"
 
 let run_process executable arguments =
-  let stdout_path = Filename.temp_file "rune-compose-" ".out" in
-  let stderr_path = Filename.temp_file "rune-compose-" ".err" in
+  let out_fd = Custody.anonymous_temp () in
+  let err_fd = Custody.anonymous_temp () in
   let cleanup () =
-    (try Sys.remove stdout_path with _ -> ());
-    (try Sys.remove stderr_path with _ -> ())
+    (try Unix.close out_fd with _ -> ());
+    (try Unix.close err_fd with _ -> ())
+  in
+  let read_capture fd maximum =
+    let before = Unix.fstat fd in
+    if before.Unix.st_kind <> Unix.S_REG || before.Unix.st_size > maximum then
+      error "scry" "PhaseRefused" "bounded-child-capture-required";
+    ignore (Unix.lseek fd 0 Unix.SEEK_SET);
+    let bytes = Bytes.create before.Unix.st_size in
+    let rec read_all offset =
+      if offset = Bytes.length bytes then ()
+      else
+        let count = Unix.read fd bytes offset (Bytes.length bytes - offset) in
+        if count = 0 then error "scry" "PhaseRefused" "complete-child-capture-required"
+        else read_all (offset + count)
+    in
+    read_all 0;
+    let after = Unix.fstat fd in
+    if before.Unix.st_dev <> after.Unix.st_dev
+       || before.Unix.st_ino <> after.Unix.st_ino
+       || before.Unix.st_size <> after.Unix.st_size
+    then error "scry" "PhaseRefused" "stable-child-capture-required";
+    Bytes.unsafe_to_string bytes
   in
   Fun.protect ~finally:cleanup (fun () ->
-      let out_fd = Unix.openfile stdout_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
-      let err_fd = Unix.openfile stderr_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
       let pid =
         try Unix.create_process executable (Array.of_list ("scry" :: arguments))
               Unix.stdin out_fd err_fd
-        with _ ->
-          Unix.close out_fd;
-          Unix.close err_fd;
-          error "scry" "PhaseRefused" "qualified-scry-unavailable"
+        with _ -> error "scry" "PhaseRefused" "qualified-scry-unavailable"
       in
-      Unix.close out_fd;
-      Unix.close err_fd;
       let _, process_status = Unix.waitpid [] pid in
-      let stdout_bytes =
-        match Weave_core.read_file stdout_path with Ok value -> value | Error _ -> assert false
-      in
-      let stderr_bytes =
-        match Weave_core.read_file stderr_path with Ok value -> value | Error _ -> assert false
-      in
+      let stdout_bytes = read_capture out_fd 131_072 in
+      let stderr_bytes = read_capture err_fd 65_536 in
       let status =
         match process_status with
         | Unix.WEXITED value -> value

@@ -84,6 +84,8 @@ while test "$iteration" -lt 64; do
   wait "$rune_pid"
   rune_status=$?
   set -e
+  test ! -e "/tmp/rune-capture-$rune_pid-1"
+  test ! -e "/tmp/rune-capture-$rune_pid-2"
   if test "$creator_status" -eq 0; then
     test "$rune_status" -eq 2
     test "$(cat "$destination")" = sentinel

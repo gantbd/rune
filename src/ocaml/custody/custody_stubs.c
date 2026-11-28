@@ -72,6 +72,15 @@ static int open_parent(const char *path, char **basename) {
   return dirfd;
 }
 
+CAMLprim value caml_rune_custody_anonymous_temp(value unit) {
+  CAMLparam1(unit);
+  char path[] = "/tmp/rune-capture-XXXXXX";
+  int fd = mkstemp(path);
+  if (fd < 0) fail_errno("capture-create");
+  if (unlink(path) != 0) { close(fd); fail_errno("capture-unlink"); }
+  CAMLreturn(Val_int(fd));
+}
+
 CAMLprim value caml_rune_custody_read_regular(value v_path, value v_maximum) {
   CAMLparam2(v_path, v_maximum);
   CAMLlocal1(result);
@@ -124,31 +133,31 @@ static int compare_existing(int dirfd, const char *basename,
   int fd;
   if (fstatat(dirfd, basename, &entry, AT_SYMLINK_NOFOLLOW) != 0) {
     if (errno == ENOENT) return 0;
-    fail_errno("destination-stat");
+    return -4;
   }
-  if (!S_ISREG(entry.st_mode)) caml_failwith("destination-kind");
+  if (!S_ISREG(entry.st_mode)) return -3;
   if (entry.st_size < 0 || (uint64_t)entry.st_size > maximum)
-    caml_failwith("destination-bound");
+    return -2;
   fd = openat(dirfd, basename, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
   if (fd < 0 || fstat(fd, &opened) != 0 || !same_identity(&entry, &opened)) {
-    if (fd >= 0) close(fd); fail_errno("destination-open");
+    if (fd >= 0) close(fd); return -4;
   }
   buffer = malloc(length + 1);
-  if (buffer == NULL) { close(fd); fail_errno("destination-buffer"); }
+  if (buffer == NULL) { close(fd); return -4; }
   while (used <= length) {
     count = read(fd, buffer + used, length + 1 - used);
-    if (count < 0) { if (errno == EINTR) continue; free(buffer); close(fd); fail_errno("destination-read"); }
+    if (count < 0) { if (errno == EINTR) continue; free(buffer); close(fd); return -4; }
     if (count == 0) break;
     used += (size_t)count;
   }
   if (fstat(fd, &after) != 0 || !same_snapshot(&opened, &after)
       || fstatat(dirfd, basename, &final_entry, AT_SYMLINK_NOFOLLOW) != 0
       || !same_identity(&opened, &final_entry)) {
-    free(buffer); close(fd); caml_failwith("destination-changed");
+    free(buffer); close(fd); return -4;
   }
   close(fd);
   if (used != length || memcmp(buffer, bytes, length) != 0) {
-    free(buffer); caml_failwith("destination-conflict");
+    free(buffer); return -1;
   }
   free(buffer);
   return 1;
@@ -161,11 +170,20 @@ CAMLprim value caml_rune_custody_publish_or_reuse(value v_path, value v_bytes,
   size_t length = caml_string_length(v_bytes), maximum = Long_val(v_maximum), offset = 0;
   char *basename = NULL, temporary[96];
   int dirfd = -1, fd = -1;
+  int existing;
   ssize_t count;
   static unsigned long counter = 0;
   if (length > maximum) caml_failwith("output-bound");
   dirfd = open_parent(path, &basename);
-  if (compare_existing(dirfd, basename, bytes, length, maximum)) goto success;
+  existing = compare_existing(dirfd, basename, bytes, length, maximum);
+  if (existing == 1) goto success;
+  if (existing < 0) {
+    free(basename); close(dirfd);
+    if (existing == -1) caml_failwith("destination-conflict");
+    if (existing == -2) caml_failwith("destination-bound");
+    if (existing == -3) caml_failwith("destination-kind");
+    caml_failwith("destination-changed");
+  }
   snprintf(temporary, sizeof(temporary), ".rune-custody-%ld-%lu", (long)getpid(), ++counter);
   fd = openat(dirfd, temporary, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
   if (fd < 0) goto fail;
@@ -184,7 +202,10 @@ CAMLprim value caml_rune_custody_publish_or_reuse(value v_path, value v_bytes,
     int saved = errno;
     unlinkat(dirfd, temporary, 0);
     errno = saved;
-    if (errno == EEXIST && compare_existing(dirfd, basename, bytes, length, maximum)) goto success;
+    if (errno == EEXIST) {
+      existing = compare_existing(dirfd, basename, bytes, length, maximum);
+      if (existing == 1) goto success;
+    }
     goto fail;
   }
 success:
