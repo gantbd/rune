@@ -31,6 +31,7 @@ test -s "$tmp/literal.rune.ir"
 test -s "$tmp/literal.rune.obj"
 test "$(wc -c <"$tmp/source.evidence" | tr -d ' ')" -eq 713
 test "$(dd if="$tmp/source.obs" bs=1 count=8 2>/dev/null)" = RUNEBO01
+test "$(dd if="$tmp/source.obs" bs=1 skip=197 count=1 2>/dev/null | xxd -p)" = 00
 test "$(dd if="$tmp/source.evidence" bs=1 count=8 2>/dev/null)" = RUNEWR01
 test "$(tail -c 306 "$tmp/source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNEIV02
 
@@ -107,6 +108,8 @@ test ! -s "$tmp/surplus.out"
 test ! -s "$tmp/odd.out"
 test "$(wc -c <"$tmp/surplus.err" | tr -d ' ')" -eq 306
 test "$(wc -c <"$tmp/odd.err" | tr -d ' ')" -eq 306
+test "$(dd if="$tmp/surplus.err" bs=1 skip=220 count=2 2>/dev/null | xxd -p)" = 000a
+test "$(dd if="$tmp/odd.err" bs=1 skip=220 count=2 2>/dev/null | xxd -p)" = 0009
 
 cp "$tmp/literal.rune.obj" "$tmp/malformed.rune.obj"
 printf '58' | xxd -r -p | dd of="$tmp/malformed.rune.obj" bs=1 seek=0 conv=notrunc 2>/dev/null
@@ -117,6 +120,7 @@ set -e
 test "$malformed_status" -eq 2
 test ! -s "$tmp/malformed.out"
 test "$(wc -c <"$tmp/malformed.err" | tr -d ' ')" -eq 306
+test "$(dd if="$tmp/malformed.err" bs=1 skip=220 count=2 2>/dev/null | xxd -p)" = 0008
 
 cp "$tmp/literal.rune" "$tmp/conflict.rune"
 printf conflict >"$tmp/conflict.rune.obj"
@@ -141,5 +145,6 @@ source_file="$ocaml/frontdoor/composition_core.ml"
 test "$(grep -c 'match Weave_core.inspect_object object_bytes with' "$source_file")" -eq 1
 test "$(grep -c 'Byte_chunk_materialize_v4.request_of_ir4 ir4' "$source_file")" -eq 1
 test "$(grep -c 'let result = Byte_chunk_materialize_v4.invoke' "$source_file")" -eq 1
+test "$(grep -c '^  seal_private_receipt receipt$' "$source_file")" -eq 1
 
 echo 'PASS BCM4 ObjectInvoke source IR object equivalence, observations, receipts, bounds, refusals, custody, and one-K path'
