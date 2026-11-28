@@ -8,7 +8,7 @@
     (when "before Scry Weave Invoke or Engrave")
     (where "canonical rune oracle grounding boundary")
     (why "a convenient facade must preserve phase laws and state current capability honestly")
-    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and Scry IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a")
+    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836")
     (extent "DEV file composition doctrine only; no object Invoke backend native production or self-hosting claim")
     (examples "rune scry program.rune" "rune weave --profile byte-chunk-materialize-v4 --entry literal_one program.rune" "rune engrave program.rune.obj"))
   (surface activated
@@ -18,11 +18,11 @@
     (entry weave guidance "L04 Weave alone validates canonical typed IR plus explicit profile and entry and emits RUNEFAB1 with unchanged RUNEWR01; source convenience first calls Scry once and passes exact IR to the same strict Weave kernel; profile and entry are never inferred")
     (entry naming guidance "L05 exact longest suffix selects kind without content sniffing: .rune source .rune.ir typed IR and .rune.obj neutral object; x.rune becomes x.rune.ir then x.rune.obj and explicit -o changes only the current final phase output")
     (entry custody guidance "L06 absent outputs publish atomically without replacement; existing outputs are independently recomputed or validated and only exact bytes reuse; conflict refuses without overwrite; completed IR and object checkpoints survive downstream refusal and paths never enter semantic identity")
-    (entry engrave guidance "L07 canonical rune engrave accepts source typed IR or neutral object by suffix, creates or validates any missing canonical intermediates, then currently refuses MissingObjectEngraveImplementation with zero final artifact; Smith projections and native candidates are not canonical final Engrave artifacts")
+    (entry engrave guidance "L07 canonical rune engrave requires explicit profile and entry for source or typed IR input while a neutral object is self-bound; it creates or validates missing canonical intermediates then refuses MissingObjectEngraveImplementation with zero final artifact; Smith projections and native candidates are not canonical final artifacts")
     (entry invoke guidance "L08 general object Invoke is not operational; existing finite admitted Invoke slices remain separate and cannot be misrepresented as the complete neutral-object runtime")
     (entry boolean guidance "L09 Boolean law requires total bounded deterministic complete-input behavior exact first refusal zero partial phase output checked arithmetic and no normalization repair fallback content inference profile inference or duplicated kernel")
     (entry epistemic guidance "L10 Maybe may investigate and propose but cannot choose a Boolean decode; Mu is explicit human authorization and cannot change bytes bounds or capability facts; Holofractal preservation means finite obligations survive each admitted phase and does not claim unbounded recursion")
-    (entry safe-use guidance "L11 bind this Oracle identity then use Scry for source Weave for typed IR and Engrave only with the expectation of current terminal refusal; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability")
+    (entry safe-use guidance "L11 bind this Oracle identity then supply exact profile and entry for every source or typed IR Weave and Engrave route; use object Engrave only with the expectation of terminal refusal; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability")
     (entry maturity guidance "L12 current DEV availability is canonical Scry file custody and BCM4 source-or-IR composition to exact .rune.obj; general object Invoke object Engrave native final executable VM backend breadth production release and self-hosting remain unavailable or Deferred and must never be simulated"))
   (concern rune-safe-use)
   (foundations
