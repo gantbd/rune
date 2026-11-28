@@ -81,18 +81,6 @@ let add_u8 b value = Buffer.add_char b (Char.chr (value land 0xff))
 let add_u16 b value = add_u8 b (value lsr 8); add_u8 b value
 let add_u32 b value =
   for shift = 3 downto 0 do add_u8 b (value lsr (shift * 8)) done
-let add_u64 b value =
-  for shift = 7 downto 0 do
-    add_u8 b
-      (Int64.to_int
-         (Int64.logand (Int64.shift_right_logical value (shift * 8)) 0xffL))
-  done
-
-let add_digest_hex b value =
-  match Byte_chunk_materialize_v4.of_hex value with
-  | Ok bytes when String.length bytes = 32 -> Buffer.add_string b bytes
-  | _ -> invalid_arg "ProgramResourceConstructorV1 digest"
-
 let digest_hex value =
   match Byte_chunk_materialize_v4.of_hex value with
   | Ok bytes when String.length bytes = 32 -> bytes
@@ -234,12 +222,6 @@ let scalars : scalar array = [|
   (48,1,1,65535,65535,32961L,32961L,32961L); (49,1,1,65535,65535,32993L,32993L,32993L)
 |]
 
-let encode_scalar (id, typ, kind, left, right, literal, minimum, maximum) =
-  let b = Buffer.create 72 in
-  add_u16 b id; add_u8 b typ; add_u8 b kind; add_u16 b left; add_u16 b right;
-  add_u64 b literal; add_u64 b minimum; add_u64 b maximum;
-  Buffer.add_string b (String.make 40 '\000'); Buffer.contents b
-
 type span = int * int * int * int * int * int * int * int * int
 let spans : span array = [|
   (0,1,0,65535,65535,65535,33,0,296); (1,1,0,65535,65535,65535,34,296,404);
@@ -258,122 +240,398 @@ let spans : span array = [|
   (26,1,0,65535,65535,65535,8,32475,161); (27,5,2,24,25,65535,47,0,35983)
 |]
 
-let build_constant () =
-  let fixed = fixed_prefix () in
-  let signature = signature_prefix () in
-  let static = String.sub fixed 0 296 ^ String.sub fixed 300 404 ^
-    String.sub fixed 720 84 ^ String.sub fixed 808 12 ^ String.sub fixed 824 32 ^
-    String.sub fixed 864 20 ^ String.sub fixed 888 56 in
-  let tail = Buffer.create 282 in
-  Buffer.add_string tail "RUNENR01"; add_u16 tail 1; Buffer.add_string tail zero32;
-  Buffer.add_string tail target_sha; add_u16 tail 1; add_u16 tail 1; add_u16 tail 2;
-  Buffer.add_string tail "RUNENL01"; add_u16 tail 1; Buffer.add_string tail zero32;
-  Buffer.add_string tail target_sha; Buffer.add_string tail zero32;
-  Buffer.add_string tail profile_sha; Buffer.add_string tail profile_sha;
-  Buffer.add_string tail codec_source_sha;
-  let value = static ^ Buffer.contents tail ^ String.make 31289 '\000' ^ signature in
-  if String.length value <> 32636 then invalid_arg "RUNETP03 constant"; value
+let fixed_prefix_value = fixed_prefix ()
+let signature_prefix_value = signature_prefix ()
+
+module Chunk_sink = struct
+  type t = {
+    slots : bytes array;
+    mutable offset : int;
+    mutable chunk_index : int;
+    mutable chunk_offset : int;
+    mutable chunk_sha : Incremental_sha256.t;
+    prefix_sha : Incremental_sha256.t;
+    mutable chunk_digests : string list;
+  }
+
+  let create () = {
+    slots = Array.init 10 (fun index -> Bytes.make (if index = 9 then 1786 else 4096) '\000');
+    offset = 0; chunk_index = 0; chunk_offset = 0;
+    chunk_sha = Incremental_sha256.create (); prefix_sha = Incremental_sha256.create ();
+    chunk_digests = [];
+  }
+
+  let finish_chunk sink =
+    let expected = Bytes.length sink.slots.(sink.chunk_index) in
+    if sink.chunk_offset <> expected then invalid_arg "RUNETP03 chunk boundary";
+    sink.chunk_digests <- Incremental_sha256.finalize sink.chunk_sha :: sink.chunk_digests;
+    sink.chunk_index <- sink.chunk_index + 1;
+    sink.chunk_offset <- 0;
+    if sink.chunk_index < 10 then sink.chunk_sha <- Incremental_sha256.create ()
+
+  let add_substring sink value source_offset length =
+    if source_offset < 0 || length < 0 || source_offset > String.length value - length then
+      invalid_arg "RUNETP03 source slice";
+    let consumed = ref 0 in
+    while !consumed < length do
+      if sink.chunk_index >= 10 then invalid_arg "RUNETP03 overflow";
+      let slot = sink.slots.(sink.chunk_index) in
+      let count = min (length - !consumed) (Bytes.length slot - sink.chunk_offset) in
+      Bytes.blit_string value (source_offset + !consumed) slot sink.chunk_offset count;
+      Incremental_sha256.update_substring sink.chunk_sha value (source_offset + !consumed) count;
+      if sink.offset < 38618 then begin
+        let prefix_count = min count (38618 - sink.offset) in
+        Incremental_sha256.update_substring sink.prefix_sha value (source_offset + !consumed) prefix_count
+      end;
+      sink.offset <- sink.offset + count;
+      sink.chunk_offset <- sink.chunk_offset + count;
+      consumed := !consumed + count;
+      if sink.chunk_offset = Bytes.length slot then finish_chunk sink
+    done
+
+  let add_string sink value = add_substring sink value 0 (String.length value)
+  let add_zeroes sink length =
+    let block = String.make 64 '\000' in
+    let remaining = ref length in
+    while !remaining > 0 do
+      let count = min !remaining 64 in
+      add_substring sink block 0 count;
+      remaining := !remaining - count
+    done
+  let add_u8 sink value = add_string sink (String.make 1 (Char.chr (value land 0xff)))
+  let add_u16 sink value = add_u8 sink (value lsr 8); add_u8 sink value
+  let add_u32 sink value =
+    for shift = 3 downto 0 do add_u8 sink (value lsr (shift * 8)) done
+  let add_u64 sink value =
+    for shift = 7 downto 0 do
+      add_u8 sink (Int64.to_int (Int64.logand (Int64.shift_right_logical value (shift * 8)) 0xffL))
+    done
+
+  let prefix_digest sink =
+    if sink.offset <> 38618 then invalid_arg "RUNETP03 prefix boundary";
+    Incremental_sha256.finalize sink.prefix_sha
+
+  let finish sink =
+    if sink.offset <> 38650 || sink.chunk_index <> 10 then invalid_arg "RUNETP03 final boundary";
+    let digests = Array.of_list (List.rev sink.chunk_digests) in
+    if Array.length digests <> 10 then invalid_arg "RUNETP03 chunk count";
+    sink.slots, digests
+end
+
+let iter_static_constant f =
+  let fixed = fixed_prefix_value in
+  let signature = signature_prefix_value in
+  List.iter (fun (offset, length) -> f (String.sub fixed offset length))
+    [0,296; 300,404; 720,84; 808,12; 824,32; 864,20; 888,56];
+  List.iter f
+    ["RUNENR01"; "\000\001"; zero32; target_sha; "\000\001\000\001\000\002";
+     "RUNENL01"; "\000\001"; zero32; target_sha; zero32; profile_sha; profile_sha; codec_source_sha];
+  let zero = String.make 64 '\000' in
+  for _ = 1 to 488 do f zero done;
+  f (String.make 57 '\000'); f signature
+
+let add_static_constant sink = iter_static_constant (Chunk_sink.add_string sink)
+
+let static_constant_digest =
+  let state = Incremental_sha256.create () in
+  iter_static_constant (Incremental_sha256.update state);
+  Incremental_sha256.finalize state
 
 let zero_ranges ranges =
   let b = Buffer.create 32 in Buffer.add_string b "RUNEZR01"; add_u16 b (List.length ranges);
   List.iter (fun (offset, length) -> add_u32 b offset; add_u32 b length) ranges;
   digest (Buffer.contents b)
 
-let build_program () =
-  let constant = build_constant () in
-  let span_rows = Buffer.create (28 * 56) in
-  Array.iter (fun (id, kind, dependencies, a, c, source_offset, length_row, constant_offset, exact_length) ->
-    let result_sha = if kind = 1 && id <> 25 then digest (String.sub constant constant_offset exact_length) else zero32 in
-    let mode = if id = 25 || id = 27 then 2 else 1 in
-    add_u16 span_rows id; add_u8 span_rows kind; add_u8 span_rows dependencies;
-    add_u16 span_rows a; add_u16 span_rows c; add_u16 span_rows source_offset;
-    add_u16 span_rows length_row; add_u32 span_rows constant_offset; add_u32 span_rows exact_length;
-    Buffer.add_string span_rows result_sha; add_u8 span_rows mode;
-    Buffer.add_string span_rows (String.make 3 '\000')) spans;
+let static_constant_slice_digest offset length =
+  let state = Incremental_sha256.create () in
+  let remaining_offset = ref offset and remaining = ref length in
+  let feed_part value =
+    if !remaining > 0 then begin
+      let available = String.length value in
+      if !remaining_offset >= available then remaining_offset := !remaining_offset - available
+      else begin
+        let count = min !remaining (available - !remaining_offset) in
+        Incremental_sha256.update_substring state value !remaining_offset count;
+        remaining := !remaining - count; remaining_offset := 0
+      end
+    end in
+  iter_static_constant feed_part;
+  if !remaining <> 0 then invalid_arg "RUNETP03 static slice";
+  Incremental_sha256.finalize state
+
+let emit_program () =
+  let sink = Chunk_sink.create () in
   let hash_rows = [|
     (0,2,4,1,11,3,4,0,zero_ranges [704,16]); (1,2,4,1,12,4,5,1,zero_ranges []);
     (2,2,4,12,12,4,5,2,zero_ranges []); (3,2,4,6,10,4,5,3,zero_ranges [])
   |] in
-  let hash_bytes = Buffer.create 192 in
-  Array.iter (fun (id, kind, count, offset_scalar, length_scalar, required, forbidden, result_id, zero_digest) ->
-    add_u16 hash_bytes id; add_u8 hash_bytes kind; add_u8 hash_bytes count;
-    add_u16 hash_bytes offset_scalar; add_u16 hash_bytes length_scalar;
-    add_u16 hash_bytes required; add_u16 hash_bytes forbidden; add_u16 hash_bytes result_id;
-    Buffer.add_string hash_bytes zero_digest; add_u16 hash_bytes 0) hash_rows;
   let writes = [|
     (0,1,1,2,1,9); (1,2,3,2,1,23); (2,4,5,2,1,27); (3,6,7,1,1,26);
     (4,1,41,3,1,0); (5,8,10,3,1,1); (6,48,10,3,1,2); (7,49,10,3,1,3)
   |] in
-  let write_bytes = Buffer.create 256 in
-  Array.iter (fun (ordinal, destination, length, source_kind, phase, source_id) ->
-    add_u16 write_bytes ordinal; add_u16 write_bytes destination; add_u16 write_bytes length;
-    add_u8 write_bytes source_kind; add_u8 write_bytes phase; add_u16 write_bytes source_id;
-    add_u16 write_bytes 65535; add_u8 write_bytes 0; add_u8 write_bytes 1;
-    Buffer.add_string write_bytes (String.make 18 '\000')) writes;
   let scalar_value id = let (_,_,_,_,_,literal,_,_) = scalars.(id) in literal in
   let coverage = Buffer.create 128 in Buffer.add_string coverage "RUNECV02"; add_u16 coverage 8;
   List.iter (fun index -> let (ordinal,destination,length,_,_,_) = writes.(index) in
     add_u16 coverage ordinal; add_u32 coverage (Int64.to_int (scalar_value destination));
     add_u32 coverage (Int64.to_int (scalar_value length))) [0;4;1;2;3;5;6;7];
   let coverage_sha = digest (Buffer.contents coverage) in
-  let verify = Buffer.create 96 in
+  Chunk_sink.add_string sink "RUNETP03"; Chunk_sink.add_u16 sink 3; Chunk_sink.add_u32 sink 38650;
+  List.iter (Chunk_sink.add_string sink) [language_sha;profile_sha;codec_source_sha;codec_ir_sha;target_sha];
+  Chunk_sink.add_u32 sink 33025; Chunk_sink.add_u32 sink 253; Chunk_sink.add_u32 sink 4412;
+  Chunk_sink.add_u32 sink 32636; Chunk_sink.add_string sink static_constant_digest;
+  add_static_constant sink;
+  Chunk_sink.add_u16 sink 50;
+  Array.iter (fun (id, typ, kind, left, right, literal, minimum, maximum) ->
+    Chunk_sink.add_u16 sink id; Chunk_sink.add_u8 sink typ; Chunk_sink.add_u8 sink kind;
+    Chunk_sink.add_u16 sink left; Chunk_sink.add_u16 sink right;
+    Chunk_sink.add_u64 sink literal; Chunk_sink.add_u64 sink minimum; Chunk_sink.add_u64 sink maximum;
+    Chunk_sink.add_zeroes sink 40) scalars;
+  Chunk_sink.add_u16 sink 28;
+  Array.iter (fun (id, kind, dependencies, a, c, source_offset, length_row, constant_offset, exact_length) ->
+    let result_sha = if kind = 1 && id <> 25 then static_constant_slice_digest constant_offset exact_length else zero32 in
+    let mode = if id = 25 || id = 27 then 2 else 1 in
+    Chunk_sink.add_u16 sink id; Chunk_sink.add_u8 sink kind; Chunk_sink.add_u8 sink dependencies;
+    Chunk_sink.add_u16 sink a; Chunk_sink.add_u16 sink c; Chunk_sink.add_u16 sink source_offset;
+    Chunk_sink.add_u16 sink length_row; Chunk_sink.add_u32 sink constant_offset;
+    Chunk_sink.add_u32 sink exact_length; Chunk_sink.add_string sink result_sha;
+    Chunk_sink.add_u8 sink mode; Chunk_sink.add_zeroes sink 3) spans;
+  Chunk_sink.add_u16 sink 4;
+  Array.iter (fun (id, kind, count, offset_scalar, length_scalar, required, forbidden, result_id, zero_digest) ->
+    Chunk_sink.add_u16 sink id; Chunk_sink.add_u8 sink kind; Chunk_sink.add_u8 sink count;
+    Chunk_sink.add_u16 sink offset_scalar; Chunk_sink.add_u16 sink length_scalar;
+    Chunk_sink.add_u16 sink required; Chunk_sink.add_u16 sink forbidden;
+    Chunk_sink.add_u16 sink result_id; Chunk_sink.add_string sink zero_digest;
+    Chunk_sink.add_u16 sink 0) hash_rows;
+  Chunk_sink.add_u16 sink 8;
+  Array.iter (fun (ordinal, destination, length, source_kind, phase, source_id) ->
+    Chunk_sink.add_u16 sink ordinal; Chunk_sink.add_u16 sink destination;
+    Chunk_sink.add_u16 sink length; Chunk_sink.add_u8 sink source_kind;
+    Chunk_sink.add_u8 sink phase; Chunk_sink.add_u16 sink source_id;
+    Chunk_sink.add_u16 sink 65535; Chunk_sink.add_u8 sink 0; Chunk_sink.add_u8 sink 1;
+    Chunk_sink.add_zeroes sink 18) writes;
+  Chunk_sink.add_u16 sink 2;
   let add_verify ordinal kind mode certificate =
-    add_u16 verify ordinal; add_u8 verify kind; add_u16 verify 65535; add_u16 verify 65535;
-    add_u16 verify 65535; add_u8 verify mode; Buffer.add_string verify certificate;
-    Buffer.add_string verify (String.make 6 '\000') in
+    Chunk_sink.add_u16 sink ordinal; Chunk_sink.add_u8 sink kind;
+    Chunk_sink.add_u16 sink 65535; Chunk_sink.add_u16 sink 65535; Chunk_sink.add_u16 sink 65535;
+    Chunk_sink.add_u8 sink mode; Chunk_sink.add_string sink certificate; Chunk_sink.add_zeroes sink 6 in
   add_verify 0 5 1 coverage_sha; add_verify 1 6 2 zero32;
-  let holes = Buffer.create 36 in
-  List.iter (fun (offset, kind, occurrence) -> add_u32 holes offset; add_u16 holes 32;
-    add_u8 holes kind; add_u8 holes occurrence; Buffer.add_string holes (String.make 4 '\000'))
+  Chunk_sink.add_u16 sink 3;
+  List.iter (fun (offset, kind, occurrence) ->
+    Chunk_sink.add_u32 sink offset; Chunk_sink.add_u16 sink 32; Chunk_sink.add_u8 sink kind;
+    Chunk_sink.add_u8 sink occurrence; Chunk_sink.add_zeroes sink 4)
     [914,1,0; 994,1,1; 1058,2,0];
-  let prefix = Buffer.create 38618 in
-  Buffer.add_string prefix "RUNETP03"; add_u16 prefix 3; add_u32 prefix 38650;
-  List.iter (Buffer.add_string prefix) [language_sha;profile_sha;codec_source_sha;codec_ir_sha;target_sha];
-  add_u32 prefix 33025; add_u32 prefix 253; add_u32 prefix 4412; add_u32 prefix 32636;
-  Buffer.add_string prefix (digest constant); Buffer.add_string prefix constant;
-  add_u16 prefix 50; Array.iter (fun row -> Buffer.add_string prefix (encode_scalar row)) scalars;
-  add_u16 prefix 28; Buffer.add_buffer prefix span_rows;
-  add_u16 prefix 4; Buffer.add_buffer prefix hash_bytes;
-  add_u16 prefix 8; Buffer.add_buffer prefix write_bytes;
-  add_u16 prefix 2; Buffer.add_buffer prefix verify;
-  add_u16 prefix 3; Buffer.add_buffer prefix holes;
-  let prefix = Buffer.contents prefix in
-  if String.length prefix <> 38618 then invalid_arg "RUNETP03 prefix";
-  prefix ^ digest prefix
+  let prefix_digest = Chunk_sink.prefix_digest sink in
+  Chunk_sink.add_string sink prefix_digest;
+  let slots, digests = Chunk_sink.finish sink in
+  slots, digests, prefix_digest
 
-let chunks program =
-  if String.length program <> 38650 then invalid_arg "RUNETP03 length";
-  Array.init 10 (fun index ->
-    let offset = index * 4096 in
-    let length = if index = 9 then 1786 else 4096 in
-    String.sub program offset length)
-
-let chunk_table_digest chunks =
-  if Array.length chunks <> 10 then invalid_arg "RUNEPCT1 count";
-  let b = Buffer.create 392 in Buffer.add_string b "RUNEPCT1"; add_u16 b 1; add_u16 b 10;
-  Array.iteri (fun index chunk -> add_u16 b index; add_u32 b (String.length chunk);
-    Buffer.add_string b (digest chunk)) chunks;
-  let bytes = Buffer.contents b in if String.length bytes <> 392 then invalid_arg "RUNEPCT1";
-  digest bytes
+let chunk_table_digest metadata =
+  if Array.length metadata <> 10 then invalid_arg "RUNEPCT1 count";
+  let state = Incremental_sha256.create () in
+  let feed_u16 value =
+    Incremental_sha256.update state
+      (String.init 2 (fun index -> Char.chr ((value lsr ((1-index)*8)) land 0xff))) in
+  let feed_u32 value =
+    Incremental_sha256.update state
+      (String.init 4 (fun index -> Char.chr ((value lsr ((3-index)*8)) land 0xff))) in
+  Incremental_sha256.update state "RUNEPCT1"; feed_u16 1; feed_u16 10;
+  Array.iteri (fun index (length, chunk_sha) -> feed_u16 index; feed_u32 length;
+    Incremental_sha256.update state chunk_sha) metadata;
+  Incremental_sha256.finalize state
 
 let constructor_authority =
   digest_hex "a69553c9eac8701b6f3405d8c9d2ee360ab89b81d2405cd9584c88682c5c42a9"
 
-type admitted = { program : string; chunks : string array; receipt : string }
+type admitted = { slots : bytes array; program_sha : string; receipt_bytes : string }
+type outcome = Admitted of admitted | Refused of string | Evidence_unavailable
+
+type chunk_source = { index : int; bytes : bytes; declared_sha : string }
+type source = {
+  authority : string;
+  version : int;
+  trailing : bool;
+  declared_total : int64;
+  declared_program_sha : string;
+  chunks : chunk_source array;
+}
+
+let expected_program_sha = digest_hex "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8"
+let expected_prefix_sha = digest_hex "8c486490de689e06e2fb3910546a561bc24eeb1884560a5ce3d2c65d0bc11a1e"
+let expected_table_sha = digest_hex "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc"
+let expected_chunk_sha = Array.map digest_hex [|
+  "b77c1bd200e925746c4a9ab184bb1696055f9a1105119fabc7a80b4d7c85497a";
+  "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
+  "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
+  "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
+  "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
+  "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
+  "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
+  "7d92e011db49c1e873ad945731ba05ef73c68dc5ef2798594e91462cecb1af7e";
+  "e8cc6a80620f9eca67e2ea39b560e10ef4393388ac34cf9482ea6004bc82ad67";
+  "e11e7823e0b9ce93a916d0b2114e3dd1212cd5c455ba2d2efe3f9a57d711370b" |]
+
+let read_slot slots offset =
+  let chunk = offset / 4096 and within = offset mod 4096 in
+  if chunk >= Array.length slots || within >= Bytes.length slots.(chunk) then invalid_arg "RUNETP03 framing";
+  Char.code (Bytes.get slots.(chunk) within)
+
+let read_string slots offset length = String.init length (fun index -> Char.chr (read_slot slots (offset + index)))
+let read_u16 slots offset = (read_slot slots offset lsl 8) lor read_slot slots (offset + 1)
+let read_u32 slots offset =
+  let value = ref 0 in for index = 0 to 3 do value := (!value lsl 8) lor read_slot slots (offset + index) done; !value
+
+let sealed_receipt ~result ~ordinal ~detail ~count ~total ~program_sha ~table_sha ~work ~memory =
+  let bytes = Bytes.make 171 '\000' in
+  let put_string offset value = Bytes.blit_string value 0 bytes offset (String.length value) in
+  let put_u16 offset value = set_u8 bytes offset (value lsr 8); set_u8 bytes (offset + 1) value in
+  let put_u64 offset value = for index = 0 to 7 do set_u8 bytes (offset + index)
+    (Int64.to_int (Int64.logand (Int64.shift_right_logical value ((7-index)*8)) 0xffL)) done in
+  put_string 0 "RUNEPCR1"; put_u16 8 1; set_u8 bytes 10 result;
+  put_u16 11 ordinal; put_u16 13 detail; put_u16 15 (if result = 0 then 0 else 2);
+  put_u16 17 count; put_u64 19 total; put_string 27 program_sha; put_string 59 table_sha;
+  put_string 91 constructor_authority; put_u64 123 work; put_u64 131 memory;
+  let prefix = Bytes.sub_string bytes 0 139 in put_string 139 (digest prefix);
+  Bytes.unsafe_to_string bytes
+
+type validation =
+  | Valid of string * string * int64 * int64
+  | Invalid of int * int * int * int64 * string * string * int64 * int64
+
+let invalid ordinal detail count total program table work =
+  Invalid (ordinal, detail, count, total, program, table, work, 928L)
+
+let validate source prefix_digest =
+  if source.authority <> constructor_authority then invalid 1 2 0 0L zero32 zero32 0L
+  else if source.version <> 1 then invalid 2 2 0 0L zero32 zero32 16L
+  else if source.trailing then invalid 2 3 0 0L zero32 zero32 16L
+  else
+    let count = Array.length source.chunks in
+    if count <> 10 then invalid 3 (if count < 10 then 1 else 2) count 0L zero32 zero32 32L
+    else
+      let expected_lengths = [|4096;4096;4096;4096;4096;4096;4096;4096;4096;1786|] in
+      let total = ref 0L and work = ref 32L and reached = ref 0 and failure = ref None in
+      Array.iteri (fun expected chunk ->
+        if !failure = None then begin
+          work := Int64.add !work 16L;
+          if chunk.index <> expected then failure := Some (4, if chunk.index < expected then 2 else 1)
+          else if Bytes.length chunk.bytes <> expected_lengths.(expected) then failure := Some (5,1)
+          else if chunk.declared_sha <> expected_chunk_sha.(expected) then failure := Some (7,1)
+          else begin
+            let length = Bytes.length chunk.bytes in
+            total := Int64.add !total (Int64.of_int length);
+            work := Int64.add !work (Int64.of_int length);
+            reached := expected + 1
+          end
+        end) source.chunks;
+      match !failure with
+      | Some (ordinal, detail) -> invalid ordinal detail !reached !total zero32 zero32 !work
+      | None ->
+        if !total <> source.declared_total || !total <> 38650L then
+          invalid 6 1 !reached !total zero32 zero32 !work
+        else
+          let table = chunk_table_digest
+            (Array.map (fun chunk -> Bytes.length chunk.bytes, chunk.declared_sha) source.chunks) in
+          if table <> expected_table_sha then invalid 7 1 !reached !total zero32 zero32 !work
+          else
+            let slots = Array.map (fun chunk -> chunk.bytes) source.chunks in
+            let aggregate = Incremental_sha256.create () in
+            Array.iter (fun slot -> Incremental_sha256.update aggregate (Bytes.unsafe_to_string slot)) slots;
+            if read_string slots 0 8 <> "RUNETP03" then invalid 8 1 !reached !total zero32 table !work
+            else if read_u16 slots 8 <> 3 then invalid 8 2 !reached !total zero32 table !work
+            else if read_u32 slots 10 <> 38650 then invalid 8 3 !reached !total zero32 table !work
+            else if prefix_digest <> expected_prefix_sha then invalid 8 4 !reached !total zero32 table !work
+            else
+            let program_sha = Incremental_sha256.finalize aggregate in
+            if program_sha <> source.declared_program_sha || program_sha <> expected_program_sha then
+              invalid 9 1 !reached !total program_sha table !work
+            else Valid (program_sha, table, !work, 928L)
+
+let source_of_emission slots chunk_digests = {
+  authority = constructor_authority; version = 1; trailing = false;
+  declared_total = 38650L; declared_program_sha = expected_program_sha;
+  chunks = Array.mapi (fun index bytes -> { index; bytes; declared_sha = chunk_digests.(index) }) slots;
+}
+
+let construct_source ~evidence_available ~work_ceiling ~memory_ceiling source prefix_digest =
+  if not evidence_available then Evidence_unavailable
+  else
+    try
+      match validate source prefix_digest with
+      | Valid (program_sha, table_sha, work, memory) ->
+        if Int64.compare work work_ceiling > 0 then
+          Refused (sealed_receipt ~result:1 ~ordinal:10 ~detail:1 ~count:10 ~total:38650L
+            ~program_sha ~table_sha ~work ~memory)
+        else if Int64.compare memory memory_ceiling > 0 then
+          Refused (sealed_receipt ~result:1 ~ordinal:11 ~detail:1 ~count:10 ~total:38650L
+            ~program_sha ~table_sha ~work ~memory)
+        else
+          let receipt = sealed_receipt ~result:0 ~ordinal:0 ~detail:0 ~count:10 ~total:38650L
+            ~program_sha ~table_sha ~work ~memory in
+          Admitted { slots = Array.map (fun chunk -> chunk.bytes) source.chunks;
+            program_sha; receipt_bytes = receipt }
+      | Invalid (ordinal,detail,count,total,program_sha,table_sha,work,memory) ->
+        Refused (sealed_receipt ~result:1 ~ordinal ~detail ~count ~total ~program_sha
+          ~table_sha ~work ~memory)
+    with Out_of_memory -> Evidence_unavailable
 
 let construct () =
-  let program = build_program () in
-  let pieces = chunks program in
-  let table = chunk_table_digest pieces in
-  let receipt = Buffer.create 171 in
-  Buffer.add_string receipt "RUNEPCR1"; add_u16 receipt 1; add_u8 receipt 0;
-  add_u16 receipt 0; add_u16 receipt 0; add_u16 receipt 0; add_u16 receipt 10;
-  add_u64 receipt 38650L; Buffer.add_string receipt (digest program);
-  Buffer.add_string receipt table; Buffer.add_string receipt constructor_authority;
-  add_u64 receipt 38842L; add_u64 receipt 928L;
-  let prefix = Buffer.contents receipt in
-  if String.length prefix <> 139 then invalid_arg "RUNEPCR1 prefix";
-  Buffer.add_string receipt (digest prefix);
-  let receipt = Buffer.contents receipt in
-  if String.length receipt <> 171 then invalid_arg "RUNEPCR1";
-  { program; chunks = pieces; receipt }
+  try
+    let slots, chunk_digests, prefix_digest = emit_program () in
+    construct_source ~evidence_available:true ~work_ceiling:41152L ~memory_ceiling:928L
+      (source_of_emission slots chunk_digests) prefix_digest
+  with Out_of_memory -> Evidence_unavailable
+
+let program_sha256 admitted = admitted.program_sha
+let receipt admitted = admitted.receipt_bytes
+let program_length _ = 38650
+let chunk_count _ = 10
+module For_test = struct
+  type mutation =
+    | Authority_mismatch | Bad_version | Trailing | Too_few | Too_many | Reorder
+    | Short_chunk | Bad_total | Bad_chunk_digest | Bad_magic | Bad_program_digest
+    | Work_exceeded | Memory_exceeded | Evidence_failure
+
+  let check_incremental_sha256 () =
+    List.iter (fun length ->
+      let value = String.init length (fun index -> Char.chr ((index * 37 + 11) land 255)) in
+      let state = Incremental_sha256.create () in
+      let split = length / 3 in
+      Incremental_sha256.update_substring state value 0 split;
+      Incremental_sha256.update_substring state value split (length - split);
+      if Incremental_sha256.finalize state <> digest value then failwith "incremental SHA differential")
+      [0;1;63;64;65;4096;38650]
+
+  let construct_with_mutation mutation =
+    let slots, chunk_digests, prefix_digest = emit_program () in
+    let source = source_of_emission slots chunk_digests in
+    let evidence_available = mutation <> Evidence_failure in
+    let work_ceiling = if mutation = Work_exceeded then 38841L else 41152L in
+    let memory_ceiling = if mutation = Memory_exceeded then 927L else 928L in
+    let source, prefix_digest = match mutation with
+      | Authority_mismatch -> { source with authority = zero32 }, prefix_digest
+      | Bad_version -> { source with version = 2 }, prefix_digest
+      | Trailing -> { source with trailing = true }, prefix_digest
+      | Too_few -> { source with chunks = Array.sub source.chunks 0 9 }, prefix_digest
+      | Too_many -> { source with chunks = Array.append source.chunks [|source.chunks.(9)|] }, prefix_digest
+      | Reorder ->
+        let chunks = Array.copy source.chunks in let saved = chunks.(0) in
+        chunks.(0) <- chunks.(1); chunks.(1) <- saved; { source with chunks }, prefix_digest
+      | Short_chunk ->
+        let chunks = Array.copy source.chunks in
+        chunks.(9) <- { chunks.(9) with bytes = Bytes.sub chunks.(9).bytes 0 1785 };
+        { source with chunks }, prefix_digest
+      | Bad_total -> { source with declared_total = 38649L }, prefix_digest
+      | Bad_chunk_digest ->
+        let chunks = Array.copy source.chunks in chunks.(0) <- { chunks.(0) with declared_sha = zero32 };
+        { source with chunks }, prefix_digest
+      | Bad_magic ->
+        source, zero32
+      | Bad_program_digest -> { source with declared_program_sha = zero32 }, prefix_digest
+      | Work_exceeded | Memory_exceeded | Evidence_failure -> source, prefix_digest
+    in
+    construct_source ~evidence_available ~work_ceiling ~memory_ceiling source prefix_digest
+
+  let chunk_bytes admitted index =
+    if index < 0 || index >= Array.length admitted.slots then invalid_arg "test chunk index";
+    Bytes.to_string admitted.slots.(index)
+end

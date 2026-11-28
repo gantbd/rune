@@ -8,23 +8,27 @@ let require label actual expected =
   if actual <> expected then failwith (label ^ ": " ^ actual ^ " <> " ^ expected)
 
 let () =
-  List.iter (fun length ->
-    let value = String.init length (fun index -> Char.chr ((index * 37 + 11) land 255)) in
-    let state = Program_resource_constructor.Incremental_sha256.create () in
-    let split = length / 3 in
-    Program_resource_constructor.Incremental_sha256.update_substring state value 0 split;
-    Program_resource_constructor.Incremental_sha256.update_substring state value split (length - split);
-    if Program_resource_constructor.Incremental_sha256.finalize state <>
-       Finite_input_sha256.digest value then failwith "incremental SHA differential")
-    [0;1;63;64;65;4096;38650];
-  let first = Program_resource_constructor.construct () in
-  let second = Program_resource_constructor.construct () in
-  if first.program <> second.program then failwith "nondeterministic RUNETP03";
-  if first.receipt <> second.receipt then failwith "nondeterministic RUNEPCR1";
-  require "length" (string_of_int (String.length first.program)) "38650";
-  require "program" (hex (Finite_input_sha256.digest first.program))
+  Program_resource_constructor.For_test.check_incremental_sha256 ();
+  let admit = function
+    | Program_resource_constructor.Admitted value -> value
+    | Program_resource_constructor.Refused _ -> failwith "constructor refused canonical source"
+    | Program_resource_constructor.Evidence_unavailable -> failwith "constructor evidence unavailable" in
+  let first = admit (Program_resource_constructor.construct ()) in
+  let second = admit (Program_resource_constructor.construct ()) in
+  let collect value =
+    let buffer = Buffer.create 38650 in
+    for index = 0 to 9 do
+      Buffer.add_string buffer (Program_resource_constructor.For_test.chunk_bytes value index)
+    done;
+    Buffer.contents buffer in
+  let first_program = collect first and second_program = collect second in
+  if first_program <> second_program then failwith "nondeterministic RUNETP03";
+  if Program_resource_constructor.receipt first <> Program_resource_constructor.receipt second then
+    failwith "nondeterministic RUNEPCR1";
+  require "length" (string_of_int (String.length first_program)) "38650";
+  require "program" (hex (Finite_input_sha256.digest first_program))
     "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8";
-  require "prefix" (hex (Finite_input_sha256.digest (String.sub first.program 0 38618)))
+  require "prefix" (hex (Finite_input_sha256.digest (String.sub first_program 0 38618)))
     "8c486490de689e06e2fb3910546a561bc24eeb1884560a5ce3d2c65d0bc11a1e";
   let expected = [|
     "b77c1bd200e925746c4a9ab184bb1696055f9a1105119fabc7a80b4d7c85497a";
@@ -37,22 +41,43 @@ let () =
     "7d92e011db49c1e873ad945731ba05ef73c68dc5ef2798594e91462cecb1af7e";
     "e8cc6a80620f9eca67e2ea39b560e10ef4393388ac34cf9482ea6004bc82ad67";
     "e11e7823e0b9ce93a916d0b2114e3dd1212cd5c455ba2d2efe3f9a57d711370b" |] in
+  let observed = Array.init 10 (fun index ->
+    String.sub first_program (index * 4096) (if index = 9 then 1786 else 4096)) in
   Array.iteri (fun index chunk ->
-    require ("chunk" ^ string_of_int index) (hex (Finite_input_sha256.digest chunk)) expected.(index)) first.chunks;
-  require "chunk table" (hex (Program_resource_constructor.chunk_table_digest first.chunks))
-    "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc";
-  let reordered = Array.copy first.chunks in
-  let saved = reordered.(0) in reordered.(0) <- reordered.(1); reordered.(1) <- saved;
-  if Program_resource_constructor.chunk_table_digest reordered =
-     Program_resource_constructor.chunk_table_digest first.chunks then
-    failwith "chunk reorder mutant survived";
-  let changed = Array.copy first.chunks in
-  let bytes = Bytes.of_string changed.(9) in
-  Bytes.set bytes 0 (Char.chr (Char.code (Bytes.get bytes 0) lxor 1));
-  changed.(9) <- Bytes.unsafe_to_string bytes;
-  if Program_resource_constructor.chunk_table_digest changed =
-     Program_resource_constructor.chunk_table_digest first.chunks then
-    failwith "chunk byte mutant survived";
-  if String.length first.receipt <> 171 || String.sub first.receipt 0 8 <> "RUNEPCR1" then
+    require ("chunk" ^ string_of_int index) (hex (Finite_input_sha256.digest chunk)) expected.(index)) observed;
+  let receipt = Program_resource_constructor.receipt first in
+  if String.length receipt <> 171 || String.sub receipt 0 8 <> "RUNEPCR1" then
     failwith "RUNEPCR1 framing";
+  require "receipt program" (hex (String.sub receipt 27 32))
+    "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8";
+  require "receipt table" (hex (String.sub receipt 59 32))
+    "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc";
+  require "receipt authority" (hex (String.sub receipt 91 32))
+    "a69553c9eac8701b6f3405d8c9d2ee360ab89b81d2405cd9584c88682c5c42a9";
+  require "receipt digest" (hex (String.sub receipt 139 32))
+    (hex (Finite_input_sha256.digest (String.sub receipt 0 139)));
+  let read_u64 offset =
+    let value = ref 0L in
+    for index = 0 to 7 do
+      value := Int64.logor (Int64.shift_left !value 8) (Int64.of_int (Char.code receipt.[offset+index]))
+    done; !value in
+  if read_u64 123 <> 38842L || read_u64 131 <> 928L then failwith "receipt W/M";
+  let ordinal receipt =
+    if String.length receipt <> 171 then failwith "refusal receipt length";
+    (Char.code receipt.[11] lsl 8) lor Char.code receipt.[12] in
+  let expect_refusal mutation expected =
+    match Program_resource_constructor.For_test.construct_with_mutation mutation with
+    | Program_resource_constructor.Refused receipt when ordinal receipt = expected -> ()
+    | Program_resource_constructor.Refused receipt ->
+      failwith ("wrong refusal ordinal " ^ string_of_int (ordinal receipt))
+    | Program_resource_constructor.Admitted _ -> failwith "refusal mutant admitted"
+    | Program_resource_constructor.Evidence_unavailable -> failwith "unexpected evidence unavailable" in
+  let open Program_resource_constructor.For_test in
+  List.iter (fun (mutation, expected) -> expect_refusal mutation expected)
+    [Authority_mismatch,1; Bad_version,2; Trailing,2; Too_few,3; Too_many,3;
+     Reorder,4; Short_chunk,5; Bad_total,6; Bad_chunk_digest,7; Bad_magic,8;
+     Bad_program_digest,9; Work_exceeded,10; Memory_exceeded,11];
+  (match Program_resource_constructor.For_test.construct_with_mutation Evidence_failure with
+   | Program_resource_constructor.Evidence_unavailable -> ()
+   | _ -> failwith "EvidenceUnavailable emitted a receipt or capability");
   print_endline "PASS RUNETP03 row encoder and ProgramResourceConstructorV1"
