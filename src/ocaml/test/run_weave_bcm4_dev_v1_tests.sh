@@ -20,6 +20,7 @@ cat >"$tmp/bcm4.domain.rune" <<EOF
 (types)
 (ports)
 (functions
+  (function literal_zero (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex "")))))
   (function literal_one (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex 01)))))
   (function resource_one (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (resource-slice (identity (sha256 4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a)) (resource-length (u64 1)) (offset (u64 0)) (length (u64 1))))))
   (function literal_max (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex $max_zeros)))))
@@ -30,7 +31,7 @@ cat >"$tmp/bcm4.domain.rune" <<EOF
 )
 EOF
 
-"$rune" scry "$tmp/bcm4.domain.rune" -o - >"$tmp/bcm4.rune.ir"
+"$rune" scry "$tmp/bcm4.domain.rune" -o "$tmp/bcm4.rune.ir"
 printf '(' >"$tmp/malformed.rune.ir"
 cp "$tmp/bcm4.rune.ir" "$tmp/trailing.rune.ir"
 printf '\n' >>"$tmp/trailing.rune.ir"
@@ -78,6 +79,8 @@ mutate_literal_ir4() {
     "$tmp/bcm4.rune.ir" >"$output"
 }
 
+run_weave literal_zero "$tmp/literal-zero.rune.obj" "$tmp/literal-zero.receipt"
+test "$(tail -c 19 "$tmp/literal-zero.rune.obj" | head -c 8)" = RBCMIR04
 run_weave literal_one "$tmp/literal.rune.obj" "$tmp/literal.receipt"
 run_weave literal_one "$tmp/literal-repeat.rune.obj" "$tmp/literal-repeat.receipt"
 cmp "$tmp/literal.rune.obj" "$tmp/literal-repeat.rune.obj"

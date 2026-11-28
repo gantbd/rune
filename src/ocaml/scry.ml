@@ -454,23 +454,192 @@ let validate_workspace_or_forge ~(head : string) (s : Sexp.t) : (unit, error lis
    this admits an explicit `-` stdin capability for bounded service adapters.
    The parser and every validation rail remain identical; only the transport
    stops assuming its input is seekable. *)
-let read_channel ic =
-  let buffer = Buffer.create 4096 in
-  let chunk = Bytes.create 4096 in
-  let rec loop () =
-    match input ic chunk 0 (Bytes.length chunk) with
-    | 0 -> Buffer.contents buffer
-    | count ->
-      Buffer.add_subbytes buffer chunk 0 count;
-      loop ()
-  in
-  loop ()
+let public_source_limit = 131_072
+let public_ir_limit = 131_072
 
+let refuse_public_transport () =
+  prerr_string
+    "rune scry requires regular-file SOURCE and regular-file .rune.ir output; use a file adapter before invoking Scry";
+  exit 2
+
+let same_file_identity left right =
+  left.Unix.st_kind = Unix.S_REG
+  && right.Unix.st_kind = Unix.S_REG
+  && left.Unix.st_dev = right.Unix.st_dev
+  && left.Unix.st_ino = right.Unix.st_ino
+
+(* The public Scry profile owns one bounded source acquisition.  [O_NONBLOCK]
+   prevents a path-race to a FIFO from hanging before the post-open [fstat].
+   An initial symlink/non-regular path, or any lstat/open identity change,
+   refuses before a byte reaches the parser.  OCaml exposes no O_NOFOLLOW on
+   this platform, so the lstat/open/fstat identity check is the admitted
+   no-follow-equivalent custody boundary. *)
 let read_file path =
-  if String.equal path "-" then read_channel stdin
-  else
-    let ic = open_in_bin path in
-    Fun.protect ~finally:(fun () -> close_in_noerr ic) (fun () -> read_channel ic)
+  if String.equal path "-" then refuse_public_transport ();
+  let before =
+    try Unix.lstat path with Unix.Unix_error _ -> refuse_public_transport ()
+  in
+  if before.Unix.st_kind <> Unix.S_REG then refuse_public_transport ();
+  let fd =
+    try Unix.openfile path [ Unix.O_RDONLY; Unix.O_NONBLOCK; Unix.O_CLOEXEC ] 0
+    with Unix.Unix_error _ -> refuse_public_transport ()
+  in
+  Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
+      let opened = Unix.fstat fd in
+      if not (same_file_identity before opened) then refuse_public_transport ();
+      let buffer = Buffer.create (min public_source_limit opened.Unix.st_size) in
+      let chunk = Bytes.create 4096 in
+      let rec loop total =
+        if total > public_source_limit then begin
+          prerr_endline "scry: source bound exceeded (maximum 131072 bytes)";
+          exit 3
+        end;
+        let requested = min (Bytes.length chunk) (public_source_limit + 1 - total) in
+        let count = Unix.read fd chunk 0 requested in
+        if count = 0 then ()
+        else begin
+          Buffer.add_subbytes buffer chunk 0 count;
+          loop (total + count)
+        end
+      in
+      loop 0;
+      let after = Unix.fstat fd in
+      if not (same_file_identity opened after)
+         || opened.Unix.st_size <> after.Unix.st_size
+         || opened.Unix.st_mtime <> after.Unix.st_mtime
+      then refuse_public_transport ();
+      Buffer.contents buffer)
+
+let check_public_lexical_bounds source =
+  let length = String.length source in
+  let depth = ref 0 and nodes = ref 0 and atoms = ref 0 and lists = ref 0 in
+  let in_string = ref false and escaped = ref false and atom_length = ref 0 in
+  let string_length = ref 0 in
+  let finish_atom () =
+    if !atom_length > 0 then begin
+      incr atoms;
+      incr nodes;
+      if !atom_length > 8194 then begin
+        prerr_endline "scry: atom transport bound exceeded (maximum 8194 bytes)";
+        exit 3
+      end;
+      atom_length := 0
+    end
+  in
+  for index = 0 to length - 1 do
+    let byte = source.[index] in
+    if !in_string then begin
+      if !escaped then (escaped := false; incr string_length)
+      else if byte = '\\' then escaped := true
+      else if byte = '"' then begin
+        in_string := false;
+        incr atoms;
+        incr nodes;
+        if !string_length > 8192 then begin
+          prerr_endline "scry: decoded string bound exceeded (maximum 8192 bytes)";
+          exit 3
+        end;
+        string_length := 0
+      end else incr string_length
+    end else
+      match byte with
+      | '"' -> finish_atom (); in_string := true
+      | '(' ->
+          finish_atom (); incr depth; incr lists; incr nodes;
+          if !depth > 32 then begin
+            prerr_endline "scry: nesting bound exceeded (maximum 32)";
+            exit 3
+          end
+      | ')' -> finish_atom (); decr depth
+      | ' ' | '\t' | '\r' | '\n' -> finish_atom ()
+      | _ -> incr atom_length
+  done;
+  finish_atom ();
+  if !nodes > 8192 || !lists > 4096 || !atoms > 4096 then begin
+    prerr_endline "scry: syntax cardinality bound exceeded";
+    exit 3
+  end
+
+let lowercase_hex value =
+  String.for_all
+    (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false)
+    value
+
+let semantic_string_heads =
+  [ "intent"; "values"; "outcomes"; "who"; "what"; "when"; "where";
+    "why"; "how"; "extent"; "examples"; "precondition"; "rationale";
+    "row-key-preimage"; "row-order"; "aggregate-preimage"; "path-law";
+    "duplicate-law"; "scope" ]
+
+type public_atom_context =
+  | Identifier
+  | Semantic_string
+  | Hex_payload
+  | Bcm_context
+  | Literal_context
+
+let check_public_atom_taxonomy sexp =
+  let refuse message = prerr_endline ("scry: " ^ message); exit 3 in
+  let check_identifier value =
+    let size = String.length value in
+    if size = 0 || size > 128 then
+      refuse "semantic Identifier bound exceeded (maximum 128 bytes)"
+  in
+  let check_hex_payload value =
+    let size = String.length value in
+    if size > 8194 || size mod 2 <> 0 || not (lowercase_hex value) then
+      refuse "typed HexPayload must be lowercase even hexadecimal of at most 8194 characters"
+  in
+  let rec walk context = function
+    | Sexp.Atom value ->
+        (match context with
+         | Semantic_string ->
+             if String.length value > 8192 then
+               refuse "semantic string bound exceeded (maximum 8192 bytes)"
+         | Hex_payload -> check_hex_payload value
+         | Identifier | Bcm_context | Literal_context -> check_identifier value)
+    | Sexp.List values ->
+        let head = match values with Sexp.Atom value :: _ -> Some value | _ -> None in
+        let exact_hex =
+          match context, values with
+          | Literal_context, [ Sexp.Atom "hex"; Sexp.Atom _ ] -> true
+          | _ -> false
+        in
+        let exact_literal =
+          match context, values with
+          | Bcm_context, [ Sexp.Atom "literal"; Sexp.List _ ] -> true
+          | _ -> false
+        in
+        let exact_bcm =
+          match values with
+          | [ Sexp.Atom "byte-chunk-materialize-v4"; Sexp.List _ ] -> true
+          | _ -> false
+        in
+        List.iteri
+          (fun index child ->
+             let child_context =
+               if index = 0 then Identifier
+               else if exact_hex && index = 1 then Hex_payload
+               else if exact_literal && index = 1 then Literal_context
+               else if exact_bcm && index = 1 then Bcm_context
+               else
+                 match head with
+                 | Some "entry" when index = List.length values - 1 -> Semantic_string
+                 | Some name when List.mem name semantic_string_heads -> Semantic_string
+                 | _ -> Identifier
+             in
+             walk child_context child)
+          values
+  in
+  walk Identifier sexp
+
+let emit_public_ir sexp =
+  let bytes = Sexp.to_string_hum sexp ^ "\n" in
+  if String.length bytes > public_ir_limit then begin
+    prerr_endline "scry: canonical IR bound exceeded (maximum 131072 bytes)";
+    exit 3
+  end;
+  print_string bytes
 
 let stage0_max_input_bytes = 2 * 1024 * 1024
 
@@ -3111,6 +3280,7 @@ let () =
            prerr_endline ("scry: cannot read Stage0 source bytes: " ^ message);
            exit 3)
     in
+    if cli_stage0_law = None then check_public_lexical_bounds contents;
     (match cli_stage0_law with
      | None -> ()
      | Some _ ->
@@ -3141,6 +3311,7 @@ let () =
              pos.line pos.col path (Parsexp.Parse_error.message err));
         exit 1
     in
+    if cli_stage0_law = None then check_public_atom_taxonomy sexp;
     (* scry validates both rune dialects (ADR-0155), dispatching on the head:
        (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
     let report errs =
@@ -3189,17 +3360,17 @@ let () =
     (match head with
      | "flow" ->
        (match Flow_model.parse sexp with
-        | Ok _ -> print_endline (Sexp.to_string_hum sexp)
+        | Ok _ -> emit_public_ir sexp
         | Error errors -> report (List.map (fun e -> Flow_error e) errors))
      | "world" ->
        (match validate_world sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "config" ->
        (* the ADE's runtime config grounds through scry (ADR-0174) — parse +
           validate structure, round-trip the canonical rune. *)
        (match validate_config sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "workspace" | "forge" ->
        (* the root manifests (ADR-0281): un-join of the legacy `workspace.forge`
@@ -3208,43 +3379,43 @@ let () =
           (recipe: step …). Structural well-formedness; consumers (the forge
           binary + Pies.UI.Workspace) own their own structural parsing. *)
        (match validate_workspace_or_forge ~head sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "realm" ->
        (* the ownership graph (ADR-0199/0202) — resources + principals + typed
           refs (owns/belongs-to/member); validate structure + rosetta + the #1
           well-foundedness proof, round-trip the canonical rune. *)
        (match validate_realm sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "grounding" ->
        (* a rosetta-governed judgment backed by real citations — a role's
           expertise or a single tech-stack decision; validate structure +
           full rosetta + closed clause-bag, round-trip the canonical rune. *)
        (match validate_grounding sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "lattice" ->
        (* a faceted concern-domain taxonomy — validate structure + full
           top-level rosetta + closed clause-bag + cross-facet tag-pair
           uniqueness, round-trip the canonical rune. *)
        (match validate_lattice sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "fold" ->
        (* rune/req/folding.md — a context-tag -> role-set rule table;
           validate structure + full top-level rosetta + closed
           clause-bag + no-duplicate-tag, round-trip the canonical rune. *)
        (match validate_fold sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "domain" ->
        (match validate_domain sexp with
-        | Ok typed_ir -> print_endline (Sexp.to_string_hum typed_ir)
+        | Ok typed_ir -> emit_public_ir typed_ir
         | Error errs -> report errs)
      | "domain-test" ->
        (match validate_domain_test sexp with
-        | Ok () -> print_endline (Sexp.to_string_hum sexp)
+        | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
      | "machine" | "state" | "gate" ->
        (* the node grammar (ADR-0186/0188/0191) — honest constructors: parse +
@@ -3261,7 +3432,7 @@ let () =
                if cli_emit_semantic_ir_id then
                  prerr_endline ("semantic-ir-id " ^ semantic_ir_id bytes);
                print_string bytes)
-          else print_endline (Sexp.to_string_hum ir)
+          else emit_public_ir ir
         | Error errs -> report errs)
      | other ->
        report

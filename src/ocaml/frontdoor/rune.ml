@@ -58,9 +58,14 @@ let () =
   | "help" | "--help" | "-h" -> print_endline usage
   | "oracle" -> Oracle_core.run (tail ())
   | "scry" ->
-      exit
-        (Composition_core.run_scry
-           ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
+      (match tail () with
+       | [ "--help" ] ->
+           print_endline
+             "usage: rune scry SOURCE.rune [-o OUTPUT.rune.ir]\n\nScry accepts regular-file input and output only."
+       | arguments ->
+           exit
+             (Composition_core.run_scry
+                ~scry_path:(Filename.concat build_root "scry.exe") arguments))
   | "weave" ->
       exit
         (Composition_core.run_weave

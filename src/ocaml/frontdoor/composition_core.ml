@@ -108,7 +108,6 @@ let derive_final input kind =
   String.sub input 0 (String.length input - String.length suffix)
 
 let scry_to_bytes ~scry_path source =
-  require_regular "scry" source;
   let phase = run_process scry_path [ source ] in
   if phase.status <> 0 then stop ~stderr_bytes:phase.stderr_bytes phase.status;
   if phase.stderr_bytes <> "" || Weave_core.canonical_typed_ir phase.stdout_bytes <> Ok () then
@@ -149,8 +148,8 @@ let weave_to_path ~profile ~entry ir destination =
 
 let parse_scry = function
   | [ source ] -> (source, Some (derive_ir source))
-  | [ source; "-o"; "-" ] -> (source, None)
-  | [ source; "-o"; output ] -> (source, Some output)
+  | [ source; "-o"; output ] when source <> "-" && output <> "-" ->
+      (source, Some output)
   | _ -> error "scry" "InvocationMalformed" "use-rune-scry-source-optional-output"
 
 let run_scry ~scry_path arguments =
@@ -158,13 +157,11 @@ let run_scry ~scry_path arguments =
   if classify source <> Some Source then
     error "scry" "InputSuffixMismatch" "use-dot-rune-source";
   let bytes = scry_to_bytes ~scry_path source in
-  match output with
-  | None -> { status = 0; stdout_bytes = bytes; stderr_bytes = "" }
-  | Some path ->
-      if not (ends_with path ".rune.ir") then
-        error "scry" "OutputSuffixMismatch" "use-dot-rune-dot-ir-output";
-      publish_or_reuse "scry" ~maximum:Weave_core.max_input path bytes;
-      { status = 0; stdout_bytes = ""; stderr_bytes = "" }
+  let path = match output with Some path -> path | None -> assert false in
+  if not (ends_with path ".rune.ir") then
+    error "scry" "OutputSuffixMismatch" "use-dot-rune-dot-ir-output";
+  publish_or_reuse "scry" ~maximum:131_072 path bytes;
+  { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
 let parse_weave = function
   | [ "--profile"; profile; "--entry"; entry; input ]
