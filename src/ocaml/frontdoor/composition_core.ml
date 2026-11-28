@@ -208,23 +208,28 @@ let run_engrave ~scry_path arguments =
     | Some kind -> kind
     | None -> error "engrave" "InputSuffixMismatch" "use-rune-ir-or-object-input"
   in
-  let final_path = match output with None -> derive_final input kind | Some value -> value in
-  if final_path = "" || final_path = "-" then
-    error "engrave" "OutputSuffixMismatch" "use-file-output";
-  let phase_receipt =
+  let authority =
     match (kind, profile, entry) with
-    | (Source | Typed_ir), Some profile, Some entry ->
-        let ir = ensure_ir ~scry_path input kind in
-        weave_to_path ~profile ~entry ir (derive_object ir)
-    | Neutral_object, None, None ->
-        let bytes = read "engrave" ~maximum:Weave_core.max_object input in
-        (match Weave_core.inspect_object bytes with
-        | Ok _ -> ""
-        | Error _ -> error "engrave" "PhaseRefused" "invalid-neutral-object")
+    | (Source | Typed_ir), Some profile, Some entry -> `Bound (profile, entry)
+    | Neutral_object, None, None -> `Object
     | (Source | Typed_ir), _, _ ->
         error "engrave" "InvocationMalformed" "provide-profile-and-entry"
     | Neutral_object, _, _ ->
         error "engrave" "InvocationMalformed" "object-is-self-bound"
+  in
+  let final_path = match output with None -> derive_final input kind | Some value -> value in
+  if final_path = "" || final_path = "-" then
+    error "engrave" "OutputSuffixMismatch" "use-file-output";
+  let phase_receipt =
+    match authority with
+    | `Bound (profile, entry) ->
+        let ir = ensure_ir ~scry_path input kind in
+        weave_to_path ~profile ~entry ir (derive_object ir)
+    | `Object ->
+        let bytes = read "engrave" ~maximum:Weave_core.max_object input in
+        (match Weave_core.inspect_object bytes with
+        | Ok _ -> ""
+        | Error _ -> error "engrave" "PhaseRefused" "invalid-neutral-object")
   in
   stop
     ~stderr_bytes:

@@ -106,6 +106,26 @@ test ! -e "$tmp/missing.rune.ir"
 test ! -e "$tmp/missing.rune.obj"
 grep -q 'InvocationMalformed' "$tmp/missing.err"
 
+for collision in source ir object; do
+  case "$collision" in
+    source) input="$tmp/sample.rune"; arguments="$input -o -"; expected=provide-profile-and-entry ;;
+    ir) input="$tmp/sample.rune.ir"; arguments="$input -o -"; expected=provide-profile-and-entry ;;
+    object) input="$tmp/sample.rune.obj"; arguments="--profile byte-chunk-materialize-v4 --entry literal_one $input -o -"; expected=object-is-self-bound ;;
+  esac
+  before=$(shasum -a 256 "$input" | awk '{print $1}')
+  set +e
+  # Intentional field splitting supplies the exact collision argv shapes.
+  "$rune" engrave $arguments >"$tmp/collision-$collision.out" \
+    2>"$tmp/collision-$collision.err"
+  collision_status=$?
+  set -e
+  test "$collision_status" -eq 2
+  test ! -s "$tmp/collision-$collision.out"
+  test "$before" = "$(shasum -a 256 "$input" | awk '{print $1}')"
+  test "$(cat "$tmp/collision-$collision.err")" = \
+    "rune: engrave: InvocationMalformed: $expected"
+done
+
 for phase in weave engrave; do
   for empty_field in profile entry; do
     cp "$tmp/sample.rune" "$tmp/empty-$phase-$empty_field.rune"
@@ -141,6 +161,26 @@ for phase in weave engrave; do
     test "$(cat "$tmp/empty-ir-$phase-$empty_field.err")" = \
       "rune: $phase: InvocationMalformed: $(if [ "$phase" = weave ]; then printf provide-profile-entry-and-input; else printf provide-canonical-input; fi)"
   done
+done
+
+for collision in missing-io duplicate-flags reordered-flags; do
+  case "$collision" in
+    missing-io) arguments="$tmp/absent.rune -o -"; expected=provide-profile-and-entry ;;
+    duplicate-flags) arguments="--profile p --profile p --entry e $tmp/absent.rune -o -"; expected=provide-canonical-input ;;
+    reordered-flags) arguments="--entry e --profile p $tmp/absent.rune -o -"; expected=provide-canonical-input ;;
+  esac
+  set +e
+  # Intentional field splitting supplies the exact malformed argv shapes.
+  "$rune" engrave $arguments >"$tmp/grammar-$collision.out" \
+    2>"$tmp/grammar-$collision.err"
+  collision_status=$?
+  set -e
+  test "$collision_status" -eq 2
+  test ! -s "$tmp/grammar-$collision.out"
+  test ! -e "$tmp/absent.rune.ir"
+  test ! -e "$tmp/absent.rune.obj"
+  test "$(cat "$tmp/grammar-$collision.err")" = \
+    "rune: engrave: InvocationMalformed: $expected"
 done
 
 cp "$tmp/sample.rune.ir" "$tmp/conflict.rune.ir"
