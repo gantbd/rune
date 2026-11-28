@@ -13,6 +13,7 @@ let work_ceiling = 786781L
 let memory_ceiling = 790876L
 
 let digest = Finite_input_sha256.digest
+let zero_digest = String.make 32 '\000'
 
 let digest_of_hex value =
   match Byte_chunk_materialize_v4.of_hex value with
@@ -107,6 +108,13 @@ let preflight_destination path =
   then Error ()
   else Ok ()
 
+let canonical_typed_ir bytes =
+  match Parsexp.Single.parse_string bytes with
+  | Error _ -> Error ()
+  | Ok value ->
+      let canonical = Sexplib0.Sexp.to_string_hum value ^ "\n" in
+      if String.equal bytes canonical then Ok () else Error ()
+
 let encode_object ~entry ~payload =
   let buffer = Buffer.create (256 + String.length payload) in
   Buffer.add_string buffer object_magic;
@@ -136,39 +144,76 @@ let decode_identifier ?(entry = false) bytes offset =
       else Ok (value, offset + 2 + length)
 
 let validate_object ~entry ~payload bytes =
-  let ( let* ) result f = match result with Ok value -> f value | Error () -> Error () in
-  if String.length bytes > max_object || String.length bytes < 8 + 2 then Error ()
-  else if String.sub bytes 0 8 <> object_magic || get_u16 bytes 8 <> 1 then Error ()
+  let ( let* ) result f = match result with Ok value -> f value | Error ordinal -> Error ordinal in
+  if String.length bytes > max_object || String.length bytes < 8 + 2 then Error 2
+  else if String.sub bytes 0 8 <> object_magic || get_u16 bytes 8 <> 1 then Error 2
   else
-    let* language, offset = decode_identifier bytes 10 in
+    let* language, offset =
+      match decode_identifier bytes 10 with Ok value -> Ok value | Error () -> Error 3
+    in
     if language <> "rune" || offset + 2 > String.length bytes
        || get_u16 bytes offset <> 1
-    then Error ()
+    then Error 3
     else
-      let* profile, offset = decode_identifier bytes (offset + 2) in
+      let* profile, offset =
+        match decode_identifier bytes (offset + 2) with
+        | Ok value -> Ok value
+        | Error () -> Error 4
+      in
       if profile <> profile_id || offset + 2 + 32 > String.length bytes
          || get_u16 bytes offset <> profile_version
-         || String.sub bytes (offset + 2) 32 <> profile_digest
-      then Error ()
+      then Error 4
+      else if String.sub bytes (offset + 2) 32 <> profile_digest then Error 9
       else
-        let* kind, offset = decode_identifier bytes (offset + 34) in
+        let* kind, offset =
+          match decode_identifier bytes (offset + 34) with
+          | Ok value -> Ok value
+          | Error () -> Error 5
+        in
         if kind <> "bcm4-ir" || offset + 2 > String.length bytes
            || get_u16 bytes offset <> 4
-        then Error ()
+        then Error 5
         else
-          let* decoded_entry, offset = decode_identifier ~entry:true bytes (offset + 2) in
-          if decoded_entry <> entry || offset + 4 + 32 > String.length bytes then Error ()
+          let* decoded_entry, offset =
+            match decode_identifier ~entry:true bytes (offset + 2) with
+            | Ok value -> Ok value
+            | Error () -> Error 8
+          in
+          if decoded_entry <> entry then Error 8
+          else if offset + 4 + 32 > String.length bytes then Error 14
           else
             let length =
               Int64.logand (Int64.of_int32 (get_u32 bytes offset)) 0xffffffffL
             in
             let payload_offset = offset + 4 + 32 in
-            if length <> Int64.of_int (String.length payload)
-               || payload_offset + String.length payload <> String.length bytes
+            if Int64.compare length (Int64.of_int max_input) > 0 then Error 10
+            else if length <> Int64.of_int (String.length payload)
+                    || payload_offset + String.length payload <> String.length bytes
                || String.sub bytes (offset + 4) 32 <> digest payload
                || String.sub bytes payload_offset (String.length payload) <> payload
-            then Error ()
+            then Error 14
             else Ok ()
+
+let checked_add left right =
+  if Int64.compare left 0L < 0 || Int64.compare right 0L < 0
+     || Int64.compare left (Int64.sub Int64.max_int right) > 0
+  then Error 11
+  else Ok (Int64.add left right)
+
+let classify_resource_totals ~work ~memory =
+  if Int64.compare work work_ceiling > 0 then Error 12
+  else if Int64.compare memory memory_ceiling > 0 then Error 13
+  else Ok (work, memory)
+
+let classify_resources ~typed_ir_length ~payload_length ~object_length =
+  let ( let* ) result f = match result with Ok value -> f value | Error ordinal -> Error ordinal in
+  let* work = checked_add typed_ir_length payload_length in
+  let* work = checked_add work object_length in
+  let* work = checked_add work 1L in
+  let* memory = checked_add typed_ir_length payload_length in
+  let* memory = checked_add memory object_length in
+  let* memory = checked_add memory 4096L in
+  classify_resource_totals ~work ~memory
 
 let atomic_publish path bytes =
   let directory = Filename.dirname path in
@@ -204,6 +249,10 @@ let initial_context tool =
   { tool; source = empty_digest; typed_ir = empty_digest; payload = empty_digest;
     fabric = empty_digest; work_used = 0L; memory_used = 0L }
 
+let tool_context = function
+  | Ok tool -> Ok (initial_context tool)
+  | Error () -> Error (initial_context zero_digest, 1)
+
 let encode_receipt context ~result ~ordinal ~status ~stdout_bytes =
   let buffer = Buffer.create 407 in
   Buffer.add_string buffer receipt_magic;
@@ -235,9 +284,12 @@ let settle context ~result ~ordinal ~status ~stdout_bytes =
   exit status
 
 let run arguments =
-  let tool = match executable_digest () with Ok value -> value | Error () -> empty_digest in
-  let context = ref (initial_context tool) in
+  let tool = tool_context (executable_digest ()) in
+  let context =
+    ref (match tool with Ok context | Error (context, _) -> context)
+  in
   let refuse ordinal = settle !context ~result:1 ~ordinal ~status:2 ~stdout_bytes:"" in
+  (match tool with Ok _ -> () | Error (_, ordinal) -> refuse ordinal);
   match parse_command arguments with
   | Error ordinal -> refuse ordinal
   | Ok command ->
@@ -249,6 +301,7 @@ let run arguments =
         | Error `Bound -> refuse 10
         | exception _ -> refuse 1
       in
+      if canonical_typed_ir typed_ir <> Ok () then refuse 6;
       context := { !context with typed_ir = digest typed_ir };
       let payload =
         match Byte_chunk_materialize_v4.ir4_of_lowered_domain_ir
@@ -259,27 +312,28 @@ let run arguments =
         | Error message when String.length message >= 25
                              && String.sub message 0 25 = "typed domain IR malformed" ->
             refuse 6
+        | Error ("IR4 bad magic" | "IR4 unsupported version"
+                | "IR4 wrong typed tag" | "IR4 unknown source tag") ->
+            refuse 5
         | Error _ -> refuse 8
       in
       if String.length payload > max_input then refuse 10;
       context := { !context with payload = digest payload };
       let object_bytes = encode_object ~entry:command.entry ~payload in
       if String.length object_bytes > max_object then refuse 10;
-      if validate_object ~entry:command.entry ~payload object_bytes <> Ok () then
-        refuse 14;
-      let work =
-        Int64.add 1L
-          (Int64.add (Int64.of_int (String.length typed_ir))
-             (Int64.add (Int64.of_int (String.length payload))
-                (Int64.of_int (String.length object_bytes))))
+      (match validate_object ~entry:command.entry ~payload object_bytes with
+      | Ok () -> ()
+      | Error ordinal -> refuse ordinal);
+      let work, memory =
+        match
+          classify_resources
+            ~typed_ir_length:(Int64.of_int (String.length typed_ir))
+            ~payload_length:(Int64.of_int (String.length payload))
+            ~object_length:(Int64.of_int (String.length object_bytes))
+        with
+        | Ok values -> values
+        | Error ordinal -> refuse ordinal
       in
-      let memory =
-        Int64.of_int
-          (String.length typed_ir + String.length payload + String.length object_bytes
-         + 4096)
-      in
-      if Int64.compare work work_ceiling > 0 then refuse 12;
-      if Int64.compare memory memory_ceiling > 0 then refuse 13;
       context :=
         { !context with fabric = digest object_bytes; work_used = work;
           memory_used = memory };
