@@ -480,7 +480,8 @@ let read_u16 slots offset = (read_slot slots offset lsl 8) lor read_slot slots (
 let read_u32 slots offset =
   let value = ref 0 in for index = 0 to 3 do value := (!value lsl 8) lor read_slot slots (offset + index) done; !value
 
-let sealed_receipt ~result ~ordinal ~detail ~count ~total ~program_sha ~table_sha ~work ~memory =
+let sealed_receipt ~result ~ordinal ~detail ~count ~total ~program_sha ~table_sha
+    ~authority_sha ~work ~memory =
   let bytes = Bytes.make 171 '\000' in
   let put_string offset value = Bytes.blit_string value 0 bytes offset (String.length value) in
   let put_u16 offset value = set_u8 bytes offset (value lsr 8); set_u8 bytes (offset + 1) value in
@@ -489,7 +490,7 @@ let sealed_receipt ~result ~ordinal ~detail ~count ~total ~program_sha ~table_sh
   put_string 0 "RUNEPCR1"; put_u16 8 1; set_u8 bytes 10 result;
   put_u16 11 ordinal; put_u16 13 detail; put_u16 15 (if result = 0 then 0 else 2);
   put_u16 17 count; put_u64 19 total; put_string 27 program_sha; put_string 59 table_sha;
-  put_string 91 constructor_authority; put_u64 123 work; put_u64 131 memory;
+  put_string 91 authority_sha; put_u64 123 work; put_u64 131 memory;
   let prefix = Bytes.sub_string bytes 0 139 in put_string 139 (digest prefix);
   Bytes.unsafe_to_string bytes
 
@@ -500,8 +501,27 @@ type validation =
 let invalid ordinal detail count total program table work =
   Invalid (ordinal, detail, count, total, program, table, work, 928L)
 
+let valid_refusal_detail ordinal detail = match ordinal, detail with
+  | 1, (1|2) | 2, (1|2|3) | 3, (1|2) | 4, (1|2|3|4)
+  | 5, (1|2) | 6, (1|2|3) | 7, 1 | 8, (1|2|3|4|5|6)
+  | 9, 1 | 10, 1 | 11, 1 | 12, (1|2|3) -> true
+  | _ -> false
+
+let refusal_receipt ~ordinal ~detail ~count ~total ~reached_program ~work ~memory =
+  if not (valid_refusal_detail ordinal detail) then invalid_arg "RUNEPCR1 refusal row";
+  let program_sha, table_sha, authority_sha =
+    if ordinal = 1 then zero32, zero32, zero32
+    else if ordinal <= 7 then zero32, zero32, constructor_authority
+    else if ordinal = 8 then expected_program_sha, expected_table_sha, constructor_authority
+    else if ordinal = 9 then reached_program, expected_table_sha, constructor_authority
+    else expected_program_sha, expected_table_sha, constructor_authority
+  in
+  sealed_receipt ~result:1 ~ordinal ~detail ~count ~total ~program_sha ~table_sha
+    ~authority_sha ~work ~memory
+
 let validate source prefix_digest =
-  if source.authority <> constructor_authority then invalid 1 2 0 0L zero32 zero32 0L
+  if source.authority = zero32 then invalid 1 1 0 0L zero32 zero32 0L
+  else if source.authority <> constructor_authority then invalid 1 2 0 0L zero32 zero32 0L
   else if source.version <> 1 then invalid 2 2 0 0L zero32 zero32 16L
   else if source.trailing then invalid 2 3 0 0L zero32 zero32 16L
   else
@@ -510,6 +530,7 @@ let validate source prefix_digest =
     else
       let expected_lengths = [|4096;4096;4096;4096;4096;4096;4096;4096;4096;1786|] in
       let total = ref 0L and work = ref 32L and reached = ref 0 and failure = ref None in
+      let aggregate = Incremental_sha256.create () in
       Array.iteri (fun expected chunk ->
         if !failure = None then begin
           work := Int64.add !work 16L;
@@ -520,7 +541,13 @@ let validate source prefix_digest =
             let length = Bytes.length chunk.bytes in
             total := Int64.add !total (Int64.of_int length);
             work := Int64.add !work (Int64.of_int length);
-            reached := expected + 1
+            let value = Bytes.unsafe_to_string chunk.bytes in
+            let chunk_state = Incremental_sha256.create () in
+            Incremental_sha256.update chunk_state value;
+            Incremental_sha256.update aggregate value;
+            if Incremental_sha256.finalize chunk_state <> chunk.declared_sha then
+              failure := Some (7,1)
+            else reached := expected + 1
           end
         end) source.chunks;
       match !failure with
@@ -534,8 +561,6 @@ let validate source prefix_digest =
           if table <> expected_table_sha then invalid 7 1 !reached !total zero32 zero32 !work
           else
             let slots = Array.map (fun chunk -> chunk.bytes) source.chunks in
-            let aggregate = Incremental_sha256.create () in
-            Array.iter (fun slot -> Incremental_sha256.update aggregate (Bytes.unsafe_to_string slot)) slots;
             if read_string slots 0 8 <> "RUNETP03" then invalid 8 1 !reached !total zero32 table !work
             else if read_u16 slots 8 <> 3 then invalid 8 2 !reached !total zero32 table !work
             else if read_u32 slots 10 <> 38650 then invalid 8 3 !reached !total zero32 table !work
@@ -559,19 +584,19 @@ let construct_source ~evidence_available ~work_ceiling ~memory_ceiling source pr
       match validate source prefix_digest with
       | Valid (program_sha, table_sha, work, memory) ->
         if Int64.compare work work_ceiling > 0 then
-          Refused (sealed_receipt ~result:1 ~ordinal:10 ~detail:1 ~count:10 ~total:38650L
-            ~program_sha ~table_sha ~work ~memory)
+          Refused (refusal_receipt ~ordinal:10 ~detail:1 ~count:10 ~total:38650L
+            ~reached_program:program_sha ~work ~memory)
         else if Int64.compare memory memory_ceiling > 0 then
-          Refused (sealed_receipt ~result:1 ~ordinal:11 ~detail:1 ~count:10 ~total:38650L
-            ~program_sha ~table_sha ~work ~memory)
+          Refused (refusal_receipt ~ordinal:11 ~detail:1 ~count:10 ~total:38650L
+            ~reached_program:program_sha ~work ~memory)
         else
           let receipt = sealed_receipt ~result:0 ~ordinal:0 ~detail:0 ~count:10 ~total:38650L
-            ~program_sha ~table_sha ~work ~memory in
+            ~program_sha ~table_sha ~authority_sha:constructor_authority ~work ~memory in
           Admitted { slots = Array.map (fun chunk -> chunk.bytes) source.chunks;
             program_sha; receipt_bytes = receipt }
-      | Invalid (ordinal,detail,count,total,program_sha,table_sha,work,memory) ->
-        Refused (sealed_receipt ~result:1 ~ordinal ~detail ~count ~total ~program_sha
-          ~table_sha ~work ~memory)
+      | Invalid (ordinal,detail,count,total,program_sha,_table_sha,work,memory) ->
+        Refused (refusal_receipt ~ordinal ~detail ~count ~total ~reached_program:program_sha
+          ~work ~memory)
     with Out_of_memory -> Evidence_unavailable
 
 let construct () =
@@ -587,8 +612,8 @@ let program_length _ = 38650
 let chunk_count _ = 10
 module For_test = struct
   type mutation =
-    | Authority_mismatch | Bad_version | Trailing | Too_few | Too_many | Reorder
-    | Short_chunk | Bad_total | Bad_chunk_digest | Bad_magic | Bad_program_digest
+    | Authority_missing | Authority_mismatch | Bad_version | Trailing | Too_few | Too_many | Reorder
+    | Short_chunk | Bad_total | Bad_chunk_digest | Bad_chunk_byte | Bad_magic | Bad_program_digest
     | Work_exceeded | Memory_exceeded | Evidence_failure
 
   let check_incremental_sha256 () =
@@ -608,7 +633,8 @@ module For_test = struct
     let work_ceiling = if mutation = Work_exceeded then 38841L else 41152L in
     let memory_ceiling = if mutation = Memory_exceeded then 927L else 928L in
     let source, prefix_digest = match mutation with
-      | Authority_mismatch -> { source with authority = zero32 }, prefix_digest
+      | Authority_missing -> { source with authority = zero32 }, prefix_digest
+      | Authority_mismatch -> { source with authority = digest "wrong-constructor-authority" }, prefix_digest
       | Bad_version -> { source with version = 2 }, prefix_digest
       | Trailing -> { source with trailing = true }, prefix_digest
       | Too_few -> { source with chunks = Array.sub source.chunks 0 9 }, prefix_digest
@@ -624,12 +650,31 @@ module For_test = struct
       | Bad_chunk_digest ->
         let chunks = Array.copy source.chunks in chunks.(0) <- { chunks.(0) with declared_sha = zero32 };
         { source with chunks }, prefix_digest
+      | Bad_chunk_byte ->
+        let chunks = Array.copy source.chunks in let bytes = Bytes.copy chunks.(0).bytes in
+        Bytes.set bytes 100 (Char.chr (Char.code (Bytes.get bytes 100) lxor 1));
+        chunks.(0) <- { chunks.(0) with bytes }; { source with chunks }, prefix_digest
       | Bad_magic ->
         source, zero32
       | Bad_program_digest -> { source with declared_program_sha = zero32 }, prefix_digest
       | Work_exceeded | Memory_exceeded | Evidence_failure -> source, prefix_digest
     in
     construct_source ~evidence_available ~work_ceiling ~memory_ceiling source prefix_digest
+
+  let receipt_for_refusal ordinal detail =
+    if not (valid_refusal_detail ordinal detail) then invalid_arg "test refusal row";
+    if ordinal = 12 then None
+    else
+      let count, total, work =
+        if ordinal = 1 then 0,0L,0L
+        else if ordinal = 2 then 0,0L,16L
+        else if ordinal = 3 then 0,0L,32L
+        else if ordinal <= 5 then 0,0L,48L
+        else 10,38650L,38842L in
+      let mismatching = digest "RUNETP03-mismatch" in
+      Some (refusal_receipt ~ordinal ~detail ~count ~total
+        ~reached_program:(if ordinal = 9 then mismatching else zero32)
+        ~work ~memory:928L)
 
   let chunk_bytes admitted index =
     if index < 0 || index >= Array.length admitted.slots then invalid_arg "test chunk index";

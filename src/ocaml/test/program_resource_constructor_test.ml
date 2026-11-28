@@ -74,10 +74,35 @@ let () =
     | Program_resource_constructor.Evidence_unavailable -> failwith "unexpected evidence unavailable" in
   let open Program_resource_constructor.For_test in
   List.iter (fun (mutation, expected) -> expect_refusal mutation expected)
-    [Authority_mismatch,1; Bad_version,2; Trailing,2; Too_few,3; Too_many,3;
-     Reorder,4; Short_chunk,5; Bad_total,6; Bad_chunk_digest,7; Bad_magic,8;
+    [Authority_missing,1; Authority_mismatch,1; Bad_version,2; Trailing,2;
+     Too_few,3; Too_many,3; Reorder,4; Short_chunk,5; Bad_total,6;
+     Bad_chunk_digest,7; Bad_chunk_byte,7; Bad_magic,8;
      Bad_program_digest,9; Work_exceeded,10; Memory_exceeded,11];
   (match Program_resource_constructor.For_test.construct_with_mutation Evidence_failure with
    | Program_resource_constructor.Evidence_unavailable -> ()
    | _ -> failwith "EvidenceUnavailable emitted a receipt or capability");
+  let rows = [1,[1;2]; 2,[1;2;3]; 3,[1;2]; 4,[1;2;3;4]; 5,[1;2];
+    6,[1;2;3]; 7,[1]; 8,[1;2;3;4;5;6]; 9,[1]; 10,[1]; 11,[1]; 12,[1;2;3]] in
+  let zero = String.make 32 '\000' in
+  List.iter (fun (expected_ordinal, details) -> List.iter (fun expected_detail ->
+    match Program_resource_constructor.For_test.receipt_for_refusal expected_ordinal expected_detail with
+    | None when expected_ordinal = 12 -> ()
+    | None -> failwith "missing refusal receipt"
+    | Some row ->
+      if ordinal row <> expected_ordinal then failwith "registry ordinal";
+      let detail = (Char.code row.[13] lsl 8) lor Char.code row.[14] in
+      if detail <> expected_detail then failwith "registry detail";
+      let program = String.sub row 27 32 and table = String.sub row 59 32
+      and authority = String.sub row 91 32 in
+      if expected_ordinal = 1 && (program <> zero || table <> zero || authority <> zero) then
+        failwith "ordinal1 identity disposition";
+      if expected_ordinal >= 2 && authority = zero then failwith "authority sentinel";
+      if expected_ordinal >= 2 && expected_ordinal <= 7 && (program <> zero || table <> zero) then
+        failwith "early identity disposition";
+      if expected_ordinal = 8 &&
+         (hex program <> "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8" ||
+          hex table <> "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc") then
+        failwith "ordinal8 identity disposition";
+      if expected_ordinal = 9 && (program = zero || table = zero) then
+        failwith "ordinal9 identity disposition") details) rows;
   print_endline "PASS RUNETP03 row encoder and ProgramResourceConstructorV1"
