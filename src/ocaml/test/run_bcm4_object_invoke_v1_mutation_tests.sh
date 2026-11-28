@@ -38,7 +38,7 @@ run_mutant() {
 run_mutant bypass-object-inspector \
   's/| Error ordinal -> refuse ~object_sha 8 ordinal/| Error _ -> ("literal_one", "")/'
 run_mutant bypass-rq4-derivation \
-  's/match Byte_chunk_materialize_v4\.request_of_ir4 ir4 with/match Ok ir4 with/'
+  's/let rq4 = Byte_chunk_materialize_v4\.encode_request typed_ir in/let rq4 = ir4 in/'
 run_mutant duplicate-k-call \
   's/let result = Byte_chunk_materialize_v4\.invoke ~request:rq4 ~binding in/let _ = Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding in let result = Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding in/'
 run_mutant admit-surplus-literal-binding \
