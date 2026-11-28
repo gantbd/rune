@@ -61,6 +61,49 @@ test ! -s "$tmp/object.out"
 test "$(cat "$tmp/object.err")" = \
   'rune: engrave: MissingObjectEngraveImplementation: unavailable'
 
+cp "$tmp/sample.rune.ir" "$tmp/ir-start.rune.ir"
+ir_before=$(shasum -a 256 "$tmp/ir-start.rune.ir" | awk '{print $1}')
+set +e
+"$rune" engrave --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/ir-start.rune.ir" >"$tmp/ir-start.out" 2>"$tmp/ir-start.err"
+ir_start_status=$?
+set -e
+test "$ir_start_status" -eq 2
+test ! -s "$tmp/ir-start.out"
+test "$ir_before" = "$(shasum -a 256 "$tmp/ir-start.rune.ir" | awk '{print $1}')"
+cmp "$tmp/sample.rune.obj" "$tmp/ir-start.rune.obj"
+dd if="$tmp/ir-start.err" of="$tmp/ir-start.receipt" bs=1 count=407 2>/dev/null
+cmp "$tmp/weave.receipt" "$tmp/ir-start.receipt"
+test "$(tail -c 63 "$tmp/ir-start.err")" = \
+  'rune: engrave: MissingObjectEngraveImplementation: unavailable'
+
+cp "$tmp/sample.rune" "$tmp/explicit-final.rune"
+set +e
+"$rune" engrave --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/explicit-final.rune" -o "$tmp/final-artifact" \
+  >"$tmp/explicit-final.out" 2>"$tmp/explicit-final.err"
+explicit_final_status=$?
+set -e
+test "$explicit_final_status" -eq 2
+test ! -s "$tmp/explicit-final.out"
+test ! -e "$tmp/final-artifact"
+cmp "$tmp/sample.rune.ir" "$tmp/explicit-final.rune.ir"
+cmp "$tmp/sample.rune.obj" "$tmp/explicit-final.rune.obj"
+
+mkdir "$tmp/fresh-cwd"
+(cd "$tmp/fresh-cwd" && "$rune" weave --profile byte-chunk-materialize-v4 \
+  --entry literal_one "$tmp/sample.rune.ir" -o "$tmp/fresh.rune.obj" \
+  >"$tmp/fresh.out" 2>"$tmp/fresh.receipt")
+test ! -s "$tmp/fresh.out"
+cmp "$tmp/sample.rune.obj" "$tmp/fresh.rune.obj"
+cmp "$tmp/weave.receipt" "$tmp/fresh.receipt"
+(cd "$tmp" && "$rune" weave --profile byte-chunk-materialize-v4 \
+  --entry literal_one sample.rune.ir -o relative.rune.obj \
+  >relative.out 2>relative.receipt)
+test ! -s "$tmp/relative.out"
+cmp "$tmp/sample.rune.obj" "$tmp/relative.rune.obj"
+cmp "$tmp/weave.receipt" "$tmp/relative.receipt"
+
 for mutation in bad-magic bad-version bad-tag bad-source-tag bad-framing bad-length trailing; do
   cp "$tmp/sample.rune.obj" "$tmp/$mutation.rune.obj"
   case "$mutation" in
