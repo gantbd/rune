@@ -144,7 +144,7 @@ cmp "$tmp/object.obs" "$tmp/fresh.obs"
 source_file="$ocaml/frontdoor/composition_core.ml"
 test "$(grep -c 'match Weave_core.inspect_object object_bytes with' "$source_file")" -eq 1
 test "$(grep -c 'Byte_chunk_materialize_v4.request_of_ir4 ir4' "$source_file")" -eq 1
-test "$(grep -c 'Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding' "$source_file")" -eq 1
+test "$(grep -o 'Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding' "$source_file" | wc -l | tr -d ' ')" -eq 1
 test "$(grep -c '^  seal_private_receipt receipt$' "$source_file")" -eq 1
 
 echo 'PASS BCM4 ObjectInvoke source IR object equivalence, observations, receipts, bounds, refusals, custody, and one-K path'
