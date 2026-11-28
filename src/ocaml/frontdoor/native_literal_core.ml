@@ -15,6 +15,8 @@ let plan_authority_sha =
   digest_of_hex "d54b9900442839cef734f959cd8023987e2ee0f11b0f7153120a954962ac12c0"
 
 let codec_authority_sha = target_codec_sha
+let artifact_execution_authority_sha =
+  digest_of_hex "908c42dd9b71a33351d32bebdaf9feeb828a474f7622cf206ed1c8f79d71b488"
 let maximum_image = 33_025
 
 let add_u8 buffer value = Buffer.add_char buffer (Char.chr (value land 0xff))
@@ -330,3 +332,99 @@ let codec_receipt ~plan ~image =
   encode_receipt ~magic:"RUNETC01" ~authority_sha:codec_authority_sha
     ~input_sha:(digest plan) ~output_sha:(digest image)
     ~work:103_069L ~memory:41_533L
+
+let encode_artifact_execution_receipt ~result ~ordinal ~detail ~process_status
+    ~artifact_sha ~observation_sha ~captured_status ~stdout ~stderr ~work ~memory =
+  let buffer = Buffer.create 211 in
+  Buffer.add_string buffer "RUNEAE01";
+  add_u16be buffer 1;
+  add_u8 buffer result;
+  add_u16be buffer ordinal;
+  add_u16be buffer detail;
+  add_u16be buffer process_status;
+  Buffer.add_string buffer artifact_execution_authority_sha;
+  Buffer.add_string buffer artifact_sha;
+  Buffer.add_string buffer observation_sha;
+  add_u16be buffer captured_status;
+  add_u64be buffer (Int64.of_int (String.length stdout));
+  Buffer.add_string buffer (digest stdout);
+  add_u64be buffer (Int64.of_int (String.length stderr));
+  Buffer.add_string buffer (digest stderr);
+  add_u64be buffer work;
+  add_u64be buffer memory;
+  let receipt = Buffer.contents buffer in
+  if String.length receipt <> 211 then invalid_arg "artifact execution receipt size";
+  receipt
+
+let read_capture fd maximum =
+  let before = Unix.fstat fd in
+  if before.Unix.st_kind <> Unix.S_REG || before.Unix.st_size > maximum then
+    invalid_arg "artifact capture bound";
+  ignore (Unix.lseek fd 0 Unix.SEEK_SET);
+  let bytes = Bytes.create before.Unix.st_size in
+  let rec read_all offset =
+    if offset = Bytes.length bytes then ()
+    else
+      let count = Unix.read fd bytes offset (Bytes.length bytes - offset) in
+      if count = 0 then invalid_arg "artifact capture truncated"
+      else read_all (offset + count)
+  in
+  read_all 0;
+  let after = Unix.fstat fd in
+  if before.Unix.st_dev <> after.Unix.st_dev
+     || before.Unix.st_ino <> after.Unix.st_ino
+     || before.Unix.st_size <> after.Unix.st_size
+  then invalid_arg "artifact capture changed";
+  Bytes.unsafe_to_string bytes
+
+let seal_artifact_execution_receipt receipt =
+  let fd = Custody.anonymous_temp () in
+  Fun.protect
+    ~finally:(fun () -> try Unix.close fd with _ -> ())
+    (fun () ->
+      if not (Custody.write_once_at_zero fd (Bytes.of_string receipt) 211) then
+        invalid_arg "artifact receipt seal";
+      let sealed = read_capture fd 211 in
+      if sealed <> receipt then invalid_arg "artifact receipt identity";
+      sealed)
+
+let qualify_artifact ~artifact ~artifact_sha ~expected_observation =
+  let stdout_fd = Custody.anonymous_temp () in
+  let stderr_fd = Custody.anonymous_temp () in
+  let cleanup () =
+    (try Unix.close stdout_fd with _ -> ());
+    (try Unix.close stderr_fd with _ -> ())
+  in
+  Fun.protect ~finally:cleanup (fun () ->
+      let stat = Unix.lstat artifact in
+      if stat.Unix.st_kind <> Unix.S_REG || stat.Unix.st_size <> maximum_image
+         || stat.Unix.st_perm land 0o100 = 0
+      then invalid_arg "artifact unavailable";
+      let bytes = Custody.read_regular artifact maximum_image in
+      if String.length bytes <> maximum_image || digest bytes <> artifact_sha then
+        invalid_arg "artifact changed";
+      let pid =
+        Unix.create_process artifact [| artifact |] Unix.stdin stdout_fd stderr_fd
+      in
+      let _, waited = Unix.waitpid [] pid in
+      let captured_status =
+        match waited with Unix.WEXITED value -> value | Unix.WSIGNALED _ | Unix.WSTOPPED _ -> 255
+      in
+      let stdout = read_capture stdout_fd 4_412 in
+      let stderr = read_capture stderr_fd 80 in
+      let work = Int64.of_int (maximum_image + String.length stdout + String.length expected_observation + 5) in
+      let memory = Int64.of_int (maximum_image + String.length expected_observation + 4096) in
+      let success =
+        captured_status = 0 && stdout = expected_observation && stderr = ""
+      in
+      let receipt =
+        encode_artifact_execution_receipt
+          ~result:(if success then 0 else 1)
+          ~ordinal:(if success then 0 else 6)
+          ~detail:(if success then 0 else 1)
+          ~process_status:(if success then 0 else 2)
+          ~artifact_sha
+          ~observation_sha:(if success then digest expected_observation else String.make 32 '\000')
+          ~captured_status ~stdout ~stderr ~work ~memory
+      in
+      seal_artifact_execution_receipt receipt)

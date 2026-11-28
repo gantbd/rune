@@ -357,6 +357,11 @@
 ; new JSON wire-format test invariants when it lands (mirroring ENG-3-PT-3
 ; ADR-0397 precedent at distinguishability grain).
 
+(executable
+ (name artifact_execution_v1)
+ (modules artifact_execution_v1)
+ (libraries rune_frontdoor_core finite_input_p1_lib rune_custody))
+
 (rule
  (alias runtest)
  (deps

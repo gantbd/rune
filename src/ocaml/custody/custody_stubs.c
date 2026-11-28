@@ -312,7 +312,7 @@ fail:
 
 static int compare_existing(int dirfd, const char *basename,
                             const char *bytes, size_t length, size_t maximum,
-                            size_t *compared) {
+                            int required_execute, size_t *compared) {
   struct stat entry, opened, after, final_entry;
   char *buffer = NULL;
   size_t used = 0;
@@ -324,6 +324,7 @@ static int compare_existing(int dirfd, const char *basename,
     return -4;
   }
   if (!S_ISREG(entry.st_mode)) return -3;
+  if (required_execute && (entry.st_mode & S_IXUSR) == 0) return -5;
   if (entry.st_size < 0 || (uint64_t)entry.st_size > maximum)
     return -2;
   fd = openat(dirfd, basename, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
@@ -368,7 +369,7 @@ CAMLprim value caml_rune_custody_publish_or_reuse(value v_path, value v_bytes,
   static unsigned long counter = 0;
   if (length > maximum) caml_failwith("output-bound");
   dirfd = open_parent(path, &basename);
-  existing = compare_existing(dirfd, basename, bytes, length, maximum, &compared);
+  existing = compare_existing(dirfd, basename, bytes, length, maximum, 0, &compared);
   if (existing == 1) goto success;
   if (existing < 0) {
     free(basename); close(dirfd);
@@ -400,7 +401,7 @@ CAMLprim value caml_rune_custody_publish_or_reuse(value v_path, value v_bytes,
     unlinkat(dirfd, temporary, 0);
     errno = saved;
     if (errno == EEXIST) {
-      existing = compare_existing(dirfd, basename, bytes, length, maximum, &compared);
+      existing = compare_existing(dirfd, basename, bytes, length, maximum, 0, &compared);
       if (existing == 1) goto success;
     }
     goto fail;
@@ -410,5 +411,78 @@ success:
 fail:
   if (fd >= 0) close(fd); if (dirfd >= 0) unlinkat(dirfd, temporary, 0);
   free(basename); if (dirfd >= 0) close(dirfd); fail_errno("publish-custody");
+  CAMLreturn(Val_unit);
+}
+
+CAMLprim value caml_rune_custody_publish_executable_or_reuse(
+    value v_path, value v_bytes, value v_maximum) {
+  CAMLparam3(v_path, v_bytes, v_maximum);
+  const char *path = String_val(v_path), *bytes = String_val(v_bytes);
+  size_t length = caml_string_length(v_bytes), maximum = Long_val(v_maximum), offset = 0;
+  char *basename = NULL, temporary[96];
+  int dirfd = -1, fd = -1;
+  int existing;
+  size_t compared = 0;
+  ssize_t count;
+  struct stat prepared;
+  static unsigned long counter = 0;
+  if (length > maximum) caml_failwith("output-bound");
+  dirfd = open_parent(path, &basename);
+  existing = compare_existing(dirfd, basename, bytes, length, maximum, 1, &compared);
+  if (existing == 1) goto success;
+  if (existing < 0) {
+    free(basename); close(dirfd);
+    if (existing == -1) {
+      char message[96];
+      snprintf(message, sizeof(message), "destination-conflict:%zu", compared);
+      caml_failwith(message);
+    }
+    if (existing == -2) caml_failwith("destination-bound");
+    if (existing == -3) caml_failwith("destination-kind");
+    if (existing == -5) caml_failwith("destination-mode");
+    caml_failwith("destination-changed");
+  }
+  snprintf(temporary, sizeof(temporary), ".rune-exec-custody-%ld-%lu",
+           (long)getpid(), ++counter);
+  fd = openat(dirfd, temporary,
+              O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+  if (fd < 0) goto fail;
+  while (offset < length) {
+    count = write(fd, bytes + offset, length - offset);
+    if (count < 0) { if (errno == EINTR) continue; goto fail; }
+    offset += (size_t)count;
+  }
+  if (fchmod(fd, 0700) != 0 || fstat(fd, &prepared) != 0
+      || !S_ISREG(prepared.st_mode) || (prepared.st_mode & 0777) != 0700
+      || fsync(fd) != 0 || close(fd) != 0) {
+    fd = -1; goto fail;
+  }
+  fd = -1;
+#if defined(__APPLE__)
+  if (renameatx_np(dirfd, temporary, dirfd, basename, RENAME_EXCL) != 0) {
+#else
+  if (linkat(dirfd, temporary, dirfd, basename, 0) != 0
+      || unlinkat(dirfd, temporary, 0) != 0) {
+#endif
+    int saved = errno;
+    unlinkat(dirfd, temporary, 0);
+    errno = saved;
+    if (errno == EEXIST) {
+      existing = compare_existing(dirfd, basename, bytes, length, maximum, 1, &compared);
+      if (existing == 1) goto success;
+      if (existing == -5) {
+        free(basename); close(dirfd); caml_failwith("destination-mode");
+      }
+    }
+    goto fail;
+  }
+success:
+  free(basename); close(dirfd); CAMLreturn(Val_unit);
+fail:
+  if (fd >= 0) close(fd);
+  if (dirfd >= 0) unlinkat(dirfd, temporary, 0);
+  free(basename);
+  if (dirfd >= 0) close(dirfd);
+  fail_errno("publish-executable-custody");
   CAMLreturn(Val_unit);
 }

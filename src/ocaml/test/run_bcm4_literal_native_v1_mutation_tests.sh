@@ -47,8 +47,18 @@ run_mutant target-layout-drift src/ocaml/frontdoor/native_literal_core.ml \
   's/~fileoff:0x8000L ~filesize:257L/~fileoff:0x8000L ~filesize:258L/'
 run_mutant runtime-dependency-drift src/ocaml/frontdoor/native_literal_core.ml \
   's#/usr/lib/libSystem\.B\.dylib#/usr/lib/libSystem.C.dylib#'
-run_mutant custody-executable-mode-omitted src/ocaml/frontdoor/composition_core.ml \
-  's/  \(try Unix\.chmod destination 0o700\n   with _ -> error "engrave" "CustodyFailure" "executable-mode"\);/  ();/'
+run_mutant receipt-authority-drift src/ocaml/frontdoor/native_literal_core.ml \
+  's/908c42dd9b71a33351d32bebdaf9feeb828a474f7622cf206ed1c8f79d71b488/008c42dd9b71a33351d32bebdaf9feeb828a474f7622cf206ed1c8f79d71b488/'
+run_mutant fake-observation-equality src/ocaml/frontdoor/native_literal_core.ml \
+  's/let success =\n        captured_status = 0 && stdout = expected_observation && stderr = ""/let success = true/'
+run_mutant bypass-receipt-seal src/ocaml/frontdoor/native_literal_core.ml \
+  's/      seal_artifact_execution_receipt receipt\)/      receipt)/'
+run_mutant custody-mode-preparation-omitted src/ocaml/custody/custody_stubs.c \
+  's/fchmod\(fd, 0700\) != 0/0 != 0/'
+run_mutant custody-mode-preparation-fails src/ocaml/custody/custody_stubs.c \
+  's/fchmod\(fd, 0700\) != 0/-1 != 0/'
+run_mutant custody-reuse-mode-bypass src/ocaml/custody/custody_stubs.c \
+  's/maximum, 1, &compared/maximum, 0, \&compared/g'
 
 test "$(shasum -a 256 "$product" | awk '{print $1}')" = "$product_sha"
 test "$(shasum -a 256 "$codec" | awk '{print $1}')" = "$codec_sha"

@@ -51,6 +51,19 @@ let publish_or_reuse phase ~maximum path bytes =
       error phase "OutputConflict" "destination-must-be-regular-nonsymlink"
     else error phase "CustodyFailure" "atomic-publication-failed"
 
+let publish_executable_or_reuse phase ~maximum path bytes =
+  try Custody.publish_executable_or_reuse path bytes maximum
+  with Failure message ->
+    if starts_with message "destination-conflict:" then
+      error phase "OutputConflict" "destination-differs"
+    else if String.equal message "destination-bound" then
+      error phase "OutputConflict" "destination-exceeds-artifact-bound"
+    else if String.equal message "destination-kind" then
+      error phase "OutputConflict" "destination-must-be-regular-nonsymlink"
+    else if String.equal message "destination-mode" then
+      error phase "OutputConflict" "destination-is-not-executable"
+    else error phase "CustodyFailure" "atomic-executable-publication-failed"
+
 let u16be_string value =
   String.init 2 (fun index ->
     Char.chr ((value lsr (8 * (1 - index))) land 0xff))
@@ -689,9 +702,8 @@ let run_native_engrave ~scry_path arguments =
       ~observation:evaluation.observation ~plan ~work:plan_work ~memory:plan_memory
   in
   let codec_receipt = Native_literal_core.codec_receipt ~plan ~image in
-  publish_or_reuse "engrave" ~maximum:Native_literal_core.maximum_image destination image;
-  (try Unix.chmod destination 0o700
-   with _ -> error "engrave" "CustodyFailure" "executable-mode");
+  publish_executable_or_reuse "engrave"
+    ~maximum:Native_literal_core.maximum_image destination image;
   { status = 0; stdout_bytes = "";
     stderr_bytes = pre_stderr ^ plan_receipt ^ codec_receipt }
 

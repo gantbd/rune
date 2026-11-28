@@ -9,7 +9,9 @@ target=aarch64-apple-darwin-bcm4-literal-v1
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
+(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe \
+  ./test/artifact_execution_v1.exe)
+artifact_qualifier="$ocaml/_build/default/test/artifact_execution_v1.exe"
 
 make_literal() {
   path=$1 entry=$2 hex=$3
@@ -50,6 +52,17 @@ engrave_all_routes() {
   test ! -s "$tmp/$stem-runtime.err"
   "$rune" invoke "$object" >"$tmp/$stem-direct.obs" 2>"$tmp/$stem-direct.evidence"
   cmp "$tmp/$stem-runtime.obs" "$tmp/$stem-direct.obs"
+  "$artifact_qualifier" "$tmp/$stem-source" "$tmp/$stem-direct.obs" \
+    >"$tmp/$stem-artifact-execution.receipt"
+  test "$(wc -c <"$tmp/$stem-artifact-execution.receipt" | tr -d ' ')" -eq 211
+  test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 count=8 2>/dev/null)" = RUNEAE01
+  test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=10 count=5 2>/dev/null | xxd -p)" = 0000000000
+  test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=17 count=32 2>/dev/null | xxd -p -c 32)" = \
+    908c42dd9b71a33351d32bebdaf9feeb828a474f7622cf206ed1c8f79d71b488
+  artifact_sha=$(shasum -a 256 "$tmp/$stem-source" | awk '{print $1}')
+  observation_sha=$(shasum -a 256 "$tmp/$stem-direct.obs" | awk '{print $1}')
+  test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=49 count=32 2>/dev/null | xxd -p -c 32)" = "$artifact_sha"
+  test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=81 count=32 2>/dev/null | xxd -p -c 32)" = "$observation_sha"
   codesign --verify --strict "$tmp/$stem-source"
   test "$(otool -L "$tmp/$stem-source" | tail -n +2 | wc -l | tr -d ' ')" -eq 1
   otool -L "$tmp/$stem-source" | grep -q '/usr/lib/libSystem.B.dylib'
@@ -76,6 +89,28 @@ test -x "$tmp/default-object"
 cmp "$tmp/one-source" "$tmp/default-source"
 cmp "$tmp/one-source" "$tmp/default-ir"
 cmp "$tmp/one-source" "$tmp/default-object"
+
+cp "$tmp/one-source" "$tmp/nonexec"
+chmod 0600 "$tmp/nonexec"
+nonexec_before=$(shasum -a 256 "$tmp/nonexec" | awk '{print $1}')
+set +e
+"$rune" engrave --target "$target" "$tmp/one.rune.obj" -o "$tmp/nonexec" \
+  >"$tmp/nonexec.out" 2>"$tmp/nonexec.err"
+nonexec_status=$?
+set -e
+test "$nonexec_status" -eq 2
+test ! -s "$tmp/nonexec.out"
+test "$nonexec_before" = "$(shasum -a 256 "$tmp/nonexec" | awk '{print $1}')"
+test ! -x "$tmp/nonexec"
+grep -q destination-is-not-executable "$tmp/nonexec.err"
+
+cp "$tmp/one-direct.obs" "$tmp/wrong.obs"
+printf '58' | xxd -r -p | dd of="$tmp/wrong.obs" bs=1 seek=0 conv=notrunc 2>/dev/null
+"$artifact_qualifier" "$tmp/one-source" "$tmp/wrong.obs" >"$tmp/mismatch.receipt"
+test "$(wc -c <"$tmp/mismatch.receipt" | tr -d ' ')" -eq 211
+test "$(dd if="$tmp/mismatch.receipt" bs=1 skip=10 count=7 2>/dev/null | xxd -p)" = 01000600010002
+test "$(dd if="$tmp/mismatch.receipt" bs=1 skip=81 count=32 2>/dev/null | xxd -p -c 32)" = \
+  0000000000000000000000000000000000000000000000000000000000000000
 
 max_hex=$(dd if=/dev/zero bs=4096 count=1 2>/dev/null | xxd -p -c 4096 | tr -d '\n')
 make_literal "$tmp/max.rune" literal_max "$max_hex"
@@ -134,5 +169,9 @@ source_file="$ocaml/frontdoor/composition_core.ml"
 test "$(grep -c 'Byte_chunk_materialize_v4.invoke ~request ~binding' "$source_file")" -eq 1
 test "$(grep -c 'evaluate_typed_ir ~object_sha ~entry typed_ir ~binding:None' "$source_file")" -eq 1
 test "$(grep -c 'let image =' "$source_file")" -eq 1
+test "$(grep -c 'Custody.write_once_at_zero fd (Bytes.of_string receipt) 211' \
+  "$ocaml/frontdoor/native_literal_core.ml")" -eq 1
+test "$(grep -c '^      seal_artifact_execution_receipt receipt)' \
+  "$ocaml/frontdoor/native_literal_core.ml")" -eq 1
 
 echo 'PASS BCM4 LiteralStatic native Engrave routes, image, execution, equality, refusals, and one-K path'
