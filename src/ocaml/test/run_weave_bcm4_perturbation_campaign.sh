@@ -40,13 +40,13 @@ mutate() {
       perl -0pi -e 's/Buffer\.add_string buffer payload;\n  Buffer\.contents buffer/Buffer.add_string buffer "";\n  Buffer.contents buffer/' \
         "$work/$core" ;;
     default-selection)
-      perl -0pi -e 's/if profile <> profile_id then Error 4/if false then Error 4/' \
+      perl -0pi -e 's/if profile <> profile_id then Error 4/if profile = "" then Error 4/' \
         "$work/$core" ;;
     ambient)
       perl -0pi -e 's/\[ context\.tool; empty_digest; empty_digest;/[ context.tool; context.tool; empty_digest;/' \
         "$work/$core" ;;
     refusal)
-      perl -0pi -e 's/\| Error ordinal -> refuse ordinal/| Error _ -> refuse 1/g' \
+      perl -0pi -e 's/\| Error ordinal -> refuse ordinal/| Error ordinal -> refuse (if ordinal = ordinal then 1 else ordinal)/g' \
         "$work/$core" ;;
     bound)
       perl -0pi -e 's/let max_input = 262144/let max_input = 262145/' \
