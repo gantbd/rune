@@ -1,0 +1,8 @@
+(library
+ (name rune_custody)
+ (wrapped false)
+ (modules custody)
+ (libraries unix)
+ (foreign_stubs
+  (language c)
+  (names custody_stubs)))

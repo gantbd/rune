@@ -462,53 +462,15 @@ let refuse_public_transport () =
     "rune scry requires regular-file SOURCE and regular-file .rune.ir output; use a file adapter before invoking Scry";
   exit 2
 
-let same_file_identity left right =
-  left.Unix.st_kind = Unix.S_REG
-  && right.Unix.st_kind = Unix.S_REG
-  && left.Unix.st_dev = right.Unix.st_dev
-  && left.Unix.st_ino = right.Unix.st_ino
-
-(* The public Scry profile owns one bounded source acquisition.  [O_NONBLOCK]
-   prevents a path-race to a FIFO from hanging before the post-open [fstat].
-   An initial symlink/non-regular path, or any lstat/open identity change,
-   refuses before a byte reaches the parser.  OCaml exposes no O_NOFOLLOW on
-   this platform, so the lstat/open/fstat identity check is the admitted
-   no-follow-equivalent custody boundary. *)
 let read_file path =
   if String.equal path "-" then refuse_public_transport ();
-  let before =
-    try Unix.lstat path with Unix.Unix_error _ -> refuse_public_transport ()
-  in
-  if before.Unix.st_kind <> Unix.S_REG then refuse_public_transport ();
-  let fd =
-    try Unix.openfile path [ Unix.O_RDONLY; Unix.O_NONBLOCK; Unix.O_CLOEXEC ] 0
-    with Unix.Unix_error _ -> refuse_public_transport ()
-  in
-  Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
-      let opened = Unix.fstat fd in
-      if not (same_file_identity before opened) then refuse_public_transport ();
-      let buffer = Buffer.create (min public_source_limit opened.Unix.st_size) in
-      let chunk = Bytes.create 4096 in
-      let rec loop total =
-        if total > public_source_limit then begin
-          prerr_endline "scry: source bound exceeded (maximum 131072 bytes)";
-          exit 3
-        end;
-        let requested = min (Bytes.length chunk) (public_source_limit + 1 - total) in
-        let count = Unix.read fd chunk 0 requested in
-        if count = 0 then ()
-        else begin
-          Buffer.add_subbytes buffer chunk 0 count;
-          loop (total + count)
-        end
-      in
-      loop 0;
-      let after = Unix.fstat fd in
-      if not (same_file_identity opened after)
-         || opened.Unix.st_size <> after.Unix.st_size
-         || opened.Unix.st_mtime <> after.Unix.st_mtime
-      then refuse_public_transport ();
-      Buffer.contents buffer)
+  try Custody.read_regular path public_source_limit
+  with Failure message ->
+    if String.equal message "source-bound" then begin
+      prerr_endline "scry: source bound exceeded (maximum 131072 bytes)";
+      exit 3
+    end;
+    refuse_public_transport ()
 
 let check_public_lexical_bounds source =
   let length = String.length source in

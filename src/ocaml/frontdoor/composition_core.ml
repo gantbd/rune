@@ -35,32 +35,16 @@ let read phase ?maximum path =
   | Error `Bound -> error phase "InputUnavailableOrBound" "reduce-input-bytes"
   | exception _ -> error phase "InputUnavailableOrBound" "provide-readable-input"
 
-let existing_regular path =
-  try
-    let stat = Unix.lstat path in
-    if stat.Unix.st_kind = Unix.S_REG then Some stat else Some stat
-  with Unix.Unix_error (Unix.ENOENT, _, _) -> None
-
 let publish_or_reuse phase ~maximum path bytes =
-  let compare_existing () =
-    match existing_regular path with
-    | None -> `Absent
-    | Some stat when stat.Unix.st_kind <> Unix.S_REG ->
-        error phase "OutputConflict" "destination-must-be-regular-nonsymlink"
-    | Some stat when stat.Unix.st_size > maximum ->
-        error phase "OutputConflict" "destination-exceeds-artifact-bound"
-    | Some _ ->
-        let existing = read phase ~maximum path in
-        if String.equal existing bytes then `Reused
-        else error phase "OutputConflict" "destination-differs"
-  in
-  match compare_existing () with
-  | `Reused -> ()
-  | `Absent ->
-      (try Weave_core.atomic_publish path bytes with _ ->
-        match compare_existing () with
-        | `Reused -> ()
-        | `Absent -> error phase "CustodyFailure" "atomic-publication-failed")
+  try Custody.publish_or_reuse path bytes maximum
+  with Failure message ->
+    if String.equal message "destination-conflict" then
+      error phase "OutputConflict" "destination-differs"
+    else if String.equal message "destination-bound" then
+      error phase "OutputConflict" "destination-exceeds-artifact-bound"
+    else if String.equal message "destination-kind" then
+      error phase "OutputConflict" "destination-must-be-regular-nonsymlink"
+    else error phase "CustodyFailure" "atomic-publication-failed"
 
 let run_process executable arguments =
   let stdout_path = Filename.temp_file "rune-compose-" ".out" in
