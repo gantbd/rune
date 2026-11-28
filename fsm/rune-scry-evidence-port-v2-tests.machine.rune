@@ -24,7 +24,7 @@
 
   (edge (from authored) (to authority-bound) (emit authority-frozen)
     (rosetta (intent "bind successor DESIGN") (values exact-authority) (outcomes "one test authority") (who "IV and V") (what "binding edge") (when "after freeze") (where "qualification") (why "no symbolic identity") (how "path source IR") (extent "one") (examples "exact hashes"))
-    (precondition "Bind DESIGN path fsm/rune-scry-evidence-port-v2.machine.rune source length11217 SHA256 e7116e0c29a49cc95487e6e1d4a67f84dbd797c34c251253668e49647fa8ed35 canonical Scry IR length18259 SHA256 408caae5ddb92eb64ebef4d94bef6b6933ff34f74bd092cc125a883379027f40 and predecessor fb944ea identities before deriving cases. Missing stale alternate self-derived or candidate-provided authority HOLD"))
+    (precondition "Bind DESIGN path fsm/rune-scry-evidence-port-v2.machine.rune source length11292 SHA256 7abc9c486f129dd1e8dc40b2d874db09d20521926efa6f23570130b30ae73f06 canonical Scry IR length18409 SHA256 bb2b75ca47ec254dc1ae215dce3173d090fbb067fa39f68cd323fef7ca1c3480 and predecessor fb944ea identities before deriving cases. Missing stale alternate self-derived or candidate-provided authority HOLD"))
 
   (edge (from authority-bound) (to cases-running) (emit authority-frozen)
     (rosetta (intent "derive both public forms and collisions") (values finite-matrix) (outcomes "fixtures fixed") (who "IV and V") (what "derivation edge") (when "authority bound") (where "qualification") (why "same paths can carry different argv") (how "RUNESPI1 reconstruction") (extent "closed") (examples "argc1 vs argc3"))
