@@ -38,11 +38,11 @@ run_mutant suffix-content-sniff \
 run_mutant profile-inference \
   's/\| \(Source \| Typed_ir\), _, _ ->\n        error "engrave" "InvocationMalformed" "provide-profile-and-entry"/| (Source | Typed_ir), _, _ -> `Bound ("byte-chunk-materialize-v4", "literal_one")/'
 run_mutant overwrite-conflict \
-  's/else error phase "OutputConflict" "destination-differs"/else (Sys.remove path; `Absent)/'
+  's/error phase "OutputConflict" "destination-differs"/()/'
 run_mutant bypass-object-inspection \
   's/match Weave_core\.inspect_object bytes with/match Ok ("literal_one", "") with/'
 run_mutant duplicate-scry-phase \
-  's/let bytes = scry_to_bytes ~scry_path input in/let bytes = scry_to_bytes ~scry_path input ^ scry_to_bytes ~scry_path input in/g'
+  's/ignore \(scry_to_path ~scry_path ~form:Default_output input path\);/ignore (scry_to_path ~scry_path ~form:Default_output input path); ignore (scry_to_path ~scry_path ~form:Default_output input path);/'
 run_mutant checkpoint-deletion \
   's/  stop\n    ~stderr_bytes:/  (match kind with Source -> Sys.remove (derive_object (derive_ir input)) | Typed_ir -> Sys.remove (derive_object input) | Neutral_object -> ());\n  stop\n    ~stderr_bytes:/'
 run_mutant premature-final-refusal \

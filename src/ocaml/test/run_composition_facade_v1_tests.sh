@@ -10,6 +10,11 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
 
+# The source route has one Scry phase only; exact-reuse would otherwise hide a
+# duplicated invocation from black-box output checks.
+test "$(grep -o 'scry_to_path ~scry_path ~form:Default_output input path' \
+  "$ocaml/frontdoor/composition_core.ml" | wc -l | tr -d ' ')" -eq 1
+
 cat >"$tmp/sample.rune" <<'EOF'
 (domain CompositionSample
 (version 1)
