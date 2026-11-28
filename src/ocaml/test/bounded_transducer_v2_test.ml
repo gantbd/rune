@@ -91,8 +91,8 @@ let run observation =
       then failwith "authorized resource counters"
   | Bounded_transducer_executor.Authorized_refusal failure ->
       failwith
-        (Printf.sprintf "authorized refusal %d.%d"
-           failure.refusal.ordinal failure.refusal.detail));
+        (Printf.sprintf "authorized refusal %d.%d row=%d"
+           failure.refusal.ordinal failure.refusal.detail failure.refusal.row));
   let forged_receipt = Bytes.of_string constructor_receipt in
   Bytes.set forged_receipt 120
     (Char.chr (Char.code (Bytes.get forged_receipt 120) lxor 1));
@@ -184,7 +184,29 @@ let run observation =
   | Bounded_transducer_executor.Authorized_refusal failure ->
       if failure.refusal.ordinal <> 5 || failure.refusal.detail <> 5 then
         failwith (Printf.sprintf "canonical family mismatch precedence %d.%d row=%d"
-          failure.refusal.ordinal failure.refusal.detail failure.refusal.row));
+          failure.refusal.ordinal failure.refusal.detail failure.refusal.row);
+      (match failure.runexe with
+      |Some receipt when String.sub receipt 16 32 = digest semantic_mutant ->()
+      |_ ->failwith "complete semantic mutant lost observed object identity"));
+  (* Length equality alone is not an observed object identity: complete
+     framing and a valid self digest are both required. *)
+  let bad_digest = Bytes.of_string transducer in
+  Bytes.set bad_digest 222
+    (Char.chr(Char.code(Bytes.get bad_digest 222)lxor 1));
+  let bad_digest=Bytes.unsafe_to_string bad_digest in
+  let bad_digest_receipt=Native_transducer_object.constructor_receipt ~plan
+    ~object_sha ~observation ~entry:"literal" ~transducer:bad_digest in
+  (match Bounded_transducer_executor.execute_authorized ~plan
+      ~constructor_receipt:bad_digest_receipt ~object_bytes:bad_digest
+      ~input:observation with
+  |Bounded_transducer_executor.Authorized_success _->
+    failwith "bad object digest admitted"
+  |Bounded_transducer_executor.Authorized_refusal failure->
+    if failure.refusal.ordinal<>2||failure.refusal.detail<>3 then
+      failwith "bad object digest precedence";
+    (match failure.runexe with
+    |Some receipt when String.sub receipt 16 32=String.make 32 '\000'->()
+    |_ ->failwith "bad object digest exposed observed identity"));
   Printf.printf "PASS S=%d object=%d/%s artifact=%s\n%!" s
     (String.length transducer) (hex (digest transducer)) (hex (digest actual))
 
