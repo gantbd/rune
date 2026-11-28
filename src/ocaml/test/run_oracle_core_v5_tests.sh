@@ -76,9 +76,7 @@ test "$(cat "$tmp/overbound.err")" = \
 "$rune" --help >"$tmp/help.out"
 grep -q '^  rune oracle$' "$tmp/help.out"
 grep -q '^  rune oracle --format rune$' "$tmp/help.out"
-grep -q '^  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY SOURCE$' \
-  "$tmp/help.out"
-grep -q '^  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY -o OBJECT SOURCE$' \
+grep -q '^  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY -o OBJECT TYPED_IR$' \
   "$tmp/help.out"
 
 "$rune" oracle --help >"$tmp/oracle-help.out" 2>"$tmp/oracle-help.err"

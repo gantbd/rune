@@ -86,63 +86,26 @@ let executable_digest () =
   | Error `Bound -> assert false
   | exception _ -> Error ()
 
-type destination = Stdout | File of string
-
 type command = {
   entry : string;
-  source : string;
-  destination : destination;
+  typed_ir : string;
+  destination : string;
 }
 
 let parse_command = function
-  | [ "--profile"; profile; "--entry"; entry; source ] ->
-      if profile <> profile_id then Error 4
-      else Ok { entry; source; destination = Stdout }
-  | [ "--profile"; profile; "--entry"; entry; "-o"; path; source ] ->
+  | [ "--profile"; profile; "--entry"; entry; "-o"; path; typed_ir ] ->
       if profile <> profile_id then Error 4
       else if path = "" || path = "-" || String.length path > max_path then Error 1
-      else Ok { entry; source; destination = File path }
+      else Ok { entry; typed_ir; destination = path }
   | _ -> Error 1
 
-let preflight_destination = function
-  | Stdout -> Ok ()
-  | File path ->
-      let directory = Filename.dirname path in
-      if Sys.file_exists path || not (Sys.file_exists directory)
-         || not (Sys.is_directory directory)
-      then Error ()
-      else Ok ()
-
-let run_scry ~scry_path source =
-  let stdout_path = Filename.temp_file "rune-weave-scry-" ".out" in
-  let stderr_path = Filename.temp_file "rune-weave-scry-" ".err" in
-  let cleanup () =
-    (try Sys.remove stdout_path with _ -> ());
-    (try Sys.remove stderr_path with _ -> ())
-  in
-  Fun.protect ~finally:cleanup (fun () ->
-      let stdout_fd = Unix.openfile stdout_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
-      let stderr_fd = Unix.openfile stderr_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
-      let process =
-        try
-          Ok
-            (Unix.create_process scry_path [| "scry"; source |] Unix.stdin
-               stdout_fd stderr_fd)
-        with _ -> Error ()
-      in
-      Unix.close stdout_fd;
-      Unix.close stderr_fd;
-      match process with
-      | Error () -> Error `Unavailable
-      | Ok pid ->
-          let _, status = Unix.waitpid [] pid in
-          let output = read_file ~maximum:max_input stdout_path in
-          let error = read_file ~maximum:max_input stderr_path in
-          (match (status, output, error) with
-          | Unix.WEXITED 0, Ok output, Ok "" -> Ok output
-          | Unix.WEXITED 0, Error `Bound, _ -> Error `Bound
-          | Unix.WEXITED 0, _, _ -> Error `Refused
-          | _, _, _ -> Error `Refused))
+let preflight_destination path =
+  let directory = Filename.dirname path in
+  if
+    Sys.file_exists path || not (Sys.file_exists directory)
+    || not (Sys.is_directory directory)
+  then Error ()
+  else Ok ()
 
 let encode_object ~entry ~payload =
   let buffer = Buffer.create (256 + String.length payload) in
@@ -271,7 +234,7 @@ let settle context ~result ~ordinal ~status ~stdout_bytes =
   flush stderr;
   exit status
 
-let run ~scry_path arguments =
+let run arguments =
   let tool = match executable_digest () with Ok value -> value | Error () -> empty_digest in
   let context = ref (initial_context tool) in
   let refuse ordinal = settle !context ~result:1 ~ordinal ~status:2 ~stdout_bytes:"" in
@@ -280,19 +243,11 @@ let run ~scry_path arguments =
   | Ok command ->
       if preflight_destination command.destination <> Ok () then refuse 1;
       if not (valid_identifier ~entry:true command.entry) then refuse 8;
-      let source =
-        match read_file ~maximum:max_input command.source with
+      let typed_ir =
+        match read_file ~maximum:max_input command.typed_ir with
         | Ok bytes -> bytes
         | Error `Bound -> refuse 10
         | exception _ -> refuse 1
-      in
-      context := { !context with source = digest source };
-      let typed_ir =
-        match run_scry ~scry_path command.source with
-        | Ok bytes -> bytes
-        | Error `Unavailable -> refuse 1
-        | Error `Bound -> refuse 10
-        | Error `Refused -> refuse 6
       in
       context := { !context with typed_ir = digest typed_ir };
       let payload =
@@ -301,8 +256,8 @@ let run ~scry_path arguments =
         | Ok bytes -> bytes
         | Error message when String.length message >= 5
                              && String.sub message 0 5 = "entry" -> refuse 7
-        | Error message when String.length message >= 24
-                             && String.sub message 0 24 = "typed domain IR malformed" ->
+        | Error message when String.length message >= 25
+                             && String.sub message 0 25 = "typed domain IR malformed" ->
             refuse 6
         | Error _ -> refuse 8
       in
@@ -328,8 +283,5 @@ let run ~scry_path arguments =
       context :=
         { !context with fabric = digest object_bytes; work_used = work;
           memory_used = memory };
-      (match command.destination with
-      | Stdout -> settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:object_bytes
-      | File path ->
-          (try atomic_publish path object_bytes with _ -> refuse 1);
-          settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:"")
+      (try atomic_publish command.destination object_bytes with _ -> refuse 1);
+      settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:""

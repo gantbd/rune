@@ -11,8 +11,7 @@ let usage =
       "  rune oracle";
       "  rune oracle --format rune";
       "  rune scry RUNE";
-      "  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY SOURCE";
-      "  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY -o OBJECT SOURCE";
+      "  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY -o OBJECT TYPED_IR";
       "  rune invoke actor SOURCE --transcript RAET";
       "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
       "    [--binding-hex BI4]";
@@ -59,7 +58,7 @@ let () =
   | "scry" ->
       exec (Filename.concat build_root "scry.exe") "scry" (tail ())
   | "weave" ->
-      Weave_core.run ~scry_path:(Filename.concat build_root "scry.exe") (tail ())
+      Weave_core.run (tail ())
   | "invoke" ->
       exec (Filename.concat build_root "p1/invoke.exe") "invoke" (tail ())
   | "engrave" ->

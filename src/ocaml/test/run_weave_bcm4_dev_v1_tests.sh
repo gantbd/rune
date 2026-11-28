@@ -27,11 +27,12 @@ cat >"$tmp/bcm4.domain.rune" <<EOF
 EOF
 
 "$rune" scry "$tmp/bcm4.domain.rune" >"$tmp/bcm4.typed.ir"
+printf '(' >"$tmp/malformed.typed.ir"
 
-run_stdout() {
+run_weave() {
   set +e
   "$rune" weave --profile byte-chunk-materialize-v4 --entry "$1" \
-    "$tmp/bcm4.domain.rune" >"$2" 2>"$3"
+    -o "$2" "$tmp/bcm4.typed.ir" >"$tmp/success.out" 2>"$3"
   status=$?
   set -e
   if [ "$status" -ne 0 ]; then
@@ -39,6 +40,7 @@ run_stdout() {
     xxd "$3" >&2
     exit 1
   fi
+  test ! -s "$tmp/success.out"
 }
 
 run_refusal() {
@@ -55,8 +57,8 @@ run_refusal() {
     "01$(printf '%04x' "$ordinal")0002"
 }
 
-run_stdout literal_one "$tmp/literal.object" "$tmp/literal.receipt"
-run_stdout literal_one "$tmp/literal-repeat.object" "$tmp/literal-repeat.receipt"
+run_weave literal_one "$tmp/literal.object" "$tmp/literal.receipt"
+run_weave literal_one "$tmp/literal-repeat.object" "$tmp/literal-repeat.receipt"
 cmp "$tmp/literal.object" "$tmp/literal-repeat.object"
 cmp "$tmp/literal.receipt" "$tmp/literal-repeat.receipt"
 test "$(wc -c <"$tmp/literal.object" | tr -d ' ')" -eq 159
@@ -71,39 +73,38 @@ test "$(dd if="$tmp/literal.receipt" bs=1 skip=266 count=32 2>/dev/null | xxd -p
 test "$(dd if="$tmp/literal.receipt" bs=1 skip=330 count=5 2>/dev/null | xxd -p -c 64)" = \
   0000000000
 
-run_stdout resource_one "$tmp/resource.object" "$tmp/resource.receipt"
+run_weave resource_one "$tmp/resource.object" "$tmp/resource.receipt"
 test "$(tail -c 71 "$tmp/resource.object" | head -c 8)" = RBCMIR04
-run_stdout literal_over "$tmp/over.object" "$tmp/over.receipt"
+run_weave literal_over "$tmp/over.object" "$tmp/over.receipt"
 test "$(tail -c 4116 "$tmp/over.object" | head -c 8)" = RBCMIR04
 
-"$rune" weave --profile byte-chunk-materialize-v4 --entry literal_one \
-  -o "$tmp/file.object" "$tmp/bcm4.domain.rune" >"$tmp/file.out" 2>"$tmp/file.receipt"
-test ! -s "$tmp/file.out"
-cmp "$tmp/literal.object" "$tmp/file.object"
-test "$(wc -c <"$tmp/file.receipt" | tr -d ' ')" -eq 407
-test "$(dd if="$tmp/file.receipt" bs=1 skip=335 count=4 2>/dev/null | xxd -p -c 64)" = 00000000
-
-cp "$tmp/file.object" "$tmp/existing.object"
+cp "$tmp/literal.object" "$tmp/existing.object"
 existing_sha=$(shasum -a 256 "$tmp/existing.object" | awk '{print $1}')
 run_refusal 1 --profile byte-chunk-materialize-v4 --entry literal_one \
-  -o "$tmp/existing.object" "$tmp/bcm4.domain.rune"
+  -o "$tmp/existing.object" "$tmp/bcm4.typed.ir"
 test "$(shasum -a 256 "$tmp/existing.object" | awk '{print $1}')" = "$existing_sha"
 run_refusal 1 --profile byte-chunk-materialize-v4 --entry literal_one \
-  -o - "$tmp/bcm4.domain.rune"
+  -o - "$tmp/bcm4.typed.ir"
+run_refusal 1 --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/bcm4.typed.ir"
 run_refusal 1 --profile byte-chunk-materialize-v4 --entry
-run_refusal 4 --profile unknown --entry literal_one "$tmp/bcm4.domain.rune"
+run_refusal 4 --profile unknown --entry literal_one -o "$tmp/unknown.object" \
+  "$tmp/bcm4.typed.ir"
 run_refusal 6 --profile byte-chunk-materialize-v4 --entry literal_one \
-  "$root/src/ocaml/test/fixtures/finite-input-p0/hostile/missing-input-cost.semantic-ir.sexp"
+  -o "$tmp/malformed.object" "$tmp/malformed.typed.ir"
+run_refusal 7 --profile byte-chunk-materialize-v4 --entry literal_one \
+  -o "$tmp/source.object" "$tmp/bcm4.domain.rune"
+test ! -e "$tmp/source.object"
 run_refusal 7 --profile byte-chunk-materialize-v4 --entry missing \
-  "$tmp/bcm4.domain.rune"
+  -o "$tmp/missing.object" "$tmp/bcm4.typed.ir"
 run_refusal 7 --profile byte-chunk-materialize-v4 --entry literal-one \
-  "$tmp/bcm4.domain.rune"
+  -o "$tmp/hyphen.object" "$tmp/bcm4.typed.ir"
 run_refusal 8 --profile byte-chunk-materialize-v4 --entry 'literal.one' \
-  "$tmp/bcm4.domain.rune"
+  -o "$tmp/dot.object" "$tmp/bcm4.typed.ir"
 run_refusal 8 --profile byte-chunk-materialize-v4 --entry Literal_one \
-  "$tmp/bcm4.domain.rune"
+  -o "$tmp/uppercase.object" "$tmp/bcm4.typed.ir"
 run_refusal 8 --profile byte-chunk-materialize-v4 --entry 'literal/one' \
-  "$tmp/bcm4.domain.rune"
+  -o "$tmp/slash.object" "$tmp/bcm4.typed.ir"
 
 test -z "$(find "$tmp" -maxdepth 1 -name '.rune-weave-*.tmp' -print)"
 echo 'PASS BCM4 Rune Weave neutral object, receipt, refusals, and restoration'
