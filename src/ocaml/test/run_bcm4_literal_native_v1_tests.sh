@@ -58,7 +58,7 @@ engrave_all_routes() {
   test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 count=8 2>/dev/null)" = RUNEAE01
   test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=10 count=5 2>/dev/null | xxd -p)" = 0000000000
   test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=17 count=32 2>/dev/null | xxd -p -c 32)" = \
-    908c42dd9b71a33351d32bebdaf9feeb828a474f7622cf206ed1c8f79d71b488
+    3b61bce27dff7e90c00ae580562ea848cec720cc0b2993846cb01415ddc32773
   artifact_sha=$(shasum -a 256 "$tmp/$stem-source" | awk '{print $1}')
   observation_sha=$(shasum -a 256 "$tmp/$stem-direct.obs" | awk '{print $1}')
   test "$(dd if="$tmp/$stem-artifact-execution.receipt" bs=1 skip=49 count=32 2>/dev/null | xxd -p -c 32)" = "$artifact_sha"
@@ -108,13 +108,78 @@ cp "$tmp/one-direct.obs" "$tmp/wrong.obs"
 printf '58' | xxd -r -p | dd of="$tmp/wrong.obs" bs=1 seek=0 conv=notrunc 2>/dev/null
 "$artifact_qualifier" "$tmp/one-source" "$tmp/wrong.obs" >"$tmp/mismatch.receipt"
 test "$(wc -c <"$tmp/mismatch.receipt" | tr -d ' ')" -eq 211
-test "$(dd if="$tmp/mismatch.receipt" bs=1 skip=10 count=7 2>/dev/null | xxd -p)" = 01000600010002
+test "$(dd if="$tmp/mismatch.receipt" bs=1 skip=10 count=7 2>/dev/null | xxd -p)" = 01000600030002
 test "$(dd if="$tmp/mismatch.receipt" bs=1 skip=81 count=32 2>/dev/null | xxd -p -c 32)" = \
   0000000000000000000000000000000000000000000000000000000000000000
 
+assert_refusal() {
+  receipt=$1 ordinal=$2 detail=$3
+  test "$(wc -c <"$receipt" | tr -d ' ')" -eq 211
+  test "$(dd if="$receipt" bs=1 skip=10 count=7 2>/dev/null | xxd -p)" = \
+    "01$(printf '%04x%04x0002' "$ordinal" "$detail")"
+}
+
+"$artifact_qualifier" "$tmp/absent-native" "$tmp/one-direct.obs" \
+  >"$tmp/ordinal1.receipt"
+assert_refusal "$tmp/ordinal1.receipt" 1 2
+
+"$artifact_qualifier" "$tmp/one-source" "$tmp/one-direct.obs" \
+  --artifact-sha 0000000000000000000000000000000000000000000000000000000000000000 \
+  >"$tmp/ordinal2.receipt"
+assert_refusal "$tmp/ordinal2.receipt" 2 2
+
+"$artifact_qualifier" "$tmp/one-source" "$tmp/one-direct.obs" \
+  --runtime-arg forbidden >"$tmp/ordinal3.receipt"
+assert_refusal "$tmp/ordinal3.receipt" 3 1
+
+printf '#!/not/a/real/interpreter\n' >"$tmp/create-failure"
+create_pad=$((33025 - $(wc -c <"$tmp/create-failure")))
+dd if=/dev/zero bs=1 count="$create_pad" 2>/dev/null | tr '\000' '#' \
+  >>"$tmp/create-failure"
+chmod 0700 "$tmp/create-failure"
+"$artifact_qualifier" "$tmp/create-failure" "$tmp/one-direct.obs" \
+  >"$tmp/ordinal4.receipt"
+assert_refusal "$tmp/ordinal4.receipt" 4 1
+
+printf '#!/bin/sh\nhead -c 4413 /dev/zero\nexit 0\n' >"$tmp/output-bound"
+output_pad=$((33025 - $(wc -c <"$tmp/output-bound")))
+dd if=/dev/zero bs=1 count="$output_pad" 2>/dev/null | tr '\000' '#' \
+  >>"$tmp/output-bound"
+chmod 0700 "$tmp/output-bound"
+"$artifact_qualifier" "$tmp/output-bound" "$tmp/one-direct.obs" \
+  >"$tmp/ordinal5.receipt"
+assert_refusal "$tmp/ordinal5.receipt" 5 1
+ordinal5_work=$(printf '%016x' $((33025 + 4413 + 4)))
+ordinal5_memory=$(printf '%016x' $((33025 + 264 + 4412 + 4096)))
+test "$(dd if="$tmp/ordinal5.receipt" bs=1 skip=195 count=8 2>/dev/null | xxd -p)" = "$ordinal5_work"
+test "$(dd if="$tmp/ordinal5.receipt" bs=1 skip=203 count=8 2>/dev/null | xxd -p)" = "$ordinal5_memory"
+
+printf '#!/bin/sh\ncat %s\nprintf x >&2\nexit 0\n' "$tmp/one-direct.obs" \
+  >"$tmp/stderr-mismatch"
+stderr_pad=$((33025 - $(wc -c <"$tmp/stderr-mismatch")))
+dd if=/dev/zero bs=1 count="$stderr_pad" 2>/dev/null | tr '\000' '#' \
+  >>"$tmp/stderr-mismatch"
+chmod 0700 "$tmp/stderr-mismatch"
+"$artifact_qualifier" "$tmp/stderr-mismatch" "$tmp/one-direct.obs" \
+  >"$tmp/stderr-mismatch.receipt"
+assert_refusal "$tmp/stderr-mismatch.receipt" 6 4
+stderr_work=$(printf '%016x' $((33025 + 264 + 264 + 1 + 5)))
+test "$(dd if="$tmp/stderr-mismatch.receipt" bs=1 skip=195 count=8 2>/dev/null | xxd -p)" = "$stderr_work"
+
+assert_refusal "$tmp/mismatch.receipt" 6 3
+
+"$artifact_qualifier" "$tmp/one-source" "$tmp/one-direct.obs" \
+  --force-receipt-failure >"$tmp/ordinal7.receipt"
+assert_refusal "$tmp/ordinal7.receipt" 7 3
+
 max_hex=$(dd if=/dev/zero bs=4096 count=1 2>/dev/null | xxd -p -c 4096 | tr -d '\n')
-make_literal "$tmp/max.rune" literal_max "$max_hex"
-engrave_all_routes "$tmp/max.rune" literal_max max
+max_entry=eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee
+make_literal "$tmp/max.rune" "$max_entry" "$max_hex"
+engrave_all_routes "$tmp/max.rune" "$max_entry" max
+max_work_hex=$(printf '%016x' 41854)
+max_memory_hex=$(printf '%016x' 45945)
+test "$(dd if="$tmp/max-artifact-execution.receipt" bs=1 skip=195 count=8 2>/dev/null | xxd -p)" = "$max_work_hex"
+test "$(dd if="$tmp/max-artifact-execution.receipt" bs=1 skip=203 count=8 2>/dev/null | xxd -p)" = "$max_memory_hex"
 
 set +e
 "$tmp/one-source" extra >"$tmp/extra.out" 2>"$tmp/extra.err"
@@ -171,7 +236,7 @@ test "$(grep -c 'evaluate_typed_ir ~object_sha ~entry typed_ir ~binding:None' "$
 test "$(grep -c 'let image =' "$source_file")" -eq 1
 test "$(grep -c 'Custody.write_once_at_zero fd (Bytes.of_string receipt) 211' \
   "$ocaml/frontdoor/native_literal_core.ml")" -eq 1
-test "$(grep -c '^      seal_artifact_execution_receipt receipt)' \
-  "$ocaml/frontdoor/native_literal_core.ml")" -eq 1
+test "$(grep -c 'seal_artifact_execution_receipt' \
+  "$ocaml/frontdoor/native_literal_core.ml")" -eq 3
 
 echo 'PASS BCM4 LiteralStatic native Engrave routes, image, execution, equality, refusals, and one-K path'
