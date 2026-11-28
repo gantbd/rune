@@ -114,6 +114,26 @@ let encode_span_row id r =
   add_u32 b r.constant_offset; add_u32 b r.exact_length; Buffer.add_string b r.result_sha;
   Buffer.add_string b (String.make 4 '\000'); Buffer.contents b
 
+let constructor_receipt ~plan ~object_sha ~observation ~entry ~transducer =
+  let b = Buffer.create 274 in
+  Buffer.add_string b "RUNEXC01";
+  add_u16 b 1;
+  add_u32 b (String.length plan);
+  Buffer.add_string b (digest plan);
+  Buffer.add_string b object_sha;
+  add_u32 b (String.length observation);
+  Buffer.add_string b (digest observation);
+  Buffer.add_string b (digest entry);
+  Buffer.add_string b target_sha;
+  Buffer.add_string b profile_sha;
+  Buffer.add_string b (digest transducer);
+  let prefix = Buffer.contents b in
+  if String.length prefix <> 242 then invalid_arg "constructor receipt prefix";
+  Buffer.add_string b (digest prefix);
+  let receipt = Buffer.contents b in
+  if String.length receipt <> 274 then invalid_arg "constructor receipt";
+  receipt
+
 let build ~plan_sha ~object_sha ~observation =
   let s=String.length observation in if s<253 || s>4412 then invalid_arg "observation";
   let constants=Buffer.create 33025 in
@@ -222,3 +242,11 @@ let build ~plan_sha ~object_sha ~observation =
   add_u16 out 2;Buffer.add_string out verify_section;let prefix=Buffer.contents out in
   Buffer.add_string out(digest prefix);let bytes=Buffer.contents out in
   if String.length bytes<>total then invalid_arg "RUNETX02 total";bytes
+
+let build_authorized ~plan ~object_sha ~observation ~entry =
+  let plan_sha = digest plan in
+  let transducer = build ~plan_sha ~object_sha ~observation in
+  let receipt =
+    constructor_receipt ~plan ~object_sha ~observation ~entry ~transducer
+  in
+  (transducer, receipt)

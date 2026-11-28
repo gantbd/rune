@@ -13,6 +13,11 @@ let run observation =
   in
   let plan_sha = digest plan in
   let transducer = Native_transducer_object.build ~plan_sha ~object_sha ~observation in
+  let authorized_transducer, constructor_receipt =
+    Native_transducer_object.build_authorized ~plan ~object_sha ~observation
+      ~entry:"literal"
+  in
+  if authorized_transducer <> transducer then failwith "authorized object mismatch";
   let transducer_again = Native_transducer_object.build ~plan_sha ~object_sha ~observation in
   if transducer <> transducer_again then failwith "n+1/n+2 object mismatch";
   if String.length transducer > 43_353 || String.sub transducer 0 8 <> "RUNETX02" then
@@ -63,6 +68,75 @@ let run observation =
   in
   if String.length actual <> 33_025 || hex (digest actual) <> expected_artifact_sha then
     failwith "artifact identity mismatch";
+  (match
+     Bounded_transducer_executor.execute_authorized ~plan ~constructor_receipt
+       ~object_bytes:transducer ~input:observation
+   with
+  | Bounded_transducer_executor.Authorized_success result ->
+      if result.image <> actual then failwith "authorized image mismatch";
+      if String.length result.runexe <> 224
+         || String.sub result.runexe 0 8 <> "RUNEXE01"
+      then failwith "RUNEXE01 framing";
+      if String.length result.runetc <> 129
+         || String.sub result.runetc 0 8 <> "RUNETC02"
+      then failwith "RUNETC02 framing";
+      let expected_admission = Int64.of_int (118_216 + (3 * s))
+      and expected_execution = Int64.of_int (98_657 + s)
+      and expected_memory = Int64.of_int (33_025 + s + 4_096) in
+      if result.admission_work <> expected_admission
+         || result.execution_work <> expected_execution
+         || result.semantic_memory <> expected_memory
+      then failwith "authorized resource counters"
+  | Bounded_transducer_executor.Authorized_refusal failure ->
+      failwith
+        (Printf.sprintf "authorized refusal %d.%d"
+           failure.refusal.ordinal failure.refusal.detail));
+  let forged_receipt = Bytes.of_string constructor_receipt in
+  Bytes.set forged_receipt 120
+    (Char.chr (Char.code (Bytes.get forged_receipt 120) lxor 1));
+  (match
+     Bounded_transducer_executor.execute_authorized ~plan
+       ~constructor_receipt:(Bytes.unsafe_to_string forged_receipt)
+       ~object_bytes:transducer ~input:observation
+   with
+  | Bounded_transducer_executor.Authorized_success _ ->
+      failwith "forged constructor receipt admitted"
+  | Bounded_transducer_executor.Authorized_refusal failure ->
+      if failure.refusal.ordinal <> 1 || failure.refusal.detail <> 2 then
+        failwith "forged constructor refusal precedence";
+      (match failure.runexe with
+      | Some receipt
+        when String.length receipt = 224
+             && String.sub receipt 0 8 = "RUNEXE01" -> ()
+      | _ -> failwith "forged constructor RUNEXE01"));
+  let mutated_object = Bytes.of_string transducer in
+  let scalar_base = 224 + constants_length in
+  let span_count_offset = scalar_base + (72 * scalar_count) in
+  let span_count = u16 span_count_offset in
+  let hash_count_offset = span_count_offset + 2 + (56 * span_count) in
+  let hash_count = u16 hash_count_offset in
+  let write_count_offset = hash_count_offset + 2 + (48 * hash_count) in
+  let write_base = write_count_offset + 2 in
+  Bytes.set mutated_object (write_base + 14) '\001';
+  let object_prefix_length = Bytes.length mutated_object - 32 in
+  Bytes.blit_string
+    (digest (Bytes.sub_string mutated_object 0 object_prefix_length)) 0
+    mutated_object object_prefix_length 32;
+  let mutated_object = Bytes.unsafe_to_string mutated_object in
+  let mutated_receipt =
+    Native_transducer_object.constructor_receipt ~plan ~object_sha
+      ~observation ~entry:"literal" ~transducer:mutated_object
+  in
+  (match
+     Bounded_transducer_executor.execute_authorized ~plan
+       ~constructor_receipt:mutated_receipt ~object_bytes:mutated_object
+       ~input:observation
+   with
+  | Bounded_transducer_executor.Authorized_success _ ->
+      failwith "nonzero write reserved field admitted"
+  | Bounded_transducer_executor.Authorized_refusal failure ->
+      if failure.refusal.ordinal <> 5 || failure.refusal.detail <> 4 then
+        failwith "write reserved refusal precedence");
   Printf.printf "PASS S=%d object=%d/%s artifact=%s\n%!" s
     (String.length transducer) (hex (digest transducer)) (hex (digest actual))
 

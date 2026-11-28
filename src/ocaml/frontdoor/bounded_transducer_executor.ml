@@ -20,6 +20,7 @@ let state_size=4096 and scalar_values=0 and scalar_valid=512
 and span_descriptors=576 and span_valid=1344 and hash_results=1392
 and hash_valid=1520 and sha_base=1524 and decoder_base=1780
 and traversal_base=2036 and scalar_scratch=2228 and cursor_base=2236
+and barrier_base=2292
 
 let bget b o=Char.code(Bytes.get b o)
 let bset b o v=Bytes.set b o(Char.chr(v land 0xff))
@@ -118,8 +119,8 @@ let write_off v id=row_off v write_base_slot 32 id write_count_slot
 let verify_off v id=row_off v verify_base_slot 48 id verify_count_slot
 let digest_slice state bytes off len=sha_init state;sha_update_string state bytes off len;sha_finish state
 
-let decode bytes=
-  let state=Bytes.make state_size '\000' in let view={bytes;state}in
+let decode_with_state state bytes=
+  let view={bytes;state}in
   try
     if String.length bytes<264||not(has_string bytes 0 "RUNETX02")then refuse 2 1;
     if u16 bytes 8<>2 then refuse 3 1;
@@ -163,6 +164,8 @@ let decode bytes=
     if !cursor+32<>total then refuse 2 2;
     set32 state object_sha_slot !cursor;set32 state total_length_slot total;view
   with Invalid_argument _|Failure _->refuse 2 1
+
+let decode bytes = decode_with_state (Bytes.make state_size '\000') bytes
 
 let width=function 1->64|2->32|3->16|4->8|_->refuse 5 2
 let max_for_width=function 64->Int64.minus_one|n->Int64.sub(Int64.shift_left 1L n)1L
@@ -277,14 +280,16 @@ let validate_coverage v=
   done;
   if !sum<>artifact then refuse ~expected:(Int64.of_int artifact)~actual:(Int64.of_int !sum)11 2
 
-let execute object_bytes input=
-  let v=decode object_bytes in let state=v.state and bytes=v.bytes and s=String.length input in
+let execute_view v input=
+  let state=v.state and bytes=v.bytes and s=String.length input in
   set32 state input_length_slot s;let minimum=get32 state minimum_input_slot
   and maximum=get32 state maximum_input_slot in
   if s<minimum then refuse ~expected:(Int64.of_int minimum)~actual:(Int64.of_int s)4 1;
   if s>maximum then refuse ~expected:(Int64.of_int maximum)~actual:(Int64.of_int s)4 2;
+  digest_slice state input 0 s;set64 state(cursor_base+48)(Int64.of_int s);
   evaluate_scalars v s;compile_spans v;validate_coverage v;
-  let artifact=get32 state artifact_length_slot in let output=Bytes.make artifact '\000' in
+  let artifact=get32 state artifact_length_slot in bset state barrier_base 1;
+  let output=Bytes.make artifact '\000' in
   let check_range offset length=if offset<0||length<0||offset>artifact-length then refuse 9 1 in
   let run_hash id=let o=hash_off v id in let source_kind=u8 bytes(o+2)
     and offset=int_of_scalar state(u16 bytes(o+4))and length=int_of_scalar state(u16 bytes(o+6))
@@ -293,7 +298,8 @@ let execute object_bytes input=
     |1->sha_update_string state input offset length
     |2->check_range offset length;sha_update_bytes state output offset length
     |_->refuse ~row:id 5 2);
-    sha_finish state;sha_copy_result state(hash_results+32*result_id);bset state(hash_valid+result_id)1 in
+    sha_finish state;sha_copy_result state(hash_results+32*result_id);bset state(hash_valid+result_id)1;
+    set64 state(cursor_base+40)(Int64.add(get64 state(cursor_base+40))(Int64.of_int length))in
   let write_count=get16 state write_count_slot and hash_count=get16 state hash_count_slot
   and authored=ref 0 in
   for id=0 to write_count-1 do
@@ -311,4 +317,273 @@ let execute object_bytes input=
   done;
   for id=0 to hash_count-1 do if bget state(hash_valid+id)=0 then run_hash id done;
   if !authored<>artifact then refuse ~expected:(Int64.of_int artifact)~actual:(Int64.of_int !authored)11 2;
+  set32 state(barrier_base+4)32;
   Bytes.unsafe_to_string output
+
+let execute object_bytes input = execute_view (decode object_bytes) input
+
+let same_slice a ao b bo n =
+  checked_range a ao n && checked_range b bo n &&
+  let rec loop i = i=n || (a.[ao+i]=b.[bo+i] && loop(i+1)) in loop 0
+let zero_slice s o n = checked_range s o n && zeros s o n
+let sha_update_u8 st v = sha_put_raw st v;set64 st sha_total(Int64.add(get64 st sha_total)1L)
+let sha_update_u16 st v = sha_update_u8 st(v lsr 8);sha_update_u8 st v
+let sha_update_u32 st v = for n=3 downto 0 do sha_update_u8 st(v lsr(8*n))done
+
+let validate_total_admission v =
+  let st=v.state and s=v.bytes in
+  let c=get32 st constants_length_slot and ns=get16 st scalar_count_slot
+  and np=get16 st span_count_slot and nh=get16 st hash_count_slot
+  and nw=get16 st write_count_slot and nv=get16 st verify_count_slot in
+  if c<>32636||ns<>50||np<>28||nh<>4||nw<>8||nv<>2 then refuse 5 5;
+  (* Scalar kind, sentinel, dependency, range and unused-field totality. *)
+  for id=0 to ns-1 do let o=scalar_off v id in let typ=u8 s(o+2)and kind=u8 s(o+3)
+    and left=u16 s(o+4)and right=u16 s(o+6)and literal=u64 s(o+8)
+    and minimum=u64 s(o+16)and maximum=u64 s(o+24)in
+    if typ<1||typ>4||kind<1||kind>11||Int64.compare minimum maximum>0
+       ||not(zero_slice s(o+32)40)then refuse ~row:id 5 2;
+    if kind=1 then (if left<>0xffff||right<>0xffff then refuse ~row:id 5 4)
+    else if kind=2 then (if left<>0xffff||right<>0xffff||literal<>0L then refuse ~row:id 5 4)
+    else if left>=id||right>=id||literal<>0L then refuse ~row:id 5 1
+  done;
+  (* Span namespaces and exact unused-field laws. *)
+  for id=0 to np-1 do let o=span_off v id in let kind=u8 s(o+2)and deps=u8 s(o+3)
+    and a=u16 s(o+4)and b=u16 s(o+6)and source=u16 s(o+8)
+    and lenrow=u16 s(o+10)and coff=int32 s(o+12)and exact=int32 s(o+16)in
+    if lenrow>=ns||exact<0||not(zero_slice s(o+52)4)then refuse ~row:id 5 1;
+    (match kind with
+    |1->if deps<>0||a<>0xffff||b<>0xffff||source<>0xffff||coff<0||coff>c-exact
+       then refuse ~row:id 5 4
+    |2->if deps<>0||a<>0xffff||b<>0xffff||source>=ns||coff<>0||not(zero_slice s(o+20)32)
+       then refuse ~row:id 5 4
+    |3|4->if deps<>1||a>=ns||b<>0xffff||source<>0xffff||coff<>0
+       then refuse ~row:id 5 4
+    |5->if deps<>2||a>=id||b>=id||source<>0xffff||coff<>0
+       then refuse ~row:id 5 1
+    |_->refuse ~row:id 5 2)
+  done;
+  (* Hash namespace, barrier and sentinel laws. *)
+  for id=0 to nh-1 do let o=hash_off v id in let kind=u8 s(o+2)and deps=u8 s(o+3)
+    and off=u16 s(o+4)and len=u16 s(o+6)and req=u16 s(o+8)
+    and forbid=u16 s(o+10)and result=u16 s(o+12)in
+    if result<>id||off>=ns||len>=ns||u16 s(o+46)<>0 then refuse ~row:id 5 3;
+    if kind=1 then begin
+      if deps<>2||req<>0xffff||forbid<>0xffff||not(zero_slice s(o+14)32)then refuse ~row:id 5 4
+    end else if kind=2 then begin
+      if deps<>4||forbid>=nw||not(req=0xffff&&forbid=0||req<nw&&forbid=req+1)
+      then refuse ~row:id 10 1
+    end else refuse ~row:id 5 2
+  done;
+  (* Write namespace and source separation. *)
+  for id=0 to nw-1 do let o=write_off v id in let dst=u16 s(o+2)and len=u16 s(o+4)
+    and kind=u8 s(o+6)and phase=u8 s(o+7)and source=u16 s(o+8)in
+    if dst>=ns||len>=ns||phase<1||phase>8||u16 s(o+10)<>0xffff
+       ||u8 s(o+12)<>0||u8 s(o+13)<>1||not(zero_slice s(o+14)16)||u16 s(o+30)<>0
+    then refuse ~row:id 5 4;
+    if kind=1 then begin if source>=np||u8 s(span_off v source+2)<>1 then refuse ~row:id 5 3 end
+    else if kind=2 then begin if source>=np||u8 s(span_off v source+2)=1 then refuse ~row:id 5 3 end
+    else if kind=3 then begin if source>=nh then refuse ~row:id 5 3 end
+    else refuse ~row:id 5 2
+  done;
+  (* Verify rows are the two admission certificates and never runtime work. *)
+  for id=0 to nv-1 do let o=verify_off v id in
+    if u8 s(o+2)<>(if id=0 then 5 else 6)||u16 s(o+3)<>0xffff
+       ||u16 s(o+5)<>0xffff||u16 s(o+7)<>0xffff||not(zero_slice s(o+41)7)
+    then refuse ~row:id 5 5
+  done
+
+let constant_scalar v id =
+  let o=scalar_off v id in let literal=u64 v.bytes(o+8)in
+  if u8 v.bytes(o+3)<>1||u16 v.bytes(o+4)<>0xffff||u16 v.bytes(o+6)<>0xffff
+     ||u64 v.bytes(o+16)<>literal||u64 v.bytes(o+24)<>literal
+  then refuse ~row:id 12 3;
+  if literal<0L||Int64.compare literal(Int64.of_int max_int)>0 then refuse ~row:id 6 2;
+  Int64.to_int literal
+
+let validate_coverage_certificate v =
+  let st=v.state and s=v.bytes and nw=get16 v.state write_count_slot in
+  sha_init st;sha_update_string st "RUNECV02" 0 8;sha_update_u16 st nw;
+  let prior_dest=ref(-1)and prior_id=ref(-1)and cursor=ref 0 in
+  for _rank=0 to nw-1 do
+    let best=ref(-1)and best_dest=ref max_int in
+    for id=0 to nw-1 do let o=write_off v id in let dest=constant_scalar v(u16 s(o+2))in
+      if(dest> !prior_dest||dest= !prior_dest&&id> !prior_id)
+        &&(dest< !best_dest||dest= !best_dest&&id< !best)
+      then(best:=id;best_dest:=dest)done;
+    if !best<0 then refuse 12 2;
+    let o=write_off v !best in let length=constant_scalar v(u16 s(o+4))in
+    if !best_dest<> !cursor||length<0|| !best_dest>33025-length then refuse ~row:!best 12 2;
+    sha_update_u16 st !best;sha_update_u32 st !best_dest;sha_update_u32 st length;
+    cursor:=!best_dest+length;prior_dest:=!best_dest;prior_id:=!best
+  done;
+  if !cursor<>33025 then refuse 12 2;
+  sha_finish st;
+  let cert=verify_off v 0+9 in if not(sha_equal_string st s cert)then refuse ~row:0 12 1;
+  Bytes.blit st sha_digest st traversal_base 32
+
+let validate_final_identity v =
+  let st=v.state and s=v.bytes in
+  let section base count width slot =
+    digest_slice st s (get32 st base) (width*get16 st count);Bytes.blit st sha_digest st slot 32 in
+  section scalar_base_slot scalar_count_slot 72 hash_results;
+  section span_base_slot span_count_slot 56 (hash_results+32);
+  section hash_base_slot hash_count_slot 48 (hash_results+64);
+  section write_base_slot write_count_slot 32 (hash_results+96);
+  sha_init st;sha_update_string st "RUNEFI02" 0 8;
+  sha_update_string st s 14 160;sha_update_u32 st(get32 st artifact_length_slot);
+  sha_update_string st s 190 32;
+  sha_update_bytes st st hash_results 128;sha_update_bytes st st traversal_base 32;
+  sha_finish st;
+  if not(sha_equal_string st s(verify_off v 1+9))then refuse ~row:1 13 1
+
+let digest = Finite_input_sha256.digest
+let zero32 = String.make 32 '\000'
+let executor_authority =
+  match Byte_chunk_materialize_v4.of_hex
+    "b5bf042a1d3a18b957d21de0bce7a212e32f76cbbe63acd680fd8ae67ec32cf2" with
+  | Ok value when String.length value=32 -> value
+  | _ -> failwith "executor authority"
+
+type lineage = { plan_sha:string; neutral_sha:string; input_sha:string;
+  target_sha:string; profile_sha:string; codec_sha:string; entry_sha:string;
+  plan_length:int; input_length:int }
+
+let validate_lineage state ~plan ~receipt ~object_bytes ~input =
+  if String.length receipt<>274||not(has_string receipt 0 "RUNEXC01")||u16 receipt 8<>1
+  then refuse 1 1;
+  digest_slice state receipt 0 242;if not(sha_equal_string state receipt 242)then refuse 1 2;
+  let f=String.length plan and s=String.length input in
+  if f<531||f>4753||not(has_string plan 0 "RUNEBNP2")||u16 plan 8<>2||u8 plan 10<>0
+  then refuse 1 2;
+  let entry_length=u16 plan 203 in let payload_length_offset=205+entry_length in
+  if entry_length<1||entry_length>64||payload_length_offset+36>f then refuse 1 2;
+  if entry_length<>7||not(has_string plan 205 "literal")then refuse 1 2;
+  let payload_length=int32 plan payload_length_offset and payload_digest=payload_length_offset+4 in
+  let payload=payload_digest+32 in
+  if payload_length<289||payload_length>4448||payload+payload_length<>f then refuse 1 2;
+  digest_slice state plan payload payload_length;
+  if not(sha_equal_string state plan payload_digest)then refuse 1 2;
+  let observed=int32 plan payload in
+  if observed<>s||observed<253||observed>4412||observed+36<>payload_length
+     ||not(same_slice plan(payload+36)input 0 s) then refuse 1 2;
+  digest_slice state plan 0 f;let plan_sha=Bytes.sub_string state sha_digest 32 in
+  digest_slice state input 0 s;let input_sha=Bytes.sub_string state sha_digest 32 in
+  digest_slice state plan 205 entry_length;let entry_sha=Bytes.sub_string state sha_digest 32 in
+  digest_slice state object_bytes 0(String.length object_bytes);
+  let object_digest=Bytes.sub_string state sha_digest 32 in
+  let field off value=if not(same_slice receipt off value 0 32)then refuse 1 2 in
+  if int32 receipt 10<>f||int32 receipt 78<>s then refuse 1 2;
+  field 14 plan_sha;field 46(String.sub plan 11 32);field 82 input_sha;field 114 entry_sha;
+  field 146(String.sub plan 139 32);field 178(String.sub plan 43 32);field 210 object_digest;
+  if not(same_slice plan 43 plan 107 32)then refuse 1 2;
+  {plan_sha;neutral_sha=String.sub plan 11 32;input_sha;
+   target_sha=String.sub plan 139 32;profile_sha=String.sub plan 43 32;
+   codec_sha=String.sub plan 171 32;entry_sha;plan_length=f;input_length=s}
+
+let validate_lineage_object line v =
+  let s=v.bytes and base=get32 v.state constants_base_slot in
+  if not(same_slice s 46 line.profile_sha 0 32)
+     ||not(same_slice s 78 line.codec_sha 0 32)
+     ||not(same_slice s 142 line.target_sha 0 32)then refuse 1 2;
+  (* Canonical RuntimeTail binds P and O without reconstructing target bytes. *)
+  let tail=base+904 in
+  if not(has_string s tail "RUNENR01")||u16 s(tail+8)<>1
+     ||not(same_slice s(tail+10)line.plan_sha 0 32)
+     ||not(same_slice s(tail+42)line.target_sha 0 32)
+     ||not(has_string s(tail+80)"RUNENL01")||u16 s(tail+88)<>1
+     ||not(same_slice s(tail+90)line.plan_sha 0 32)
+     ||not(same_slice s(tail+122)line.target_sha 0 32)
+     ||not(same_slice s(tail+154)line.neutral_sha 0 32)
+  then refuse 1 2
+
+let object_admission_work v =
+  let st=v.state in let l=get32 st total_length_slot and c=get32 st constants_length_slot
+  and ns=get16 st scalar_count_slot and np=get16 st span_count_slot
+  and nh=get16 st hash_count_slot and nw=get16 st write_count_slot
+  and nv=get16 st verify_count_slot in
+  l+(l-32)+c+(72*ns+56*np+48*nh+32*nw)+(10+10*nw)+364+160
+  +(20+7*ns+10*np+9*nh+10*nw+6*nv)+(4*nw+(nw*(nw-1)/2))
+
+let add_u8 b v=Buffer.add_char b(Char.chr(v land 0xff))
+let add_u16 b v=add_u8 b(v lsr 8);add_u8 b v
+let add_u32 b v=for n=3 downto 0 do add_u8 b(v lsr(8*n))done
+let add_u64 b v=for n=7 downto 0 do
+  add_u8 b(Int64.to_int(Int64.logand(Int64.shift_right_logical v(8*n))0xffL))done
+
+let encode_runexe ~outcome ~ordinal ~detail ~phase ~object_sha ~input_sha
+    ~input_length ~output_length ~row ~work ~memory ~expected ~actual ~status =
+  let b=Buffer.create 224 in Buffer.add_string b "RUNEXE01";add_u16 b 1;
+  add_u8 b outcome;add_u8 b ordinal;add_u16 b detail;add_u16 b phase;
+  Buffer.add_string b object_sha;Buffer.add_string b input_sha;Buffer.add_string b zero32;
+  add_u32 b input_length;add_u32 b output_length;add_u16 b row;add_u16 b 0;
+  add_u64 b work;add_u64 b memory;add_u64 b expected;add_u64 b actual;
+  add_u32 b status;Buffer.add_string b executor_authority;
+  let prefix=Buffer.contents b in if String.length prefix<>192 then invalid_arg "RUNEXE01 prefix";
+  Buffer.add_string b(digest prefix);let receipt=Buffer.contents b in
+  if String.length receipt<>224 then invalid_arg "RUNEXE01";receipt
+
+let encode_runetc ~line ~image_sha ~result ~ordinal ~detail ~status ~work ~memory =
+  let b=Buffer.create 129 in Buffer.add_string b "RUNETC02";add_u16 b 2;
+  add_u8 b result;add_u16 b ordinal;add_u16 b detail;add_u16 b status;
+  Buffer.add_string b line.codec_sha;Buffer.add_string b line.plan_sha;
+  Buffer.add_string b image_sha;add_u64 b work;add_u64 b memory;
+  let receipt=Buffer.contents b in if String.length receipt<>129 then invalid_arg "RUNETC02";receipt
+
+let public_refusal ordinal detail = match ordinal with
+  |1->(1,detail)|2->(2,detail)|3->(2,detail+4)|4->(2,detail+6)
+  |5->(2,detail+8)|6->(3,detail)|7->(4,detail)|8->(5,detail)
+  |9->(6,detail)|10->(6,detail+5)|11->(6,detail+8)
+  |12->(7,detail)|13->(7,detail+3)|14->(8,detail)|_->(8,3)
+
+type authorized_success={image:string;runexe:string;runetc:string;
+  admission_work:int64;execution_work:int64;semantic_memory:int64}
+type authorized_outcome=
+  |Authorized_success of authorized_success
+  |Authorized_refusal of {refusal:refusal;runexe:string option;runetc:string option}
+
+let execute_authorized ~plan ~constructor_receipt ~object_bytes ~input =
+  let line_ref=ref None and view_ref=ref None and admit=ref 0L in
+  try
+    let state=Bytes.make state_size '\000' in
+    let line=validate_lineage state ~plan ~receipt:constructor_receipt ~object_bytes ~input in
+    line_ref:=Some line;
+    let lineage_work=752+2*line.plan_length+line.input_length in
+    admit:=Int64.of_int lineage_work;
+    Bytes.fill state 0 state_size '\000';
+    let view=decode_with_state state object_bytes in view_ref:=Some view;
+    validate_lineage_object line view;validate_total_admission view;
+    validate_coverage_certificate view;validate_final_identity view;
+    admit:=Int64.add !admit(Int64.of_int(object_admission_work view));
+    if Int64.compare !admit 148061L>0 then refuse ~expected:148061L ~actual:!admit 7 1;
+    let image=execute_view view input in
+    let execution_work=Int64.of_int(98657+line.input_length)in
+    let memory=Int64.of_int(33025+line.input_length+4096)in
+    let runexe=encode_runexe ~outcome:0 ~ordinal:0 ~detail:0 ~phase:5
+      ~object_sha:(digest object_bytes)~input_sha:line.input_sha
+      ~input_length:line.input_length ~output_length:33025 ~row:0xffff
+      ~work:(Int64.add !admit execution_work)~memory ~expected:0L ~actual:0L ~status:0 in
+    let runetc=encode_runetc ~line ~image_sha:(digest image)~result:0 ~ordinal:0
+      ~detail:0 ~status:0 ~work:execution_work ~memory in
+    Authorized_success{image;runexe;runetc;admission_work= !admit;execution_work;semantic_memory=memory}
+  with Refuse r ->
+    let object_sha=match !view_ref with Some _->digest object_bytes|None->zero32 in
+    let input_sha=match !line_ref with Some line->line.input_sha|None->zero32 in
+    let input_length=String.length input in
+    let execution_work,memory=match !view_ref with
+      |None->(0L,0L)
+      |Some view->
+        let st=view.state in
+        let w=Int64.add(get64 st(cursor_base+48))
+          (Int64.add(get64 st(cursor_base+32))
+            (Int64.add(get64 st(cursor_base+40))(Int64.of_int(get32 st(barrier_base+4)))))in
+        let m=if bget st barrier_base=0 then 4096L
+          else Int64.of_int(33025+String.length input+4096)in(w,m)in
+    let work=Int64.add !admit execution_work in
+    let runexe=encode_runexe ~outcome:1 ~ordinal:r.ordinal ~detail:r.detail ~phase:0
+      ~object_sha ~input_sha ~input_length ~output_length:0 ~row:r.row ~work ~memory
+      ~expected:r.expected ~actual:r.actual ~status:2 in
+    let runetc=match !line_ref with None->None|Some line->
+      let po,pd=public_refusal r.ordinal r.detail in
+      Some(encode_runetc ~line ~image_sha:zero32 ~result:1 ~ordinal:po ~detail:pd
+        ~status:2 ~work:execution_work ~memory)in
+    Authorized_refusal{refusal=r;runexe=Some runexe;runetc}
