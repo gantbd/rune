@@ -143,11 +143,13 @@ cmp "$tmp/object.obs" "$tmp/fresh.obs"
 # one request derivation, and one K call.
 source_file="$ocaml/frontdoor/composition_core.ml"
 weave_source="$ocaml/frontdoor/weave_core.ml"
-test "$(grep -c 'match Weave_core.inspect_object object_bytes with' "$source_file")" -eq 1
+# ObjectInvoke and LiteralStatic Engrave are two public consumers of the one
+# shared inspector/decoder implementation in Weave_core.
+test "$(grep -c 'match Weave_core.inspect_object object_bytes with' "$source_file")" -eq 2
 test "$(grep -c 'Byte_chunk_materialize_v4.encode_request typed_ir' "$source_file")" -eq 1
 test "$(grep -o 'Byte_chunk_materialize_v4.decode_ir4 payload' "$weave_source" | wc -l | tr -d ' ')" -eq 1
 test "$(grep -o 'Byte_chunk_materialize_v4.decode_ir4' "$source_file" | wc -l | tr -d ' ')" -eq 0
-test "$(grep -o 'Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding' "$source_file" | wc -l | tr -d ' ')" -eq 1
+test "$(grep -o 'Byte_chunk_materialize_v4.invoke ~request ~binding' "$source_file" | wc -l | tr -d ' ')" -eq 1
 test "$(grep -c '^  seal_private_receipt receipt$' "$source_file")" -eq 1
 
 for malformed in missing reordered unknown missing-binding trailing; do

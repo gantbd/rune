@@ -281,7 +281,7 @@ let parse_engrave arguments =
       (Some profile, Some entry, input, Some output)
   | _ -> error "engrave" "InvocationMalformed" "provide-canonical-input"
 
-let run_engrave ~scry_path arguments =
+let run_engrave_legacy ~scry_path arguments =
   let profile, entry, input, output = parse_engrave arguments in
   let kind =
     match classify input with
@@ -455,6 +455,19 @@ let encode_observation ~object_sha ~entry result =
   add_u8 buffer metrics.terminal_count;
   Buffer.contents buffer
 
+type object_evaluation = {
+  request : string;
+  result : Byte_chunk_materialize_v4.result;
+  observation : string;
+  receipt : string;
+}
+
+let evaluate_typed_ir ~object_sha ~entry typed_ir ~binding =
+  let request = Byte_chunk_materialize_v4.encode_request typed_ir in
+  let result = Byte_chunk_materialize_v4.invoke ~request ~binding in
+  let observation = encode_observation ~object_sha ~entry result in
+  { request; result; observation; receipt = result.Byte_chunk_materialize_v4.receipt }
+
 let run_invoke ~scry_path arguments =
   let argv_bytes = invoke_argv_bytes arguments in
   let executable =
@@ -528,10 +541,11 @@ let run_invoke ~scry_path arguments =
       (Byte_chunk_materialize_v4.Literal _), Some _ ->
       refuse ~object_sha ~binding_sha 10 1
   | _ -> ());
-  let rq4 = Byte_chunk_materialize_v4.encode_request typed_ir in
-  let result = Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding in
-  let observation = encode_observation ~object_sha ~entry result in
-  let rc4 = result.Byte_chunk_materialize_v4.receipt in
+  let evaluation = evaluate_typed_ir ~object_sha ~entry typed_ir ~binding in
+  let rq4 = evaluation.request in
+  let result = evaluation.result in
+  let observation = evaluation.observation in
+  let rc4 = evaluation.receipt in
   let binding_length = match binding with None -> 0 | Some bytes -> String.length bytes in
   let work =
     Int64.of_int
@@ -555,6 +569,136 @@ let run_invoke ~scry_path arguments =
       ~result:0 ~ordinal:0 ~detail:0 ~status:0 ~stdout:observation ~pre_stderr
   in
   { status = 0; stdout_bytes = observation; stderr_bytes = pre_stderr ^ receipt }
+
+type native_engrave_command = {
+  native_target : string;
+  native_profile : string option;
+  native_entry : string option;
+  native_input : string;
+  native_output : string option;
+}
+
+let parse_native_engrave = function
+  | [ "--target"; target; "--profile"; profile; "--entry"; entry; input ]
+    when target <> "" && profile <> "" && entry <> "" ->
+      { native_target = target; native_profile = Some profile;
+        native_entry = Some entry; native_input = input; native_output = None }
+  | [ "--target"; target; "--profile"; profile; "--entry"; entry; input;
+      "-o"; output ]
+    when target <> "" && profile <> "" && entry <> "" && output <> "" ->
+      { native_target = target; native_profile = Some profile;
+        native_entry = Some entry; native_input = input; native_output = Some output }
+  | [ "--target"; target; input ] when target <> "" ->
+      { native_target = target; native_profile = None; native_entry = None;
+        native_input = input; native_output = None }
+  | [ "--target"; target; input; "-o"; output ]
+    when target <> "" && output <> "" ->
+      { native_target = target; native_profile = None; native_entry = None;
+        native_input = input; native_output = Some output }
+  | _ -> error "engrave" "InvocationMalformed" "use-explicit-native-target-form"
+
+let native_target = "aarch64-apple-darwin-bcm4-literal-v1"
+
+let run_native_engrave ~scry_path arguments =
+  let command = parse_native_engrave arguments in
+  let kind =
+    match classify command.native_input with
+    | Some kind -> kind
+    | None -> error "engrave" "InputSuffixMismatch" "use-rune-ir-or-object-input"
+  in
+  let profile, expected_entry =
+    match (kind, command.native_profile, command.native_entry) with
+    | (Source | Typed_ir), Some profile, Some entry -> (profile, Some entry)
+    | Neutral_object, None, None -> (Weave_core.profile_id, None)
+    | (Source | Typed_ir), _, _ ->
+        error "engrave" "InvocationMalformed" "provide-profile-and-entry"
+    | Neutral_object, _, _ ->
+        error "engrave" "InvocationMalformed" "object-is-self-bound"
+  in
+  if profile <> Weave_core.profile_id then
+    error "engrave" "UnsupportedProfileOrEntry" "use-byte-chunk-materialize-v4";
+  let destination =
+    match command.native_output with
+    | None -> derive_final command.native_input kind
+    | Some path -> path
+  in
+  if destination = "" || destination = "-" || String.length destination > 4096 then
+    error "engrave" "OutputSuffixMismatch" "use-file-output";
+  let object_path, pre_stderr =
+    match kind with
+    | Source | Typed_ir as input_kind ->
+        let ir = ensure_ir ~scry_path command.native_input input_kind in
+        let object_path = derive_object ir in
+        let receipt =
+          weave_to_path ~profile
+            ~entry:(match expected_entry with Some entry -> entry | None -> assert false)
+            ir object_path
+        in
+        (object_path, receipt)
+    | Neutral_object -> (command.native_input, "")
+  in
+  let object_bytes = read "engrave" ~maximum:Weave_core.max_object object_path in
+  let object_sha = Finite_input_sha256.digest object_bytes in
+  let entry, ir4, typed_ir =
+    match Weave_core.inspect_object object_bytes with
+    | Ok value -> value
+    | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-neutral-object"
+  in
+  (match expected_entry with
+  | Some expected when expected <> entry ->
+      error "engrave" "UnsupportedProfileOrEntry" "entry-mismatch"
+  | _ -> ());
+  if command.native_target <> native_target then
+    error "engrave" "UnsupportedTarget" "use-aarch64-apple-darwin-bcm4-literal-v1";
+  (match typed_ir with
+  | Byte_chunk_materialize_v4.ByteChunkMaterializeV4
+      (Byte_chunk_materialize_v4.Resource_slice _) ->
+      error "engrave" "MissingRuneOwnedBoundedSha256Projection" "resource-dynamic"
+  | Byte_chunk_materialize_v4.ByteChunkMaterializeV4
+      (Byte_chunk_materialize_v4.Literal _) -> ());
+  let evaluation =
+    evaluate_typed_ir ~object_sha ~entry typed_ir ~binding:None
+  in
+  let plan =
+    Native_literal_core.encode_plan ~object_sha
+      ~ir4_sha:(Finite_input_sha256.digest ir4) ~entry
+      ~observation:evaluation.observation
+  in
+  let plan_sha = Finite_input_sha256.digest plan in
+  let image =
+    Native_literal_core.encode_image ~plan ~plan_sha ~object_sha
+  in
+  let plan_work =
+    Int64.of_int
+      (String.length object_bytes + String.length evaluation.request
+       + String.length evaluation.observation + String.length plan + 16)
+    |> Int64.add evaluation.result.Byte_chunk_materialize_v4.metrics.payload_work
+  in
+  let plan_memory =
+    Int64.of_int
+      (String.length object_bytes + String.length evaluation.request
+       + String.length evaluation.receipt + String.length evaluation.observation
+       + String.length plan + 4096)
+  in
+  if Int64.compare plan_work 279_883L > 0 then
+    error "engrave" "WorkExceeded" "literal-plan";
+  if Int64.compare plan_memory 284_061L > 0 then
+    error "engrave" "MemoryExceeded" "literal-plan";
+  let plan_receipt =
+    Native_literal_core.residual_receipt ~object_sha
+      ~observation:evaluation.observation ~plan ~work:plan_work ~memory:plan_memory
+  in
+  let codec_receipt = Native_literal_core.codec_receipt ~plan ~image in
+  publish_or_reuse "engrave" ~maximum:Native_literal_core.maximum_image destination image;
+  (try Unix.chmod destination 0o700
+   with _ -> error "engrave" "CustodyFailure" "executable-mode");
+  { status = 0; stdout_bytes = "";
+    stderr_bytes = pre_stderr ^ plan_receipt ^ codec_receipt }
+
+let run_engrave ~scry_path arguments =
+  match arguments with
+  | "--target" :: _ -> run_native_engrave ~scry_path arguments
+  | _ -> run_engrave_legacy ~scry_path arguments
 
 let render result =
   output_string stdout result.stdout_bytes;
