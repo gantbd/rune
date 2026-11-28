@@ -45,6 +45,24 @@ run_mutant shrink-hex-transport \
 run_mutant weaken-source-bound \
   's/let public_source_limit = 131_072/let public_source_limit = 131_073/' \
   run_scry_file_profile_v1_tests.sh
+run_mutant weaken-digest-length \
+  's/String.length value <> 64/String.length value > 65/' \
+  run_scry_file_profile_v1_tests.sh
+run_mutant weaken-decimal-canonical \
+  's/let canonical = size = 1 || (size > 1 && value.\[0\] <> '\''0'\'') in/let canonical = true in/' \
+  run_scry_file_profile_v1_tests.sh
+run_mutant weaken-quoted-string-bound \
+  's/> 8192/> 8193/g' \
+  run_scry_file_profile_v1_tests.sh
+run_mutant omit-digest-role \
+  's/; "source-sha256"//' \
+  run_scry_file_profile_v1_tests.sh
+run_mutant omit-decimal-role \
+  's/"version"; "work"/"work"/' \
+  run_scry_file_profile_v1_tests.sh
+run_mutant omit-quoted-role \
+  's/; "scope" \]/ ]/' \
+  run_scry_file_profile_v1_tests.sh
 
 test "$(shasum -a 256 "$production" | awk '{print $1}')" = "$baseline"
 sh "$root/src/ocaml/test/run_scry_file_profile_v1_tests.sh" >/dev/null
