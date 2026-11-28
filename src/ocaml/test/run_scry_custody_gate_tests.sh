@@ -10,6 +10,15 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 capture_names_before=$(find /private/tmp -maxdepth 1 -name 'rune-capture-*' -print 2>/dev/null | sort)
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
+
+# The terminal Scry settlement region is allocation-free by construction.
+sed -n '/caml_rune_custody_settle_scry_destination/,/static uint64_t read_u64be/p' \
+  "$ocaml/custody/custody_stubs.c" >"$tmp/settlement.c"
+if grep -E 'malloc|calloc|realloc|strdup|caml_alloc|caml_copy|caml_fail|caml_raise' \
+  "$tmp/settlement.c" >/dev/null; then
+  echo 'post-evidence custody settlement contains allocation or exception path' >&2
+  exit 1
+fi
 cp "$root/fsm/rune-parent-lifecycle-v1.machine.rune" "$tmp/source.rune"
 "$rune" scry "$tmp/source.rune" -o "$tmp/expected.rune.ir"
 

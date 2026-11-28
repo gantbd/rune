@@ -39,9 +39,11 @@ run_mutant follow-parent-symlink \
 run_mutant accept-entry-symlink \
   's/if \(!S_ISREG\(entry.st_mode\)\) \{ errno = EINVAL; goto fail; \}//; s/O_RDONLY \| O_CLOEXEC \| O_NOFOLLOW \| O_NONBLOCK/O_RDONLY | O_CLOEXEC | O_NONBLOCK/; s/if \(fd < 0 \|\| fstat\(fd, &opened\) != 0 \|\| !same_identity\(&entry, &opened\)\) goto fail;/if (fd < 0 || fstat(fd, \&opened) != 0) goto fail;/; s/if \(fstatat\(dirfd, basename, &final_entry, AT_SYMLINK_NOFOLLOW\) != 0\n      \|\| !same_identity\(&opened, &final_entry\)\) goto fail;//'
 run_mutant overwrite-publication \
-  's/existing = compare_existing\(dirfd, basename, bytes, length, maximum\);/existing = 0; \/\* mutant bypasses preexisting entry settlement \*\//; s/, RENAME_EXCL/, 0/'
+  's/existing = compare_existing_fixed\(dirfd, basename, bytes, length, maximum, &compared\);/existing = 0; \/\* mutant bypasses preexisting entry settlement \*\//; s/, RENAME_EXCL/, 0/'
 run_mutant retain-named-child-capture \
   's/if \(unlink\(path\) != 0\) \{ close\(fd\); fail_errno\("capture-unlink"\); \}/\/\* mutant retains addressable capture path \*\//'
+run_mutant post-evidence-allocation \
+  's/CAMLparam4\(v_fd, v_basename, v_maximum, v_bytes\);/CAMLparam4(v_fd, v_basename, v_maximum, v_bytes); (void)malloc(1);/'
 
 test "$(shasum -a 256 "$production" | awk '{print $1}')" = "$baseline"
 echo 'PASS custody mutants killed and exact source restored'
