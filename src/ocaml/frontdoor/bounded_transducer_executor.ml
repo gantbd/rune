@@ -448,13 +448,16 @@ type lineage = { plan_sha:string; neutral_sha:string; input_sha:string;
   target_sha:string; profile_sha:string; codec_sha:string; entry_sha:string;
   plan_length:int; input_length:int }
 
-let validate_lineage state ~plan ~receipt ~object_bytes ~input =
+let validate_lineage state meter ~plan ~receipt ~object_bytes ~input =
   if String.length receipt<>274||not(has_string receipt 0 "RUNEXC01")||u16 receipt 8<>1
   then refuse 1 1;
+  meter:=Int64.add !meter 274L;
   digest_slice state receipt 0 242;if not(sha_equal_string state receipt 242)then refuse 1 2;
+  meter:=Int64.add !meter 242L;
   let f=String.length plan and s=String.length input in
   if f<531||f>4753||not(has_string plan 0 "RUNEBNP2")||u16 plan 8<>2||u8 plan 10<>0
   then refuse 1 2;
+  meter:=Int64.add !meter(Int64.of_int f);
   let entry_length=u16 plan 203 in let payload_length_offset=205+entry_length in
   if entry_length<1||entry_length>64||payload_length_offset+36>f then refuse 1 2;
   let payload_length=int32 plan payload_length_offset and payload_digest=payload_length_offset+4 in
@@ -462,19 +465,24 @@ let validate_lineage state ~plan ~receipt ~object_bytes ~input =
   if payload_length<289||payload_length>4448||payload+payload_length<>f then refuse 1 2;
   digest_slice state plan payload payload_length;
   if not(sha_equal_string state plan payload_digest)then refuse 1 2;
+  digest_slice state plan 0 f;
   let observed=int32 plan payload in
   if observed<>s||observed<253||observed>4412||observed+36<>payload_length
      ||not(same_slice plan(payload+36)input 0 s) then refuse 1 2;
-  digest_slice state plan 0 f;let plan_sha=Bytes.sub_string state sha_digest 32 in
+  let plan_sha=Bytes.sub_string state sha_digest 32 in
+  meter:=Int64.add !meter(Int64.of_int f);
   digest_slice state input 0 s;let input_sha=Bytes.sub_string state sha_digest 32 in
   digest_slice state plan 205 entry_length;let entry_sha=Bytes.sub_string state sha_digest 32 in
   digest_slice state object_bytes 0(String.length object_bytes);
   let object_digest=Bytes.sub_string state sha_digest 32 in
+  meter:=Int64.add !meter(Int64.of_int s);
   let field off value=if not(same_slice receipt off value 0 32)then refuse 1 2 in
   if int32 receipt 10<>f||int32 receipt 78<>s then refuse 1 2;
   field 14 plan_sha;field 46(String.sub plan 11 32);field 82 input_sha;field 114 entry_sha;
   field 146(String.sub plan 139 32);field 178(String.sub plan 43 32);field 210 object_digest;
+  meter:=Int64.add !meter 224L;
   if not(same_slice plan 43 plan 107 32)then refuse 1 2;
+  meter:=Int64.add !meter 12L;
   {plan_sha;neutral_sha=String.sub plan 11 32;input_sha;
    target_sha=String.sub plan 139 32;profile_sha=String.sub plan 43 32;
    codec_sha=String.sub plan 171 32;entry_sha;plan_length=f;input_length=s}
@@ -495,44 +503,74 @@ let validate_lineage_object line v =
      ||not(same_slice s(tail+154)line.neutral_sha 0 32)
   then refuse 1 2
 
-let object_admission_work v =
-  let st=v.state in let l=get32 st total_length_slot and c=get32 st constants_length_slot
-  and ns=get16 st scalar_count_slot and np=get16 st span_count_slot
-  and nh=get16 st hash_count_slot and nw=get16 st write_count_slot
-  and nv=get16 st verify_count_slot in
-  l+(l-32)+c+(72*ns+56*np+48*nh+32*nw)+(10+10*nw)+364+160
-  +(20+7*ns+10*np+9*nh+10*nw+6*nv)+(4*nw+(nw*(nw-1)/2))
+let put_string b o s=Bytes.blit_string s 0 b o(String.length s)
+let put_u16 b o v=bset b o(v lsr 8);bset b(o+1)v
+let put_u32 b o v=for n=0 to 3 do bset b(o+n)(v lsr(8*(3-n)))done
+let put_u64 b o v=for n=0 to 7 do bset b(o+n)
+  (Int64.to_int(Int64.logand(Int64.shift_right_logical v(8*(7-n)))0xffL))done
 
-let add_u8 b v=Buffer.add_char b(Char.chr(v land 0xff))
-let add_u16 b v=add_u8 b(v lsr 8);add_u8 b v
-let add_u32 b v=for n=3 downto 0 do add_u8 b(v lsr(8*n))done
-let add_u64 b v=for n=7 downto 0 do
-  add_u8 b(Int64.to_int(Int64.logand(Int64.shift_right_logical v(8*n))0xffL))done
-
-let encode_runexe ~outcome ~ordinal ~detail ~phase ~object_sha ~input_sha
+let write_runexe state substrate ~outcome ~ordinal ~detail ~phase ~object_sha ~input_sha
     ~input_length ~output_length ~row ~work ~memory ~expected ~actual ~status =
-  let b=Buffer.create 224 in Buffer.add_string b "RUNEXE01";add_u16 b 1;
-  add_u8 b outcome;add_u8 b ordinal;add_u16 b detail;add_u16 b phase;
-  Buffer.add_string b object_sha;Buffer.add_string b input_sha;Buffer.add_string b zero32;
-  add_u32 b input_length;add_u32 b output_length;add_u16 b row;add_u16 b 0;
-  add_u64 b work;add_u64 b memory;add_u64 b expected;add_u64 b actual;
-  add_u32 b status;Buffer.add_string b executor_authority;
-  let prefix=Buffer.contents b in if String.length prefix<>192 then invalid_arg "RUNEXE01 prefix";
-  Buffer.add_string b(digest prefix);let receipt=Buffer.contents b in
-  if String.length receipt<>224 then invalid_arg "RUNEXE01";receipt
+  Bytes.fill substrate 0 224 '\000';put_string substrate 0 "RUNEXE01";put_u16 substrate 8 1;
+  bset substrate 10 outcome;bset substrate 11 ordinal;put_u16 substrate 12 detail;
+  put_u16 substrate 14 phase;put_string substrate 16 object_sha;put_string substrate 48 input_sha;
+  put_string substrate 80 zero32;put_u32 substrate 112 input_length;put_u32 substrate 116 output_length;
+  put_u16 substrate 120 row;put_u16 substrate 122 0;put_u64 substrate 124 work;
+  put_u64 substrate 132 memory;put_u64 substrate 140 expected;put_u64 substrate 148 actual;
+  put_u32 substrate 156 status;put_string substrate 160 executor_authority;
+  sha_init state;sha_update_bytes state substrate 0 192;sha_finish state;
+  Bytes.blit state sha_digest substrate 192 32
 
-let encode_runetc ~line ~image_sha ~result ~ordinal ~detail ~status ~work ~memory =
-  let b=Buffer.create 129 in Buffer.add_string b "RUNETC02";add_u16 b 2;
-  add_u8 b result;add_u16 b ordinal;add_u16 b detail;add_u16 b status;
-  Buffer.add_string b line.codec_sha;Buffer.add_string b line.plan_sha;
-  Buffer.add_string b image_sha;add_u64 b work;add_u64 b memory;
-  let receipt=Buffer.contents b in if String.length receipt<>129 then invalid_arg "RUNETC02";receipt
+let write_runetc substrate line ~image_sha ~result ~ordinal ~detail ~status ~work ~memory =
+  let o=224 in Bytes.fill substrate o 129 '\000';put_string substrate o "RUNETC02";
+  put_u16 substrate(o+8)2;bset substrate(o+10)result;put_u16 substrate(o+11)ordinal;
+  put_u16 substrate(o+13)detail;put_u16 substrate(o+15)status;
+  put_string substrate(o+17)line.codec_sha;put_string substrate(o+49)line.plan_sha;
+  put_string substrate(o+81)image_sha;put_u64 substrate(o+113)work;put_u64 substrate(o+121)memory
 
-let public_refusal ordinal detail = match ordinal with
-  |1->(1,detail)|2->(2,detail)|3->(2,detail+4)|4->(2,detail+6)
-  |5->(2,detail+8)|6->(3,detail)|7->(4,detail)|8->(5,detail)
-  |9->(6,detail)|10->(6,detail+5)|11->(6,detail+8)
-  |12->(7,detail)|13->(7,detail+3)|14->(8,detail)|_->(8,3)
+let public_refusal ordinal detail =
+  let within maximum value=value>=1&&value<=maximum in
+  match ordinal with
+  |1 when within 2 detail->Some(1,detail)
+  |2 when within 4 detail->Some(2,detail)
+  |3 when within 2 detail->Some(2,detail+4)
+  |4 when within 2 detail->Some(2,detail+6)
+  |5 when within 5 detail->Some(2,detail+8)
+  |6 when within 5 detail->Some(3,detail)
+  |7 when detail=1->Some(4,1)|8 when detail=1->Some(5,1)
+  |9 when within 5 detail->Some(6,detail)
+  |10 when within 3 detail->Some(6,detail+5)
+  |11 when within 5 detail->Some(6,detail+8)
+  |12 when within 3 detail->Some(7,detail)
+  |13 when within 3 detail->Some(7,detail+3)
+  |14 when within 3 detail->Some(8,detail)
+  |_->None
+
+let seal_evidence state substrate runexe_args runetc_args =
+  try
+    let write_runexe_now ()=runexe_args write_runexe state substrate in
+    let write_runetc_now ()=runetc_args write_runetc substrate in
+    write_runexe_now();write_runetc_now();
+    sha_init state;sha_update_bytes state substrate 0 192;sha_finish state;
+    let rec equal i=i=32||(Bytes.get state(sha_digest+i)=Bytes.get substrate(192+i)&&equal(i+1))in
+    if not(equal 0)then None else Some(Bytes.sub_string substrate 0 224,Bytes.sub_string substrate 224 129)
+  with Out_of_memory|Invalid_argument _->None
+
+let seal_internal state substrate runexe_args =
+  try
+    runexe_args write_runexe state substrate;
+    sha_init state;sha_update_bytes state substrate 0 192;sha_finish state;
+    let rec equal i=i=32||(Bytes.get state(sha_digest+i)=Bytes.get substrate(192+i)&&equal(i+1))in
+    if not(equal 0)then None else Some(Bytes.sub_string substrate 0 224)
+  with Out_of_memory|Invalid_argument _->None
+
+let phase_of_refusal ordinal = match ordinal with
+  |6->1|9->2|10->3|11->4|14->6|_->0
+
+let observed_object_identity object_bytes ordinal =
+  if ordinal=1 then zero32
+  else if String.length object_bytes>=14&&int32 object_bytes 10=String.length object_bytes
+  then digest object_bytes else zero32
 
 type authorized_success={image:string;runexe:string;runetc:string;
   admission_work:int64;execution_work:int64;semantic_memory:int64}
@@ -541,32 +579,52 @@ type authorized_outcome=
   |Authorized_refusal of {refusal:refusal;runexe:string option;runetc:string option}
 
 let execute_authorized ~plan ~constructor_receipt ~object_bytes ~input =
+  let storage=try Some(Bytes.make 512 '\000',Bytes.make state_size '\000')with Out_of_memory->None in
+  match storage with
+  |None->
+    Authorized_refusal{refusal={ordinal=14;detail=1;row=0xffff;expected=512L;actual=0L};
+      runexe=None;runetc=None}
+  |Some(substrate,state)->
   let line_ref=ref None and view_ref=ref None and admit=ref 0L in
   try
-    let state=Bytes.make state_size '\000' in
-    let line=validate_lineage state ~plan ~receipt:constructor_receipt ~object_bytes ~input in
+    let line=validate_lineage state admit ~plan ~receipt:constructor_receipt ~object_bytes ~input in
     line_ref:=Some line;
-    let lineage_work=752+2*line.plan_length+line.input_length in
-    admit:=Int64.of_int lineage_work;
     Bytes.fill state 0 state_size '\000';
     let view=decode_with_state state object_bytes in view_ref:=Some view;
+    let l=get32 state total_length_slot and c=get32 state constants_length_slot in
+    admit:=Int64.add !admit(Int64.of_int(l+(l-32)+c));
     validate_lineage_object line view;validate_total_admission view;
-    validate_coverage_certificate view;validate_final_identity view;
-    admit:=Int64.add !admit(Int64.of_int(object_admission_work view));
+    let ns=get16 state scalar_count_slot and np=get16 state span_count_slot
+    and nh=get16 state hash_count_slot and nw=get16 state write_count_slot
+    and nv=get16 state verify_count_slot in
+    admit:=Int64.add !admit(Int64.of_int
+      (72*ns+56*np+48*nh+32*nw+160+(20+7*ns+10*np+9*nh+10*nw+6*nv)));
+    validate_coverage_certificate view;
+    admit:=Int64.add !admit(Int64.of_int(10+10*nw+4*nw+(nw*(nw-1)/2)));
+    validate_final_identity view;admit:=Int64.add !admit 364L;
+    let expected_object=Native_transducer_object.build ~plan_sha:line.plan_sha
+      ~object_sha:line.neutral_sha ~observation:input in
+    if String.length expected_object<>String.length object_bytes
+       ||not(same_slice expected_object 0 object_bytes 0(String.length object_bytes))
+    then refuse 5 5;
     if Int64.compare !admit 148061L>0 then refuse ~expected:148061L ~actual:!admit 7 1;
     let image=execute_view view input in
     let execution_work=Int64.of_int(98657+line.input_length)in
     let memory=Int64.of_int(33025+line.input_length+4096)in
-    let runexe=encode_runexe ~outcome:0 ~ordinal:0 ~detail:0 ~phase:5
-      ~object_sha:(digest object_bytes)~input_sha:line.input_sha
-      ~input_length:line.input_length ~output_length:33025 ~row:0xffff
-      ~work:(Int64.add !admit execution_work)~memory ~expected:0L ~actual:0L ~status:0 in
-    let runetc=encode_runetc ~line ~image_sha:(digest image)~result:0 ~ordinal:0
-      ~detail:0 ~status:0 ~work:execution_work ~memory in
-    Authorized_success{image;runexe;runetc;admission_work= !admit;execution_work;semantic_memory=memory}
+    let runexe_args f state substrate=f state substrate ~outcome:0 ~ordinal:0 ~detail:0 ~phase:5
+      ~object_sha:(digest object_bytes)~input_sha:line.input_sha ~input_length:line.input_length
+      ~output_length:33025 ~row:0xffff ~work:(Int64.add !admit execution_work)
+      ~memory ~expected:0L ~actual:0L ~status:0 in
+    let runetc_args f substrate=f substrate line ~image_sha:(digest image)~result:0
+      ~ordinal:0 ~detail:0 ~status:0 ~work:execution_work ~memory in
+    (match seal_evidence state substrate runexe_args runetc_args with
+    |Some(runexe,runetc)->
+      Authorized_success{image;runexe;runetc;admission_work= !admit;execution_work;semantic_memory=memory}
+    |None->Authorized_refusal{refusal={ordinal=14;detail=2;row=0xffff;expected=353L;actual=0L};
+      runexe=None;runetc=None})
   with Refuse r ->
-    let object_sha=match !view_ref with Some _->digest object_bytes|None->zero32 in
-    let input_sha=match !line_ref with Some line->line.input_sha|None->zero32 in
+    let object_sha=observed_object_identity object_bytes r.ordinal in
+    let input_sha=match !line_ref with Some line when r.ordinal>=6&&r.ordinal<=11->line.input_sha|_->zero32 in
     let input_length=String.length input in
     let execution_work,memory=match !view_ref with
       |None->(0L,0L)
@@ -578,11 +636,19 @@ let execute_authorized ~plan ~constructor_receipt ~object_bytes ~input =
         let m=if bget st barrier_base=0 then 4096L
           else Int64.of_int(33025+String.length input+4096)in(w,m)in
     let work=Int64.add !admit execution_work in
-    let runexe=encode_runexe ~outcome:1 ~ordinal:r.ordinal ~detail:r.detail ~phase:0
-      ~object_sha ~input_sha ~input_length ~output_length:0 ~row:r.row ~work ~memory
+    let runexe_args f state substrate=f state substrate ~outcome:1 ~ordinal:r.ordinal
+      ~detail:r.detail ~phase:(phase_of_refusal r.ordinal) ~object_sha ~input_sha
+      ~input_length ~output_length:0 ~row:r.row ~work ~memory
       ~expected:r.expected ~actual:r.actual ~status:2 in
-    let runetc=match !line_ref with None->None|Some line->
-      let po,pd=public_refusal r.ordinal r.detail in
-      Some(encode_runetc ~line ~image_sha:zero32 ~result:1 ~ordinal:po ~detail:pd
-        ~status:2 ~work:execution_work ~memory)in
-    Authorized_refusal{refusal=r;runexe=Some runexe;runetc}
+    let runetc=match !line_ref,public_refusal r.ordinal r.detail with
+      |Some line,Some(po,pd)->Some(fun f substrate->f substrate line ~image_sha:zero32
+        ~result:1 ~ordinal:po ~detail:pd ~status:2 ~work:execution_work ~memory)|_->None in
+    (match runetc with
+    |Some public->(match seal_evidence state substrate runexe_args public with
+      |Some(runexe,runetc)->Authorized_refusal{refusal=r;runexe=Some runexe;runetc=Some runetc}
+      |None->Authorized_refusal{refusal={ordinal=14;detail=2;row=0xffff;expected=353L;actual=0L};
+        runexe=None;runetc=None})
+    |None->(match seal_internal state substrate runexe_args with
+      |Some runexe->Authorized_refusal{refusal=r;runexe=Some runexe;runetc=None}
+      |None->Authorized_refusal{refusal={ordinal=14;detail=2;row=0xffff;expected=224L;actual=0L};
+        runexe=None;runetc=None}))

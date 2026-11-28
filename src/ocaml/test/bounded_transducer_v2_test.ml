@@ -76,6 +76,8 @@ let run observation =
       if result.image <> actual then failwith "authorized image mismatch";
       if String.length result.runexe <> 224
          || String.sub result.runexe 0 8 <> "RUNEXE01"
+         || String.sub result.runexe 192 32
+            <> digest (String.sub result.runexe 0 192)
       then failwith "RUNEXE01 framing";
       if String.length result.runetc <> 129
          || String.sub result.runetc 0 8 <> "RUNETC02"
@@ -113,10 +115,15 @@ let run observation =
   let scalar_base = 224 + constants_length in
   let span_count_offset = scalar_base + (72 * scalar_count) in
   let span_count = u16 span_count_offset in
+  let span_base = span_count_offset + 2 in
   let hash_count_offset = span_count_offset + 2 + (56 * span_count) in
   let hash_count = u16 hash_count_offset in
+  let hash_base = hash_count_offset + 2 in
   let write_count_offset = hash_count_offset + 2 + (48 * hash_count) in
+  let write_count = u16 write_count_offset in
   let write_base = write_count_offset + 2 in
+  let verify_count_offset = write_base + (32 * write_count) in
+  let verify_base = verify_count_offset + 2 in
   Bytes.set mutated_object (write_base + 14) '\001';
   let object_prefix_length = Bytes.length mutated_object - 32 in
   Bytes.blit_string
@@ -137,6 +144,47 @@ let run observation =
   | Bounded_transducer_executor.Authorized_refusal failure ->
       if failure.refusal.ordinal <> 5 || failure.refusal.detail <> 4 then
         failwith "write reserved refusal precedence");
+  (* A self-digested semantic mutation must not become its own authority. *)
+  let semantic_mutant = Bytes.of_string transducer in
+  Bytes.set semantic_mutant 222
+    (Char.chr (Char.code (Bytes.get semantic_mutant 222) lxor 1));
+  let set_digest offset value = Bytes.blit_string value 0 semantic_mutant offset 32 in
+  set_digest 190 (digest (Bytes.sub_string semantic_mutant 222 constants_length));
+  let scalar_digest =
+    digest (Bytes.sub_string semantic_mutant scalar_base (72 * scalar_count))
+  and span_digest =
+    digest (Bytes.sub_string semantic_mutant span_base (56 * span_count))
+  and hash_digest =
+    digest (Bytes.sub_string semantic_mutant hash_base (48 * hash_count))
+  and write_digest =
+    digest (Bytes.sub_string semantic_mutant write_base (32 * write_count)) in
+  let final_preimage = Buffer.create 364 in
+  Buffer.add_string final_preimage "RUNEFI02";
+  Buffer.add_subbytes final_preimage semantic_mutant 14 160;
+  Buffer.add_subbytes final_preimage semantic_mutant 174 4;
+  Buffer.add_subbytes final_preimage semantic_mutant 190 32;
+  List.iter (Buffer.add_string final_preimage)
+    [ scalar_digest; span_digest; hash_digest; write_digest ];
+  Buffer.add_subbytes final_preimage semantic_mutant (verify_base + 9) 32;
+  set_digest (verify_base + 48 + 9) (digest (Buffer.contents final_preimage));
+  let mutant_prefix = Bytes.length semantic_mutant - 32 in
+  set_digest mutant_prefix (digest (Bytes.sub_string semantic_mutant 0 mutant_prefix));
+  let semantic_mutant = Bytes.unsafe_to_string semantic_mutant in
+  if semantic_mutant = transducer then failwith "semantic mutant unchanged";
+  if Native_transducer_object.build ~plan_sha ~object_sha ~observation = semantic_mutant
+  then failwith "canonical reconstruction accepted semantic mutant";
+  let semantic_receipt =
+    Native_transducer_object.constructor_receipt ~plan ~object_sha
+      ~observation ~entry:"literal" ~transducer:semantic_mutant in
+  (match Bounded_transducer_executor.execute_authorized ~plan
+      ~constructor_receipt:semantic_receipt ~object_bytes:semantic_mutant
+      ~input:observation with
+  | Bounded_transducer_executor.Authorized_success _ ->
+      failwith "self-digested semantic mutation admitted"
+  | Bounded_transducer_executor.Authorized_refusal failure ->
+      if failure.refusal.ordinal <> 5 || failure.refusal.detail <> 5 then
+        failwith (Printf.sprintf "canonical family mismatch precedence %d.%d row=%d"
+          failure.refusal.ordinal failure.refusal.detail failure.refusal.row));
   Printf.printf "PASS S=%d object=%d/%s artifact=%s\n%!" s
     (String.length transducer) (hex (digest transducer)) (hex (digest actual))
 
