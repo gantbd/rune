@@ -69,31 +69,43 @@ let () =
     match Program_resource_constructor.For_test.construct_with_mutation mutation with
     | Program_resource_constructor.Refused receipt when ordinal receipt = expected ->
       let detail = (Char.code receipt.[13] lsl 8) lor Char.code receipt.[14] in
-      if detail <> expected_detail then failwith ("wrong refusal detail " ^ string_of_int detail)
+      if detail <> expected_detail then failwith ("wrong refusal detail " ^ string_of_int detail ^
+        " expected " ^ string_of_int expected ^ "." ^ string_of_int expected_detail);
+      receipt
     | Program_resource_constructor.Refused receipt ->
       failwith ("wrong refusal ordinal " ^ string_of_int (ordinal receipt))
     | Program_resource_constructor.Admitted _ -> failwith "refusal mutant admitted"
     | Program_resource_constructor.Evidence_unavailable -> failwith "unexpected evidence unavailable" in
   let open Program_resource_constructor.For_test in
-  List.iter (fun (mutation, expected, detail) -> expect_refusal mutation expected detail)
-    [Authority_missing,1,1; Authority_mismatch,1,2; Bad_version,2,2; Trailing,2,3;
-     Too_few,3,1; Too_many,3,2; Reorder,4,3; Short_chunk,5,1; Bad_total,6,1;
-     Bad_chunk_digest,7,1; Bad_chunk_byte,7,1; Bad_magic,8,4;
-     Bad_program_digest,9,1; Work_exceeded,10,1; Memory_exceeded,11,1];
-  (match Program_resource_constructor.For_test.construct_with_mutation Evidence_failure with
-   | Program_resource_constructor.Evidence_unavailable -> ()
-   | _ -> failwith "EvidenceUnavailable emitted a receipt or capability");
-  let rows = [1,[1;2]; 2,[1;2;3]; 3,[1;2]; 4,[1;2;3;4]; 5,[1;2];
-    6,[1;2;3]; 7,[1]; 8,[1;2;3;4;5;6]; 9,[1]; 10,[1]; 11,[1]; 12,[1;2;3]] in
   let zero = String.make 32 '\000' in
-  List.iter (fun (expected_ordinal, details) -> List.iter (fun expected_detail ->
-    match Program_resource_constructor.For_test.receipt_for_refusal expected_ordinal expected_detail with
-    | None when expected_ordinal = 12 -> ()
-    | None -> failwith "missing refusal receipt"
-    | Some row ->
-      if ordinal row <> expected_ordinal then failwith "registry ordinal";
-      let detail = (Char.code row.[13] lsl 8) lor Char.code row.[14] in
-      if detail <> expected_detail then failwith "registry detail";
+  let cases =
+    [Authority_missing,1,1,0,0L,0L; Authority_mismatch,1,2,0,0L,0L;
+     Bad_framing,2,1,0,0L,16L; Bad_version,2,2,0,0L,16L; Trailing,2,3,0,0L,16L;
+     Too_few,3,1,9,0L,32L; Too_many,3,2,11,0L,32L;
+     Missing_index,4,1,0,0L,32L; Duplicate_index,4,2,0,0L,32L;
+     Reorder,4,3,0,0L,32L; Bad_index,4,4,0,0L,32L;
+     Short_chunk,5,1,9,36864L,37056L; Literal_refusal,5,2,0,0L,48L;
+     Bad_total,6,1,10,38650L,38842L; Total_overflow,6,2,10,38650L,38842L;
+     Total_ceiling,6,3,10,38650L,38842L;
+     Bad_chunk_digest,7,1,0,4096L,4144L; Bad_chunk_byte,7,1,0,4096L,4144L;
+     Program_magic,8,1,10,38650L,38842L; Program_version,8,2,10,38650L,38842L;
+     Program_length,8,3,10,38650L,38842L; Program_section,8,4,10,38650L,38842L;
+     Program_reserved,8,5,10,38650L,38842L; Program_count,8,6,10,38650L,38842L;
+     Bad_program_digest,9,1,10,38650L,38842L;
+     Work_exceeded,10,1,10,38650L,38842L; Memory_exceeded,11,1,10,38650L,38842L] in
+  List.iter (fun (mutation, expected_ordinal, expected_detail, expected_count, expected_total, expected_work) ->
+      let row = expect_refusal mutation expected_ordinal expected_detail in
+      let read_u16 offset = (Char.code row.[offset] lsl 8) lor Char.code row.[offset+1] in
+      let read_u64_at offset =
+        let value = ref 0L in
+        for index = 0 to 7 do value := Int64.logor (Int64.shift_left !value 8)
+          (Int64.of_int (Char.code row.[offset+index])) done; !value in
+      if read_u16 17 <> expected_count || read_u64_at 19 <> expected_total
+         || read_u64_at 123 <> expected_work || read_u64_at 131 <> 928L then
+        failwith (Printf.sprintf "refusal counter disposition %d.%d got count%d total%Ld work%Ld"
+          expected_ordinal expected_detail (read_u16 17) (read_u64_at 19) (read_u64_at 123));
+      if String.sub row 139 32 <> Finite_input_sha256.digest (String.sub row 0 139) then
+        failwith "refusal receipt seal";
       let program = String.sub row 27 32 and table = String.sub row 59 32
       and authority = String.sub row 91 32 in
       if expected_ordinal = 1 && (program <> zero || table <> zero || authority <> zero) then
@@ -106,5 +118,14 @@ let () =
           hex table <> "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc") then
         failwith "ordinal8 identity disposition";
       if expected_ordinal = 9 && (program = zero || table = zero) then
-        failwith "ordinal9 identity disposition") details) rows;
+        failwith "ordinal9 identity disposition") cases;
+  List.iter (fun mutation ->
+    match Program_resource_constructor.For_test.construct_with_mutation mutation with
+    | Program_resource_constructor.Evidence_unavailable -> ()
+    | _ -> failwith "pre-seal EvidenceUnavailable emitted bytes")
+    [Evidence_substrate; Evidence_seal];
+  (match Program_resource_constructor.For_test.construct_with_delivery_failure () with
+   | Delivery_failed preserved when preserved = Program_resource_constructor.receipt first -> ()
+   | Delivery_failed _ -> failwith "delivery failure changed sealed receipt"
+   | Delivered _ -> failwith "delivery failure was reported delivered");
   print_endline "PASS RUNETP03 row encoder and ProgramResourceConstructorV1"

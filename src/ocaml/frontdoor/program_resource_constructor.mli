@@ -13,12 +13,18 @@ val chunk_count : admitted -> int
 
 module For_test : sig
   type mutation =
-    | Authority_missing | Authority_mismatch | Bad_version | Trailing | Too_few | Too_many | Reorder
-    | Short_chunk | Bad_total | Bad_chunk_digest | Bad_chunk_byte | Bad_magic | Bad_program_digest
-    | Work_exceeded | Memory_exceeded | Evidence_failure
+    | Authority_missing | Authority_mismatch | Bad_framing | Bad_version | Trailing
+    | Too_few | Too_many | Missing_index | Duplicate_index | Reorder | Bad_index
+    | Short_chunk | Literal_refusal | Bad_total | Total_overflow | Total_ceiling
+    | Bad_chunk_digest | Bad_chunk_byte
+    | Program_magic | Program_version | Program_length | Program_section
+    | Program_reserved | Program_count | Bad_program_digest
+    | Work_exceeded | Memory_exceeded | Evidence_substrate | Evidence_seal
+
+  type delivery = Delivered of string | Delivery_failed of string
 
   val check_incremental_sha256 : unit -> unit
   val construct_with_mutation : mutation -> outcome
-  val receipt_for_refusal : int -> int -> string option
+  val construct_with_delivery_failure : unit -> delivery
   val chunk_bytes : admitted -> int -> string
 end
