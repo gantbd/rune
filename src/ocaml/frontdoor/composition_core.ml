@@ -41,14 +41,16 @@ let existing_regular path =
     if stat.Unix.st_kind = Unix.S_REG then Some stat else Some stat
   with Unix.Unix_error (Unix.ENOENT, _, _) -> None
 
-let publish_or_reuse phase path bytes =
+let publish_or_reuse phase ~maximum path bytes =
   let compare_existing () =
     match existing_regular path with
     | None -> `Absent
     | Some stat when stat.Unix.st_kind <> Unix.S_REG ->
         error phase "OutputConflict" "destination-must-be-regular-nonsymlink"
+    | Some stat when stat.Unix.st_size > maximum ->
+        error phase "OutputConflict" "destination-exceeds-artifact-bound"
     | Some _ ->
-        let existing = read phase path in
+        let existing = read phase ~maximum path in
         if String.equal existing bytes then `Reused
         else error phase "OutputConflict" "destination-differs"
   in
@@ -118,7 +120,7 @@ let ensure_ir ~scry_path input kind =
   | Source ->
       let bytes = scry_to_bytes ~scry_path input in
       let path = derive_ir input in
-      publish_or_reuse "scry" path bytes;
+      publish_or_reuse "scry" ~maximum:Weave_core.max_input path bytes;
       path
   | Typed_ir ->
       require_regular "weave" input;
@@ -142,7 +144,7 @@ let weave_to_path ~profile ~entry ir destination =
       if phase.status <> 0 then
         stop ~stdout_bytes:phase.stdout_bytes ~stderr_bytes:phase.stderr_bytes phase.status;
       let object_bytes = read "weave" ~maximum:Weave_core.max_object scratch in
-      publish_or_reuse "weave" destination object_bytes;
+      publish_or_reuse "weave" ~maximum:Weave_core.max_object destination object_bytes;
       phase.stderr_bytes)
 
 let parse_scry = function
@@ -161,7 +163,7 @@ let run_scry ~scry_path arguments =
   | Some path ->
       if not (ends_with path ".rune.ir") then
         error "scry" "OutputSuffixMismatch" "use-dot-rune-dot-ir-output";
-      publish_or_reuse "scry" path bytes;
+      publish_or_reuse "scry" ~maximum:Weave_core.max_input path bytes;
       { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
 let parse_weave = function

@@ -120,6 +120,43 @@ test "$conflict_status" -eq 2
 test "$before" = "$(shasum -a 256 "$tmp/conflict.rune.obj" | awk '{print $1}')"
 grep -q 'OutputConflict' "$tmp/conflict.err"
 
+for size in 262144 262145; do
+  bounded="$tmp/bounded-$size.rune.ir"
+  dd if=/dev/zero of="$bounded" bs="$size" count=1 2>/dev/null
+  before=$(shasum -a 256 "$bounded" | awk '{print $1}')
+  set +e
+  "$rune" scry "$tmp/sample.rune" -o "$bounded" \
+    >"$tmp/bounded-$size.out" 2>"$tmp/bounded-$size.err"
+  bounded_status=$?
+  set -e
+  test "$bounded_status" -eq 2
+  test ! -s "$tmp/bounded-$size.out"
+  test "$before" = "$(shasum -a 256 "$bounded" | awk '{print $1}')"
+  test "$(cat "$tmp/bounded-$size.err")" = \
+    "rune: scry: OutputConflict: $(if [ "$size" -eq 262145 ]; then printf destination-exceeds-artifact-bound; else printf destination-differs; fi)"
+  test ! -e "$tmp/bounded-$size.rune.obj"
+  test -z "$(find "$tmp" -name '.rune-compose-kernel-*' -print)"
+done
+
+for size in 262492 262493; do
+  bounded="$tmp/bounded-$size.rune.obj"
+  dd if=/dev/zero of="$bounded" bs="$size" count=1 2>/dev/null
+  before=$(shasum -a 256 "$bounded" | awk '{print $1}')
+  set +e
+  "$rune" weave --profile byte-chunk-materialize-v4 --entry literal_one \
+    "$tmp/sample.rune.ir" -o "$bounded" \
+    >"$tmp/bounded-$size.out" 2>"$tmp/bounded-$size.err"
+  bounded_status=$?
+  set -e
+  test "$bounded_status" -eq 2
+  test ! -s "$tmp/bounded-$size.out"
+  test "$before" = "$(shasum -a 256 "$bounded" | awk '{print $1}')"
+  test "$(cat "$tmp/bounded-$size.err")" = \
+    "rune: weave: OutputConflict: $(if [ "$size" -eq 262493 ]; then printf destination-exceeds-artifact-bound; else printf destination-differs; fi)"
+  test ! -e "$tmp/bounded-$size"
+  test -z "$(find "$tmp" -name '.rune-compose-kernel-*' -print)"
+done
+
 set +e
 "$rune" scry - >"$tmp/stdin.out" 2>"$tmp/stdin.err"
 stdin_status=$?
