@@ -65,19 +65,21 @@ let () =
   let ordinal receipt =
     if String.length receipt <> 171 then failwith "refusal receipt length";
     (Char.code receipt.[11] lsl 8) lor Char.code receipt.[12] in
-  let expect_refusal mutation expected =
+  let expect_refusal mutation expected expected_detail =
     match Program_resource_constructor.For_test.construct_with_mutation mutation with
-    | Program_resource_constructor.Refused receipt when ordinal receipt = expected -> ()
+    | Program_resource_constructor.Refused receipt when ordinal receipt = expected ->
+      let detail = (Char.code receipt.[13] lsl 8) lor Char.code receipt.[14] in
+      if detail <> expected_detail then failwith ("wrong refusal detail " ^ string_of_int detail)
     | Program_resource_constructor.Refused receipt ->
       failwith ("wrong refusal ordinal " ^ string_of_int (ordinal receipt))
     | Program_resource_constructor.Admitted _ -> failwith "refusal mutant admitted"
     | Program_resource_constructor.Evidence_unavailable -> failwith "unexpected evidence unavailable" in
   let open Program_resource_constructor.For_test in
-  List.iter (fun (mutation, expected) -> expect_refusal mutation expected)
-    [Authority_missing,1; Authority_mismatch,1; Bad_version,2; Trailing,2;
-     Too_few,3; Too_many,3; Reorder,4; Short_chunk,5; Bad_total,6;
-     Bad_chunk_digest,7; Bad_chunk_byte,7; Bad_magic,8;
-     Bad_program_digest,9; Work_exceeded,10; Memory_exceeded,11];
+  List.iter (fun (mutation, expected, detail) -> expect_refusal mutation expected detail)
+    [Authority_missing,1,1; Authority_mismatch,1,2; Bad_version,2,2; Trailing,2,3;
+     Too_few,3,1; Too_many,3,2; Reorder,4,3; Short_chunk,5,1; Bad_total,6,1;
+     Bad_chunk_digest,7,1; Bad_chunk_byte,7,1; Bad_magic,8,4;
+     Bad_program_digest,9,1; Work_exceeded,10,1; Memory_exceeded,11,1];
   (match Program_resource_constructor.For_test.construct_with_mutation Evidence_failure with
    | Program_resource_constructor.Evidence_unavailable -> ()
    | _ -> failwith "EvidenceUnavailable emitted a receipt or capability");

@@ -531,6 +531,16 @@ let validate source prefix_digest =
       let expected_lengths = [|4096;4096;4096;4096;4096;4096;4096;4096;4096;1786|] in
       let total = ref 0L and work = ref 32L and reached = ref 0 and failure = ref None in
       let aggregate = Incremental_sha256.create () in
+      let seen = Array.make 10 false and order_failure = ref None in
+      Array.iteri (fun position chunk ->
+        if !order_failure = None then
+          if chunk.index < 0 || chunk.index >= 10 then order_failure := Some (4,4)
+          else if seen.(chunk.index) then order_failure := Some (4,2)
+          else begin
+            seen.(chunk.index) <- true;
+            if chunk.index <> position then order_failure := Some (4,3)
+          end) source.chunks;
+      (match !order_failure with Some value -> failure := Some value | None -> ());
       Array.iteri (fun expected chunk ->
         if !failure = None then begin
           work := Int64.add !work 16L;
