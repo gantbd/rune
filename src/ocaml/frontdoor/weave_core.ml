@@ -143,7 +143,7 @@ let decode_identifier ?(entry = false) bytes offset =
       if not (valid_identifier ~entry value) then Error ()
       else Ok (value, offset + 2 + length)
 
-let validate_object ~entry ~payload bytes =
+let inspect_object bytes =
   let ( let* ) result f = match result with Ok value -> f value | Error ordinal -> Error ordinal in
   if String.length bytes > max_object || String.length bytes < 8 + 2 then Error 2
   else if String.sub bytes 0 8 <> object_magic || get_u16 bytes 8 <> 1 then Error 2
@@ -179,20 +179,27 @@ let validate_object ~entry ~payload bytes =
             | Ok value -> Ok value
             | Error () -> Error 8
           in
-          if decoded_entry <> entry then Error 8
-          else if offset + 4 + 32 > String.length bytes then Error 14
+          if offset + 4 + 32 > String.length bytes then Error 14
           else
             let length =
               Int64.logand (Int64.of_int32 (get_u32 bytes offset)) 0xffffffffL
             in
             let payload_offset = offset + 4 + 32 in
             if Int64.compare length (Int64.of_int max_input) > 0 then Error 10
-            else if length <> Int64.of_int (String.length payload)
-                    || payload_offset + String.length payload <> String.length bytes
-               || String.sub bytes (offset + 4) 32 <> digest payload
-               || String.sub bytes payload_offset (String.length payload) <> payload
-            then Error 14
-            else Ok ()
+            else
+              let length = Int64.to_int length in
+              if payload_offset + length <> String.length bytes then Error 14
+              else
+                let payload = String.sub bytes payload_offset length in
+                if String.sub bytes (offset + 4) 32 <> digest payload then Error 14
+                else Ok (decoded_entry, payload)
+
+let validate_object ~entry ~payload bytes =
+  match inspect_object bytes with
+  | Error ordinal -> Error ordinal
+  | Ok (decoded_entry, _) when decoded_entry <> entry -> Error 8
+  | Ok (_, decoded_payload) when decoded_payload <> payload -> Error 14
+  | Ok _ -> Ok ()
 
 let checked_add left right =
   if Int64.compare left 0L < 0 || Int64.compare right 0L < 0
@@ -275,22 +282,25 @@ let encode_receipt context ~result ~ordinal ~status ~stdout_bytes =
   assert (String.length receipt = 407);
   receipt
 
-let settle context ~result ~ordinal ~status ~stdout_bytes =
-  if stdout_bytes <> "" then output_string stdout stdout_bytes;
-  output_string stderr
-    (encode_receipt context ~result ~ordinal ~status ~stdout_bytes);
-  flush stdout;
-  flush stderr;
-  exit status
+type settlement = { status : int; stdout_bytes : string; stderr_bytes : string }
+exception Settled of settlement
 
-let run arguments =
-  let tool = tool_context (executable_digest ()) in
-  let context =
-    ref (match tool with Ok context | Error (context, _) -> context)
-  in
-  let refuse ordinal = settle !context ~result:1 ~ordinal ~status:2 ~stdout_bytes:"" in
-  (match tool with Ok _ -> () | Error (_, ordinal) -> refuse ordinal);
-  match parse_command arguments with
+let settle context ~result ~ordinal ~status ~stdout_bytes =
+  raise
+    (Settled
+       { status; stdout_bytes;
+         stderr_bytes =
+           encode_receipt context ~result ~ordinal ~status ~stdout_bytes })
+
+let execute arguments =
+  try
+    let tool = tool_context (executable_digest ()) in
+    let context =
+      ref (match tool with Ok context | Error (context, _) -> context)
+    in
+    let refuse ordinal = settle !context ~result:1 ~ordinal ~status:2 ~stdout_bytes:"" in
+    (match tool with Ok _ -> () | Error (_, ordinal) -> refuse ordinal);
+    match parse_command arguments with
   | Error ordinal -> refuse ordinal
   | Ok command ->
       if preflight_destination command.destination <> Ok () then refuse 1;
@@ -339,3 +349,12 @@ let run arguments =
           memory_used = memory };
       (try atomic_publish command.destination object_bytes with _ -> refuse 1);
       settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:""
+  with Settled result -> result
+
+let run arguments =
+  let result = execute arguments in
+  output_string stdout result.stdout_bytes;
+  output_string stderr result.stderr_bytes;
+  flush stdout;
+  flush stderr;
+  exit result.status

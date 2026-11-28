@@ -1,0 +1,94 @@
+#!/bin/sh
+set -eu
+
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+
+(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
+
+cat >"$tmp/sample.rune" <<'EOF'
+(domain CompositionSample
+(version 1)
+(module CompositionSample)
+(types)
+(ports)
+(functions
+  (function literal_one (args) (returns ByteChunkMaterializeResultV4)
+    (body (byte-chunk-materialize-v4 (literal (hex 01)))))
+)
+(codecs)
+)
+EOF
+
+"$rune" scry "$tmp/sample.rune"
+test -s "$tmp/sample.rune.ir"
+"$rune" scry "$tmp/sample.rune"
+"$rune" scry "$tmp/sample.rune" -o - >"$tmp/stream.ir"
+cmp "$tmp/sample.rune.ir" "$tmp/stream.ir"
+
+"$rune" weave --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/sample.rune" 2>"$tmp/weave.receipt"
+test -s "$tmp/sample.rune.obj"
+test "$(wc -c <"$tmp/weave.receipt" | tr -d ' ')" -eq 407
+"$rune" weave --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/sample.rune.ir" -o "$tmp/explicit.rune.obj" \
+  2>"$tmp/explicit.receipt"
+cmp "$tmp/sample.rune.obj" "$tmp/explicit.rune.obj"
+cmp "$tmp/weave.receipt" "$tmp/explicit.receipt"
+
+set +e
+"$rune" engrave --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/sample.rune" >"$tmp/engrave.out" 2>"$tmp/engrave.err"
+engrave_status=$?
+set -e
+test "$engrave_status" -eq 2
+test ! -s "$tmp/engrave.out"
+test -s "$tmp/sample.rune.ir"
+test -s "$tmp/sample.rune.obj"
+test "$(tail -c 63 "$tmp/engrave.err")" = \
+  'rune: engrave: MissingObjectEngraveImplementation: unavailable'
+
+set +e
+"$rune" engrave "$tmp/sample.rune.obj" >"$tmp/object.out" 2>"$tmp/object.err"
+object_status=$?
+set -e
+test "$object_status" -eq 2
+test ! -s "$tmp/object.out"
+test "$(cat "$tmp/object.err")" = \
+  'rune: engrave: MissingObjectEngraveImplementation: unavailable'
+
+cp "$tmp/sample.rune" "$tmp/missing.rune"
+set +e
+"$rune" engrave "$tmp/missing.rune" >"$tmp/missing.out" 2>"$tmp/missing.err"
+missing_status=$?
+set -e
+test "$missing_status" -eq 2
+test ! -e "$tmp/missing.rune.ir"
+test ! -e "$tmp/missing.rune.obj"
+grep -q 'InvocationMalformed' "$tmp/missing.err"
+
+cp "$tmp/sample.rune.ir" "$tmp/conflict.rune.ir"
+printf 'conflict' >"$tmp/conflict.rune.obj"
+before=$(shasum -a 256 "$tmp/conflict.rune.obj" | awk '{print $1}')
+set +e
+"$rune" weave --profile byte-chunk-materialize-v4 --entry literal_one \
+  "$tmp/conflict.rune.ir" >"$tmp/conflict.out" 2>"$tmp/conflict.err"
+conflict_status=$?
+set -e
+test "$conflict_status" -eq 2
+test "$before" = "$(shasum -a 256 "$tmp/conflict.rune.obj" | awk '{print $1}')"
+grep -q 'OutputConflict' "$tmp/conflict.err"
+
+set +e
+"$rune" scry - >"$tmp/stdin.out" 2>"$tmp/stdin.err"
+stdin_status=$?
+set -e
+test "$stdin_status" -eq 2
+test ! -s "$tmp/stdin.out"
+grep -q 'InputSuffixMismatch' "$tmp/stdin.err"
+
+echo 'PASS Rune canonical file composition facade'

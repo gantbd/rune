@@ -1,17 +1,17 @@
 (* Canonical Rune tool front door.
 
-   Routing is explicit and closed: Scry validates, Invoke interprets the
-   admitted finite-input-v1 slice, and Engrave projects through unchanged
-   Smith. Weave emits the admitted BCM4 neutral-object slice only. This
-   dispatcher owns no language semantics and provides no fallback. *)
+   Routing is explicit and closed. Canonical lifecycle suffixes select the
+   file compositor; each compositor delegates exactly once to the existing
+   Scry or Weave kernel. This dispatcher owns no language semantics and
+   provides no fallback. *)
 
 let usage =
   String.concat "\n"
     [ "usage:";
       "  rune oracle";
       "  rune oracle --format rune";
-      "  rune scry RUNE";
-      "  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY -o OBJECT TYPED_IR";
+      "  rune scry SOURCE [-o OUTPUT]";
+      "  rune weave --profile PROFILE --entry ENTRY INPUT [-o OUTPUT]";
       "  rune invoke actor SOURCE --transcript RAET";
       "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
       "    [--binding-hex BI4]";
@@ -19,12 +19,14 @@ let usage =
       "    [--binding-hex BI4]";
       "  rune invoke (decode|run-word|step|decode-result-class|decode-phase) \\";
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
-      "  rune engrave <SMITH_COMMAND> [ARGS...]";
+      "  rune engrave --profile PROFILE --entry ENTRY SOURCE_OR_IR [-o OUTPUT]";
+      "  rune engrave OBJECT [-o OUTPUT]";
       "";
-      "Scry validates Rune source and returns a typed validation outcome.";
-      "Weave emits the admitted BCM4 NeutralFabricObjectV1 slice.";
+      "Scry validates .rune source and writes canonical .rune.ir.";
+      "Weave creates or reuses canonical .rune.ir and emits .rune.obj.";
       "Invoke interprets admitted finite-input-v1, Actor Profile v1, and BCM4 slices.";
-      "Engrave projects through the exact qualified Smith implementation.";
+      "Engrave creates or reuses durable intermediates, then currently refuses";
+      "MissingObjectEngraveImplementation at the final artifact boundary.";
       "Unsupported commands and semantics refuse without fallback." ]
 
 let refuse message =
@@ -56,13 +58,18 @@ let () =
   | "help" | "--help" | "-h" -> print_endline usage
   | "oracle" -> Oracle_core.run (tail ())
   | "scry" ->
-      exec (Filename.concat build_root "scry.exe") "scry" (tail ())
+      exit
+        (Composition_core.run_scry
+           ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | "weave" ->
-      Weave_core.run (tail ())
+      exit
+        (Composition_core.run_weave
+           ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | "invoke" ->
       exec (Filename.concat build_root "p1/invoke.exe") "invoke" (tail ())
   | "engrave" ->
-      exec (Filename.concat build_root "../../../rust/target/debug/smith")
-        "engrave" (tail ())
+      exit
+        (Composition_core.run_engrave
+           ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | unsupported ->
       refuse (Printf.sprintf "unsupported subcommand %S" unsupported)

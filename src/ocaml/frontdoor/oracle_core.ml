@@ -1,47 +1,42 @@
 module Sexp = Sexplib0.Sexp
 
-let authority_source = {|(grounding rune-oracle-core-v5
+let authority_source = {|(grounding rune-oracle-core-v6
   (rosetta
-    (intent "ground humans and agents in Rune's explicit Scry Weave Invoke Engrave lifecycle without repository or host-language spelunking")
-    (values exact-authority one-semantics phase-separation boundedness epistemic-honesty)
-    (outcomes "each public verb has one job" "neutral fabric is language-and-profile typed" "bare Rune composition preserves the same object and observations" "unavailable implementation is stated rather than inferred")
-    (who "Rune users agents language owners independent reviewers and accountable human sponsors")
-    (what "Rune Oracle lifecycle doctrine version five")
-    (when "before validating weaving invoking engraving or running any Rune program")
-    (where "the canonical rune oracle grounding boundary")
-    (why "optimization must not collapse architectural phases or split executable meaning across targets")
-    (how "Scry this exact ordered packet and bind it with rune-weave-lifecycle-v1 source c91d42783c75884b668792f2b3be931617d1dd79d79c86bd3e96cc37a5d2c19d and canonical IR c3a36af7bd1f052b465a83c985a2a699e87c9f9e83c9bdf1bd2c082752c42084")
-    (extent "lifecycle doctrine only; no implementation VM backend admission production or self-hosting claim")
-    (examples "rune scry program.rune" "rune weave --profile byte-chunk-materialize-v4 --entry literal-one -o literal.runeo program.ir" "rune invoke literal.runeo" "rune engrave literal.runeo --target native -o literal"))
+    (intent "ground humans and agents in Rune's canonical file lifecycle and honest current boundary")
+    (values exact-authority shared-kernels durable-checkpoints boundedness epistemic-honesty)
+    (outcomes "source typed IR and neutral object names are predictable" "composition never duplicates phase semantics" "unavailable final Engrave refuses after useful intermediates settle")
+    (who "Rune users agents language owners independent reviewers and human sponsors")
+    (what "Rune Oracle file lifecycle doctrine version six")
+    (when "before Scry Weave Invoke or Engrave")
+    (where "canonical rune oracle grounding boundary")
+    (why "a convenient facade must preserve phase laws and state current capability honestly")
+    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836")
+    (extent "DEV file composition doctrine only; no object Invoke backend native production or self-hosting claim")
+    (examples "rune scry program.rune" "rune weave --profile byte-chunk-materialize-v4 --entry literal_one program.rune" "rune engrave program.rune.obj"))
   (surface activated
-    (entry authority guidance "L01 Rune Oracle lifecycle doctrine version five is these exact Scry-valid ordered facts plus the bound lifecycle DESIGN source and IR identities; a prompt branch path binary or host implementation alone is not semantic authority")
-    (entry program guidance "L02 RuneProgram is source before Scry; tests designs fixtures and production are roles rather than different semantic program types; source is never itself neutral bytecode or a target executable")
-    (entry scry guidance "L03 Scry owns source parsing structural validation typing canonical typed IR and admissibility only; it does not Weave execute select a target emit neutral fabric or repair unsupported input, and failure emits one typed refusal with zero typed-IR bytes")
-    (entry weave guidance "L04 Weave owns execution-profile admission and crystallization from canonical typed IR to one canonical NeutralFabricObject; public weave writes that object, binds one language version one execution-profile version entry schemas kernel law bounds and provenance, and failure emits one typed refusal with zero object bytes")
-    (entry fabric guidance "L05 Neutral means independent of target OS ABI linker loader backend syntax and host telemetry but always relative to an exact object codec Rune language identity and version and execution-profile identity and version; its profile payload may be identity-lowered, yet the object envelope identity and Weave receipt still exist")
-    (entry bcm4 guidance "L06 For the admitted BCM4 cell the exact IR4 bytes are the unchanged target-neutral payload and identity lowering L_BCM4(IR4)=IR4; the surrounding neutral object adds authority rather than a new ISA, while D1 through D9 and the four complete-artifact transforms remain Rust-target facts and never enter BCM4 program meaning")
-    (entry invoke guidance "L07 Invoke accepts only one validated NeutralFabricObject plus profile input and applies the single bound decoder admitter Required extractor and kernel semantics; Invoke never parses source typed IR or target artifacts and returns one complete SemanticObservation or typed refusal with zero partial semantic output")
-    (entry engrave guidance "L08 Engrave accepts only one validated NeutralFabricObject plus one admitted target and projects a final target-qualified OS-native executable artifact; Engrave never parses source or typed IR never executes the program and never changes the bound kernel meaning to satisfy target safety or convenience")
-    (entry composition guidance "L09 Bare rune program.rune is strict composition Scry then in-memory Weave then Invoke with the same phase receipts and byte-identical neutral-object identity as the explicit CLI; canonical source or typed IR must bind exact execution-profile identity version digest and entry, missing duplicate or mismatch refuses, optional flags must equal that binding, installed profiles never select it, and no bare path may bypass a phase or use a second decoder")
-    (entry equivalence guidance "L10 For every admitted program input and target, bare execution and explicit Invoke of the written neutral object return identical SemanticObservation bytes, and invoking an Engraved executable returns the same observation across result or refusal state signals effect-request order transcript output evidence semantic counters bounds identities and provenance; executor telemetry and timing are separately typed nonsemantic receipt fields")
-    (entry boolean guidance "L11 The Boolean rail requires finite total deterministic checked execution, exact work and peak-memory ceilings, decreasing halting measures, closed first-refusal precedence, zero partial output, complete-input decoding and immutable provenance; unknown language profile codec version entry schema identity target bound or trailing byte refuses and never defaults normalizes repairs retries or falls back")
-    (entry holofractal guidance "L12 Holofractal preservation means the named finite semantic obligations survive Source to typed IR to neutral object to direct or target execution without weaker authoritative projection; identity lowering is lawful only when the payload and all obligations are byte-identical, and it never proves unbounded recursion or full self-hosting")
-    (entry epistemic guidance "L13 Maybe may characterize investigate or propose but cannot choose a Boolean decode or silently repair a refusal; Mu is explicit human authorization at a named gate and cannot change a digest bound or execution fact; target availability residual risk bootstrap exceptions and production admission remain Mu decisions")
-    (entry provenance guidance "L14 Semantic object identity binds object codec language execution profile typed-IR payload entry schemas kernel law bounds and semantic provenance; phase tool source environment signer actor delegation correlation timing filesystem path and transport telemetry remain in external immutable receipts and never redefine object meaning")
-    (entry andon hazard "L15 Pull ANDON on a missing mismatched or ambiguous authority codec profile entry schema bound receipt observation or equivalence field; Rune owns the typed HOLD refusal evidence and orientation, while external systems may route persist prioritize or discuss its immutable reference but cannot rewrite it")
-    (entry risks hazard "L16 The primary prohibited shortcuts are Scry emitting executable fabric, bare rune bypassing Weave, source or typed IR entering Invoke or Engrave, split object decoders, a target backend owning semantics, result-only equivalence, identity optimization erasing phase receipts, ambient profile inference, and host fallback")
-    (entry maturity guidance "L17 This packet is normative DESIGN doctrine; current public Rune does not yet implement general Weave NeutralFabricObject object-only Invoke or object-only typed OS-native Engrave, so MissingWeaveNeutralObjectImplementation is current and must refuse rather than simulate; VM interpreters backend breadth native admission production release and self-hosting are Deferred"))
+    (entry authority guidance "L01 Oracle version six is this exact ordered Scry-valid packet plus the bound composition DESIGN identity; prompts paths and host code are not semantic authority")
+    (entry program guidance "L02 one RuneProgram source is Scry-validated into canonical typed IR and Weave-crystallized into a language-and-profile-typed NeutralFabricObject; tests and production are roles rather than semantic tiers")
+    (entry scry guidance "L03 Scry alone parses validates types and canonicalizes source; public file custody derives SOURCE.rune.ir by default or explicit .rune.ir and exact reuse requires recomputed byte equality; Scry never emits neutral fabric or executes")
+    (entry weave guidance "L04 Weave alone validates canonical typed IR plus explicit profile and entry and emits RUNEFAB1 with unchanged RUNEWR01; source convenience first calls Scry once and passes exact IR to the same strict Weave kernel; profile and entry are never inferred")
+    (entry naming guidance "L05 exact longest suffix selects kind without content sniffing: .rune source .rune.ir typed IR and .rune.obj neutral object; x.rune becomes x.rune.ir then x.rune.obj and explicit -o changes only the current final phase output")
+    (entry custody guidance "L06 absent outputs publish atomically without replacement; existing outputs are independently recomputed or validated and only exact bytes reuse; conflict refuses without overwrite; completed IR and object checkpoints survive downstream refusal and paths never enter semantic identity")
+    (entry engrave guidance "L07 canonical rune engrave requires explicit profile and entry for source or typed IR input while a neutral object is self-bound; it creates or validates missing canonical intermediates then refuses MissingObjectEngraveImplementation with zero final artifact; Smith projections and native candidates are not canonical final artifacts")
+    (entry invoke guidance "L08 general object Invoke is not operational; existing finite admitted Invoke slices remain separate and cannot be misrepresented as the complete neutral-object runtime")
+    (entry boolean guidance "L09 Boolean law requires total bounded deterministic complete-input behavior exact first refusal zero partial phase output checked arithmetic and no normalization repair fallback content inference profile inference or duplicated kernel")
+    (entry epistemic guidance "L10 Maybe may investigate and propose but cannot choose a Boolean decode; Mu is explicit human authorization and cannot change bytes bounds or capability facts; Holofractal preservation means finite obligations survive each admitted phase and does not claim unbounded recursion")
+    (entry safe-use guidance "L11 bind this Oracle identity then supply exact profile and entry for every source or typed IR Weave and Engrave route; use object Engrave only with the expectation of terminal refusal; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability")
+    (entry maturity guidance "L12 current DEV availability is canonical Scry file custody and BCM4 source-or-IR composition to exact .rune.obj; general object Invoke object Engrave native final executable VM backend breadth production release and self-hosting remain unavailable or Deferred and must never be simulated"))
   (concern rune-safe-use)
   (foundations
-    (citation "rune-weave-lifecycle-v1" (rationale "owns the exact object codec phase laws bounds refusals composition and equivalence contract"))
-    (citation "Rune Oracle Core v4" (rationale "retains Boolean Maybe Mu Holofractal provenance and honest-maturity grounding superseded only where lifecycle phase names changed")))
+    (citation "rune-composition-facade-v1" (rationale "owns public grammar filenames reuse atomicity and terminal refusal"))
+    (citation "rune-weave-lifecycle-v1" (rationale "owns neutral object and strict phase semantics")))
   (standards
     (citation "Rune Boolean rail" (rationale "requires total bounded deterministic refusal-complete behavior"))
-    (citation "Holofractal semantic preservation" (rationale "requires no weaker authoritative projection across admitted boundaries"))))
+    (citation "Holofractal semantic preservation" (rationale "forbids weaker authoritative projection across admitted boundaries"))))
 |}
 
 let authority_digest =
-  "11fcb3c0a80748e542b2a41430dda26caf802be7b35f293914b9dd8a42977ea9"
+  "c66f1b69282b0676b6d34d7fee9dcfc7c0c1d6f81acde2b9f3c76882de4f72a8"
 
 let tool_authority = "b3a6d5b63a762f545a5b70731b14f26b0b8df7ec"
 
@@ -49,9 +44,8 @@ let scry_source_digest =
   "cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19"
 
 let expected_fact_ids =
-  [| "authority"; "program"; "scry"; "weave"; "fabric"; "bcm4"; "invoke";
-     "engrave"; "composition"; "equivalence"; "boolean"; "holofractal";
-     "epistemic"; "provenance"; "andon"; "risks"; "maturity" |]
+  [| "authority"; "program"; "scry"; "weave"; "naming"; "custody";
+     "engrave"; "invoke"; "boolean"; "epistemic"; "safe-use"; "maturity" |]
 
 let help_view =
   String.concat "\n"
@@ -151,7 +145,7 @@ let parse_facts () =
   | Error _ -> None
   | Ok
       (Sexp.List
-         (Sexp.Atom "grounding" :: Sexp.Atom "rune-oracle-core-v5" :: clauses)) ->
+         (Sexp.Atom "grounding" :: Sexp.Atom "rune-oracle-core-v6" :: clauses)) ->
       let surfaces =
         List.filter_map
           (function
@@ -182,7 +176,7 @@ let parse_facts () =
 
 let human_view facts =
   String.concat "\n"
-    ([ "Rune Oracle Core v5";
+    ([ "Rune Oracle Core v6";
        "Authority source sha256: " ^ authority_digest;
        "Tool authority: " ^ tool_authority;
        "" ]
@@ -203,7 +197,7 @@ let success_receipt selected_format output_length work_used peak_memory_used =
     | `Rune -> "rune"
   in
   Printf.sprintf
-    "rune-oracle-receipt-v5|5|%s|%s|%s|17|%s|%d|%d|%d|success\n"
+    "rune-oracle-receipt-v6|6|%s|%s|%s|12|%s|%d|%d|%d|success\n"
     authority_digest tool_authority scry_source_digest format output_length
     work_used peak_memory_used
 

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Prove that the canonical Rune front door preserves exact qualified
-# Scry/finite_input_p1/Smith behavior and historical direct entrypoints.
+# Scry/finite_input_p1 behavior and historical direct entrypoints. Smith stays
+# directly callable and is not a canonical lifecycle route.
 
 set -eu
 
@@ -27,6 +28,7 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe ./p1/finite_input_p1.exe ./p1/invoke.exe)
 (cd "$root/src/rust" && cargo build -p smith --bin smith)
 (cd "$root" && make link)
+cp "$invalid" "$tmp/invalid.rune"
 
 compare_input() {
   label=$1
@@ -69,9 +71,9 @@ compare_route() {
 # Rune Scry and direct Scry receive different argv shapes but must produce exact
 # bytes, diagnostics, and status for both accepted and refused sources.
 for case_name in ok refused; do
-  if [ "$case_name" = ok ]; then source=$valid; else source=$invalid; fi
+  if [ "$case_name" = ok ]; then source=$valid; else source=$tmp/invalid.rune; fi
   set +e
-  "$rune" scry "$source" >"$tmp/scry-$case_name.rune.out" 2>"$tmp/scry-$case_name.rune.err"
+  "$rune" scry "$source" -o - >"$tmp/scry-$case_name.rune.out" 2>"$tmp/scry-$case_name.rune.err"
   rune_status=$?
   "$scry" "$source" >"$tmp/test-$case_name.scry.out" 2>"$tmp/test-$case_name.scry.err"
   scry_status=$?
@@ -81,12 +83,9 @@ for case_name in ok refused; do
   cmp "$tmp/scry-$case_name.rune.err" "$tmp/test-$case_name.scry.err"
 done
 
-compare_route scry-missing scry "$scry"
 compare_route invoke-help invoke "$invoke" --help
 compare_route invoke-missing invoke "$invoke"
 compare_route invoke-unsupported invoke "$invoke" unsupported
-compare_route engrave-help engrave "$engrave" --help
-compare_route engrave-missing engrave "$engrave"
 
 # All five interpreter modes compare success and typed-refusal/hostile cases.
 compare_input decode-ok '{"width":0,"bound":1,"inputBytesHex":"08010000000600000000"}' \
@@ -109,28 +108,24 @@ compare_input phase-refused '{"bytesHex":"00"}' decode-phase --stage0-law "$law"
 # Transport/law refusal remains byte-identical after exec replacement.
 compare_input wrong-law '{}' decode --stage0-law "$wrong_law"
 
-# Engrave is an exact filesystem alias to the unchanged Smith executable.
+# The direct Engrave compatibility entrypoint remains an exact filesystem alias
+# to the unchanged Smith executable; canonical Rune Engrave no longer aliases it.
 test "$(readlink "$engrave")" = "../src/rust/target/debug/smith"
 set +e
 "$smith" fmt "$smith_fmt_input" --stdout >"$tmp/smith.out" 2>"$tmp/smith.err"
 smith_status=$?
-"$rune" engrave fmt "$smith_fmt_input" --stdout >"$tmp/rune-engrave.out" 2>"$tmp/rune-engrave.err"
-rune_engrave_status=$?
 "$engrave" fmt "$smith_fmt_input" --stdout >"$tmp/engrave.out" 2>"$tmp/engrave.err"
 engrave_status=$?
 set -e
 test "$smith_status" -eq 0
 cmp "$tmp/smith.out" "$smith_fmt_stdout"
 cmp "$tmp/smith.err" "$smith_fmt_stderr"
-test "$rune_engrave_status" -eq "$smith_status"
 test "$engrave_status" -eq "$smith_status"
-cmp "$tmp/rune-engrave.out" "$tmp/smith.out"
-cmp "$tmp/rune-engrave.err" "$tmp/smith.err"
 cmp "$tmp/engrave.out" "$tmp/smith.out"
 cmp "$tmp/engrave.err" "$tmp/smith.err"
 
 "$rune" --help >"$tmp/rune-help.out"
-grep -q '^  rune scry RUNE$' "$tmp/rune-help.out"
+grep -q '^  rune scry SOURCE \[-o OUTPUT\]$' "$tmp/rune-help.out"
 grep -q '^  rune invoke ' "$tmp/rune-help.out"
 grep -q '^  rune engrave ' "$tmp/rune-help.out"
 
@@ -161,4 +156,4 @@ test "$status" -eq 2
 test ! -s "$tmp/invoke-test.out"
 grep -q 'unsupported mode "test"' "$tmp/invoke-test.err"
 
-echo "PASS canonical Rune scry/invoke/engrave routing and direct compatibility entrypoints"
+echo "PASS canonical Rune scry/invoke routing and direct compatibility entrypoints"
