@@ -1,0 +1,335 @@
+let object_magic = "RUNEFAB1"
+let receipt_magic = "RUNEWR01"
+let profile_id = "byte-chunk-materialize-v4"
+let profile_version = 4
+let profile_digest_hex =
+  "a0613654478a9658b02fd1404dcb8b145949f1f49823e90d98e57f46e82cf720"
+let lifecycle_digest_hex =
+  "c91d42783c75884b668792f2b3be931617d1dd79d79c86bd3e96cc37a5d2c19d"
+let max_input = 262144
+let max_object = 262492
+let max_path = 4096
+let work_ceiling = 786781L
+let memory_ceiling = 790876L
+
+let digest = Finite_input_sha256.digest
+
+let digest_of_hex value =
+  match Byte_chunk_materialize_v4.of_hex value with
+  | Ok bytes when String.length bytes = 32 -> bytes
+  | _ -> invalid_arg "invalid frozen digest"
+
+let empty_digest = digest ""
+let profile_digest = digest_of_hex profile_digest_hex
+let lifecycle_digest = digest_of_hex lifecycle_digest_hex
+
+let add_u8 buffer value = Buffer.add_char buffer (Char.chr value)
+
+let add_u16 buffer value =
+  add_u8 buffer ((value lsr 8) land 0xff);
+  add_u8 buffer (value land 0xff)
+
+let add_u32 buffer value =
+  for shift = 3 downto 0 do
+    add_u8 buffer
+      (Int32.to_int
+         (Int32.logand (Int32.shift_right_logical value (8 * shift)) 0xffl))
+  done
+
+let add_u64 buffer value =
+  for shift = 7 downto 0 do
+    add_u8 buffer
+      (Int64.to_int
+         (Int64.logand (Int64.shift_right_logical value (8 * shift)) 0xffL))
+  done
+
+let get_u16 bytes offset =
+  (Char.code bytes.[offset] lsl 8) lor Char.code bytes.[offset + 1]
+
+let get_u32 bytes offset =
+  let value = ref 0l in
+  for index = 0 to 3 do
+    value :=
+      Int32.logor (Int32.shift_left !value 8)
+        (Int32.of_int (Char.code bytes.[offset + index]))
+  done;
+  !value
+
+let add_identifier buffer value =
+  add_u16 buffer (String.length value);
+  Buffer.add_string buffer value
+
+let valid_identifier ?(entry = false) value =
+  let length = String.length value in
+  length >= 1 && length <= 64
+  && String.for_all
+       (function
+         | 'a' .. 'z' | '0' .. '9' | '-' -> true
+         | '_' when entry -> true
+         | _ -> false)
+       value
+
+let read_file ?maximum path =
+  let channel = open_in_bin path in
+  Fun.protect
+    ~finally:(fun () -> close_in_noerr channel)
+    (fun () ->
+      let length = in_channel_length channel in
+      (match maximum with
+      | Some bound when length > bound -> Error `Bound
+      | _ -> Ok (really_input_string channel length)))
+
+let executable_digest () =
+  let path = Unix.realpath Sys.executable_name in
+  match read_file path with
+  | Ok bytes -> Ok (digest bytes)
+  | Error `Bound -> assert false
+  | exception _ -> Error ()
+
+type destination = Stdout | File of string
+
+type command = {
+  entry : string;
+  source : string;
+  destination : destination;
+}
+
+let parse_command = function
+  | [ "--profile"; profile; "--entry"; entry; source ] ->
+      if profile <> profile_id then Error 4
+      else Ok { entry; source; destination = Stdout }
+  | [ "--profile"; profile; "--entry"; entry; "-o"; path; source ] ->
+      if profile <> profile_id then Error 4
+      else if path = "" || path = "-" || String.length path > max_path then Error 1
+      else Ok { entry; source; destination = File path }
+  | _ -> Error 1
+
+let preflight_destination = function
+  | Stdout -> Ok ()
+  | File path ->
+      let directory = Filename.dirname path in
+      if Sys.file_exists path || not (Sys.file_exists directory)
+         || not (Sys.is_directory directory)
+      then Error ()
+      else Ok ()
+
+let run_scry ~scry_path source =
+  let stdout_path = Filename.temp_file "rune-weave-scry-" ".out" in
+  let stderr_path = Filename.temp_file "rune-weave-scry-" ".err" in
+  let cleanup () =
+    (try Sys.remove stdout_path with _ -> ());
+    (try Sys.remove stderr_path with _ -> ())
+  in
+  Fun.protect ~finally:cleanup (fun () ->
+      let stdout_fd = Unix.openfile stdout_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
+      let stderr_fd = Unix.openfile stderr_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
+      let process =
+        try
+          Ok
+            (Unix.create_process scry_path [| "scry"; source |] Unix.stdin
+               stdout_fd stderr_fd)
+        with _ -> Error ()
+      in
+      Unix.close stdout_fd;
+      Unix.close stderr_fd;
+      match process with
+      | Error () -> Error `Unavailable
+      | Ok pid ->
+          let _, status = Unix.waitpid [] pid in
+          let output = read_file ~maximum:max_input stdout_path in
+          let error = read_file ~maximum:max_input stderr_path in
+          (match (status, output, error) with
+          | Unix.WEXITED 0, Ok output, Ok "" -> Ok output
+          | Unix.WEXITED 0, Error `Bound, _ -> Error `Bound
+          | Unix.WEXITED 0, _, _ -> Error `Refused
+          | _, _, _ -> Error `Refused))
+
+let encode_object ~entry ~payload =
+  let buffer = Buffer.create (256 + String.length payload) in
+  Buffer.add_string buffer object_magic;
+  add_u16 buffer 1;
+  add_identifier buffer "rune";
+  add_u16 buffer 1;
+  add_identifier buffer profile_id;
+  add_u16 buffer profile_version;
+  Buffer.add_string buffer profile_digest;
+  add_identifier buffer "bcm4-ir";
+  add_u16 buffer 4;
+  add_identifier buffer entry;
+  add_u32 buffer (Int32.of_int (String.length payload));
+  Buffer.add_string buffer (digest payload);
+  Buffer.add_string buffer payload;
+  Buffer.contents buffer
+
+let decode_identifier ?(entry = false) bytes offset =
+  if offset + 2 > String.length bytes then Error ()
+  else
+    let length = get_u16 bytes offset in
+    if length < 1 || length > 64 || offset + 2 + length > String.length bytes then
+      Error ()
+    else
+      let value = String.sub bytes (offset + 2) length in
+      if not (valid_identifier ~entry value) then Error ()
+      else Ok (value, offset + 2 + length)
+
+let validate_object ~entry ~payload bytes =
+  let ( let* ) result f = match result with Ok value -> f value | Error () -> Error () in
+  if String.length bytes > max_object || String.length bytes < 8 + 2 then Error ()
+  else if String.sub bytes 0 8 <> object_magic || get_u16 bytes 8 <> 1 then Error ()
+  else
+    let* language, offset = decode_identifier bytes 10 in
+    if language <> "rune" || offset + 2 > String.length bytes
+       || get_u16 bytes offset <> 1
+    then Error ()
+    else
+      let* profile, offset = decode_identifier bytes (offset + 2) in
+      if profile <> profile_id || offset + 2 + 32 > String.length bytes
+         || get_u16 bytes offset <> profile_version
+         || String.sub bytes (offset + 2) 32 <> profile_digest
+      then Error ()
+      else
+        let* kind, offset = decode_identifier bytes (offset + 34) in
+        if kind <> "bcm4-ir" || offset + 2 > String.length bytes
+           || get_u16 bytes offset <> 4
+        then Error ()
+        else
+          let* decoded_entry, offset = decode_identifier ~entry:true bytes (offset + 2) in
+          if decoded_entry <> entry || offset + 4 + 32 > String.length bytes then Error ()
+          else
+            let length =
+              Int64.logand (Int64.of_int32 (get_u32 bytes offset)) 0xffffffffL
+            in
+            let payload_offset = offset + 4 + 32 in
+            if length <> Int64.of_int (String.length payload)
+               || payload_offset + String.length payload <> String.length bytes
+               || String.sub bytes (offset + 4) 32 <> digest payload
+               || String.sub bytes payload_offset (String.length payload) <> payload
+            then Error ()
+            else Ok ()
+
+let atomic_publish path bytes =
+  let directory = Filename.dirname path in
+  let temporary = Filename.temp_file ~temp_dir:directory ".rune-weave-" ".tmp" in
+  let cleanup () = try Sys.remove temporary with _ -> () in
+  Fun.protect ~finally:cleanup (fun () ->
+      let fd = Unix.openfile temporary [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
+      let rec write offset =
+        if offset < String.length bytes then
+          let count = Unix.write_substring fd bytes offset (String.length bytes - offset) in
+          if count = 0 then raise End_of_file else write (offset + count)
+      in
+      (try
+         write 0;
+         Unix.fsync fd;
+         Unix.close fd
+       with error ->
+         Unix.close fd;
+         raise error);
+      Unix.link temporary path)
+
+type receipt_context = {
+  tool : string;
+  source : string;
+  typed_ir : string;
+  payload : string;
+  fabric : string;
+  work_used : int64;
+  memory_used : int64;
+}
+
+let initial_context tool =
+  { tool; source = empty_digest; typed_ir = empty_digest; payload = empty_digest;
+    fabric = empty_digest; work_used = 0L; memory_used = 0L }
+
+let encode_receipt context ~result ~ordinal ~status ~stdout_bytes =
+  let buffer = Buffer.create 407 in
+  Buffer.add_string buffer receipt_magic;
+  add_u16 buffer 1;
+  List.iter (Buffer.add_string buffer)
+    [ context.tool; empty_digest; empty_digest; context.source; context.typed_ir;
+      lifecycle_digest; profile_digest; context.payload; context.fabric ];
+  add_u64 buffer work_ceiling;
+  add_u64 buffer context.work_used;
+  add_u64 buffer memory_ceiling;
+  add_u64 buffer context.memory_used;
+  add_u8 buffer result;
+  add_u16 buffer ordinal;
+  add_u16 buffer status;
+  add_u32 buffer (Int32.of_int (String.length stdout_bytes));
+  Buffer.add_string buffer (digest stdout_bytes);
+  add_u32 buffer 0l;
+  Buffer.add_string buffer empty_digest;
+  let receipt = Buffer.contents buffer in
+  assert (String.length receipt = 407);
+  receipt
+
+let settle context ~result ~ordinal ~status ~stdout_bytes =
+  if stdout_bytes <> "" then output_string stdout stdout_bytes;
+  output_string stderr
+    (encode_receipt context ~result ~ordinal ~status ~stdout_bytes);
+  flush stdout;
+  flush stderr;
+  exit status
+
+let run ~scry_path arguments =
+  let tool = match executable_digest () with Ok value -> value | Error () -> empty_digest in
+  let context = ref (initial_context tool) in
+  let refuse ordinal = settle !context ~result:1 ~ordinal ~status:2 ~stdout_bytes:"" in
+  match parse_command arguments with
+  | Error ordinal -> refuse ordinal
+  | Ok command ->
+      if preflight_destination command.destination <> Ok () then refuse 1;
+      if not (valid_identifier ~entry:true command.entry) then refuse 8;
+      let source =
+        match read_file ~maximum:max_input command.source with
+        | Ok bytes -> bytes
+        | Error `Bound -> refuse 10
+        | exception _ -> refuse 1
+      in
+      context := { !context with source = digest source };
+      let typed_ir =
+        match run_scry ~scry_path command.source with
+        | Ok bytes -> bytes
+        | Error `Unavailable -> refuse 1
+        | Error `Bound -> refuse 10
+        | Error `Refused -> refuse 6
+      in
+      context := { !context with typed_ir = digest typed_ir };
+      let payload =
+        match Byte_chunk_materialize_v4.ir4_of_lowered_domain_ir
+                ~entry:command.entry typed_ir with
+        | Ok bytes -> bytes
+        | Error message when String.length message >= 5
+                             && String.sub message 0 5 = "entry" -> refuse 7
+        | Error message when String.length message >= 24
+                             && String.sub message 0 24 = "typed domain IR malformed" ->
+            refuse 6
+        | Error _ -> refuse 8
+      in
+      if String.length payload > max_input then refuse 10;
+      context := { !context with payload = digest payload };
+      let object_bytes = encode_object ~entry:command.entry ~payload in
+      if String.length object_bytes > max_object then refuse 10;
+      if validate_object ~entry:command.entry ~payload object_bytes <> Ok () then
+        refuse 14;
+      let work =
+        Int64.add 1L
+          (Int64.add (Int64.of_int (String.length typed_ir))
+             (Int64.add (Int64.of_int (String.length payload))
+                (Int64.of_int (String.length object_bytes))))
+      in
+      let memory =
+        Int64.of_int
+          (String.length typed_ir + String.length payload + String.length object_bytes
+         + 4096)
+      in
+      if Int64.compare work work_ceiling > 0 then refuse 12;
+      if Int64.compare memory memory_ceiling > 0 then refuse 13;
+      context :=
+        { !context with fabric = digest object_bytes; work_used = work;
+          memory_used = memory };
+      (match command.destination with
+      | Stdout -> settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:object_bytes
+      | File path ->
+          (try atomic_publish path object_bytes with _ -> refuse 1);
+          settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:"")

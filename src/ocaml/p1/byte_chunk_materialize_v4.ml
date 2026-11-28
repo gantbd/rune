@@ -277,7 +277,7 @@ let request_of_ir4 ir4 =
       Buffer.add_substring buffer ir4 14 (String.length ir4 - 14);
       Ok (Buffer.contents buffer)
 
-let request_of_lowered_domain_ir ~entry text =
+let ir4_of_lowered_domain_ir ~entry text =
   let open Sexp in
   let lowered =
     match Parsexp.Single.parse_string text with
@@ -328,19 +328,27 @@ let request_of_lowered_domain_ir ~entry text =
                 else
                   (match decode_ir4 ir4 with
                   | Error _ as error -> error
-                  | Ok (ByteChunkMaterializeV4 source) ->
-                      (match request_of_ir4 ir4 with
-                      | Error _ as error -> error
-                      | Ok request ->
-                          Ok
-                            (request,
-                             match source with Literal _ -> `Literal | Resource_slice _ -> `Resource)))
+                  | Ok _ -> Ok ir4)
             | _ -> Error "typed domain IR4 hex fields malformed")
         | [] -> Error "entry is absent, nonzero-argument, wrongly typed, or not BCM4"
         | _ -> Error "entry is not unique")
     | Ok _ -> Error "typed domain IR must contain one domain"
   in
   lowered
+
+let request_of_lowered_domain_ir ~entry text =
+  match ir4_of_lowered_domain_ir ~entry text with
+  | Error _ as error -> error
+  | Ok ir4 ->
+      (match decode_ir4 ir4 with
+      | Error _ as error -> error
+      | Ok (ByteChunkMaterializeV4 source) ->
+          (match request_of_ir4 ir4 with
+          | Error _ as error -> error
+          | Ok request ->
+              Ok
+                (request,
+                 match source with Literal _ -> `Literal | Resource_slice _ -> `Resource)))
 
 let unsigned_compare left right =
   Int64.compare (Int64.logxor left Int64.min_int)

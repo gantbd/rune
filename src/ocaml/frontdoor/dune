@@ -2,5 +2,5 @@
 ; the manifest-bound Scry/P0/P1/P2 build descriptions byte-identical.
 (executable
  (name rune)
- (modules rune oracle_core)
+ (modules rune oracle_core weave_core)
  (libraries unix parsexp sexplib0 finite_input_p1_lib))

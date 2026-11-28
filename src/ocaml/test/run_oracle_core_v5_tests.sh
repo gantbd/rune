@@ -76,8 +76,10 @@ test "$(cat "$tmp/overbound.err")" = \
 "$rune" --help >"$tmp/help.out"
 grep -q '^  rune oracle$' "$tmp/help.out"
 grep -q '^  rune oracle --format rune$' "$tmp/help.out"
-grep -q '^  rune weave TYPED_IR -o OBJECT$' "$tmp/help.out"
-grep -q '^    unavailable: MissingWeaveNeutralObjectImplementation$' "$tmp/help.out"
+grep -q '^  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY SOURCE$' \
+  "$tmp/help.out"
+grep -q '^  rune weave --profile byte-chunk-materialize-v4 --entry ENTRY -o OBJECT SOURCE$' \
+  "$tmp/help.out"
 
 "$rune" oracle --help >"$tmp/oracle-help.out" 2>"$tmp/oracle-help.err"
 "$rune" oracle --help >"$tmp/oracle-help-repeat.out" 2>"$tmp/oracle-help-repeat.err"
@@ -98,7 +100,9 @@ set -e
 test "$weave_status" -eq 2
 test ! -s "$tmp/weave.out"
 test ! -e "$tmp/refused.runeo"
-test "$(cat "$tmp/weave.err")" = \
-  'rune: weave: MissingWeaveNeutralObjectImplementation: unavailable'
+test "$(wc -c <"$tmp/weave.err" | tr -d ' ')" -eq 407
+test "$(dd if="$tmp/weave.err" bs=1 count=8 2>/dev/null)" = RUNEWR01
+test "$(dd if="$tmp/weave.err" bs=1 skip=330 count=5 2>/dev/null | xxd -p -c 64)" = \
+  0100010002
 
 echo 'PASS Rune Oracle Core v5 exact authority, views, receipts, refusals, and discovery'

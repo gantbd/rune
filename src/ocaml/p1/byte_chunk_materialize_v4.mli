@@ -39,6 +39,8 @@ val decode_ir4 : string -> (typed_ir, string) Stdlib.result
 val node_identity_v4 : string -> string
 val embedded_ir4 : string -> string
 val request_of_ir4 : string -> (string, string) Stdlib.result
+val ir4_of_lowered_domain_ir :
+  entry:string -> string -> (string, string) Stdlib.result
 val request_of_lowered_domain_ir :
   entry:string -> string ->
   (string * [ `Literal | `Resource ], string) Stdlib.result
