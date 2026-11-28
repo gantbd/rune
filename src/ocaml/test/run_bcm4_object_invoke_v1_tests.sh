@@ -142,9 +142,45 @@ cmp "$tmp/object.obs" "$tmp/fresh.obs"
 # Structural non-vacuity: the canonical Invoke route has one shared inspector,
 # one request derivation, and one K call.
 source_file="$ocaml/frontdoor/composition_core.ml"
+weave_source="$ocaml/frontdoor/weave_core.ml"
 test "$(grep -c 'match Weave_core.inspect_object object_bytes with' "$source_file")" -eq 1
-test "$(grep -c 'Byte_chunk_materialize_v4.request_of_ir4 ir4' "$source_file")" -eq 1
+test "$(grep -c 'Byte_chunk_materialize_v4.encode_request typed_ir' "$source_file")" -eq 1
+test "$(grep -o 'Byte_chunk_materialize_v4.decode_ir4 payload' "$weave_source" | wc -l | tr -d ' ')" -eq 1
+test "$(grep -o 'Byte_chunk_materialize_v4.decode_ir4' "$source_file" | wc -l | tr -d ' ')" -eq 0
 test "$(grep -o 'Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding' "$source_file" | wc -l | tr -d ' ')" -eq 1
 test "$(grep -c '^  seal_private_receipt receipt$' "$source_file")" -eq 1
+
+for malformed in missing reordered unknown missing-binding trailing; do
+  set +e
+  case "$malformed" in
+    missing) "$rune" invoke >"$tmp/$malformed.out" 2>"$tmp/$malformed.err" ;;
+    reordered) "$rune" invoke --entry literal_one --profile byte-chunk-materialize-v4 \
+      "$tmp/literal.rune" >"$tmp/$malformed.out" 2>"$tmp/$malformed.err" ;;
+    unknown) "$rune" invoke --unknown "$tmp/literal.rune.obj" \
+      >"$tmp/$malformed.out" 2>"$tmp/$malformed.err" ;;
+    missing-binding) "$rune" invoke "$tmp/literal.rune.obj" --binding-hex \
+      >"$tmp/$malformed.out" 2>"$tmp/$malformed.err" ;;
+    trailing) "$rune" invoke "$tmp/literal.rune.obj" trailing \
+      >"$tmp/$malformed.out" 2>"$tmp/$malformed.err" ;;
+  esac
+  malformed_cli_status=$?
+  set -e
+  test "$malformed_cli_status" -eq 2
+  test ! -s "$tmp/$malformed.out"
+  test "$(wc -c <"$tmp/$malformed.err" | tr -d ' ')" -eq 306
+  test "$(dd if="$tmp/$malformed.err" bs=1 count=8 2>/dev/null)" = RUNEIV02
+done
+
+"$rune" invoke --help >"$tmp/help.one" 2>"$tmp/help.err"
+"$rune" invoke --help >"$tmp/help.two"
+test ! -s "$tmp/help.err"
+cmp "$tmp/help.one" "$tmp/help.two"
+grep -q 'Canonical suffix forms use one RUNEFAB1 inspector' "$tmp/help.one"
+
+legacy_rq4=5242434d525130340004000000000101
+"$rune" invoke byte-chunk-materialize-v4 --request-hex "$legacy_rq4" \
+  >"$tmp/legacy.out" 2>"$tmp/legacy.err"
+test -s "$tmp/legacy.out"
+test ! -s "$tmp/legacy.err"
 
 echo 'PASS BCM4 ObjectInvoke source IR object equivalence, observations, receipts, bounds, refusals, custody, and one-K path'

@@ -31,6 +31,16 @@ let usage =
       "MissingObjectEngraveImplementation at the final artifact boundary.";
       "Unsupported commands and semantics refuse without fallback." ]
 
+let invoke_usage =
+  String.concat "\n"
+    [ "usage:";
+      "  rune invoke --profile byte-chunk-materialize-v4 --entry ENTRY SOURCE.rune [--binding-hex BI4]";
+      "  rune invoke --profile byte-chunk-materialize-v4 --entry ENTRY INPUT.rune.ir [--binding-hex BI4]";
+      "  rune invoke INPUT.rune.obj [--binding-hex BI4]";
+      "";
+      "Canonical suffix forms use one RUNEFAB1 inspector and BCM4 kernel.";
+      "Named compatibility modes remain explicit and never receive malformed canonical requests." ]
+
 let refuse message =
   prerr_endline ("rune: " ^ message);
   prerr_endline usage;
@@ -74,20 +84,15 @@ let () =
            ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | "invoke" ->
       let arguments = tail () in
-      let canonical =
-        match arguments with
-        | "--profile" :: _ -> true
-        | input :: _ ->
-            Composition_core.ends_with input ".rune"
-            || Composition_core.ends_with input ".rune.ir"
-            || Composition_core.ends_with input ".rune.obj"
-        | [] -> false
-      in
-      if canonical then
-        exit
-          (Composition_core.run_invoke
-             ~scry_path:(Filename.concat build_root "scry.exe") arguments)
-      else exec (Filename.concat build_root "p1/invoke.exe") "invoke" arguments
+      (match arguments with
+      | [ ("help" | "--help" | "-h") ] -> print_endline invoke_usage
+      | ("actor" | "byte-chunk-materialize-v4" | "decode" | "run-word" | "step"
+        | "decode-result-class" | "decode-phase") :: _ ->
+          exec (Filename.concat build_root "p1/invoke.exe") "invoke" arguments
+      | _ ->
+          exit
+            (Composition_core.run_invoke
+               ~scry_path:(Filename.concat build_root "scry.exe") arguments))
   | "engrave" ->
       exit
         (Composition_core.run_engrave

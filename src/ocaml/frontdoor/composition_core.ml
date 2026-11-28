@@ -505,7 +505,7 @@ let run_invoke ~scry_path arguments =
     with Stop child -> refuse ~pre_stderr:child.stderr_bytes 4 1
   in
   let object_sha = Finite_input_sha256.digest object_bytes in
-  let entry, ir4 =
+  let entry, ir4, typed_ir =
     match Weave_core.inspect_object object_bytes with
     | Ok value -> value
     | Error ordinal -> refuse ~object_sha 8 ordinal
@@ -523,21 +523,12 @@ let run_invoke ~scry_path arguments =
   let binding_sha =
     match binding with None -> zero32 | Some bytes -> Finite_input_sha256.digest bytes
   in
-  let decoded_ir4 =
-    match Byte_chunk_materialize_v4.decode_ir4 ir4 with
-    | Ok value -> value
-    | Error _ -> refuse ~object_sha ~binding_sha 11 1
-  in
-  (match (decoded_ir4, binding) with
+  (match (typed_ir, binding) with
   | Byte_chunk_materialize_v4.ByteChunkMaterializeV4
       (Byte_chunk_materialize_v4.Literal _), Some _ ->
       refuse ~object_sha ~binding_sha 10 1
   | _ -> ());
-  let rq4 =
-    match Byte_chunk_materialize_v4.request_of_ir4 ir4 with
-    | Ok bytes -> bytes
-    | Error _ -> refuse ~object_sha ~binding_sha 11 1
-  in
+  let rq4 = Byte_chunk_materialize_v4.encode_request typed_ir in
   let result = Byte_chunk_materialize_v4.invoke ~request:rq4 ~binding in
   let observation = encode_observation ~object_sha ~entry result in
   let rc4 = result.Byte_chunk_materialize_v4.receipt in

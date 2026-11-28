@@ -194,14 +194,14 @@ let inspect_object bytes =
                 if String.sub bytes (offset + 4) 32 <> digest payload then Error 14
                 else
                   (match Byte_chunk_materialize_v4.decode_ir4 payload with
-                  | Ok _ -> Ok (decoded_entry, payload)
+                  | Ok typed_ir -> Ok (decoded_entry, payload, typed_ir)
                   | Error _ -> Error 5)
 
 let validate_object ~entry ~payload bytes =
   match inspect_object bytes with
   | Error ordinal -> Error ordinal
-  | Ok (decoded_entry, _) when decoded_entry <> entry -> Error 8
-  | Ok (_, decoded_payload) when decoded_payload <> payload -> Error 14
+  | Ok (decoded_entry, _, _) when decoded_entry <> entry -> Error 8
+  | Ok (_, decoded_payload, _) when decoded_payload <> payload -> Error 14
   | Ok _ -> Ok ()
 
 let checked_add left right =

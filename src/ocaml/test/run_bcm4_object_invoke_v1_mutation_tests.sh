@@ -8,12 +8,12 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 production="$root/src/ocaml/frontdoor/composition_core.ml"
 baseline=$(shasum -a 256 "$production" | awk '{print $1}')
 
-run_mutant() {
-  label=$1 expression=$2
+run_file_mutant() {
+  label=$1 relative=$2 expression=$3
   case_root="$tmp/$label"
   mkdir "$case_root"
   git -C "$root" archive HEAD | tar -x -C "$case_root"
-  candidate="$case_root/src/ocaml/frontdoor/composition_core.ml"
+  candidate="$case_root/$relative"
   before=$(shasum -a 256 "$candidate" | awk '{print $1}')
   perl -0pi -e "$expression" "$candidate"
   after=$(shasum -a 256 "$candidate" | awk '{print $1}')
@@ -31,6 +31,10 @@ run_mutant() {
   printf 'KILLED %s\n' "$label"
 }
 
+run_mutant() {
+  run_file_mutant "$1" src/ocaml/frontdoor/composition_core.ml "$2"
+}
+
 run_mutant bypass-object-inspector \
   's/| Error ordinal -> refuse ~object_sha 8 ordinal/| Error _ -> ("literal_one", "")/'
 run_mutant bypass-rq4-derivation \
@@ -41,6 +45,10 @@ run_mutant admit-surplus-literal-binding \
   's/\(Byte_chunk_materialize_v4\.Literal _\), Some _/\(Byte_chunk_materialize_v4.Literal _\), None/'
 run_mutant bypass-private-receipt-seal \
   's/^  seal_private_receipt receipt$/  receipt/m'
+run_file_mutant duplicate-ir4-decode src/ocaml/frontdoor/weave_core.ml \
+  's/\| Ok typed_ir -> Ok \(decoded_entry, payload, typed_ir\)/| Ok typed_ir -> ignore (Byte_chunk_materialize_v4.decode_ir4 payload); Ok (decoded_entry, payload, typed_ir)/'
+run_file_mutant legacy-catch-all src/ocaml/frontdoor/rune.ml \
+  's/\| _ ->\n          exit\n            \(Composition_core\.run_invoke\n               ~scry_path:\(Filename\.concat build_root "scry\.exe"\) arguments\)/| _ -> exec (Filename.concat build_root "p1\/invoke.exe") "invoke" arguments/'
 
 test "$(shasum -a 256 "$production" | awk '{print $1}')" = "$baseline"
 sh "$root/src/ocaml/test/run_bcm4_object_invoke_v1_tests.sh" >/dev/null
