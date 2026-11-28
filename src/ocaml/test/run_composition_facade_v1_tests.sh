@@ -257,7 +257,7 @@ for size in 131072 131073; do
   test ! -s "$tmp/bounded-$size.out"
   test "$before" = "$(shasum -a 256 "$bounded" | awk '{print $1}')"
   test "$(cat "$tmp/bounded-$size.err")" = \
-    "rune: scry: OutputConflict: $(if [ "$size" -eq 131073 ]; then printf destination-exceeds-artifact-bound; else printf destination-differs; fi)"
+    "rune scry refused: ordinal=$(if [ "$size" -eq 131073 ]; then printf 16; else printf 17; fi);detail=1;phase=8"
   test ! -e "$tmp/bounded-$size.rune.obj"
   test -z "$(find "$tmp" -name '.rune-compose-kernel-*' -print)"
 done

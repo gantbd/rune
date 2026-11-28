@@ -74,7 +74,7 @@ set +e
 "$rune" scry "$tmp/over.rune" >"$tmp/over.out" 2>"$tmp/over.err"
 over_rc=$?
 set -e
-test "$over_rc" -eq 3
+test "$over_rc" -eq 2
 test ! -s "$tmp/over.out"
 test ! -e "$tmp/over.rune.ir"
 
@@ -87,7 +87,7 @@ set +e
 "$rune" scry "$tmp/deep.rune" >"$tmp/deep.out" 2>"$tmp/deep.err"
 deep_rc=$?
 set -e
-test "$deep_rc" -eq 3
+test "$deep_rc" -eq 2
 test ! -s "$tmp/deep.out"
 test ! -e "$tmp/deep.rune.ir"
 
@@ -106,7 +106,7 @@ set +e
   >"$tmp/identifier.out" 2>"$tmp/identifier.err"
 identifier_rc=$?
 set -e
-test "$identifier_rc" -eq 3
+test "$identifier_rc" -eq 2
 test ! -s "$tmp/identifier.out"
 test ! -e "$tmp/identifier.rune.ir"
 
@@ -119,7 +119,7 @@ set +e
   >"$tmp/transport.out" 2>"$tmp/transport.err"
 transport_rc=$?
 set -e
-test "$transport_rc" -eq 3
+test "$transport_rc" -eq 2
 test ! -s "$tmp/transport.out"
 test ! -e "$tmp/transport.rune.ir"
 
@@ -132,7 +132,7 @@ set +e
   >"$tmp/generic.out" 2>"$tmp/generic.err"
 generic_rc=$?
 set -e
-test "$generic_rc" -eq 3
+test "$generic_rc" -eq 2
 test ! -s "$tmp/generic.out"
 test ! -e "$tmp/generic.rune.ir"
 
@@ -152,7 +152,7 @@ expect_taxonomy_refusal() {
   "$rune" scry "$tmp/$label.rune" >"$tmp/$label.out" 2>"$tmp/$label.err"
   rc=$?
   set -e
-  test "$rc" -eq 3
+  test "$rc" -eq 2
   test ! -s "$tmp/$label.out"
   test ! -e "$tmp/$label.rune.ir"
 }

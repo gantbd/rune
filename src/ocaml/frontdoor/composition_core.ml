@@ -1,4 +1,5 @@
 type kind = Source | Typed_ir | Neutral_object
+type scry_form = Default_output | Explicit_output
 
 type result = { status : int; stdout_bytes : string; stderr_bytes : string }
 exception Stop of result
@@ -13,6 +14,10 @@ let ends_with text suffix =
   let text_length = String.length text and suffix_length = String.length suffix in
   text_length >= suffix_length
   && String.sub text (text_length - suffix_length) suffix_length = suffix
+
+let starts_with text prefix =
+  let text_length = String.length text and prefix_length = String.length prefix in
+  text_length >= prefix_length && String.sub text 0 prefix_length = prefix
 
 let classify path =
   if ends_with path ".rune.ir" then Some Typed_ir
@@ -38,7 +43,7 @@ let read phase ?maximum path =
 let publish_or_reuse phase ~maximum path bytes =
   try Custody.publish_or_reuse path bytes maximum
   with Failure message ->
-    if String.equal message "destination-conflict" then
+    if starts_with message "destination-conflict:" then
       error phase "OutputConflict" "destination-differs"
     else if String.equal message "destination-bound" then
       error phase "OutputConflict" "destination-exceeds-artifact-bound"
@@ -46,12 +51,46 @@ let publish_or_reuse phase ~maximum path bytes =
       error phase "OutputConflict" "destination-must-be-regular-nonsymlink"
     else error phase "CustodyFailure" "atomic-publication-failed"
 
-let run_process executable arguments =
+let u16be_string value =
+  String.init 2 (fun index ->
+    Char.chr ((value lsr (8 * (1 - index))) land 0xff))
+
+let public_invocation form source destination =
+  let form_code, form_name, tokens =
+    match form with
+    | Default_output -> (1, "default", [ source ])
+    | Explicit_output -> (2, "explicit-output", [ source; "-o"; destination ])
+  in
+  if List.exists (fun token -> String.length token > 1024) tokens then
+    error "scry" "InfrastructureUnavailable" "public-invocation-token-bound";
+  let public_argv_bytes =
+    List.fold_left (fun total token -> total + String.length token) 0 tokens
+  in
+  if public_argv_bytes > 4096 then
+    error "scry" "InfrastructureUnavailable" "public-invocation-bound";
+  let framed = Buffer.create (16 + (2 * List.length tokens) + public_argv_bytes) in
+  Buffer.add_string framed "RUNESPI1";
+  Buffer.add_string framed (u16be_string 1);
+  Buffer.add_char framed '\001';
+  Buffer.add_char framed (Char.chr form_code);
+  Buffer.add_string framed (u16be_string (List.length tokens));
+  Buffer.add_string framed "\000\000";
+  List.iter
+    (fun token ->
+       Buffer.add_string framed (u16be_string (String.length token));
+       Buffer.add_string framed token)
+    tokens;
+  (public_argv_bytes, Finite_input_sha256.hex (Finite_input_sha256.digest (Buffer.contents framed)), form_name)
+
+let run_process executable ~form ~source ~destination =
   let out_fd = Custody.anonymous_temp () in
   let err_fd = Custody.anonymous_temp () in
+  let evidence_fd = Custody.anonymous_temp () in
+  Unix.clear_close_on_exec evidence_fd;
   let cleanup () =
     (try Unix.close out_fd with _ -> ());
-    (try Unix.close err_fd with _ -> ())
+    (try Unix.close err_fd with _ -> ());
+    (try Unix.close evidence_fd with _ -> ())
   in
   let read_capture fd maximum =
     let before = Unix.fstat fd in
@@ -76,19 +115,30 @@ let run_process executable arguments =
   in
   Fun.protect ~finally:cleanup (fun () ->
       let pid =
-        try Unix.create_process executable (Array.of_list ("scry" :: arguments))
+        let public_argv_bytes, invocation_digest, form_name =
+          public_invocation form source destination
+        in
+        try Unix.create_process executable
+              (Array.of_list
+                 [ "scry"; "--kernel-v2"; "--evidence-fd";
+                   string_of_int (Obj.magic evidence_fd : int);
+                   "--public-argv-bytes"; string_of_int public_argv_bytes;
+                   "--public-invocation-sha256"; invocation_digest;
+                   "--form"; form_name; "--source"; source;
+                   "--destination"; destination ])
               Unix.stdin out_fd err_fd
         with _ -> error "scry" "PhaseRefused" "qualified-scry-unavailable"
       in
       let _, process_status = Unix.waitpid [] pid in
       let stdout_bytes = read_capture out_fd 131_072 in
       let stderr_bytes = read_capture err_fd 65_536 in
+      let evidence_bytes = read_capture evidence_fd 284 in
       let status =
         match process_status with
         | Unix.WEXITED value -> value
         | Unix.WSIGNALED _ | Unix.WSTOPPED _ -> 2
       in
-      { status; stdout_bytes; stderr_bytes })
+      ({ status; stdout_bytes; stderr_bytes }, evidence_bytes))
 
 let derive_ir source = source ^ ".ir"
 
@@ -101,19 +151,59 @@ let derive_final input kind =
   in
   String.sub input 0 (String.length input - String.length suffix)
 
-let scry_to_bytes ~scry_path source =
-  let phase = run_process scry_path [ source ] in
+let u16be_at bytes offset =
+  (Char.code bytes.[offset] lsl 8) lor Char.code bytes.[offset + 1]
+
+let u64be_at bytes offset =
+  let value = ref 0L in
+  for index = 0 to 7 do
+    value := Int64.logor (Int64.shift_left !value 8)
+      (Int64.of_int (Char.code bytes.[offset + index]))
+  done;
+  !value
+
+let scry_profile_authority =
+  Weave_core.digest_of_hex "c298d494adc621a791169e7c85b626e27d1bb7496dd1e113d1d99776f9563dbd"
+
+let validate_scry_evidence ~scry_path phase evidence =
+  if String.length evidence <> 284 || String.sub evidence 0 8 <> "RUNESR03" then
+    error "scry" "PhaseRefused" "invalid-private-scry-evidence";
+  if u16be_at evidence 8 <> 3 || Char.code evidence.[17] <> 1
+     || Char.code evidence.[276] <> 1
+     || String.sub evidence 277 7 <> String.make 7 '\000' then
+    error "scry" "PhaseRefused" "invalid-private-scry-evidence";
+  let result = u16be_at evidence 10 in
+  if (phase.status = 0 && result <> 0) || (phase.status <> 0 && result <> 1) then
+    error "scry" "PhaseRefused" "private-scry-status-mismatch";
+  if u64be_at evidence 68 <> 0L
+     || String.sub evidence 212 32 <> Finite_input_sha256.digest ""
+     || u64be_at evidence 76 <> Int64.of_int (String.length phase.stderr_bytes)
+     || String.sub evidence 244 32 <> Finite_input_sha256.digest phase.stderr_bytes
+  then error "scry" "PhaseRefused" "private-scry-stream-mismatch";
+  let tool = read "scry" ~maximum:(64 * 1024 * 1024) scry_path in
+  if String.sub evidence 148 32 <> Finite_input_sha256.digest tool
+     || String.sub evidence 180 32 <> scry_profile_authority
+  then error "scry" "PhaseRefused" "private-scry-authority-mismatch";
+  if phase.stdout_bytes <> "" then
+    error "scry" "PhaseRefused" "private-scry-stdout-leak"
+
+let scry_to_path ~scry_path ~form source destination =
+  let phase, evidence =
+    run_process scry_path ~form ~source ~destination
+  in
+  validate_scry_evidence ~scry_path phase evidence;
   if phase.status <> 0 then stop ~stderr_bytes:phase.stderr_bytes phase.status;
-  if phase.stderr_bytes <> "" || Weave_core.canonical_typed_ir phase.stdout_bytes <> Ok () then
+  if phase.stderr_bytes <> "" then error "scry" "PhaseRefused" "nonempty-success-stderr";
+  let bytes = read "scry" ~maximum:131_072 destination in
+  if Weave_core.canonical_typed_ir bytes <> Ok () then
     error "scry" "PhaseRefused" "noncanonical-scry-result";
-  phase.stdout_bytes
+  bytes
 
 let ensure_ir ~scry_path input kind =
   match kind with
   | Source ->
-      let bytes = scry_to_bytes ~scry_path input in
       let path = derive_ir input in
-      publish_or_reuse "scry" ~maximum:Weave_core.max_input path bytes;
+      ignore (scry_to_path ~scry_path ~form:Default_output input path);
       path
   | Typed_ir ->
       require_regular "weave" input;
@@ -141,20 +231,19 @@ let weave_to_path ~profile ~entry ir destination =
       phase.stderr_bytes)
 
 let parse_scry = function
-  | [ source ] -> (source, Some (derive_ir source))
+  | [ source ] -> (source, Some (derive_ir source), Default_output)
   | [ source; "-o"; output ] when source <> "-" && output <> "-" ->
-      (source, Some output)
+      (source, Some output, Explicit_output)
   | _ -> error "scry" "InvocationMalformed" "use-rune-scry-source-optional-output"
 
 let run_scry ~scry_path arguments =
-  let source, output = parse_scry arguments in
+  let source, output, form = parse_scry arguments in
   if classify source <> Some Source then
     error "scry" "InputSuffixMismatch" "use-dot-rune-source";
-  let bytes = scry_to_bytes ~scry_path source in
   let path = match output with Some path -> path | None -> assert false in
   if not (ends_with path ".rune.ir") then
     error "scry" "OutputSuffixMismatch" "use-dot-rune-dot-ir-output";
-  publish_or_reuse "scry" ~maximum:131_072 path bytes;
+  ignore (scry_to_path ~scry_path ~form source path);
   { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
 let parse_weave = function

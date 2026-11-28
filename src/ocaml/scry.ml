@@ -457,6 +457,63 @@ let validate_workspace_or_forge ~(head : string) (s : Sexp.t) : (unit, error lis
 let public_source_limit = 131_072
 let public_ir_limit = 131_072
 
+exception Scry_exit of int
+
+type scry_meter = {
+  mutable argv_bytes : int64;
+  mutable source_bytes : int64;
+  mutable syntax_nodes : int64;
+  mutable atom_bytes : int64;
+  mutable constructs : int64;
+  mutable edges : int64;
+  mutable name_comparisons : int64;
+  mutable endpoint_comparisons : int64;
+  mutable reachability_comparisons : int64;
+  mutable signal_comparisons : int64;
+  mutable criteria_nodes : int64;
+  mutable dnf_clauses : int64;
+  mutable dnf_literals : int64;
+  mutable rung_comparisons : int64;
+  mutable ir_nodes : int64;
+  mutable ir_bytes : int64;
+  mutable phase : int;
+}
+
+let new_meter () =
+  { argv_bytes = 0L; source_bytes = 0L; syntax_nodes = 0L; atom_bytes = 0L;
+    constructs = 0L; edges = 0L; name_comparisons = 0L;
+    endpoint_comparisons = 0L; reachability_comparisons = 0L;
+    signal_comparisons = 0L; criteria_nodes = 0L; dnf_clauses = 0L;
+    dnf_literals = 0L; rung_comparisons = 0L; ir_nodes = 0L; ir_bytes = 0L;
+    phase = 1 }
+
+let active_meter = ref (new_meter ())
+let captured_source = ref ""
+let captured_stdout = Buffer.create public_ir_limit
+let captured_stderr = Buffer.create 4096
+
+let reset_scry_observation argv =
+  active_meter := new_meter ();
+  (!active_meter).argv_bytes <-
+    List.fold_left (fun total value -> Int64.add total (Int64.of_int (String.length value))) 0L argv;
+  captured_source := "";
+  Buffer.clear captured_stdout;
+  Buffer.clear captured_stderr
+
+let print_string value = Buffer.add_string captured_stdout value
+let prerr_string value = Buffer.add_string captured_stderr value
+let prerr_endline value = Buffer.add_string captured_stderr value; Buffer.add_char captured_stderr '\n'
+let exit status = raise (Scry_exit status)
+
+let rec sexp_counts = function
+  | Sexp.Atom value -> (1L, Int64.of_int (String.length value))
+  | Sexp.List values ->
+      List.fold_left
+        (fun (nodes, bytes) child ->
+           let child_nodes, child_bytes = sexp_counts child in
+           (Int64.add nodes child_nodes, Int64.add bytes child_bytes))
+        (1L, 0L) values
+
 let refuse_public_transport () =
   prerr_string
     "rune scry requires regular-file SOURCE and regular-file .rune.ir output; use a file adapter before invoking Scry";
@@ -464,7 +521,11 @@ let refuse_public_transport () =
 
 let read_file path =
   if String.equal path "-" then refuse_public_transport ();
-  try Custody.read_regular path public_source_limit
+  try
+    let bytes = Custody.read_regular path public_source_limit in
+    captured_source := bytes;
+    (!active_meter).source_bytes <- Int64.of_int (String.length bytes);
+    bytes
   with Failure message ->
     if String.equal message "source-bound" then begin
       prerr_endline "scry: source bound exceeded (maximum 131072 bytes)";
@@ -520,7 +581,8 @@ let check_public_lexical_bounds source =
   if !nodes > 8192 || !lists > 4096 || !atoms > 4096 then begin
     prerr_endline "scry: syntax cardinality bound exceeded";
     exit 3
-  end
+  end;
+  (!active_meter).syntax_nodes <- Int64.of_int !nodes
 
 let lowercase_hex value =
   String.for_all
@@ -640,7 +702,12 @@ let check_public_atom_taxonomy sexp =
              walk child_context child)
           values
   in
-  walk Identifier sexp
+  walk Identifier sexp;
+  let _, bytes = sexp_counts sexp in
+  (!active_meter).atom_bytes <- bytes;
+  (!active_meter).constructs <- (!active_meter).syntax_nodes;
+  (!active_meter).name_comparisons <-
+    Int64.mul (!active_meter).syntax_nodes (!active_meter).syntax_nodes
 
 let emit_public_ir sexp =
   let bytes = Sexp.to_string_hum sexp ^ "\n" in
@@ -648,6 +715,9 @@ let emit_public_ir sexp =
     prerr_endline "scry: canonical IR bound exceeded (maximum 131072 bytes)";
     exit 3
   end;
+  (!active_meter).ir_bytes <- Int64.of_int (String.length bytes);
+  let nodes, _ = sexp_counts sexp in
+  (!active_meter).ir_nodes <- nodes;
   print_string bytes
 
 let stage0_max_input_bytes = 2 * 1024 * 1024
@@ -1659,6 +1729,67 @@ let rec to_dnf : crit -> lit list list = function
       [ [] ] xs
   | CNot _ -> [] (* unreachable after nnf *)
 let dnf_of c = to_dnf (nnf c)
+
+let rec criterion_size = function
+  | CPred (_, arguments) -> 1 + List.length arguments
+  | CNot value -> 1 + criterion_size value
+  | CAll values | CAny values ->
+      1 + List.fold_left (fun total value -> total + criterion_size value) 0 values
+
+let record_node_meter root =
+  let machines = ref 0 and states = ref 0 and gates = ref 0 and signals = ref 0 in
+  let edges = ref 0 and relations = ref 0 and conditions = ref 0 in
+  let refs = ref 0 and emits = ref 0 and effects = ref 0 and criteria = ref 0 in
+  let clauses = ref 0 and literals = ref 0 and rung = ref 0 in
+  let rec walk node =
+    refs := !refs + List.length node.n_refs;
+    (match node.n_kind with
+     | KMachine -> incr machines | KState -> incr states
+     | KGate -> incr gates | KSignal -> incr signals);
+    (match node.n_criteria with
+     | None -> ()
+     | Some value ->
+         criteria := !criteria + criterion_size value;
+         let dnf = dnf_of value in
+         clauses := !clauses + List.length dnf;
+         literals := !literals + List.fold_left (fun n row -> n + List.length row) 0 dnf);
+    match node.n_body with
+    | NAtom -> ()
+    | NCompound body ->
+        edges := !edges + List.length body.n_edges;
+        relations := !relations + List.length body.n_relations;
+        conditions := !conditions + List.length body.n_conditions;
+        List.iter
+          (fun edge ->
+             emits := !emits + List.length edge.e_emits;
+             effects := !effects + List.length edge.e_effects)
+          body.n_edges;
+        List.iter
+          (fun state ->
+             let outgoing = List.filter (fun edge -> String.equal edge.e_from state.n_name) body.n_edges in
+             let count = List.length outgoing in
+             rung := !rung + ((count * (count - 1)) / 2))
+          body.n_states;
+        List.iter walk body.n_states;
+        List.iter walk body.n_gates;
+        List.iter walk body.n_signals
+  in
+  walk root;
+  let constructs =
+    !machines + !states + !gates + !signals + !edges + !relations + !conditions
+    + !refs + !emits + !effects + !criteria + !clauses + !literals
+  in
+  let m = !active_meter in
+  m.constructs <- Int64.of_int constructs;
+  m.edges <- Int64.of_int !edges;
+  m.criteria_nodes <- Int64.of_int !criteria;
+  m.dnf_clauses <- Int64.of_int !clauses;
+  m.dnf_literals <- Int64.of_int !literals;
+  m.name_comparisons <- Int64.of_int (constructs * constructs);
+  m.endpoint_comparisons <- Int64.of_int (!edges * (!states + !gates + !signals + 8));
+  m.reachability_comparisons <- Int64.of_int (!states * !edges);
+  m.signal_comparisons <- Int64.of_int (!edges * !signals);
+  m.rung_comparisons <- Int64.of_int !rung
 let lit_tier = function
   | LPos (p, _) | LNeg (p, _) ->
     (match List.assoc_opt p criteria_vocab with Some (_, t) -> t | None -> TBool)
@@ -3244,7 +3375,7 @@ let parse_cli args =
   go { cli_lean = false; cli_stage0_law = None;
        cli_emit_semantic_ir_id = false; cli_path = None } args
 
-let () =
+let run_scry_semantics args =
   (* --lean (ADR-0264 earned-only: authored to close a named gap — measured
      on a real compiled file, the essay tier (compass/narrative/rune-source)
      is 93% of output an execution/navigation-focused caller never asked
@@ -3254,7 +3385,7 @@ let () =
      workspace, forge, realm, grounding, lattice) just ignore it silently
      rather than erroring — there's nothing wrong with passing it, it's
      simply a no-op for them. *)
-  let args = List.tl (Array.to_list Sys.argv) in
+  reset_scry_observation args;
   match parse_cli args with
   | Some { cli_path = Some path; cli_lean = lean; cli_stage0_law;
            cli_emit_semantic_ir_id } ->
@@ -3279,6 +3410,7 @@ let () =
          prerr_endline "scry: --lean is not permitted for canonical finite-input P0 IR";
          exit 3
        end);
+    (!active_meter).phase <- 2;
     let contents =
       match cli_stage0_law with
       | None -> read_file path
@@ -3289,6 +3421,7 @@ let () =
            prerr_endline ("scry: cannot read Stage0 source bytes: " ^ message);
            exit 3)
     in
+    (!active_meter).phase <- 3;
     if cli_stage0_law = None then check_public_lexical_bounds contents;
     (match cli_stage0_law with
      | None -> ()
@@ -3304,6 +3437,7 @@ let () =
        in every dialect — the rosetta is the sole carrier of context. This is a
        lexical gate ahead of any head dispatch, so it holds for node, actor,
        world, and config runes alike. *)
+    (!active_meter).phase <- 4;
     (match find_comment contents with
      | Some (line, col) ->
        prerr_endline
@@ -3320,6 +3454,7 @@ let () =
              pos.line pos.col path (Parsexp.Parse_error.message err));
         exit 1
     in
+    (!active_meter).phase <- 5;
     if cli_stage0_law = None then check_public_atom_taxonomy sexp;
     (* scry validates both rune dialects (ADR-0155), dispatching on the head:
        (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
@@ -3366,6 +3501,7 @@ let () =
             "scry: %s: filename suffix \"%s\" is not a recognized rune shape — expected one of %s, or rename to bare *.rune (ADR-0280 skip-not)"
             path shape (String.concat ", " recognized_suffixes));
        exit 3);
+    (!active_meter).phase <- 6;
     (match head with
      | "flow" ->
        (match Flow_model.parse sexp with
@@ -3433,6 +3569,7 @@ let () =
           smith pipeline codegens it. *)
        (match validate_node sexp with
         | Ok n ->
+          record_node_meter n;
           let ir = node_to_actor_sexp ~lean ~source:sexp n in
           if finite_input_source then
             (match canonical_ir_bytes ir with
@@ -3452,3 +3589,300 @@ let () =
   | _ ->
     prerr_endline "usage: scry [--lean] [--stage0-law FILE] [--emit-semantic-ir-id] <file.rune>";
     exit 2
+
+type semantic_run = {
+  legacy_status : int;
+  semantic_stdout : string;
+  semantic_stderr : string;
+  meter : scry_meter;
+}
+
+let execute_semantics arguments =
+  let legacy_status =
+    try run_scry_semantics arguments; 0 with Scry_exit status -> status
+  in
+  { legacy_status;
+    semantic_stdout = Buffer.contents captured_stdout;
+    semantic_stderr = Buffer.contents captured_stderr;
+    meter = !active_meter }
+
+let checked_add left right =
+  if Int64.compare right 0L < 0 || Int64.compare left (Int64.sub Int64.max_int right) > 0
+  then raise Exit;
+  Int64.add left right
+
+let checked_mul left right =
+  if left = 0L || right = 0L then 0L
+  else if Int64.compare left (Int64.div Int64.max_int right) > 0 then raise Exit
+  else Int64.mul left right
+
+let semantic_work meter diagnostic_length =
+  let add = checked_add and mul = checked_mul in
+  let total = ref 8L in
+  let charge value = total := add !total value in
+  charge (add 16L meter.argv_bytes);
+  if meter.phase >= 2 then charge (add 32L meter.source_bytes);
+  if meter.phase >= 3 then charge (add (mul 2L meter.source_bytes) meter.syntax_nodes);
+  if meter.phase >= 4 then charge (add (mul 2L meter.source_bytes) (mul 4L meter.syntax_nodes));
+  if meter.phase >= 5 then begin
+    charge meter.atom_bytes;
+    charge (mul 4L meter.constructs);
+    charge meter.name_comparisons;
+    charge meter.endpoint_comparisons;
+    charge meter.reachability_comparisons;
+    charge meter.signal_comparisons;
+    charge meter.criteria_nodes;
+    charge meter.dnf_clauses;
+    charge meter.dnf_literals;
+    charge meter.rung_comparisons
+  end;
+  if meter.phase >= 6 then begin
+    charge (mul 8L meter.constructs);
+    charge (mul 12L meter.edges);
+    charge (mul 4L meter.dnf_clauses);
+    charge (mul 4L meter.dnf_literals);
+    charge meter.ir_nodes;
+    charge meter.ir_bytes
+  end;
+  if meter.phase >= 8 then charge (add 32L meter.ir_bytes);
+  charge (Int64.of_int diagnostic_length);
+  !total
+
+let max64 left right = if Int64.compare left right >= 0 then left else right
+
+let semantic_peak meter diagnostic_length =
+  let f = 65_536L and b = meter.source_bytes and t = meter.syntax_nodes in
+  let validation =
+    Int64.add f
+      (Int64.add b
+         (Int64.add (Int64.mul 24L t)
+            (Int64.add (Int64.mul 128L meter.constructs)
+               (Int64.add (Int64.mul 96L meter.edges)
+                  (Int64.add (Int64.mul 64L meter.criteria_nodes)
+                     (Int64.add (Int64.mul 32L (Int64.add meter.dnf_clauses meter.dnf_literals))
+                        (Int64.of_int diagnostic_length)))))))
+  in
+  let peak = ref f in
+  let reach value = peak := max64 !peak value in
+  reach (Int64.add f meter.argv_bytes);
+  if meter.phase >= 2 then reach (Int64.add f (Int64.add meter.argv_bytes (Int64.add b 1L)));
+  if meter.phase >= 3 then reach (Int64.add f (Int64.add b (Int64.mul 24L t)));
+  if meter.phase >= 5 then reach validation;
+  if meter.phase >= 6 then begin
+    reach (Int64.add validation (Int64.mul 32L meter.ir_nodes));
+    reach (Int64.add f (Int64.add b (Int64.add (Int64.mul 24L t)
+      (Int64.add (Int64.mul 32L meter.ir_nodes) meter.ir_bytes))));
+    reach (Int64.add f meter.ir_bytes)
+  end;
+  reach (Int64.add f (Int64.of_int diagnostic_length));
+  !peak
+
+let u16be bytes offset value =
+  Bytes.set bytes offset (Char.chr ((value lsr 8) land 0xff));
+  Bytes.set bytes (offset + 1) (Char.chr (value land 0xff))
+
+let u64be bytes offset value =
+  for index = 0 to 7 do
+    Bytes.set bytes (offset + index)
+      (Char.chr (Int64.to_int
+        (Int64.logand (Int64.shift_right_logical value (56 - (8 * index))) 0xffL)))
+  done
+
+let raw_digest_of_hex value =
+  String.init 32 (fun index ->
+    Char.chr (int_of_string ("0x" ^ String.sub value (2 * index) 2)))
+
+let zero_digest = String.make 32 '\000'
+let empty_digest = Sha256.digest ""
+let profile_authority =
+  raw_digest_of_hex "c298d494adc621a791169e7c85b626e27d1bb7496dd1e113d1d99776f9563dbd"
+
+type receipt_row = {
+  result : int; ordinal : int; detail : int; phase : int; status : int;
+  source : string; ir : string; diagnostic : string;
+  work : int64; peak : int64; destination : string;
+}
+
+let encode_receipt_into substrate executable_digest row =
+  Bytes.fill substrate 0 284 '\000';
+  Bytes.blit_string "RUNESR03" 0 substrate 0 8;
+  u16be substrate 8 3;
+  u16be substrate 10 row.result;
+  u16be substrate 12 row.ordinal;
+  u16be substrate 14 row.detail;
+  Bytes.set substrate 16 (Char.chr row.phase);
+  Bytes.set substrate 17 '\001';
+  u64be substrate 20 (Int64.of_int (String.length row.source));
+  u64be substrate 28 (Int64.of_int (String.length row.ir));
+  u64be substrate 36 row.work;
+  u64be substrate 44 504_806_488L;
+  u64be substrate 52 row.peak;
+  u64be substrate 60 1_253_376L;
+  u64be substrate 68 0L;
+  u64be substrate 76 (Int64.of_int (String.length row.diagnostic));
+  let put_digest offset value = Bytes.blit_string value 0 substrate offset 32 in
+  put_digest 84 (if row.source = "" then zero_digest else Sha256.digest row.source);
+  put_digest 116 (if row.ir = "" then zero_digest else Sha256.digest row.ir);
+  put_digest 148 executable_digest;
+  put_digest 180 profile_authority;
+  put_digest 212 empty_digest;
+  put_digest 244 (Sha256.digest row.diagnostic);
+  Bytes.set substrate 276 '\001'
+
+let refusal_tuple (meter : scry_meter) legacy_status =
+  if legacy_status = 2 && meter.phase = 1 then (2, 1, 1)
+  else match meter.phase with
+  | 1 -> (2, 1, 1)
+  | 2 -> (6, 1, 2)
+  | 3 -> (7, 1, 3)
+  | 4 -> (8, 1, 4)
+  | 5 | 6 -> (11, 1, 5)
+  | 7 -> (14, 2, 7)
+  | _ -> (18, 3, 8)
+
+let diagnostic ordinal detail phase =
+  Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n" ordinal detail phase
+
+let row_of_run executable_digest (run : semantic_run) =
+  let source = !captured_source in
+  if run.legacy_status = 0 then begin
+    run.meter.phase <- 8;
+    let work = semantic_work run.meter 0 in
+    let peak = semantic_peak run.meter 0 in
+    { result = 0; ordinal = 0; detail = 0; phase = 8; status = 0;
+      source; ir = run.semantic_stdout; diagnostic = ""; work; peak;
+      destination = "candidate" }
+  end else
+    let ordinal, detail, phase = refusal_tuple run.meter run.legacy_status in
+    let diagnostic = diagnostic ordinal detail phase in
+    let work = semantic_work run.meter (String.length diagnostic) in
+    let peak = semantic_peak run.meter (String.length diagnostic) in
+    ignore executable_digest;
+    { result = 1; ordinal; detail; phase; status = 2; source;
+      ir = ""; diagnostic; work; peak; destination = "absent" }
+
+let fd_of_decimal value =
+  try
+    if value = "" || (String.length value > 1 && value.[0] = '0') then raise Exit;
+    let number = int_of_string value in
+    if number < 3 then raise Exit;
+    (Obj.magic number : Unix.file_descr)
+  with _ -> raise Exit
+
+let u16be_string value =
+  String.init 2 (fun index ->
+    Char.chr ((value lsr (8 * (1 - index))) land 0xff))
+
+let validate_public_invocation ~public_argv_bytes ~identity ~form ~source ~destination =
+  let form_code, tokens =
+    match form with
+    | "default" ->
+        if not (String.equal destination (source ^ ".ir")) then raise Exit;
+        (1, [ source ])
+    | "explicit-output" -> (2, [ source; "-o"; destination ])
+    | _ -> raise Exit
+  in
+  if String.length identity <> 64 || not (lowercase_hex identity)
+     || List.exists (fun token -> String.length token > 1024) tokens
+  then raise Exit;
+  let observed_a =
+    List.fold_left (fun total token -> total + String.length token) 0 tokens
+  in
+  let supplied_a =
+    if public_argv_bytes = "" ||
+       (String.length public_argv_bytes > 1 && public_argv_bytes.[0] = '0')
+    then raise Exit
+    else int_of_string public_argv_bytes
+  in
+  if supplied_a <> observed_a || supplied_a > 4096 then raise Exit;
+  let framed = Buffer.create (16 + (2 * List.length tokens) + observed_a) in
+  Buffer.add_string framed "RUNESPI1";
+  Buffer.add_string framed (u16be_string 1);
+  Buffer.add_char framed '\001';
+  Buffer.add_char framed (Char.chr form_code);
+  Buffer.add_string framed (u16be_string (List.length tokens));
+  Buffer.add_string framed "\000\000";
+  List.iter
+    (fun token ->
+       Buffer.add_string framed (u16be_string (String.length token));
+       Buffer.add_string framed token)
+    tokens;
+  if not (String.equal identity (Sha256.hex (Sha256.digest (Buffer.contents framed))))
+  then raise Exit;
+  supplied_a
+
+let same_file left right =
+  left.Unix.st_dev = right.Unix.st_dev && left.Unix.st_ino = right.Unix.st_ino
+
+let validate_evidence_fd fd source destination =
+  if not (Custody.evidence_fd_admitted fd) then false
+  else
+    let observed = Unix.fstat fd in
+    let aliases_descriptor candidate =
+      try same_file observed (Unix.fstat candidate) with _ -> false
+    in
+    let aliases_path path =
+      try same_file observed (Unix.lstat path) with _ -> false
+    in
+    not (aliases_descriptor Unix.stdin || aliases_descriptor Unix.stdout
+         || aliases_descriptor Unix.stderr || aliases_path source
+         || aliases_path destination)
+
+let run_private evidence_text public_argv_bytes invocation_identity form source destination =
+  let substrate = Bytes.make 512 '\000' in
+  let evidence_fd = fd_of_decimal evidence_text in
+  if not (validate_evidence_fd evidence_fd source destination) then raise Exit;
+  let admitted_argv_bytes =
+    validate_public_invocation ~public_argv_bytes ~identity:invocation_identity
+      ~form ~source ~destination
+  in
+  let destination_fd, destination_basename, destination_maximum =
+    Custody.prepare_scry_destination destination public_ir_limit
+  in
+  let executable = Custody.read_regular (Unix.realpath Sys.executable_name) (64 * 1024 * 1024) in
+  let executable_digest = Sha256.digest executable in
+  let run = execute_semantics [ source ] in
+  run.meter.argv_bytes <- Int64.of_int admitted_argv_bytes;
+  let row = row_of_run executable_digest run in
+  encode_receipt_into substrate executable_digest row;
+  let observation =
+    if row.result = 0 then
+      Custody.settle_scry_destination destination_fd destination_basename
+        destination_maximum row.ir
+    else 0
+  in
+  let custody_code = observation land 0xf in
+  if custody_code <> 0 then Custody.rewrite_scry_custody_receipt substrate observation;
+  if not (Custody.write_once_at_zero evidence_fd substrate 284) then raise Exit;
+  if custody_code = 1 then begin
+    Stdlib.output_string Stdlib.stderr "rune scry refused: ordinal=17;detail=1;phase=8\n";
+    Stdlib.flush Stdlib.stderr;
+    Stdlib.exit 2
+  end else if custody_code <> 0 then begin
+    Stdlib.output_string Stdlib.stderr "rune scry refused: ordinal=16;detail=1;phase=8\n";
+    Stdlib.flush Stdlib.stderr;
+    Stdlib.exit 2
+  end else begin
+    if row.diagnostic <> "" then Stdlib.output_string Stdlib.stderr row.diagnostic;
+    Stdlib.flush Stdlib.stderr;
+    Stdlib.exit row.status
+  end
+
+let run_legacy arguments =
+  let run = execute_semantics arguments in
+  Stdlib.output_string Stdlib.stdout run.semantic_stdout;
+  Stdlib.output_string Stdlib.stderr run.semantic_stderr;
+  Stdlib.flush Stdlib.stdout;
+  Stdlib.flush Stdlib.stderr;
+  Stdlib.exit run.legacy_status
+
+let () =
+  match List.tl (Array.to_list Sys.argv) with
+  | [ "--kernel-v2"; "--evidence-fd"; evidence;
+      "--public-argv-bytes"; public_argv_bytes;
+      "--public-invocation-sha256"; invocation_identity;
+      "--form"; form; "--source"; source; "--destination"; destination ] ->
+      (try run_private evidence public_argv_bytes invocation_identity form source destination
+       with _ -> Stdlib.exit 70)
+  | ("--kernel-v1" | "--kernel-v2") :: _ -> Stdlib.exit 70
+  | arguments -> run_legacy arguments
