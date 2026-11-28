@@ -61,6 +61,41 @@ test ! -s "$tmp/object.out"
 test "$(cat "$tmp/object.err")" = \
   'rune: engrave: MissingObjectEngraveImplementation: unavailable'
 
+for mutation in bad-magic bad-version bad-tag bad-source-tag bad-framing bad-length trailing; do
+  cp "$tmp/sample.rune.obj" "$tmp/$mutation.rune.obj"
+  case "$mutation" in
+    bad-magic)
+      printf '53' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=139 conv=notrunc 2>/dev/null ;;
+    bad-version)
+      printf '05' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=148 conv=notrunc 2>/dev/null ;;
+    bad-tag)
+      printf '35' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=152 conv=notrunc 2>/dev/null ;;
+    bad-source-tag)
+      printf '02' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=153 conv=notrunc 2>/dev/null ;;
+    bad-framing)
+      printf '02' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=157 conv=notrunc 2>/dev/null ;;
+    bad-length)
+      printf '00001002' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=154 conv=notrunc 2>/dev/null ;;
+    trailing)
+      printf '\000' >>"$tmp/$mutation.rune.obj"
+      printf '00000015' | xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=103 conv=notrunc 2>/dev/null ;;
+  esac
+  payload_length=$(( $(wc -c <"$tmp/$mutation.rune.obj" | tr -d ' ') - 139 ))
+  tail -c "$payload_length" "$tmp/$mutation.rune.obj" | shasum -a 256 | awk '{print $1}' | \
+    xxd -r -p | dd of="$tmp/$mutation.rune.obj" bs=1 seek=107 conv=notrunc 2>/dev/null
+  before=$(shasum -a 256 "$tmp/$mutation.rune.obj" | awk '{print $1}')
+  set +e
+  "$rune" engrave "$tmp/$mutation.rune.obj" \
+    >"$tmp/$mutation.out" 2>"$tmp/$mutation.err"
+  mutation_status=$?
+  set -e
+  test "$mutation_status" -eq 2
+  test ! -s "$tmp/$mutation.out"
+  test "$before" = "$(shasum -a 256 "$tmp/$mutation.rune.obj" | awk '{print $1}')"
+  test "$(cat "$tmp/$mutation.err")" = \
+    'rune: engrave: PhaseRefused: invalid-neutral-object'
+done
+
 cp "$tmp/sample.rune" "$tmp/missing.rune"
 set +e
 "$rune" engrave "$tmp/missing.rune" >"$tmp/missing.out" 2>"$tmp/missing.err"

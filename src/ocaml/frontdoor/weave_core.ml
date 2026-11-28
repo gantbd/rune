@@ -192,7 +192,10 @@ let inspect_object bytes =
               else
                 let payload = String.sub bytes payload_offset length in
                 if String.sub bytes (offset + 4) 32 <> digest payload then Error 14
-                else Ok (decoded_entry, payload)
+                else
+                  (match Byte_chunk_materialize_v4.decode_ir4 payload with
+                  | Ok _ -> Ok (decoded_entry, payload)
+                  | Error _ -> Error 5)
 
 let validate_object ~entry ~payload bytes =
   match inspect_object bytes with
