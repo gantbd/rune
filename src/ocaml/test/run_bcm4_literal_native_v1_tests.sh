@@ -43,11 +43,12 @@ engrave_all_routes() {
   test ! -s "$tmp/$stem-source.out"
   test ! -s "$tmp/$stem-ir.out"
   test ! -s "$tmp/$stem-object.out"
-  test "$(wc -c <"$tmp/$stem-source.evidence" | tr -d ' ')" -eq 697
-  test "$(wc -c <"$tmp/$stem-ir.evidence" | tr -d ' ')" -eq 697
-  test "$(wc -c <"$tmp/$stem-object.evidence" | tr -d ' ')" -eq 290
-  test "$(tail -c 290 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNERP01
-  test "$(tail -c 129 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNETC01
+  test "$(wc -c <"$tmp/$stem-source.evidence" | tr -d ' ')" -eq 921
+  test "$(wc -c <"$tmp/$stem-ir.evidence" | tr -d ' ')" -eq 921
+  test "$(wc -c <"$tmp/$stem-object.evidence" | tr -d ' ')" -eq 514
+  test "$(tail -c 514 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNERP01
+  test "$(tail -c 353 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNEXE01
+  test "$(tail -c 129 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNETC02
   "$tmp/$stem-source" >"$tmp/$stem-runtime.obs" 2>"$tmp/$stem-runtime.err"
   test ! -s "$tmp/$stem-runtime.err"
   "$rune" invoke "$object" >"$tmp/$stem-direct.obs" 2>"$tmp/$stem-direct.evidence"
@@ -247,10 +248,40 @@ grep -q UnsupportedTarget "$tmp/unsupported.err"
 source_file="$ocaml/frontdoor/composition_core.ml"
 test "$(grep -c 'Byte_chunk_materialize_v4.invoke ~request ~binding' "$source_file")" -eq 1
 test "$(grep -c 'evaluate_typed_ir ~object_sha ~entry typed_ir ~binding:None' "$source_file")" -eq 1
-test "$(grep -c 'let image =' "$source_file")" -eq 1
+test "$(grep -c 'Bounded_transducer_executor.execute_authorized' "$source_file")" -eq 1
+test "$(grep -c 'Bounded_transducer_executor.execute transducer_object' "$source_file")" -eq 0
 test "$(grep -c 'Custody.write_once_at_zero fd (Bytes.of_string receipt) 211' \
   "$ocaml/frontdoor/native_literal_core.ml")" -eq 1
 test "$(grep -c 'seal_artifact_execution_receipt' \
   "$ocaml/frontdoor/native_literal_core.ml")" -eq 3
+
+# Installed-route N+1/N+2: N+1 installs the exact candidate in one clean root;
+# N+2 reuses that installed capability in a distinct clean root.  Both are
+# separate public processes over byte-identical canonical objects.  No
+# in-memory builder comparison participates in this proof.
+mkdir "$tmp/n-plus-one" "$tmp/n-plus-two"
+cp "$rune" "$tmp/n-plus-one/rune"
+cp "$tmp/one.rune.obj" "$tmp/n-plus-one/input.rune.obj"
+cp "$tmp/one.rune.obj" "$tmp/n-plus-two/input.rune.obj"
+"$tmp/n-plus-one/rune" engrave --target "$target" \
+  "$tmp/n-plus-one/input.rune.obj" -o "$tmp/n-plus-one/artifact" \
+  >"$tmp/n-plus-one/stdout" 2>"$tmp/n-plus-one/evidence"
+cp "$tmp/n-plus-one/rune" "$tmp/n-plus-two/rune"
+"$tmp/n-plus-two/rune" engrave --target "$target" \
+  "$tmp/n-plus-two/input.rune.obj" -o "$tmp/n-plus-two/artifact" \
+  >"$tmp/n-plus-two/stdout" 2>"$tmp/n-plus-two/evidence"
+cmp "$tmp/n-plus-one/input.rune.obj" "$tmp/n-plus-two/input.rune.obj"
+cmp "$tmp/n-plus-one/rune" "$tmp/n-plus-two/rune"
+cmp "$tmp/n-plus-one/artifact" "$tmp/n-plus-two/artifact"
+cmp "$tmp/n-plus-one/evidence" "$tmp/n-plus-two/evidence"
+test ! -s "$tmp/n-plus-one/stdout"
+test ! -s "$tmp/n-plus-two/stdout"
+test "$(wc -c <"$tmp/n-plus-one/artifact" | tr -d ' ')" -eq 33025
+test "$(tail -c 353 "$tmp/n-plus-one/evidence" | dd bs=1 count=8 2>/dev/null)" = RUNEXE01
+test "$(tail -c 129 "$tmp/n-plus-one/evidence" | dd bs=1 count=8 2>/dev/null)" = RUNETC02
+
+# The selected public route has no hosted emitter call or fallback symbol.
+test "$(grep -R -c 'Native_literal_core\.encode_image' \
+  "$ocaml/frontdoor" --include='*.ml' | awk -F: '{n += $2} END {print n + 0}')" -eq 0
 
 echo 'PASS BCM4 LiteralStatic native Engrave routes, image, execution, equality, refusals, and one-K path'

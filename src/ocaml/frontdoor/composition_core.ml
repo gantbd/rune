@@ -677,14 +677,6 @@ let run_native_engrave ~scry_path arguments =
       ~ir4_sha:(Finite_input_sha256.digest ir4) ~entry
       ~observation:evaluation.observation
   in
-  let plan_sha = Finite_input_sha256.digest plan in
-  let transducer_object =
-    Native_transducer_object.build ~plan_sha ~object_sha
-      ~observation:evaluation.observation
-  in
-  let image =
-    Bounded_transducer_executor.execute transducer_object evaluation.observation
-  in
   let plan_work =
     Int64.of_int
       (String.length object_bytes + String.length evaluation.request
@@ -705,11 +697,26 @@ let run_native_engrave ~scry_path arguments =
     Native_literal_core.residual_receipt ~object_sha
       ~observation:evaluation.observation ~plan ~work:plan_work ~memory:plan_memory
   in
-  let codec_receipt = Native_literal_core.codec_receipt ~plan ~image in
-  publish_executable_or_reuse "engrave"
-    ~maximum:Native_literal_core.maximum_image destination image;
-  { status = 0; stdout_bytes = "";
-    stderr_bytes = pre_stderr ^ plan_receipt ^ codec_receipt }
+  let transducer_object, constructor_receipt =
+    Native_transducer_object.build_authorized ~plan ~object_sha
+      ~observation:evaluation.observation ~entry
+  in
+  match
+    Bounded_transducer_executor.execute_authorized ~plan ~constructor_receipt
+      ~object_bytes:transducer_object ~input:evaluation.observation
+  with
+  | Bounded_transducer_executor.Authorized_success execution ->
+      publish_executable_or_reuse "engrave"
+        ~maximum:Native_literal_core.maximum_image destination execution.image;
+      { status = 0; stdout_bytes = "";
+        stderr_bytes =
+          pre_stderr ^ plan_receipt ^ execution.runexe ^ execution.runetc }
+  | Bounded_transducer_executor.Authorized_refusal failure ->
+      let evidence =
+        (match failure.runexe with Some bytes -> bytes | None -> "")
+        ^ (match failure.runetc with Some bytes -> bytes | None -> "")
+      in
+      stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ evidence) 2
 
 let run_engrave ~scry_path arguments =
   match arguments with

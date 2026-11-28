@@ -457,7 +457,6 @@ let validate_lineage state ~plan ~receipt ~object_bytes ~input =
   then refuse 1 2;
   let entry_length=u16 plan 203 in let payload_length_offset=205+entry_length in
   if entry_length<1||entry_length>64||payload_length_offset+36>f then refuse 1 2;
-  if entry_length<>7||not(has_string plan 205 "literal")then refuse 1 2;
   let payload_length=int32 plan payload_length_offset and payload_digest=payload_length_offset+4 in
   let payload=payload_digest+32 in
   if payload_length<289||payload_length>4448||payload+payload_length<>f then refuse 1 2;
