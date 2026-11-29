@@ -83,6 +83,10 @@ fn parse_directory(object: &[u8]) -> Result<Directory> {
     let writes=count(object,&mut p,8,32)?;
     let verifies=count(object,&mut p,2,48)?;
     if p+32 != object.len() { return refuse(2,2); }
+    // Constructor-family authority is settled before row relations.  A
+    // resealed alternate therefore has one fixed first witness rather than a
+    // mutation-dependent generic-schema refusal.
+    if !family_ok{return refuse(5,5)}
     for i in 0..50 { let o=scalars+72*i;if u16be(object,o)? as usize!=i||!(1..=4).contains(&object[o+2])||!(1..=11).contains(&object[o+3])||u64be(object,o+16)?>u64be(object,o+24)?||!zero(&object[o+32..o+72]){return row_refuse(5,4,i)}let l=u16be(object,o+4)?;let r=u16be(object,o+6)?;let lit=u64be(object,o+8)?;match object[o+3]{1=>if l!=u16::MAX||r!=u16::MAX{return row_refuse(5,4,i)},2=>if l!=u16::MAX||r!=u16::MAX||lit!=0{return row_refuse(5,4,i)},_=>if l as usize>=i||r as usize>=i||lit!=0{return row_refuse(5,1,i)}} }
     for i in 0..28 { let o=spans+56*i;if u16be(object,o)? as usize!=i||!(1..=5).contains(&object[o+2])||!zero(&object[o+52..o+56]){return row_refuse(5,4,i)}let a=u16be(object,o+4)?;let b=u16be(object,o+6)?;let source=u16be(object,o+8)?;let len=u16be(object,o+10)?;if len>=50{return row_refuse(5,1,i)}match object[o+2]{1=>if object[o+3]!=0||a!=u16::MAX||b!=u16::MAX||source!=u16::MAX{return row_refuse(5,4,i)},2=>if object[o+3]!=0||a!=u16::MAX||b!=u16::MAX||source>=50||u32be(object,o+12)?!=0||!zero(&object[o+20..o+52]){return row_refuse(5,4,i)},3|4=>if object[o+3]!=1||a>=50||b!=u16::MAX||source!=u16::MAX||u32be(object,o+12)?!=0{return row_refuse(5,4,i)},5=>if object[o+3]!=2||a as usize>=i||b as usize>=i||source!=u16::MAX||u32be(object,o+12)?!=0{return row_refuse(5,1,i)},_=>unreachable!()} }
     for i in 0..4 { let o=hashes+48*i;if u16be(object,o)? as usize!=i||!(1..=2).contains(&object[o+2])||u16be(object,o+4)? >=50||u16be(object,o+6)? >=50||u16be(object,o+12)? as usize!=i||u16be(object,o+46)?!=0{return row_refuse(5,4,i)} }
@@ -91,7 +95,6 @@ fn parse_directory(object: &[u8]) -> Result<Directory> {
     let _=verifies;
     let mut identity=Sha256::new();identity.update(b"RUNEFI02");identity.update(&object[14..174]);identity.update(&object[174..178]);identity.update(&object[190..222]);identity.update(digest(&object[scalars..scalars+50*72]));identity.update(digest(&object[spans..spans+28*56]));identity.update(digest(&object[hashes..hashes+4*48]));identity.update(digest(&object[writes..writes+8*32]));identity.update(&object[verifies+9..verifies+41]);
     if <[u8;32]>::from(identity.finalize())!=object[verifies+48+9..verifies+48+41]{return row_refuse(13,1,1)}
-    if !family_ok{return refuse(5,5)}
     Ok(Directory{constants:222,scalars,spans,hashes,writes})
 }
 
