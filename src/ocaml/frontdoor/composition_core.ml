@@ -697,26 +697,40 @@ let run_native_engrave ~scry_path arguments =
     Native_literal_core.residual_receipt ~object_sha
       ~observation:evaluation.observation ~plan ~work:plan_work ~memory:plan_memory
   in
-  let transducer_object, constructor_receipt =
-    Native_transducer_object.build_authorized ~plan ~object_sha
-      ~observation:evaluation.observation ~entry
+  let program_resource, program_resource_receipt =
+    match Program_resource_constructor.construct () with
+    | Program_resource_constructor.Admitted capability ->
+        (capability, Program_resource_constructor.receipt capability)
+    | Program_resource_constructor.Refused receipt ->
+        stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ receipt) 2
+    | Program_resource_constructor.Evidence_unavailable ->
+        stop ~stderr_bytes:(pre_stderr ^ plan_receipt) 2
+  in
+  let program_capability =
+    try
+      Program_resource_constructor.instantiate program_resource ~plan ~object_sha
+        ~observation:evaluation.observation ~entry
+    with Invalid_argument _ ->
+      stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ program_resource_receipt) 2
   in
   match
-    Bounded_transducer_executor.execute_authorized ~plan ~constructor_receipt
-      ~object_bytes:transducer_object ~input:evaluation.observation
+    Bounded_transducer_executor.execute_authorized ~plan ~program_capability
+      ~input:evaluation.observation
   with
   | Bounded_transducer_executor.Authorized_success execution ->
       publish_executable_or_reuse "engrave"
         ~maximum:Native_literal_core.maximum_image destination execution.image;
       { status = 0; stdout_bytes = "";
         stderr_bytes =
-          pre_stderr ^ plan_receipt ^ execution.runexe ^ execution.runetc }
+          pre_stderr ^ plan_receipt ^ program_resource_receipt
+          ^ execution.runexe ^ execution.runetc }
   | Bounded_transducer_executor.Authorized_refusal failure ->
       let evidence =
         (match failure.runexe with Some bytes -> bytes | None -> "")
         ^ (match failure.runetc with Some bytes -> bytes | None -> "")
       in
-      stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ evidence) 2
+      stop ~stderr_bytes:
+        (pre_stderr ^ plan_receipt ^ program_resource_receipt ^ evidence) 2
 
 let run_engrave ~scry_path arguments =
   match arguments with

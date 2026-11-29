@@ -43,10 +43,10 @@ engrave_all_routes() {
   test ! -s "$tmp/$stem-source.out"
   test ! -s "$tmp/$stem-ir.out"
   test ! -s "$tmp/$stem-object.out"
-  test "$(wc -c <"$tmp/$stem-source.evidence" | tr -d ' ')" -eq 921
-  test "$(wc -c <"$tmp/$stem-ir.evidence" | tr -d ' ')" -eq 921
-  test "$(wc -c <"$tmp/$stem-object.evidence" | tr -d ' ')" -eq 514
-  test "$(tail -c 514 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNERP01
+  test "$(wc -c <"$tmp/$stem-source.evidence" | tr -d ' ')" -eq 1092
+  test "$(wc -c <"$tmp/$stem-ir.evidence" | tr -d ' ')" -eq 1092
+  test "$(wc -c <"$tmp/$stem-object.evidence" | tr -d ' ')" -eq 685
+  test "$(tail -c 685 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNERP01
   test "$(tail -c 353 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNEXE01
   test "$(tail -c 129 "$tmp/$stem-source.evidence" | dd bs=1 count=8 2>/dev/null)" = RUNETC02
   "$tmp/$stem-source" >"$tmp/$stem-runtime.obs" 2>"$tmp/$stem-runtime.err"
@@ -250,6 +250,12 @@ test "$(grep -c 'Byte_chunk_materialize_v4.invoke ~request ~binding' "$source_fi
 test "$(grep -c 'evaluate_typed_ir ~object_sha ~entry typed_ir ~binding:None' "$source_file")" -eq 1
 test "$(grep -c 'Bounded_transducer_executor.execute_authorized' "$source_file")" -eq 1
 test "$(grep -c 'Bounded_transducer_executor.execute transducer_object' "$source_file")" -eq 0
+test "$(grep -c 'Program_resource_constructor.construct ()' "$source_file")" -eq 1
+test "$(grep -c 'Program_resource_constructor.instantiate program_resource' "$source_file")" -eq 1
+test "$(grep -c 'Native_transducer_object' "$source_file")" -eq 0
+test "$(grep -c 'native_transducer_object' "$ocaml/frontdoor/dune")" -eq 0
+test "$(grep -R -l 'Program_resource_constructor.Internal' "$ocaml/frontdoor" \
+  --include='*.ml' | wc -l | tr -d ' ')" -eq 1
 test "$(grep -c 'Custody.write_once_at_zero fd (Bytes.of_string receipt) 211' \
   "$ocaml/frontdoor/native_literal_core.ml")" -eq 1
 test "$(grep -c 'seal_artifact_execution_receipt' \

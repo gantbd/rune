@@ -425,6 +425,7 @@ let constructor_authority =
   digest_hex "8f37b7f48719cae125dd3cc37cc34af096f4662f62d3bd77b0fd97cf45c95c00"
 
 type admitted = { slots : bytes array; program_sha : string; receipt_bytes : string }
+type instantiated = { object_bytes : string; constructor_receipt : string }
 type outcome = Admitted of admitted | Refused of string | Evidence_unavailable
 
 type chunk_source = { index : int; bytes : bytes; declared_sha : string; literal_ok : bool }
@@ -649,6 +650,151 @@ let program_sha256 admitted = admitted.program_sha
 let receipt admitted = admitted.receipt_bytes
 let program_length _ = 38650
 let chunk_count _ = 10
+
+let admitted_byte admitted offset =
+  if offset < 0 || offset >= 38650 then invalid_arg "RUNETP03 admitted offset";
+  let chunk = offset / 4096 and within = offset mod 4096 in
+  Char.code (Bytes.get admitted.slots.(chunk) within)
+
+let admitted_u16 admitted offset =
+  (admitted_byte admitted offset lsl 8) lor admitted_byte admitted (offset + 1)
+
+let admitted_u32 admitted offset =
+  let value = ref 0 in
+  for index = 0 to 3 do
+    value := (!value lsl 8) lor admitted_byte admitted (offset + index)
+  done;
+  !value
+
+let copy_admitted admitted destination length =
+  for offset = 0 to length - 1 do
+    Bytes.set destination offset (Char.chr (admitted_byte admitted offset))
+  done
+
+let put_u16_be bytes offset value =
+  set_u8 bytes offset (value lsr 8); set_u8 bytes (offset + 1) value
+
+let put_u32_be bytes offset value =
+  for index = 0 to 3 do
+    set_u8 bytes (offset + index) (value lsr (8 * (3 - index)))
+  done
+
+let execution_receipt ~plan ~object_sha ~observation ~entry ~object_bytes =
+  let buffer = Buffer.create 274 in
+  Buffer.add_string buffer "RUNEXC01";
+  add_u16 buffer 1;
+  add_u32 buffer (String.length plan);
+  Buffer.add_string buffer (digest plan);
+  Buffer.add_string buffer object_sha;
+  add_u32 buffer (String.length observation);
+  Buffer.add_string buffer (digest observation);
+  Buffer.add_string buffer (digest entry);
+  Buffer.add_string buffer target_sha;
+  Buffer.add_string buffer profile_sha;
+  Buffer.add_string buffer (digest object_bytes);
+  let prefix = Buffer.contents buffer in
+  if String.length prefix <> 242 then invalid_arg "RUNEXC01 prefix";
+  Buffer.add_string buffer (digest prefix);
+  let receipt = Buffer.contents buffer in
+  if String.length receipt <> 274 then invalid_arg "RUNEXC01 length";
+  receipt
+
+let instantiate admitted ~plan ~object_sha ~observation ~entry =
+  if admitted.program_sha <> expected_program_sha then
+    invalid_arg "RUNETP03 unadmitted identity";
+  if String.length object_sha <> 32 || String.length entry < 1
+     || String.length entry > 64 then invalid_arg "RUNETP03 runtime tuple";
+  if admitted_u16 admitted 38580 <> 3 then invalid_arg "RUNETP03 holes";
+  let object_bytes = Bytes.make 38612 '\000' in
+  copy_admitted admitted object_bytes 38580;
+  Bytes.blit_string "RUNETX02" 0 object_bytes 0 8;
+  put_u16_be object_bytes 8 2;
+  put_u32_be object_bytes 10 38612;
+  let plan_sha = digest plan in
+  let seen_plan = ref 0 and seen_object = ref 0 in
+  for row = 0 to 2 do
+    let base = 38582 + (12 * row) in
+    let offset = admitted_u32 admitted base
+    and length = admitted_u16 admitted (base + 4)
+    and kind = admitted_byte admitted (base + 6)
+    and occurrence = admitted_byte admitted (base + 7) in
+    if length <> 32 || offset < 0 || offset > 32636 - 32 then
+      invalid_arg "RUNETP03 hole range";
+    let value =
+      match kind, occurrence with
+      | 1, 0 -> incr seen_plan; plan_sha
+      | 1, 1 -> incr seen_plan; plan_sha
+      | 2, 0 -> incr seen_object; object_sha
+      | _ -> invalid_arg "RUNETP03 hole kind"
+    in
+    Bytes.blit_string value 0 object_bytes (222 + offset) 32;
+    for reserved = 8 to 11 do
+      if admitted_byte admitted (base + reserved) <> 0 then
+        invalid_arg "RUNETP03 hole reserved"
+    done
+  done;
+  if !seen_plan <> 2 || !seen_object <> 1 then invalid_arg "RUNETP03 hole coverage";
+  (* Lower the two profile-specific V3 certificate annotations back to the
+     exact V2 object codec consumed by the bounded executor. *)
+  for row = 0 to 27 do
+    let base = 36462 + (56 * row) in
+    let mode = Char.code (Bytes.get object_bytes (base + 52)) in
+    if mode = 2 && Char.code (Bytes.get object_bytes (base + 2)) = 1 then begin
+      let constant_offset =
+        let value = ref 0 in
+        for index = 0 to 3 do
+          value := (!value lsl 8) lor Char.code (Bytes.get object_bytes (base + 12 + index))
+        done;
+        !value
+      and exact_length =
+        let value = ref 0 in
+        for index = 0 to 3 do
+          value := (!value lsl 8) lor Char.code (Bytes.get object_bytes (base + 16 + index))
+        done;
+        !value
+      in
+      Bytes.blit_string
+        (digest (Bytes.sub_string object_bytes (222 + constant_offset) exact_length))
+        0 object_bytes (base + 20) 32
+    end;
+    Bytes.set object_bytes (base + 52) '\000'
+  done;
+  for row = 0 to 1 do
+    let base = 38484 + (48 * row) in
+    Bytes.blit object_bytes (base + 10) object_bytes (base + 9) 32;
+    Bytes.fill object_bytes (base + 41) 7 '\000'
+  done;
+  let section_digest offset length =
+    digest (Bytes.sub_string object_bytes offset length) in
+  let constant_digest = section_digest 222 32636 in
+  Bytes.blit_string constant_digest 0 object_bytes 190 32;
+  let scalar_digest = section_digest 32860 (50 * 72)
+  and span_digest = section_digest 36462 (28 * 56)
+  and hash_digest = section_digest 38032 (4 * 48)
+  and write_digest = section_digest 38226 (8 * 32)
+  and coverage_digest = Bytes.sub_string object_bytes (38484 + 9) 32 in
+  let final_identity = Buffer.create 364 in
+  Buffer.add_string final_identity "RUNEFI02";
+  Buffer.add_subbytes final_identity object_bytes 14 160;
+  Buffer.add_subbytes final_identity object_bytes 174 4;
+  List.iter (Buffer.add_string final_identity)
+    [ constant_digest; scalar_digest; span_digest; hash_digest; write_digest;
+      coverage_digest ];
+  let final_identity = Buffer.contents final_identity in
+  if String.length final_identity <> 364 then invalid_arg "RUNEFI02 preimage";
+  Bytes.blit_string (digest final_identity) 0 object_bytes (38484 + 48 + 9) 32;
+  let prefix = Bytes.sub_string object_bytes 0 38580 in
+  Bytes.blit_string (digest prefix) 0 object_bytes 38580 32;
+  let object_bytes = Bytes.unsafe_to_string object_bytes in
+  { object_bytes;
+    constructor_receipt =
+      execution_receipt ~plan ~object_sha ~observation ~entry ~object_bytes }
+
+module Internal = struct
+  let object_bytes value = value.object_bytes
+  let constructor_receipt value = value.constructor_receipt
+end
+
 module For_test = struct
   type mutation =
     | Authority_missing | Authority_mismatch | Bad_framing | Bad_version | Trailing
@@ -758,4 +904,16 @@ module For_test = struct
   let chunk_bytes admitted index =
     if index < 0 || index >= Array.length admitted.slots then invalid_arg "test chunk index";
     Bytes.to_string admitted.slots.(index)
+
+  let instantiated_bytes value = value.object_bytes
+
+  let mutate_instantiated_byte value ~plan ~object_sha ~observation ~entry ~offset =
+    if offset < 0 || offset >= 38580 then invalid_arg "test mutation offset";
+    let bytes = Bytes.of_string value.object_bytes in
+    Bytes.set bytes offset (Char.chr (Char.code (Bytes.get bytes offset) lxor 1));
+    Bytes.blit_string (digest (Bytes.sub_string bytes 0 38580)) 0 bytes 38580 32;
+    let object_bytes = Bytes.unsafe_to_string bytes in
+    { object_bytes;
+      constructor_receipt =
+        execution_receipt ~plan ~object_sha ~observation ~entry ~object_bytes }
 end

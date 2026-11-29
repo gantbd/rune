@@ -1,4 +1,5 @@
 type admitted
+type instantiated
 
 type outcome =
   | Admitted of admitted
@@ -10,6 +11,14 @@ val program_sha256 : admitted -> string
 val receipt : admitted -> string
 val program_length : admitted -> int
 val chunk_count : admitted -> int
+
+val instantiate : admitted -> plan:string -> object_sha:string ->
+  observation:string -> entry:string -> instantiated
+
+module Internal : sig
+  val object_bytes : instantiated -> string
+  val constructor_receipt : instantiated -> string
+end
 
 module For_test : sig
   type mutation =
@@ -27,4 +36,7 @@ module For_test : sig
   val construct_with_mutation : mutation -> outcome
   val construct_with_delivery_failure : unit -> delivery
   val chunk_bytes : admitted -> int -> string
+  val instantiated_bytes : instantiated -> string
+  val mutate_instantiated_byte : instantiated -> plan:string -> object_sha:string ->
+    observation:string -> entry:string -> offset:int -> instantiated
 end

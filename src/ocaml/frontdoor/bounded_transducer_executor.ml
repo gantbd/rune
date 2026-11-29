@@ -165,8 +165,6 @@ let decode_with_state state bytes=
     set32 state object_sha_slot !cursor;set32 state total_length_slot total;view
   with Invalid_argument _|Failure _->refuse 2 1
 
-let decode bytes = decode_with_state (Bytes.make state_size '\000') bytes
-
 let width=function 1->64|2->32|3->16|4->8|_->refuse 5 2
 let max_for_width=function 64->Int64.minus_one|n->Int64.sub(Int64.shift_left 1L n)1L
 let checked_add a b=if Int64.compare a(Int64.sub Int64.max_int b)>0 then refuse 6 2 else Int64.add a b
@@ -323,8 +321,6 @@ let execute_view v input=
   if get32 state(barrier_base+4)<>32 then refuse ~expected:32L
     ~actual:(Int64.of_int(get32 state(barrier_base+4)))13 3;
   Bytes.unsafe_to_string output
-
-let execute object_bytes input = execute_view (decode object_bytes) input
 
 let same_slice a ao b bo n =
   checked_range a ao n && checked_range b bo n &&
@@ -705,7 +701,11 @@ type authorized_outcome=
   |Authorized_success of authorized_success
   |Authorized_refusal of {refusal:refusal;runexe:string option;runetc:string option}
 
-let execute_authorized ~plan ~constructor_receipt ~object_bytes ~input =
+let execute_authorized ~plan ~program_capability ~input =
+  let constructor_receipt =
+    Program_resource_constructor.Internal.constructor_receipt program_capability in
+  let object_bytes =
+    Program_resource_constructor.Internal.object_bytes program_capability in
   let storage=try Some(Bytes.make 512 '\000',Bytes.make state_size '\000')with Out_of_memory->None in
   match storage with
   |None->

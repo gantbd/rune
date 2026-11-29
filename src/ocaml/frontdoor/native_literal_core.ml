@@ -195,7 +195,8 @@ let observation_of_plan ~object_sha plan =
   observation
 
 (* Retired hosted image emitter retained temporarily as non-executable review history.
-   The live public route is Native_transducer_object -> Bounded_transducer_executor. *)
+   The live public route is the opaque admitted program capability consumed by
+   Bounded_transducer_executor. *)
 (*
 let variable_word base value shift =
   Int32.logor base (Int32.shift_left (Int32.of_int value) shift)
