@@ -14,6 +14,7 @@ pub mod actor_profile;
 pub mod byte_chunk_materialize_v4;
 pub mod discovery;
 pub mod ir;
+pub mod native_evaluator_bootstrap;
 
 pub use lexpr::Value;
 

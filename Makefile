@@ -98,6 +98,8 @@ link:
 		ln -sf ../$(OCAML_DIR)/_build/default/$$bin.exe $(BIN_DIR)/$$bin; \
 	done; \
 	ln -sf ../$(OCAML_DIR)/_build/default/frontdoor/rune.exe $(BIN_DIR)/rune; \
+	ln -sf $(abspath $(RUST_DIR)/target/debug/rune-h4-evaluator-bootstrap) \
+	  $(OCAML_DIR)/_build/default/frontdoor/rune-h4-evaluator-bootstrap; \
 	ln -sf ../$(OCAML_DIR)/_build/default/p1/invoke.exe $(BIN_DIR)/invoke; \
 	ln -sf ../$(RUST_DIR)/target/debug/smith $(BIN_DIR)/engrave
 
@@ -109,4 +111,5 @@ clean-links:
 	@set -e; \
 	for bin in $(RUST_BINS) $(OCAML_BINS) rune invoke engrave; do \
 		rm -f $(BIN_DIR)/$$bin; \
-	done
+	done; \
+	rm -f $(OCAML_DIR)/_build/default/frontdoor/rune-h4-evaluator-bootstrap

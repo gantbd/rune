@@ -82,6 +82,33 @@ CAMLprim value caml_rune_custody_anonymous_temp(value unit) {
   CAMLreturn(Val_int(fd));
 }
 
+CAMLprim value caml_rune_custody_anonymous_channel(value unit) {
+  CAMLparam1(unit);
+  CAMLlocal1(result);
+  char path[] = "/tmp/rune-channel-XXXXXX";
+  int creator = mkstemp(path);
+  int read_fd, write_fd;
+  if (creator < 0) fail_errno("channel-create");
+  if (fchmod(creator, 0600) != 0) {
+    close(creator); unlink(path); fail_errno("channel-mode");
+  }
+  read_fd = open(path, O_RDONLY | O_CLOEXEC);
+  write_fd = open(path, O_WRONLY | O_CLOEXEC);
+  if (read_fd < 0 || write_fd < 0) {
+    if (read_fd >= 0) close(read_fd);
+    if (write_fd >= 0) close(write_fd);
+    close(creator); unlink(path); fail_errno("channel-open");
+  }
+  if (unlink(path) != 0) {
+    close(read_fd); close(write_fd); close(creator); fail_errno("channel-unlink");
+  }
+  close(creator);
+  result = caml_alloc_tuple(2);
+  Store_field(result, 0, Val_int(read_fd));
+  Store_field(result, 1, Val_int(write_fd));
+  CAMLreturn(result);
+}
+
 CAMLprim value caml_rune_custody_write_once_at_zero(value v_fd, value v_bytes,
                                                      value v_length) {
   CAMLparam3(v_fd, v_bytes, v_length);

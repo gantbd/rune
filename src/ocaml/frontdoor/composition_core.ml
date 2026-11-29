@@ -669,6 +669,12 @@ let run_native_engrave ~scry_path arguments =
       error "engrave" "MissingRuneOwnedBoundedSha256Projection" "resource-dynamic"
   | Byte_chunk_materialize_v4.ByteChunkMaterializeV4
       (Byte_chunk_materialize_v4.Literal _) -> ());
+  (* DEV H4 ignition profile.  The frozen RUNERT01 layout owns the exact
+     seven-byte entry `literal`; wider literal entry names are deliberately
+     unavailable here and must never select the Rust bootstrap or a fallback.
+     Mandatory replacement debt: post-ignition-rune-owned-native-encoding-authority. *)
+  if entry <> "literal" then
+    error "engrave" "MissingRustH4BootstrapEntryProfile" "use-entry-literal";
   let evaluation =
     evaluate_typed_ir ~object_sha ~entry typed_ir ~binding:None
   in
@@ -714,23 +720,24 @@ let run_native_engrave ~scry_path arguments =
       stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ program_resource_receipt) 2
   in
   match
-    Bounded_transducer_executor.execute_authorized ~plan ~program_capability
+    Rust_h4_evaluator.execute ~plan
+      ~constructor_receipt:
+        (Program_resource_constructor.Internal.constructor_receipt program_capability)
+      ~object_bytes:(Program_resource_constructor.Internal.object_bytes program_capability)
       ~input:evaluation.observation
   with
-  | Bounded_transducer_executor.Authorized_success execution ->
+  | Rust_h4_evaluator.Success execution ->
       publish_executable_or_reuse "engrave"
         ~maximum:Native_literal_core.maximum_image destination execution.image;
       { status = 0; stdout_bytes = "";
         stderr_bytes =
           pre_stderr ^ plan_receipt ^ program_resource_receipt
           ^ execution.runexe ^ execution.runetc }
-  | Bounded_transducer_executor.Authorized_refusal failure ->
-      let evidence =
-        (match failure.runexe with Some bytes -> bytes | None -> "")
-        ^ (match failure.runetc with Some bytes -> bytes | None -> "")
-      in
+  | Rust_h4_evaluator.Refused evidence ->
       stop ~stderr_bytes:
         (pre_stderr ^ plan_receipt ^ program_resource_receipt ^ evidence) 2
+  | Rust_h4_evaluator.Infrastructure_unavailable ->
+      stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ program_resource_receipt) 2
 
 let run_engrave ~scry_path arguments =
   match arguments with

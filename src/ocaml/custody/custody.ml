@@ -4,6 +4,8 @@ external publish_or_reuse : string -> string -> int -> unit
 external publish_executable_or_reuse : string -> string -> int -> unit
   = "caml_rune_custody_publish_executable_or_reuse"
 external anonymous_temp : unit -> Unix.file_descr = "caml_rune_custody_anonymous_temp"
+external anonymous_channel : unit -> Unix.file_descr * Unix.file_descr
+  = "caml_rune_custody_anonymous_channel"
 external write_once_at_zero : Unix.file_descr -> bytes -> int -> bool
   = "caml_rune_custody_write_once_at_zero"
 external evidence_fd_admitted : Unix.file_descr -> bool

@@ -372,6 +372,11 @@
  (modules bounded_transducer_v2_test)
  (libraries rune_frontdoor_core finite_input_p1_lib rune_custody))
 
+(executable
+ (name h4_rust_fixture_export)
+ (modules h4_rust_fixture_export)
+ (libraries rune_frontdoor_core finite_input_p1_lib rune_custody))
+
 (rule
  (alias runtest)
  (deps
