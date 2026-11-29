@@ -121,14 +121,14 @@ pub struct RefusalEvidence { pub runexe:[u8;224], pub runetc:Option<[u8;129]> }
 /// are derived from the authority's ordered categories; ceilings never enter
 /// a receipt.  The row-dependent runtime cases advance only through the
 /// witness row and therefore cannot use the successful total as a default.
-pub fn refusal_counters(plan_len:usize,input_len:usize,r:Refusal)->(u64,u64){
+pub fn refusal_counters(plan_len:usize,input_len:usize,r:Refusal)->Option<(u64,u64)>{
     let f=plan_len as u64;let s=input_len as u64;let lineage=752+2*f+s;
     let l=PROGRAM_LEN as u64;let object_decode=lineage+l;let object_digest=object_decode+l-32;
     let constants=object_digest+32_636;let scalar_section=constants+3_600;let span_section=scalar_section+1_568;
     let hash_section=span_section+192;let write_section=hash_section+256;let cv=write_section+90;let fi=cv+364;
     let authority=fi+160;let relations=authority+778;let admission=relations+60;
     let admission_mem=4_096u64;let runtime_mem=33_025+s+4_096;
-    match(r.ordinal,r.detail){
+    Some(match(r.ordinal,r.detail){
         (1,1)=>(516,0),(1,2)=>(lineage,admission_mem),
         (2,1|2|4)|(3,1|2)=>(object_decode,admission_mem),(2,3)=>(object_digest,admission_mem),
         (5,5)=>(authority,admission_mem),
@@ -137,8 +137,8 @@ pub fn refusal_counters(plan_len:usize,input_len:usize,r:Refusal)->(u64,u64){
         (7,1)|(8,1)=>(admission+s,s+4_096),
         (9,1..=5)=>(admission+s+33_025,runtime_mem),(10,1..=3)=>(admission+s+33_025+32_800,runtime_mem),
         (11,1..=5)|(14,1..=3)=>(admission+98_657+s,runtime_mem),
-        _=>(admission,admission_mem),
-    }
+        _=>return None,
+    })
 }
 
 const EXECUTOR_AUTHORITY:[u8;32]=hex32(b"b5bf042a1d3a18b957d21de0bce7a212e32f76cbbe63acd680fd8ae67ec32cf2");

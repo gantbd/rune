@@ -67,7 +67,7 @@ fn rejects_fully_resealed_alternate_family() {
 fn child_refusal_uses_reached_counters_and_identity_prefix() {
     let mut plan=fixture("253.plan");let receipt=fixture("253.receipt");let object=fixture("253.object");let input=fixture("253.input");
     plan[0]^=1;let refusal=match execute_authorized(&plan,&receipt,&object,&input){Err(v)=>v,Ok(_)=>panic!("mutated plan admitted")};
-    let(work,memory)=refusal_counters(plan.len(),input.len(),refusal);assert!(work>0);let evidence=encode_refusal_evidence(&plan,&object,&input,refusal,work,memory);
+    let(work,memory)=refusal_counters(plan.len(),input.len(),refusal).expect("closed refusal row");assert!(work>0);let evidence=encode_refusal_evidence(&plan,&object,&input,refusal,work,memory);
     assert_eq!(u64::from_be_bytes(evidence.runexe[124..132].try_into().unwrap()),work);assert_eq!(u64::from_be_bytes(evidence.runexe[132..140].try_into().unwrap()),memory);
     assert_eq!(&evidence.runexe[16..80],&[0u8;64]);assert_eq!(&evidence.runexe[192..],&sha(&evidence.runexe[..192]));
     let public=evidence.runetc.expect("closed refusal map");assert_eq!(u64::from_be_bytes(public[113..121].try_into().unwrap()),0);
