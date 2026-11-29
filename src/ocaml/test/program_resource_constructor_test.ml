@@ -27,20 +27,20 @@ let () =
     failwith "nondeterministic RUNEPCR1";
   require "length" (string_of_int (String.length first_program)) "38650";
   require "program" (hex (Finite_input_sha256.digest first_program))
-    "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8";
+    "c5e809c14c4fd1757aea4c21128c2b9f21f374fa3a2895076a3c12c41174619c";
   require "prefix" (hex (Finite_input_sha256.digest (String.sub first_program 0 38618)))
-    "8c486490de689e06e2fb3910546a561bc24eeb1884560a5ce3d2c65d0bc11a1e";
+    "de58e5597731bd5887614436d59bded4b97dffaf9a4ab5fcc5bc2f4040aeeb15";
   let expected = [|
-    "b77c1bd200e925746c4a9ab184bb1696055f9a1105119fabc7a80b4d7c85497a";
+    "8697ec258715da91834b7b578e267eee2f297e6f8bac05f50cd77cb93820d40d";
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
     "ad7facb2586fc6e966c004d7d1d16b024f5805ff7cb47c7a85dabd8b48892ca7";
-    "7d92e011db49c1e873ad945731ba05ef73c68dc5ef2798594e91462cecb1af7e";
+    "2f8db762e0298db9289f621158e977c549bccea69ff18a84318372dd82c21824";
     "e8cc6a80620f9eca67e2ea39b560e10ef4393388ac34cf9482ea6004bc82ad67";
-    "e11e7823e0b9ce93a916d0b2114e3dd1212cd5c455ba2d2efe3f9a57d711370b" |] in
+    "16aae02458023199cec70906e61bce5a7c7638e07fe269ea3a36f3150740aad8" |] in
   let observed = Array.init 10 (fun index ->
     String.sub first_program (index * 4096) (if index = 9 then 1786 else 4096)) in
   Array.iteri (fun index chunk ->
@@ -49,11 +49,11 @@ let () =
   if String.length receipt <> 171 || String.sub receipt 0 8 <> "RUNEPCR1" then
     failwith "RUNEPCR1 framing";
   require "receipt program" (hex (String.sub receipt 27 32))
-    "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8";
+    "c5e809c14c4fd1757aea4c21128c2b9f21f374fa3a2895076a3c12c41174619c";
   require "receipt table" (hex (String.sub receipt 59 32))
-    "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc";
+    "8474640401a8f1e069e484630c979c2eb5f3d96dd9cdc85e119a340e32834dbb";
   require "receipt authority" (hex (String.sub receipt 91 32))
-    "a69553c9eac8701b6f3405d8c9d2ee360ab89b81d2405cd9584c88682c5c42a9";
+    "e11d906d4f3d9157234313f734353fea49f19fb649a0e379a79402ff5ca73843";
   require "receipt digest" (hex (String.sub receipt 139 32))
     (hex (Finite_input_sha256.digest (String.sub receipt 0 139)));
   let read_u64 offset =
@@ -114,8 +114,8 @@ let () =
       if expected_ordinal >= 2 && expected_ordinal <= 7 && (program <> zero || table <> zero) then
         failwith "early identity disposition";
       if expected_ordinal = 8 &&
-         (hex program <> "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8" ||
-          hex table <> "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc") then
+         (hex program <> "c5e809c14c4fd1757aea4c21128c2b9f21f374fa3a2895076a3c12c41174619c" ||
+          hex table <> "8474640401a8f1e069e484630c979c2eb5f3d96dd9cdc85e119a340e32834dbb") then
         failwith "ordinal8 identity disposition";
       if expected_ordinal = 9 && (program = zero || table = zero) then
         failwith "ordinal9 identity disposition") cases;

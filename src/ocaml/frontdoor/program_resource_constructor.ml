@@ -97,11 +97,6 @@ let set_u64le bytes offset value =
     set_u8 bytes (offset + index)
       (Int64.to_int (Int64.logand (Int64.shift_right_logical value (index * 8)) 0xffL))
   done
-let set_u32be bytes offset value =
-  for index = 0 to 3 do
-    set_u8 bytes (offset + index)
-      (Int32.to_int (Int32.logand (Int32.shift_right_logical value ((3 - index) * 8)) 0xffl))
-  done
 let set_string bytes offset value = Bytes.blit_string value 0 bytes offset (String.length value)
 let set_name16 bytes offset value = set_string bytes offset value
 
@@ -165,23 +160,10 @@ let fixed_prefix () =
   Bytes.unsafe_to_string bytes
 
 let signature_prefix () =
-  let bytes = Bytes.make 161 '\000' in
-  set_u32be bytes 32 0xfade0cc0l; set_u32be bytes 36 225l;
-  set_u32be bytes 40 1l; set_u32be bytes 48 20l;
-  let cd = 52 in
-  set_u32be bytes cd 0xfade0c02l; set_u32be bytes (cd + 4) 205l;
-  set_u32be bytes (cd + 8) 0x00020400l; set_u32be bytes (cd + 12) 2l;
-  set_u32be bytes (cd + 16) 109l; set_u32be bytes (cd + 20) 88l;
-  set_u32be bytes (cd + 28) 3l; set_u32be bytes (cd + 32) 32800l;
-  set_u8 bytes (cd + 36) 32; set_u8 bytes (cd + 37) 2;
-  set_u8 bytes (cd + 39) 14;
-  (* The four following fields are big-endian U64; spell their bytes directly. *)
-  set_string bytes (cd + 56) "\000\000\000\000\000\000\128\032";
-  set_string bytes (cd + 64) (String.make 8 '\000');
-  set_string bytes (cd + 72) "\000\000\000\000\000\000\064\000";
-  set_string bytes (cd + 80) "\000\000\000\000\000\000\000\001";
-  set_string bytes (cd + 88) "rune.bcm4.literal.v1";
-  Bytes.unsafe_to_string bytes
+  match Byte_chunk_materialize_v4.of_hex
+    "11517200405f77726974650090405f6578697400900000000000000000000000fade0cc0000000e1000000010000000000000014fade0c02000000cd00020400000000020000006d000000580000000000000003000080202002000e00000000000000000000000000000000000000000000802000000000000000000000000000004000000000000000000172756e652e62636d342e6c69746572616c2e763100" with
+  | Ok bytes when String.length bytes = 161 -> bytes
+  | _ -> invalid_arg "RUNETP03 signature prefix authority"
 
 let language_sha = digest_hex "c91d42783c75884b668792f2b3be931617d1dd79d79c86bd3e96cc37a5d2c19d"
 let profile_sha = digest_hex "a0613654478a9658b02fd1404dcb8b145949f1f49823e90d98e57f46e82cf720"
@@ -440,7 +422,7 @@ let chunk_table_digest metadata =
   Incremental_sha256.finalize state
 
 let constructor_authority =
-  digest_hex "a69553c9eac8701b6f3405d8c9d2ee360ab89b81d2405cd9584c88682c5c42a9"
+  digest_hex "e11d906d4f3d9157234313f734353fea49f19fb649a0e379a79402ff5ca73843"
 
 type admitted = { slots : bytes array; program_sha : string; receipt_bytes : string }
 type outcome = Admitted of admitted | Refused of string | Evidence_unavailable
@@ -459,8 +441,8 @@ type source = {
   chunks : chunk_source array;
 }
 
-let expected_program_sha = digest_hex "13846b0ae68bc74160c0feeda3ad9a7f9211a5deee37ad0af5520dc12cd063a8"
-let expected_table_sha = digest_hex "d6bc2b79210015eb389b17876c5ba70013a35abb771a1e03b82ca3744ca83fdc"
+let expected_program_sha = digest_hex "c5e809c14c4fd1757aea4c21128c2b9f21f374fa3a2895076a3c12c41174619c"
+let expected_table_sha = digest_hex "8474640401a8f1e069e484630c979c2eb5f3d96dd9cdc85e119a340e32834dbb"
 
 let read_slot slots offset =
   let chunk = offset / 4096 and within = offset mod 4096 in
