@@ -47,4 +47,26 @@ fn private_process_reproduces_h2_artifact_and_evidence() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
+fn reseal(mut object:Vec<u8>)->Vec<u8>{
+    let scalar=32_860usize;let span=36_462usize;let hash=38_032usize;let write=38_226usize;let verify=38_484usize;
+    let mut h=Sha256::new();h.update(b"RUNEFI02");h.update(&object[14..174]);h.update(&object[174..178]);h.update(&object[190..222]);h.update(sha(&object[scalar..scalar+50*72]));h.update(sha(&object[span..span+28*56]));h.update(sha(&object[hash..hash+4*48]));h.update(sha(&object[write..write+8*32]));h.update(&object[verify+9..verify+41]);let final_id:[u8;32]=h.finalize().into();object[verify+48+9..verify+48+41].copy_from_slice(&final_id);let object_sha=sha(&object[..object.len()-32]);let n=object.len();object[n-32..].copy_from_slice(&object_sha);object
+}
+
+#[test]
+fn rejects_fully_resealed_alternate_family() {
+    let input=fixture("253.input");let mut object=fixture("253.object");
+    object[32_860+8]^=1;object=reseal(object);
+    let refusal=execute(&object,&input).unwrap_err();assert_eq!((refusal.ordinal,refusal.detail),(5,5));
+    let mut coverage=fixture("253.object");coverage[38_484+9]^=1;coverage=reseal(coverage);
+    assert!(execute(&coverage,&input).is_err());
+    let mut barrier=fixture("253.object");barrier[38_032+10]^=1;barrier=reseal(barrier);
+    assert!(execute(&barrier,&input).is_err());
+}
+
 mod hex { pub fn decode(s:&str)->Result<Vec<u8>,()> {let b=s.as_bytes();if b.len()%2!=0{return Err(())}Ok((0..b.len()/2).map(|i|(n(b[2*i])<<4)|n(b[2*i+1])).collect())}fn n(c:u8)->u8{if c<=b'9'{c-b'0'}else{c-b'a'+10}} }
+
+#[test]
+fn wrong_evaluator_authority_emits_typed_runenx() {
+    let plan=fixture("253.plan");let receipt=fixture("253.receipt");let object=fixture("253.object");let input=fixture("253.input");let total=286+plan.len()+receipt.len()+object.len()+input.len()+32;let mut tuple=vec![0u8;total];tuple[..8].copy_from_slice(b"RUNERT01");p16(&mut tuple,8,1);p32(&mut tuple,10,total as u32);tuple[14..46].copy_from_slice(&bootstrap_evaluator_authority());tuple[14]^=1;tuple[46..78].copy_from_slice(&PROGRAM_RESOURCE_SHA256);tuple[78..110].copy_from_slice(&CONSTRUCTOR_AUTHORITY);tuple[110..142].copy_from_slice(&hex::decode("b5bf042a1d3a18b957d21de0bce7a212e32f76cbbe63acd680fd8ae67ec32cf2").unwrap());p32(&mut tuple,142,plan.len()as u32);tuple[146..178].copy_from_slice(&sha(&plan));p32(&mut tuple,178,274);tuple[182..214].copy_from_slice(&sha(&receipt));p32(&mut tuple,214,38612);tuple[218..250].copy_from_slice(&sha(&object));p32(&mut tuple,250,input.len()as u32);tuple[254..286].copy_from_slice(&sha(&input));let mut p=286;for v in [&plan[..],&receipt[..],&object[..],&input[..]]{tuple[p..p+v.len()].copy_from_slice(v);p+=v.len()}let q=sha(&tuple[..total-32]);tuple[total-32..].copy_from_slice(&q);
+    let root=std::env::temp_dir().join(format!("rune-h4-refusal-{}",std::process::id()));let _=std::fs::remove_dir_all(&root);std::fs::create_dir(&root).unwrap();let channel=|name:&str|{let path=root.join(name);let creator=std::fs::OpenOptions::new().read(true).write(true).create_new(true).open(&path).unwrap();std::fs::set_permissions(&path,std::fs::Permissions::from_mode(0o600)).unwrap();let read=std::fs::File::open(&path).unwrap();let write=std::fs::OpenOptions::new().write(true).open(&path).unwrap();std::fs::remove_file(path).unwrap();drop(creator);(read,write)};let(si,sw)=channel("i");drop(sw);let(so,sow)=channel("o");let(se,sew)=channel("e");let(tf,mut tw)=channel("t");tw.write_all(&tuple).unwrap();drop(tw);let(af,aw)=channel("a");let(mut ef,ew)=channel("x");for fd in[tf.as_raw_fd(),aw.as_raw_fd(),ew.as_raw_fd()]{clear_cloexec(fd)}let mut child=std::process::Command::new(env!("CARGO_BIN_EXE_rune-h4-evaluator-bootstrap")).env_clear().stdin(Stdio::from(si)).stdout(Stdio::from(sow)).stderr(Stdio::from(sew)).args(["--execute-transducer-v2-native-v1","--tuple-fd",&tf.as_raw_fd().to_string(),"--artifact-fd",&aw.as_raw_fd().to_string(),"--evidence-fd",&ew.as_raw_fd().to_string()]).spawn().unwrap();drop(aw);drop(ew);let status=child.wait().unwrap();assert_eq!(status.code(),Some(2));assert_eq!(so.metadata().unwrap().len(),0);assert_eq!(se.metadata().unwrap().len(),0);assert_eq!(af.metadata().unwrap().len(),0);let mut evidence=Vec::new();ef.seek(SeekFrom::Start(0)).unwrap();ef.read_to_end(&mut evidence).unwrap();assert_eq!(evidence.len(),188);assert_eq!(&evidence[..8],b"RUNENX01");assert_eq!((evidence[11],u16::from_be_bytes([evidence[12],evidence[13]])),(6,1));assert_eq!(&evidence[156..],&sha(&evidence[..156]));std::fs::remove_dir_all(root).unwrap();
+}
