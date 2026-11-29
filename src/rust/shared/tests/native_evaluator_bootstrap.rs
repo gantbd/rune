@@ -1,5 +1,5 @@
 use sha2::{Digest,Sha256};
-use shared::native_evaluator_bootstrap::{bootstrap_evaluator_authority,execute,execute_authorized,CONSTRUCTOR_AUTHORITY,PROGRAM_RESOURCE_SHA256};
+use shared::native_evaluator_bootstrap::{bootstrap_evaluator_authority,encode_refusal_evidence,execute,execute_authorized,refusal_counters,CONSTRUCTOR_AUTHORITY,PROGRAM_RESOURCE_SHA256};
 use std::io::{Read,Seek,SeekFrom,Write};
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::PermissionsExt;
@@ -61,6 +61,16 @@ fn rejects_fully_resealed_alternate_family() {
     assert!(execute(&coverage,&input).is_err());
     let mut barrier=fixture("253.object");barrier[38_032+10]^=1;barrier=reseal(barrier);
     assert!(execute(&barrier,&input).is_err());
+}
+
+#[test]
+fn child_refusal_uses_reached_counters_and_identity_prefix() {
+    let mut plan=fixture("253.plan");let receipt=fixture("253.receipt");let object=fixture("253.object");let input=fixture("253.input");
+    plan[0]^=1;let refusal=match execute_authorized(&plan,&receipt,&object,&input){Err(v)=>v,Ok(_)=>panic!("mutated plan admitted")};
+    let(work,memory)=refusal_counters(plan.len(),input.len(),refusal);assert!(work>0);let evidence=encode_refusal_evidence(&plan,&object,&input,refusal,work,memory);
+    assert_eq!(u64::from_be_bytes(evidence.runexe[124..132].try_into().unwrap()),work);assert_eq!(u64::from_be_bytes(evidence.runexe[132..140].try_into().unwrap()),memory);
+    assert_eq!(&evidence.runexe[16..80],&[0u8;64]);assert_eq!(&evidence.runexe[192..],&sha(&evidence.runexe[..192]));
+    let public=evidence.runetc.expect("closed refusal map");assert_eq!(u64::from_be_bytes(public[113..121].try_into().unwrap()),0);
 }
 
 mod hex { pub fn decode(s:&str)->Result<Vec<u8>,()> {let b=s.as_bytes();if b.len()%2!=0{return Err(())}Ok((0..b.len()/2).map(|i|(n(b[2*i])<<4)|n(b[2*i+1])).collect())}fn n(c:u8)->u8{if c<=b'9'{c-b'0'}else{c-b'a'+10}} }
