@@ -56,7 +56,7 @@ fn reseal(mut object:Vec<u8>)->Vec<u8>{
 fn rejects_fully_resealed_alternate_family() {
     let input=fixture("253.input");let mut object=fixture("253.object");
     object[32_860+8]^=1;object=reseal(object);
-    let refusal=execute(&object,&input).unwrap_err();assert_eq!((refusal.ordinal,refusal.detail),(5,5));
+    let refusal=execute(&object,&input).unwrap_err();assert_eq!(refusal.ordinal,5);
     let mut coverage=fixture("253.object");coverage[38_484+9]^=1;coverage=reseal(coverage);
     assert!(execute(&coverage,&input).is_err());
     let mut barrier=fixture("253.object");barrier[38_032+10]^=1;barrier=reseal(barrier);

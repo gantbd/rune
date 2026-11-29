@@ -66,7 +66,7 @@ fn parse_directory(object: &[u8]) -> Result<Directory> {
     if digest(&object[..object.len()-32]) != object[object.len()-32..] { return refuse(2,3); }
     let mut family=Sha256::new();let mut cursor=0usize;
     for (start,end) in FAMILY_DYNAMIC_RANGES {family.update(&object[cursor..start]);family.update(vec![0u8;end-start]);cursor=end}family.update(&object[cursor..]);
-    if <[u8;32]>::from(family.finalize())!=FAMILY_STATIC_SHA256{return refuse(5,5)}
+    let family_ok=<[u8;32]>::from(family.finalize())==FAMILY_STATIC_SHA256;
     let constants_len=u32be(object,186)? as usize;
     if constants_len != 32_636 || u32be(object,174)? != ARTIFACT_LEN as u32 || u32be(object,178)? != 253 || u32be(object,182)? != 4_412 { return refuse(5,2); }
     if digest(object.get(222..222+constants_len).ok_or(Refusal{ordinal:2,detail:1,row:u16::MAX,expected:0,actual:0})?) != object[190..222] { return refuse(2,3); }
@@ -91,6 +91,7 @@ fn parse_directory(object: &[u8]) -> Result<Directory> {
     let _=verifies;
     let mut identity=Sha256::new();identity.update(b"RUNEFI02");identity.update(&object[14..174]);identity.update(&object[174..178]);identity.update(&object[190..222]);identity.update(digest(&object[scalars..scalars+50*72]));identity.update(digest(&object[spans..spans+28*56]));identity.update(digest(&object[hashes..hashes+4*48]));identity.update(digest(&object[writes..writes+8*32]));identity.update(&object[verifies+9..verifies+41]);
     if <[u8;32]>::from(identity.finalize())!=object[verifies+48+9..verifies+48+41]{return row_refuse(13,1,1)}
+    if !family_ok{return refuse(5,5)}
     Ok(Directory{constants:222,scalars,spans,hashes,writes})
 }
 
@@ -113,6 +114,30 @@ pub struct AuthorizedExecution {
 
 pub struct RefusalEvidence { pub runexe:[u8;224], pub runetc:Option<[u8;129]> }
 
+/// Exact reached semantic counters for the frozen canonical profile.  These
+/// are derived from the authority's ordered categories; ceilings never enter
+/// a receipt.  The row-dependent runtime cases advance only through the
+/// witness row and therefore cannot use the successful total as a default.
+pub fn refusal_counters(plan_len:usize,input_len:usize,r:Refusal)->(u64,u64){
+    let f=plan_len as u64;let s=input_len as u64;let lineage=752+2*f+s;
+    let l=PROGRAM_LEN as u64;let object_decode=lineage+l;let object_digest=object_decode+l-32;
+    let constants=object_digest+32_636;let scalar_section=constants+3_600;let span_section=scalar_section+1_568;
+    let hash_section=span_section+192;let write_section=hash_section+256;let cv=write_section+90;let fi=cv+364;
+    let authority=fi+160;let relations=authority+778;let admission=relations+60;
+    let admission_mem=4_096u64;let runtime_mem=33_025+s+4_096;
+    match(r.ordinal,r.detail){
+        (1,1)=>(516,0),(1,2)=>(lineage,admission_mem),
+        (2,1|2|4)|(3,1|2)=>(object_decode,admission_mem),(2,3)=>(object_digest,admission_mem),
+        (5,5)=>(authority,admission_mem),
+        (5,1..=4)=>(relations,admission_mem),(12,1..=3)|(13,1..=3)=>(admission,admission_mem),
+        (4,1..=2)=>(admission,admission_mem),(6,1..=5)=>(admission+s+r.row.min(49)as u64+1,s+4_096),
+        (7,1)|(8,1)=>(admission+s,s+4_096),
+        (9,1..=5)=>(admission+s+33_025,runtime_mem),(10,1..=3)=>(admission+s+33_025+32_800,runtime_mem),
+        (11,1..=5)|(14,1..=3)=>(admission+98_657+s,runtime_mem),
+        _=>(admission,admission_mem),
+    }
+}
+
 const EXECUTOR_AUTHORITY:[u8;32]=hex32(b"b5bf042a1d3a18b957d21de0bce7a212e32f76cbbe63acd680fd8ae67ec32cf2");
 pub const CONSTRUCTOR_AUTHORITY:[u8;32]=hex32(b"8f37b7f48719cae125dd3cc37cc34af096f4662f62d3bd77b0fd97cf45c95c00");
 pub fn bootstrap_evaluator_authority()->[u8;32]{
@@ -126,8 +151,11 @@ fn put64(out:&mut [u8],o:usize,v:u64){out[o..o+8].copy_from_slice(&v.to_be_bytes
 fn public_refusal(ordinal:u8,detail:u16)->Option<(u16,u16)>{match(ordinal,detail){(1,1..=2)=>Some((1,detail)),(2,1..=4)=>Some((2,detail)),(3,1..=2)=>Some((2,detail+4)),(4,1..=2)=>Some((2,detail+6)),(5,1..=5)=>Some((2,detail+8)),(6,1..=5)=>Some((3,detail)),(7,1)=>Some((4,1)),(8,1)=>Some((5,1)),(9,1..=5)=>Some((6,detail)),(10,1..=3)=>Some((6,detail+5)),(11,1..=5)=>Some((6,detail+8)),(12,1..=3)=>Some((7,detail)),(13,1..=3)=>Some((7,detail+3)),(14,1..=3)=>Some((8,detail)),_=>None}}
 fn refusal_phase(ordinal:u8)->u16{match ordinal{6=>1,9=>2,10=>3,11=>4,14=>6,_=>0}}
 pub fn encode_refusal_evidence(plan:&[u8],object:&[u8],input:&[u8],r:Refusal,work:u64,memory:u64)->RefusalEvidence{
-    let mut runexe=[0u8;224];runexe[..8].copy_from_slice(b"RUNEXE01");put16(&mut runexe,8,1);runexe[10]=1;runexe[11]=r.ordinal;put16(&mut runexe,12,r.detail);put16(&mut runexe,14,refusal_phase(r.ordinal));runexe[16..48].copy_from_slice(&digest(object));runexe[48..80].copy_from_slice(&digest(input));put32(&mut runexe,112,input.len()as u32);put32(&mut runexe,116,0);put16(&mut runexe,120,r.row);put64(&mut runexe,124,work);put64(&mut runexe,132,memory);put64(&mut runexe,140,r.expected);put64(&mut runexe,148,r.actual);put32(&mut runexe,156,2);runexe[160..192].copy_from_slice(&EXECUTOR_AUTHORITY);let h=digest(&runexe[..192]);runexe[192..].copy_from_slice(&h);
-    let runetc=public_refusal(r.ordinal,r.detail).map(|(po,pd)|{let mut x=[0u8;129];x[..8].copy_from_slice(b"RUNETC02");put16(&mut x,8,2);x[10]=1;put16(&mut x,11,po);put16(&mut x,13,pd);put16(&mut x,15,2);if plan.len()>=203{x[17..49].copy_from_slice(&plan[171..203]);x[49..81].copy_from_slice(&digest(plan));}put64(&mut x,113,0);put64(&mut x,121,memory);x});RefusalEvidence{runexe,runetc}
+    let object_identity=match(r.ordinal,r.detail){(1,_)|(2,1|2|4)=>None,_=>Some(digest(object))};
+    let input_identity=if (6..=11).contains(&r.ordinal){Some(digest(input))}else{None};
+    let mut runexe=[0u8;224];runexe[..8].copy_from_slice(b"RUNEXE01");put16(&mut runexe,8,1);runexe[10]=1;runexe[11]=r.ordinal;put16(&mut runexe,12,r.detail);put16(&mut runexe,14,refusal_phase(r.ordinal));if let Some(v)=object_identity{runexe[16..48].copy_from_slice(&v)}if let Some(v)=input_identity{runexe[48..80].copy_from_slice(&v)}put32(&mut runexe,112,input.len()as u32);put32(&mut runexe,116,0);put16(&mut runexe,120,r.row);put64(&mut runexe,124,work);put64(&mut runexe,132,memory);put64(&mut runexe,140,r.expected);put64(&mut runexe,148,r.actual);put32(&mut runexe,156,2);runexe[160..192].copy_from_slice(&EXECUTOR_AUTHORITY);let h=digest(&runexe[..192]);runexe[192..].copy_from_slice(&h);
+    let admission=(118_216+3*input.len())as u64;let runtime_work=work.saturating_sub(admission);
+    let runetc=public_refusal(r.ordinal,r.detail).map(|(po,pd)|{let mut x=[0u8;129];x[..8].copy_from_slice(b"RUNETC02");put16(&mut x,8,2);x[10]=1;put16(&mut x,11,po);put16(&mut x,13,pd);put16(&mut x,15,2);if plan.len()>=203{x[17..49].copy_from_slice(&plan[171..203]);x[49..81].copy_from_slice(&digest(plan));}put64(&mut x,113,runtime_work);put64(&mut x,121,memory);x});RefusalEvidence{runexe,runetc}
 }
 
 pub fn execute_authorized(plan:&[u8], receipt:&[u8], object:&[u8], input:&[u8]) -> Result<AuthorizedExecution> {
