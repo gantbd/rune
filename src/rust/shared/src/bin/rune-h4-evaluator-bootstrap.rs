@@ -32,11 +32,13 @@ fn failure(ordinal:u8,detail:u16,phase:u16,work:u64)->Failure{Failure{result:1,o
 type Snapshot=[u64;14];
 fn snapshot(fd:RawFd)->std::io::Result<Snapshot>{unsafe{let mut st:libc::stat=core::mem::zeroed();if libc::fstat(fd,&mut st)!=0{return Err(std::io::Error::last_os_error())}let flags=libc::fcntl(fd,libc::F_GETFL);if flags<0{return Err(std::io::Error::last_os_error())}let off=libc::lseek(fd,0,libc::SEEK_CUR);if off<0{return Err(std::io::Error::last_os_error())}Ok([st.st_dev as u64,st.st_ino as u64,(st.st_mode&libc::S_IFMT)as u64,(st.st_mode&0o777)as u64,st.st_size as u64,st.st_nlink as u64,(flags&libc::O_ACCMODE)as u64,((flags&libc::O_APPEND)!=0)as u64,((flags&libc::O_NONBLOCK)!=0)as u64,off as u64,st.st_mtime as u64,st.st_mtime_nsec as u64,st.st_ctime as u64,st.st_ctime_nsec as u64])}}
 fn snapshot_match(fd:RawFd,expected:&Snapshot,base:u64)->Result<(),Failure>{let got=match snapshot(fd){Ok(v)=>v,Err(_)=>{let mut f=failure(12,5,5,base);f.expected=0;f.actual=u64::MAX;f.memory=4_096;return Err(f)}};for(i,(a,b))in expected.iter().zip(got).enumerate(){if *a!=b{let mut f=failure(12,5,5,base+i as u64+1);f.expected=(i+1)as u64;f.actual=b;f.memory=4_096;return Err(f)}}Ok(())}
-fn validate_descriptors(tfd:RawFd,afd:RawFd,efd:RawFd,total:usize,work:u64)->Result<Snapshot,Failure> {
+fn validate_descriptors(tfd:RawFd,afd:RawFd,efd:RawFd,work:u64)->Result<(Snapshot,usize),Failure> {
     let fds=[0,1,2,tfd,afd,efd];let modes=[libc::O_RDONLY,libc::O_WRONLY,libc::O_WRONLY,libc::O_RDONLY,libc::O_WRONLY,libc::O_WRONLY];
-    let sizes=[0i64,0,0,total as i64,0,0];let mut ids=[(0u64,0u64);6];
-    for i in 0..6 {unsafe{let mut st:libc::stat=core::mem::zeroed();if libc::fstat(fds[i],&mut st)!=0{let mut f=failure(3,1,3,work+i as u64);f.emit=false;return Err(f)}let flags=libc::fcntl(fds[i],libc::F_GETFL);if flags<0||(flags&libc::O_ACCMODE)!=modes[i]||(flags&(libc::O_APPEND|libc::O_NONBLOCK))!=0{let mut f=failure(3,4,3,work+i as u64);f.emit=false;return Err(f)}if (st.st_mode&libc::S_IFMT)!=libc::S_IFREG||(st.st_mode&0o777)!=0o600{let mut f=failure(3,3,3,work+i as u64);f.emit=false;return Err(f)}if st.st_nlink!=0{return Err(failure(3,5,3,work+i as u64))}if st.st_size!=sizes[i]{return Err(failure(3,6,3,work+i as u64))}if libc::lseek(fds[i],0,libc::SEEK_CUR)!=0{return Err(failure(3,7,3,work+i as u64))}ids[i]=(st.st_dev as u64,st.st_ino as u64);}}
-    for i in 0..6 {for j in 0..i {if ids[i]==ids[j]{let mut f=failure(3,2,3,work+8);f.emit=false;return Err(f)}}}snapshot(tfd).map_err(|_|failure(3,7,3,work+6))
+    let mut ids=[(0u64,0u64);6];let mut tuple_size=0usize;let mut efd_admitted=false;
+    // Evidence is validated first.  No later descriptor witness is allowed to
+    // write unless this exact private substrate has already been admitted.
+    for i in [5usize,0,1,2,3,4] {unsafe{let mut st:libc::stat=core::mem::zeroed();if libc::fstat(fds[i],&mut st)!=0{let mut f=failure(3,1,3,work+i as u64);f.emit=false;return Err(f)}let flags=libc::fcntl(fds[i],libc::F_GETFL);if flags<0||(flags&libc::O_ACCMODE)!=modes[i]||(flags&(libc::O_APPEND|libc::O_NONBLOCK))!=0{let mut f=failure(3,4,3,work+i as u64);f.emit=false;return Err(f)}if (st.st_mode&libc::S_IFMT)!=libc::S_IFREG||(st.st_mode&0o777)!=0o600{let mut f=failure(3,3,3,work+i as u64);f.emit=false;return Err(f)}let late=|detail:u16,actual:u64|{let mut f=failure(3,detail,3,work+i as u64);f.emit=efd_admitted&&i!=5;f.actual=actual;f};if st.st_nlink!=0{return Err(late(5,st.st_nlink as u64))}if i==3{if !(39_994..=48_312).contains(&(st.st_size as usize)){return Err(late(6,st.st_size as u64))}tuple_size=st.st_size as usize}else if st.st_size!=0{return Err(late(6,st.st_size as u64))}if libc::lseek(fds[i],0,libc::SEEK_CUR)!=0{return Err(late(7,u64::MAX))}ids[i]=(st.st_dev as u64,st.st_ino as u64);if i==5{efd_admitted=true}}}
+    for i in 0..6 {for j in 0..i {if ids[i]==ids[j]{let mut f=failure(3,2,3,work+8);f.emit=false;return Err(f)}}}snapshot(tfd).map(|s|(s,tuple_size)).map_err(|_|{let mut f=failure(3,7,3,work+6);f.emit=efd_admitted;f})
 }
 
 fn emit_runenx(evidence:&File,f:Failure,e:[u8;32])->bool{
@@ -51,10 +53,10 @@ fn run()->ProcessOutcome {
     if tfd==afd||tfd==efd||afd==efd{return ProcessOutcome::EvidenceUnavailable}
     let tuple=unsafe{File::from_raw_fd(tfd)};let artifact=unsafe{File::from_raw_fd(afd)};let evidence=ManuallyDrop::new(unsafe{File::from_raw_fd(efd)});
     let a=args.iter().map(|x|2+x.len()).sum::<usize>() as u64;
+    let(admitted_snapshot,candidate_total)=match validate_descriptors(tfd,afd,efd,a+8){Ok(v)=>v,Err(f)=>return ProcessOutcome::Refused(f)};
     let mut header=[0u8;14];if read_exact_at(&tuple,&mut header,0).is_err(){return ProcessOutcome::Refused(failure(4,4,4,a+14))}
     if &header[..8]!=b"RUNERT01"{return ProcessOutcome::Refused(failure(4,1,4,a+28))}if u16b(&header,8)!=Some(1){return ProcessOutcome::Refused(failure(4,2,4,a+28))}
-    let total=match u32b(&header,10){Some(v)=>v as usize,None=>return ProcessOutcome::Refused(failure(4,3,4,a+28))};if !(39_994..=48_312).contains(&total){return ProcessOutcome::Refused(failure(4,3,4,a+28))}
-    let admitted_snapshot=match validate_descriptors(tfd,afd,efd,total,a+8){Ok(v)=>v,Err(f)=>return ProcessOutcome::Refused(f)};
+    let total=match u32b(&header,10){Some(v)=>v as usize,None=>return ProcessOutcome::Refused(failure(4,3,4,a+28))};if total!=candidate_total{return ProcessOutcome::Refused(failure(4,3,4,a+28))}
     let mut bytes=vec![0u8;total];bytes[..14].copy_from_slice(&header);if read_exact_at(&tuple,&mut bytes[14..],14).is_err(){return ProcessOutcome::Refused(failure(4,4,4,a+14+total as u64))}
     let mut trailing=[0u8;1];match tuple.read_at(&mut trailing,total as u64){Ok(0)=>(),Ok(_)=>return ProcessOutcome::Refused(failure(4,5,4,a+15+total as u64)),Err(_)=>return ProcessOutcome::Refused(failure(12,4,5,a+14+total as u64))}
     let b=a+18+2*total as u64-32;let q=sha(&bytes[..total-32]);if q!=bytes[total-32..]{let mut f=failure(5,1,5,b);f.memory=4_096;return ProcessOutcome::Refused(f)}
