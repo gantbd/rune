@@ -345,11 +345,11 @@ let emit_program () =
   let sink = Chunk_sink.create () in
   let hash_rows = [|
     (0,2,4,1,11,3,4,0,zero_ranges [704,16]); (1,2,4,1,12,4,5,1,zero_ranges []);
-    (2,2,4,12,12,4,5,2,zero_ranges []); (3,2,4,6,10,4,5,3,zero_ranges [])
+    (2,2,4,12,12,4,5,2,zero_ranges []); (3,2,4,7,10,4,5,3,zero_ranges [])
   |] in
   let writes = [|
-    (0,1,1,2,1,9); (1,2,3,2,1,23); (2,4,5,2,1,27); (3,6,7,1,1,26);
-    (4,1,41,3,1,0); (5,8,10,3,1,1); (6,48,10,3,1,2); (7,49,10,3,1,3)
+    (0,1,2,2,1,9); (1,3,4,2,1,23); (2,5,6,2,1,27); (3,7,8,1,1,26);
+    (4,2,41,3,1,0); (5,9,10,3,1,1); (6,48,10,3,1,2); (7,49,10,3,1,3)
   |] in
   let scalar_value id = let (_,_,_,_,_,literal,_,_) = scalars.(id) in literal in
   let coverage = Buffer.create 128 in Buffer.add_string coverage "RUNECV02"; add_u16 coverage 8;
@@ -422,7 +422,7 @@ let chunk_table_digest metadata =
   Incremental_sha256.finalize state
 
 let constructor_authority =
-  digest_hex "e11d906d4f3d9157234313f734353fea49f19fb649a0e379a79402ff5ca73843"
+  digest_hex "8f37b7f48719cae125dd3cc37cc34af096f4662f62d3bd77b0fd97cf45c95c00"
 
 type admitted = { slots : bytes array; program_sha : string; receipt_bytes : string }
 type outcome = Admitted of admitted | Refused of string | Evidence_unavailable
@@ -441,8 +441,8 @@ type source = {
   chunks : chunk_source array;
 }
 
-let expected_program_sha = digest_hex "c5e809c14c4fd1757aea4c21128c2b9f21f374fa3a2895076a3c12c41174619c"
-let expected_table_sha = digest_hex "8474640401a8f1e069e484630c979c2eb5f3d96dd9cdc85e119a340e32834dbb"
+let expected_program_sha = digest_hex "c55066e48239f1726dde74f88e305df05c358ff4705675219e3869606a523170"
+let expected_table_sha = digest_hex "0831948e5541c1dc1dfd8cf27d111ece8570fb2098cdb7221e27a023dc40f7df"
 
 let read_slot slots offset =
   let chunk = offset / 4096 and within = offset mod 4096 in
