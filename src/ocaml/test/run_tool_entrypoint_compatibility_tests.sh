@@ -12,21 +12,16 @@ rune="$root/bin/rune"
 invoke="$root/bin/invoke"
 scry="$ocaml/_build/default/scry.exe"
 p1="$ocaml/_build/default/p1/finite_input_p1.exe"
-engrave="$root/bin/engrave"
-smith="$root/src/rust/target/debug/smith"
 law="$root/req/finite-input-design-v1.md"
 wrong_law="$root/req/finite-input-code-v1.md"
 ir="$root/src/ocaml/test/fixtures/finite-input-p0/expected/rune-finite-input-code-v1.semantic-ir.sexp"
 valid="$root/fsm/toolchain-hardening.machine.rune"
 invalid="$root/src/ocaml/test/fixtures/finite-input-p0/hostile/missing-input-cost.semantic-ir.sexp"
-smith_fmt_input="$root/src/ocaml/test/fixtures/tool-entrypoint/smith-fmt-v1.input.rune"
-smith_fmt_stdout="$root/src/ocaml/test/fixtures/tool-entrypoint/smith-fmt-v1.stdout"
-smith_fmt_stderr="$root/src/ocaml/test/fixtures/tool-entrypoint/smith-fmt-v1.stderr"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe ./p1/finite_input_p1.exe ./p1/invoke.exe)
-(cd "$root/src/rust" && cargo build -p smith --bin smith)
+(cd "$root/src/rust" && cargo build -p shared)
 (cd "$root" && make link)
 cp "$invalid" "$tmp/invalid.rune"
 
@@ -137,21 +132,9 @@ compare_input phase-refused '{"bytesHex":"00"}' decode-phase --stage0-law "$law"
 # Transport/law refusal remains byte-identical after exec replacement.
 compare_input wrong-law '{}' decode --stage0-law "$wrong_law"
 
-# The direct Engrave compatibility entrypoint remains an exact filesystem alias
-# to the unchanged Smith executable; canonical Rune Engrave no longer aliases it.
-test "$(readlink "$engrave")" = "../src/rust/target/debug/smith"
-set +e
-"$smith" fmt "$smith_fmt_input" --stdout >"$tmp/smith.out" 2>"$tmp/smith.err"
-smith_status=$?
-"$engrave" fmt "$smith_fmt_input" --stdout >"$tmp/engrave.out" 2>"$tmp/engrave.err"
-engrave_status=$?
-set -e
-test "$smith_status" -eq 0
-cmp "$tmp/smith.out" "$smith_fmt_stdout"
-cmp "$tmp/smith.err" "$smith_fmt_stderr"
-test "$engrave_status" -eq "$smith_status"
-cmp "$tmp/engrave.out" "$tmp/smith.out"
-cmp "$tmp/engrave.err" "$tmp/smith.err"
+# Smith and the direct engrave entrypoint are retired to archive/; `rune engrave` is canonical.
+test ! -e "$root/bin/smith"
+test ! -e "$root/bin/engrave"
 
 "$rune" --help >"$tmp/rune-help.out"
 grep -q '^  rune scry SOURCE \[-o OUTPUT\]$' "$tmp/rune-help.out"
