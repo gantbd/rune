@@ -67,11 +67,23 @@ Weave computes these from the table and binds them into the object; Invoke and e
 
 - for each edge, in authored order, the exact ordered list of exchange descriptors the machine can put to a Maybe port (precondition, conditions, DNF literals, invoke, postcondition), plus the chooser candidate sets that are statically possible.
 
-Both are identity-bound by digest in the result lineage. A certificate or plan that disagrees with the table refuses admission.
+Both are identity-bound by digest in the result lineage. A certificate or plan that disagrees with the table refuses admission. The certificate's maxima are exactly the bounds of the L16 USE resources (states, edges, exchanges, work units, effects per step), so saturation is always measured against a pre-known number.
 
 ## Bounds (proposed)
 
 4095 states and edges; 64 conditions; criteria of at most 8 terms of 8 literals; at most 8 effects per edge; invoke depth at most 8 and at most 64 machines in a closure; one transcript of at most the maximum exchanges the certificate names.
+
+## One kernel
+
+Oracle L10 forbids a duplicated kernel. `machine-kernel-v1`, Actor Profile v1, and `rust-machine-v1` currently implement overlapping step semantics. Under v2 the machine kernel's `step` is the single core; the Actor Profile transcript (Evaluate, SettleInvocation, Choose) is an adapter that turns an ordered, descriptor-bound transcript into the kernel's Boolean inputs and back into a result. v1 remains the reference for the cases it covers: the v2 kernel must agree with it exactly on every v1-admitted machine and transcript, and v1's refusals remain refusals. No second step function is admitted.
+
+## Oracle alignment
+
+- **L09/L14.** Invoke and Engrave of this profile become Implemented only through the Oracle's capability statement, after review; until then the profile is design-only. Self-hosting remains Deferred and is defined as the controller model: the engraved lifecycle FSM decides, the host tools supply Boolean facts.
+- **L10.** Total, bounded, deterministic, complete input, exact first refusal, no repair, one kernel.
+- **L11.** Maybe investigates and proposes (answers, chooses among eligible candidates) but never chooses a Boolean decode; Mu authorizes but cannot change bytes, bounds, or capability facts, so the certificate is authoritative. Finite obligations survive each phase: the question plan carries every obligation digest from Scry through Weave to Invoke and Engrave.
+- **L15.** Guards, gates, conditions, effects, and invoke are semantic: enforced or refused, never ignored. A native image that cannot be faithful refuses.
+- **L16.** Every attempt settles at one FSM terminal state with RED per edge and USE per bounded resource against the certificate; telemetry never decides an outcome.
 
 ## Equivalence law
 
@@ -85,4 +97,4 @@ No evaluation of truth, no performing effects, no waiting or retry or persistenc
 
 1. Whether the question plan and certificate are part of the Oracle's capability statement or stay per-object.
 2. Whether `relations` may later be admitted with a pre-known reach bound, or remain outside the Boolean rail.
-3. Whether a derived rung that differs from an authored rung refuses at Weave (recommended) or the authored rung wins.
+3. Nothing about the rung: a derived rung that differs from an authored rung refuses at Weave. Oracle L10 and L15 forbid repair, normalization, and approximation, so the authored rung never silently wins.

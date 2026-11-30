@@ -22,7 +22,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (entry naming guidance "L06 exact longest suffix selects kind without content sniffing: .rune source .rune.ir typed IR and .rune.obj neutral bytecode object; x.rune becomes x.rune.ir then x.rune.obj and explicit -o changes only the current final phase output")
     (entry custody guidance "L07 absent outputs publish atomically without replacement; existing outputs are independently recomputed or validated and only exact bytes reuse; conflict refuses without overwrite; completed IR and object checkpoints survive downstream refusal and paths never enter semantic identity")
     (entry engrave guidance "L08 canonical rune engrave is the native-binary exit: from source or typed IR with explicit profile and entry it composes Scry and Weave once each and creates or validates the intermediates, and its final phase consumes only a self-bound .rune.obj to target a native Rune executable; choosing Engrave is choosing native over a language target, which is selected at Weave from .rune.ir; a language toolchain is not Engrave; the Implemented cells are target aarch64-apple-darwin-bcm4-literal-v1 for a LiteralStatic BCM4 object and target aarch64-apple-darwin-machine-kernel-v1 for a machine-kernel-v1 object and target aarch64-apple-darwin-domain-native-v1 for a domain-native-v1 object, and everywhere else Engrave is Held and refuses MissingObjectEngraveImplementation or the frozen child refusal with zero final artifact; Engrave never falls back to Smith another evaluator another target or host inference")
-    (entry invoke guidance "L09 Invoke interprets only admitted slices finite-input-v1 Actor Profile v1 and BCM4 over a .rune.obj; general Invoke is not operational and these slices cannot be misrepresented as the complete neutral-object runtime")
+    (entry invoke guidance "L09 Invoke interprets only admitted slices finite-input-v1 Actor Profile v1 BCM4 and the machine-kernel-v1 table step over a .rune.obj; general Invoke is not operational and these slices cannot be misrepresented as the complete neutral-object runtime")
     (entry boolean guidance "L10 Boolean law requires total bounded deterministic complete-input behavior exact first refusal zero partial phase output checked arithmetic and no normalization repair fallback content inference profile inference or duplicated kernel")
     (entry epistemic guidance "L11 Maybe may investigate and propose but cannot choose a Boolean decode; Mu is explicit human authorization and cannot change bytes bounds or capability facts; Holofractal preservation means finite obligations survive each admitted phase and does not claim unbounded recursion")
     (entry safe-use guidance "L12 bind this Oracle identity then supply exact profile and entry and any target for every Weave route and the exact target for every Engrave; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability; a Deferred or Held route must be expected to refuse")
@@ -41,7 +41,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
 |}
 
 let authority_digest =
-  "cbef3ec7a8ebfeff18acf6af350409de09610963bcdefad61c819e99a7f5c52f"
+  "873f28bf992804d1860ca1a5572d529dd3723b5c22160a0426784405391581c5"
 
 let tool_authority = "b3a6d5b63a762f545a5b70731b14f26b0b8df7ec"
 
