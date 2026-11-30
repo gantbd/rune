@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-oracle test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-actor-profile-v1-mutations test-actor-profile-v1-release test-native-aot-spike clean clean-links
+.PHONY: help build rust ocaml link self-assess test-oracle test-lifecycle test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-actor-profile-v1-mutations test-actor-profile-v1-release test-native-aot-spike clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -17,8 +17,9 @@ help:
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 	@echo "Qualification:"
 	@echo "  make test-tool-entrypoints  verify rune scry/invoke/engrave routing parity"
+	@echo "  make test-lifecycle         verify Weave composition, BCM4 ObjectInvoke, and literal native Engrave"
 	@echo "  make test-oracle            verify the exact Rune Oracle v7 authority and receipts"
-	@echo "  make test-scry-stdin        verify exact validation over non-seekable stdin"
+	@echo "  make test-scry-file-profile        verify bounded regular-file Scry custody, reuse, conflict, and refusals"
 	@echo "  make test-flow-export       qualify the closed flow projection fixtures"
 	@echo "  make test-language-grammar  qualify isolated accepted-dialect fixtures"
 	@echo "  make test-smith-roundtrip   verify presentation roundtrip on isolated fixtures"
@@ -33,7 +34,12 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-tool-entrypoints test-oracle test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1
+	$(MAKE) test-tool-entrypoints test-oracle test-lifecycle test-scry-file-profile test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1
+
+test-lifecycle:
+	sh $(OCAML_DIR)/test/run_composition_facade_v1_tests.sh
+	sh $(OCAML_DIR)/test/run_bcm4_object_invoke_v1_tests.sh
+	sh $(OCAML_DIR)/test/run_bcm4_literal_native_v1_tests.sh
 
 test-oracle:
 	sh $(OCAML_DIR)/test/run_oracle_core_v7_tests.sh
@@ -41,8 +47,8 @@ test-oracle:
 test-tool-entrypoints:
 	sh $(OCAML_DIR)/test/run_tool_entrypoint_compatibility_tests.sh
 
-test-scry-stdin:
-	sh $(OCAML_DIR)/test/run_scry_stdin_tests.sh
+test-scry-file-profile:
+	sh $(OCAML_DIR)/test/run_scry_file_profile_v1_tests.sh
 
 test-flow-export:
 	sh $(OCAML_DIR)/test/run_flow_export_tests.sh

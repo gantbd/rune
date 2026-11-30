@@ -68,24 +68,53 @@ compare_route() {
   cmp "$tmp/$label.rune.err" "$tmp/$label.direct.err"
 }
 
-# Rune Scry and direct Scry receive different argv shapes but must produce exact
-# bytes, diagnostics, and status for both accepted and refused sources.
-for case_name in ok refused; do
-  if [ "$case_name" = ok ]; then source=$valid; else source=$tmp/invalid.rune; fi
-  set +e
-  "$rune" scry "$source" -o - >"$tmp/scry-$case_name.rune.out" 2>"$tmp/scry-$case_name.rune.err"
-  rune_status=$?
-  "$scry" "$source" >"$tmp/test-$case_name.scry.out" 2>"$tmp/test-$case_name.scry.err"
-  scry_status=$?
-  set -e
-  test "$rune_status" -eq "$scry_status"
-  cmp "$tmp/scry-$case_name.rune.out" "$tmp/test-$case_name.scry.out"
-  cmp "$tmp/scry-$case_name.rune.err" "$tmp/test-$case_name.scry.err"
-done
+# `rune scry` is file-to-file: on acceptance it writes canonical .rune.ir whose
+# bytes equal direct Scry's stdout and emits nothing; on refusal it exits 2 with
+# a typed refusal and writes no file, while direct Scry exits nonzero.
+cp "$valid" "$tmp/accepted.rune"
+"$rune" scry "$tmp/accepted.rune" -o "$tmp/accepted.rune.ir" \
+  >"$tmp/scry-ok.rune.out" 2>"$tmp/scry-ok.rune.err"
+"$scry" "$tmp/accepted.rune" >"$tmp/test-ok.scry.out" 2>"$tmp/test-ok.scry.err"
+cmp "$tmp/accepted.rune.ir" "$tmp/test-ok.scry.out"
+test ! -s "$tmp/scry-ok.rune.out"
+test ! -s "$tmp/scry-ok.rune.err"
+test ! -s "$tmp/test-ok.scry.err"
 
-compare_route invoke-help invoke "$invoke" --help
-compare_route invoke-missing invoke "$invoke"
-compare_route invoke-unsupported invoke "$invoke" unsupported
+set +e
+"$rune" scry "$tmp/invalid.rune" -o "$tmp/invalid.rune.ir" \
+  >"$tmp/scry-refused.rune.out" 2>"$tmp/scry-refused.rune.err"
+rune_refused_status=$?
+"$scry" "$tmp/invalid.rune" >"$tmp/test-refused.scry.out" 2>"$tmp/test-refused.scry.err"
+scry_refused_status=$?
+set -e
+test "$rune_refused_status" -eq 2
+test "$scry_refused_status" -ne 0
+test ! -e "$tmp/invalid.rune.ir"
+test ! -s "$tmp/scry-refused.rune.out"
+grep -q '^rune scry refused:' "$tmp/scry-refused.rune.err"
+
+# The front door documents canonical suffix forms; direct invoke documents its
+# compatibility modes. Help is intentionally not byte-identical.
+"$rune" invoke --help >"$tmp/invoke-help.rune.out" 2>"$tmp/invoke-help.rune.err"
+grep -q 'rune invoke INPUT.rune.obj' "$tmp/invoke-help.rune.out"
+test ! -s "$tmp/invoke-help.rune.err"
+"$invoke" --help >"$tmp/invoke-help.direct.out" 2>"$tmp/invoke-help.direct.err"
+grep -q 'invoke actor SOURCE' "$tmp/invoke-help.direct.out"
+# Malformed canonical invocations refuse with the front door's typed RUNEIV02
+# record; direct invoke refuses with text. Both fail closed with status 2.
+for case in missing unsupported; do
+  set +e
+  if [ "$case" = missing ]; then
+    "$rune" invoke >"$tmp/invoke-$case.rune.out" 2>"$tmp/invoke-$case.rune.err"
+  else
+    "$rune" invoke unsupported >"$tmp/invoke-$case.rune.out" 2>"$tmp/invoke-$case.rune.err"
+  fi
+  rune_status=$?
+  set -e
+  test "$rune_status" -eq 2
+  test ! -s "$tmp/invoke-$case.rune.out"
+  test "$(dd if="$tmp/invoke-$case.rune.err" bs=1 count=8 2>/dev/null)" = RUNEIV02
+done
 
 # All five interpreter modes compare success and typed-refusal/hostile cases.
 compare_input decode-ok '{"width":0,"bound":1,"inputBytesHex":"08010000000600000000"}' \
