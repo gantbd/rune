@@ -245,12 +245,14 @@ let weave_to_path ~profile ~entry ir destination =
       let arguments = [ "--profile"; profile; "--entry"; entry; "-o"; scratch; ir ] in
       let phase =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.execute arguments
+        else if String.equal profile Domain_native.profile_id then Domain_native.execute arguments
         else Weave_core.execute arguments
       in
       if phase.status <> 0 then
         stop ~stdout_bytes:phase.stdout_bytes ~stderr_bytes:phase.stderr_bytes phase.status;
       let maximum =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.max_object
+        else if String.equal profile Domain_native.profile_id then Domain_native.max_object
         else Weave_core.max_object
       in
       let object_bytes = read "weave" ~maximum scratch in
@@ -793,10 +795,65 @@ let run_native_machine_engrave ~scry_path command =
   Observation.advance "image-settled";
   { status = 0; stdout_bytes = ""; stderr_bytes = pre_stderr }
 
+(* Engrave over a domain-native-v1 object (fsm/rune-engrave-domain-native-v1). The
+   object is inspected, which re-admits the domain; the executable is compiled from the
+   admitted domain alone. *)
+let run_native_domain_engrave ~scry_path command =
+  let kind =
+    match classify command.native_input with
+    | Some kind -> kind
+    | None -> error "engrave" "InputSuffixMismatch" "use-rune-ir-or-object-input"
+  in
+  let object_path, pre_stderr =
+    match (kind, command.native_profile, command.native_entry) with
+    | (Source | Typed_ir as input_kind), Some profile, Some entry ->
+        if profile <> Domain_native.profile_id then
+          error "engrave" "UnsupportedProfileOrEntry" "use-domain-native-v1";
+        let ir = ensure_ir ~scry_path command.native_input input_kind in
+        let object_path = derive_object ir in
+        (object_path, weave_to_path ~profile ~entry ir object_path)
+    | Neutral_object, None, None -> (command.native_input, "")
+    | (Source | Typed_ir), _, _ ->
+        error "engrave" "InvocationMalformed" "provide-profile-and-entry"
+    | Neutral_object, _, _ ->
+        error "engrave" "InvocationMalformed" "object-is-self-bound"
+  in
+  let destination =
+    match command.native_output with
+    | Some path -> path
+    | None -> derive_final command.native_input kind
+  in
+  if destination = "" || destination = "-" || String.length destination > 4096 then
+    error "engrave" "OutputSuffixMismatch" "use-file-output";
+  let bytes = read "engrave" ~maximum:Domain_native.max_object object_path in
+  let domain, ir =
+    match Domain_native.inspect_object bytes with
+    | Ok value -> value
+    | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-domain-native-object"
+  in
+  Observation.advance "object-verified";
+  Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex (Finite_input_sha256.digest ir));
+  Observation.use ~name:"functions" ~used:(List.length domain.Rust_domain_projection.funcs)
+    ~maximum:Domain_native.max_functions;
+  let image =
+    try
+      Domain_native.image ~domain ~object_sha:(Finite_input_sha256.digest bytes)
+        ~fsm_digest:Domain_native.engrave_digest
+    with Rust_machine_projection.Refuse reason ->
+      let code, orientation = Rust_machine_projection.refusal_code reason in
+      error "engrave" code orientation
+  in
+  Observation.advance "image-built";
+  publish_executable_or_reuse "engrave" ~maximum:Domain_native.max_image destination image;
+  Observation.advance "image-settled";
+  { status = 0; stdout_bytes = ""; stderr_bytes = pre_stderr }
+
 let run_native_engrave ~scry_path arguments =
   let command = parse_native_engrave arguments in
   if command.native_target = Native_machine_image.target then
     run_native_machine_engrave ~scry_path command
+  else if command.native_target = Domain_native.target then
+    run_native_domain_engrave ~scry_path command
   else
   let kind =
     match classify command.native_input with

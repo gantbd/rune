@@ -110,9 +110,11 @@ let bind_stream =
 (* Largest image: a 4095 edge table. *)
 let max_image = 4 * 16384 + 1024
 
-let encode ~table ~object_sha ~fsm_digest =
-  let tbl = table_bytes table in
-  let const = tbl ^ lineage ~object_sha ~fsm_digest in
+(* The one Mach-O and ad hoc signature builder, shared by every native cell. [table_patch]
+   is (adrp index, add index) of an instruction pair that addresses the start of
+   [const]; the GOT loads at [got_adrps] address read, write, and exit. *)
+let build ~identity ~program ~got_adrps ~table_patch ~const =
+  let program_bytes = 4 * Array.length program in
   let const_offset = round_up (text_offset + program_bytes) 16 in
   let text_size = round_up (const_offset + String.length const) page in
   let base = 0x1_0000_0000L in
@@ -175,10 +177,13 @@ let encode ~table ~object_sha ~fsm_digest =
       let here = text_offset + (4 * index) in
       let word =
         if List.mem index got_adrps then adrp 16 (page_of text_size) (page_of here)
-        else if index = table_adrp then adrp 7 (page_of const_offset) (page_of here)
-        else if index = table_add then
-          Int32.logor 0x910000e7l (Int32.of_int ((const_offset land 0xfff) lsl 10))
-        else word
+        else
+          match table_patch with
+          | Some (adrp_index, _) when index = adrp_index ->
+              adrp 7 (page_of const_offset) (page_of here)
+          | Some (_, add_index) when index = add_index ->
+              Int32.logor 0x910000e7l (Int32.of_int ((const_offset land 0xfff) lsl 10))
+          | _ -> word
       in
       set_u32le image here word)
     program;
@@ -212,3 +217,7 @@ let encode ~table ~object_sha ~fsm_digest =
       (Finite_input_sha256.digest (Bytes.sub_string image start length))
   done;
   Bytes.unsafe_to_string image
+
+let encode ~table ~object_sha ~fsm_digest =
+  build ~identity ~program ~got_adrps ~table_patch:(Some (table_adrp, table_add))
+    ~const:(table_bytes table ^ lineage ~object_sha ~fsm_digest)

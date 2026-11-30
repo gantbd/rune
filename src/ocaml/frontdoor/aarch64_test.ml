@@ -1,0 +1,59 @@
+(* Prints "assembly|word" for every encoder, so a test can assemble the text with the
+   system assembler and compare word for word. *)
+module A = Aarch64
+
+let show text word = Printf.printf "%s|%08lx\n" text word
+
+let () =
+  List.iter
+    (fun (text, word) -> show text word)
+    [ ("movz x3, #513", A.movz ~rd:3 ~imm:513 ~shift:0);
+      ("movz x3, #513, lsl #16", A.movz ~rd:3 ~imm:513 ~shift:16);
+      ("movk x7, #65535, lsl #48", A.movk ~rd:7 ~imm:65535 ~shift:48);
+      ("mov w4, #9", A.mov_w ~rd:4 ~imm:9);
+      ("mov x2, x0", A.mov ~rd:2 ~rm:0);
+      ("mov x29, sp", A.mov_fp_sp);
+      ("mov sp, x29", A.mov_sp_fp);
+      ("add sp, sp, #32", A.add_sp ~imm:32);
+      ("sub sp, sp, #96", A.sub_sp ~imm:96);
+      ("sub x1, x29, #96", A.sub_imm ~rd:1 ~rn:29 ~imm:96);
+      ("add x11, x7, #4", A.add_imm ~rd:11 ~rn:7 ~imm:4);
+      ("cmp x0, x2", A.cmp_reg ~rn:0 ~rm:2);
+      ("cmp x19, #2", A.cmp_imm ~rn:19 ~imm:2);
+      ("cset x0, eq", A.cset ~rd:0 ~cond:A.eq);
+      ("cset x0, lo", A.cset ~rd:0 ~cond:A.lo);
+      ("cset x1, lo", A.cset ~rd:1 ~cond:A.lo);
+      ("cset x1, hs", A.cset ~rd:1 ~cond:A.hs);
+      ("cset x0, hi", A.cset ~rd:0 ~cond:A.hi);
+      ("cset x0, ls", A.cset ~rd:0 ~cond:A.ls);
+      ("adds x0, x0, x2", A.adds ~rd:0 ~rn:0 ~rm:2);
+      ("subs x0, x0, x2", A.subs ~rd:0 ~rn:0 ~rm:2);
+      ("and x0, x0, x2", A.and_ ~rd:0 ~rn:0 ~rm:2);
+      ("orr x0, x0, x2", A.orr ~rd:0 ~rn:0 ~rm:2);
+      ("orr x20, x1, x0, lsl #8", A.orr_lsl ~rd:20 ~rn:1 ~rm:0 ~amount:8);
+      ("eor x0, x0, #1", A.eor_one ~rd:0 ~rn:0);
+      ("rev x0, x0", A.rev ~rd:0 ~rn:0);
+      ("stp x0, x1, [sp, #-16]!", A.stp_push ~rt:0 ~rt2:1);
+      ("ldp x0, x1, [sp], #16", A.ldp_pop ~rt:0 ~rt2:1);
+      ("ldp x0, x1, [x29, #-48]", A.ldp ~rt:0 ~rt2:1 ~rn:29 ~imm:(-48));
+      ("ldp x0, x1, [x29, #128]", A.ldp ~rt:0 ~rt2:1 ~rn:29 ~imm:128);
+      ("stp x29, x30, [sp, #-16]!", A.stp_fp_lr_push);
+      ("ldp x29, x30, [sp], #16", A.ldp_fp_lr_pop);
+      ("ldur x0, [x29, #-94]", A.ldur ~rt:0 ~rn:29 ~imm:(-94));
+      ("stur x0, [x29, #-95]", A.stur ~rt:0 ~rn:29 ~imm:(-95));
+      ("ldurb w0, [x29, #-96]", A.ldurb ~rt:0 ~rn:29 ~imm:(-96));
+      ("sturb w2, [x29, #-96]", A.sturb ~rt:2 ~rn:29 ~imm:(-96));
+      ("ldr x16, [x16, #16]", A.ldr_got ~rt:16 ~rn:16 ~slot:2);
+      ("blr x16", A.blr ~rn:16);
+      ("ret", A.ret);
+      ("brk #0", A.brk) ];
+  (* labelled forms: forward and backward targets of known distance *)
+  let words =
+    A.assemble
+      [ A.B "f"; A.Bl "f"; A.Bcond (A.ne, "f"); A.Cbz (1, "f"); A.Cbnz (2, "f");
+        A.I A.ret; A.Label "f"; A.Bcond (A.hs, "f"); A.B "f" ]
+  in
+  let texts =
+    [ "b .+24"; "bl .+20"; "b.ne .+16"; "cbz x1, .+12"; "cbnz x2, .+8"; "ret"; "b.hs .+0"; "b .-4" ]
+  in
+  List.iteri (fun i t -> show t words.(i)) texts
