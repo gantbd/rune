@@ -9,7 +9,7 @@
     (why "the target shape needs one agreed topology before any projection or Engrave capability is implemented")
     (how "preserve v1 through v5 laws; settle IR once; route Weave by explicit target; refuse Deferred and Held routes")
     (extent "topology and status only; no new child capability is admitted by this machine")
-    (examples "x.rune to x.rune.ir to x.rune.obj" "weave with a language target is held while Deferred" "engrave of the literal cell completes" "engrave of any other cell is held"))
+    (examples "x.rune to x.rune.ir to x.rune.obj" "weave with the rust target projects a machine" "weave with any other language target is held while Deferred" "engrave of the literal cell completes" "engrave of any other cell is held"))
   (initial authority-unbound)
 
   (state authority-unbound
@@ -26,7 +26,7 @@
       (what "bound status state") (when "authority validates") (where "entry")
       (why "status gates topology and direction is never capability")
       (how "closed status vocabulary Implemented Held Deferred") (extent "one authority")
-      (examples "Scry Implemented, literal Engrave cell Implemented, projection Deferred, other Engrave Held")))
+      (examples "Scry Implemented, literal Engrave cell Implemented, rust machine projection Implemented, other projections Deferred, other Engrave Held")))
 
   (state ir-branch
     (rosetta (intent "hold one settled canonical typed IR as the branch point") (values exact-identity one-kernel)
@@ -52,6 +52,14 @@
       (how "ResidualPlan once then TargetCodec once then atomic custody") (extent "one executable")
       (examples "x.rune.obj to a 33025-byte arm64 Mach-O")))
 
+  (state projected
+    (rosetta (intent "settle one native language projection") (values atomicity exact-identity)
+      (outcomes "one Rust module and its receipt in an output directory") (who "Weave projection custody")
+      (what "projection success terminal") (when "the Implemented rust-machine-v1 projection completes")
+      (where "output directory") (why "a language projection is a distinct exit from the neutral object")
+      (how "rune-weave-project-rust-v1: admit canonical actor IR, derive names, emit, publish module then receipt")
+      (extent "one module and one receipt") (examples "out/door.rs and out/door.projection.receipt")))
+
   (state operation-complete
     (rosetta (intent "settle one successful parent prefix") (values atomicity)
       (outcomes "durable IR or object checkpoint") (who "parent")
@@ -65,7 +73,7 @@
       (what "HOLD terminal") (when "authority, input, target, or capability does not admit the route")
       (where "current boundary") (why "no fallback")
       (how "typed refusal") (extent "one terminal")
-      (examples "language target while Deferred" "Engrave outside the literal cell")))
+      (examples "Deferred language target" "domain IR projection" "Engrave outside the literal cell")))
 
   (edge (from authority-unbound) (to authority-bound)
     (rosetta (intent "bind v6 topology authority") (values exact-authority)
@@ -73,7 +81,7 @@
       (when "Oracle v7 and v5 predecessor validate") (where "entry")
       (why "topology must be exact before any child runs") (how "decode once")
       (extent "one operation") (examples "status table bound"))
-    (precondition "RuneParentLifecycleV5 and RUNECP01 through RUNECP05 remain immutable and are never decoded as v6. DEV status vocabulary is closed to Implemented Held and Deferred. The bound table is Scry Implemented, Weave neutral BCM4 Implemented, BCM4 Invoke Implemented (named ObjectInvoke in the immutable v1 through v5 manifests), Engrave of a LiteralStatic BCM4 object to the native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 Implemented, Weave language projection Deferred, every other Engrave Held. Oracle v7 L14 is the only capability statement; direction is never capability."))
+    (precondition "RuneParentLifecycleV5 and RUNECP01 through RUNECP05 remain immutable and are never decoded as v6. DEV status vocabulary is closed to Implemented Held and Deferred. The bound table is Scry Implemented, Weave neutral BCM4 Implemented, BCM4 Invoke Implemented (named ObjectInvoke in the immutable v1 through v5 manifests), Engrave of a LiteralStatic BCM4 object to the native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 Implemented, Weave target rust over machine IR Implemented (rust-machine-v1), every other Weave language target and domain IR projection Deferred, every other Engrave Held. Oracle v7 L14 is the only capability statement; direction is never capability."))
 
   (edge (from authority-bound) (to ir-branch)
     (rosetta (intent "settle canonical IR once") (values one-kernel exact-identity)
@@ -101,14 +109,22 @@
       (extent "one terminal") (examples "x.rune.obj durable"))
     (precondition "Invoke selects only admitted slices finite-input-v1 Actor Profile v1 and BCM4 over a .rune.obj; general Invoke is not operational. Native executable output is not produced by this edge."))
 
+  (edge (from ir-branch) (to projected)
+    (rosetta (intent "project machine IR to Rust through Weave") (values one-kernel exact-identity honest-capability)
+      (outcomes "a Rust module and receipt bound to the exact IR") (who "Weave projection")
+      (what "language projection") (when "target rust is requested over canonical machine IR with an output directory")
+      (where "Weave boundary") (why "the fork from .rune.ir to a language is a Weave target") (how "rune-weave-project-rust-v1")
+      (extent "one module") (examples "rune weave --target rust --out-dir D x.rune.ir"))
+    (precondition "Only target rust over typed actor IR selects this edge, with an explicit --out-dir and no --profile or --entry; the target names the closed profile rust-machine-v1. The projection, naming, receipt, and custody laws are those of fsm/rune-weave-project-rust-v1.machine.rune. The IR checkpoint is retained. The native toolchain (rustc, cargo) is DEV-unpinned and outside Rune proof; Rune binds only the projected source identity and target. Smith is retired to archive and no route may call it."))
+
   (edge (from ir-branch) (to held)
-    (rosetta (intent "hold an explicit language target while projection is Deferred") (values fail-closed honest-capability)
+    (rosetta (intent "hold every language projection outside the Implemented rust machine cell") (values fail-closed honest-capability)
       (outcomes "settled IR retained and zero projection output") (who "Weave dispatcher")
-      (what "projection HOLD") (when "a target other than the neutral route is requested")
-      (where "Weave boundary") (why "direction is not capability")
+      (what "projection HOLD") (when "a language other than rust, or a non-machine IR head, is requested")
+      (where "Weave boundary") (why "only the rust machine projection is Implemented")
       (how "typed refusal before projection work") (extent "one request")
-      (examples "rune weave --target rust --out-dir out/ x.rune.ir"))
-    (precondition "While language projection is Deferred, any explicit language target refuses with the IR checkpoint retained. When a successor admits projection, the projection output form is an explicit output directory, the projected source identity and target are bound, and the language's native toolchain is DEV-unpinned and outside Rune proof. Smith is retired to archive and no route may call it; projection is a native Weave output. No fallback to Smith, another evaluator, or host inference."))
+      (examples "rune weave --target go --out-dir D x.rune.ir" "domain IR with target rust"))
+    (precondition "A target outside the closed table {rust} refuses UnsupportedTarget; a non-actor IR head such as domain or domain-test refuses UnsupportedIrHead while its projection is Deferred. Settled IR checkpoints are retained. No fallback to Smith, another generator, or host inference."))
 
   (edge (from object-settled) (to engraved)
     (rosetta (intent "engrave the Implemented literal cell") (values atomicity exact-identity honest-capability)

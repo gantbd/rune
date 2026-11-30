@@ -67,14 +67,14 @@
       (who "IR validator") (what "IR admission") (when "IR head is actor and its structure validates") (where "IR boundary")
       (why "the receipt binds the exact IR") (how "read once; parse one S-expression; validate structure and bounds") (extent "one IR")
       (examples "door.machine.rune.ir"))
-    (precondition "The input is a regular file of at most 262144 bytes that parse as exactly one S-expression of the typed actor IR form Scry emits for a machine; head actor. Re-deriving the IR by running Scry on the embedded rune-source is a later hardening and is not claimed by version one; the receipt binds the exact IR bytes by sha256. At most 256 states and 1024 events; every identifier is 1 to 64 bytes of ASCII lowercase letters digits hyphen and underscore beginning with a letter. initial names a declared state; every transition names declared states and a declared event. Heads other than actor refuse UnsupportedIrHead; domain and domain-test IR stay Deferred."))
+    (precondition "The input is a regular file of at most 262144 bytes that equal the canonical rendering of exactly one S-expression of the typed actor IR form Scry emits for a machine; head actor. Transitions may carry further clauses such as preconditions, which do not affect the projection. Re-deriving the IR by running Scry on the embedded rune-source is a later hardening and is not claimed by version one; the receipt binds the exact IR bytes by sha256. At most 256 states, 1024 events, and 4096 transitions; every identifier is 1 to 64 bytes of ASCII letters digits hyphen and underscore beginning with a letter. A duplicate state or event, an undeclared name, or two transitions with the same from-state and event refuse IrInvalid. initial names a declared state; every transition names declared states and a declared event. Heads other than actor refuse UnsupportedIrHead; domain and domain-test IR stay Deferred."))
 
   (edge (from ir-admitted) (to emission-planned)
     (rosetta (intent "derive collision-free Rust names") (values totality) (outcomes "name table") (who "name deriver")
       (what "name derivation") (when "all names are legal and unique") (where "emitter")
       (why "Rust names must not collide or be keywords") (how "split identifier on hyphen and underscore; capitalize each part; join")
       (extent "one table") (examples "door to door module" "closed__open to ClosedOpen"))
-    (precondition "A state or event name that maps to a Rust keyword or an empty or digit-leading name refuses NameInvalid; two distinct states or two distinct events that map to the same name refuse NameCollision. The module name is the actor name with hyphens as underscores and must itself be a legal unique Rust identifier."))
+    (precondition "A state or event name that maps to a Rust keyword or an empty or digit-leading name refuses NameInvalid; two distinct states or two distinct events that map to the same name refuse NameCollision. The module name is the actor name lowercased with hyphens as underscores and refuses NameInvalid if it is a Rust keyword; a variant named Self refuses NameInvalid."))
 
   (edge (from emission-planned) (to emitted)
     (rosetta (intent "render the module and receipt deterministically") (values determinism exact-identity)

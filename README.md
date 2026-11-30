@@ -45,9 +45,8 @@ the single branch point:
 ```text
 x.rune ─scry─► x.rune.ir ─weave─► x.rune.obj ─engrave─► native Rune executable
                     │              (default, bytecode)    (literal cell Implemented)
-                    └─weave --target <lang> --out-dir D─► projected source ─► that
-                                                          language's native toolchain
-                                                          (Deferred)
+                    └─weave --target rust --out-dir D─► Rust module + receipt
+                       (Implemented for machine IR; other languages Deferred)
 ```
 
 The exit is chosen once, and only at `.rune.ir`: `rune engrave` is the
@@ -68,19 +67,35 @@ Bare `rune` and `rune --help` return the same standard help response. The direct
 `invoke` entrypoint remains a compatibility surface. `bin/scry`, Smith, and the
 direct `engrave` entrypoint are retired; `scry.exe` is a private kernel behind `rune scry`.
 
-`rune weave` requires an explicit `--profile` and `--entry`, and `rune engrave`
-requires an exact `--target`; none is ever inferred. Absent `--target` Weave emits
-the neutral `.rune.obj`.
+Status uses the closed vocabulary Implemented, Held, and Deferred (Oracle L14):
+
+| Capability | Status |
+| --- | --- |
+| Scry: `.rune` → `.rune.ir` file custody | Implemented |
+| Weave neutral route, BCM4: `.rune.ir` → `.rune.obj` | Implemented |
+| Weave `--target rust` over machine IR: Rust module + receipt (`rust-machine-v1`) | Implemented |
+| Invoke: finite-input-v1, Actor Profile v1, BCM4 over a `.rune.obj` | Implemented |
+| Engrave: LiteralStatic BCM4 `.rune.obj` → arm64 executable (`--target aarch64-apple-darwin-bcm4-literal-v1`) | Implemented |
+| Engrave: every other target or object, and untargeted Engrave | Held |
+| Weave other language targets; domain and domain-test projection | Deferred |
+| General Invoke, VM, backend breadth, release, self-hosting | Deferred |
+
+`rune weave` without `--target` requires an explicit `--profile` and `--entry` and
+emits the neutral `.rune.obj`. With `--target rust` the target names its own closed
+profile and Weave needs `--out-dir` instead; it writes `<machine>.rs` and
+`<machine>.projection.receipt` (binding target, exact IR, and output hashes) and
+compiles under `rustc -D warnings`. `rune engrave` requires an exact `--target`;
+nothing is ever inferred.
 
 Engrave is Implemented for exactly one cell: `--target aarch64-apple-darwin-bcm4-literal-v1` on a
 LiteralStatic BCM4 object, which emits an exact 33025-byte arm64 Mach-O with
-evidence and is covered by `make test-lifecycle`. Everywhere else Engrave is Held:
-untargeted Engrave refuses `MissingObjectEngraveImplementation` after the
-intermediates settle, and a ResourceDynamic object or another target refuses by
-the frozen child order, all with no final artifact. In DEV the Rust H4 evaluator's
-family pin was recomputed from the OCaml-instantiated object and awaits its
-author's confirmation. Language toolchains are outside Rune's proof and, in DEV,
-unpinned (L13). Smith is retired; language targets will be native Weave outputs
+evidence (`make test-lifecycle`). Everywhere else Engrave is Held: untargeted Engrave
+refuses `MissingObjectEngraveImplementation` after the intermediates settle, and a
+ResourceDynamic object or another target refuses by the frozen child order, all with
+no final artifact. In DEV the Rust H4 evaluator's family pin was recomputed from the
+OCaml-instantiated object and awaits its author's confirmation. Language toolchains
+are outside Rune's proof and, in DEV, unpinned (L13). Smith is retired; further
+language targets will be native Weave outputs
 ([`req/self-hosting-migration.md`](req/self-hosting-migration.md)).
 
 ## Language authority
