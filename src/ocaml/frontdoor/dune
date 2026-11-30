@@ -30,3 +30,8 @@
  (name kernel_native_vectors)
  (modules kernel_native_vectors)
  (libraries rune_frontdoor_core parsexp sexplib0))
+
+(executable
+ (name sexp_hum)
+ (modules sexp_hum)
+ (libraries parsexp sexplib0))

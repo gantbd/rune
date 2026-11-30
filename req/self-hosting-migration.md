@@ -330,3 +330,24 @@ language.
 - **D2c to D2e, remaining:** bounded sets and maps; byte arrays and literals; and cost
   certificates (an arena bound and an iteration bound per function, sealed into the object like
   the machine certificate, so exhaustion becomes a pre-known refusal and not a runtime surprise).
+
+### Progress: milestone 2 (canonical s-expressions), step 1: the executable specification
+
+`Sexplib0.Sexp.to_string_hum` is OCaml's `Format` pretty-printer (structural boxes, break hints, a
+token queue whose sizes become known lazily, a `pp_infinity` rule for pending tokens, and a forced
+break when a box opens beyond the maximum indent). `self/sexp/hum_reference.py` is a direct port of
+exactly the parts it uses, taken from the stdlib `format.ml` on disk, and it equals the real printer
+on all 118 repo IRs and on thousands of fuzzed s-expressions (nested lists, atoms that need
+escaping, multi-line atoms), checked by `run_sexp_hum_reference_tests.sh`. Design findings for the
+Rune port, recorded because they decide what the language needs:
+
+- A closed-form "size of the next chunk" is not equivalent to Format: whether a break whose
+  remaining text ends exactly at the margin is taken depends on whether the boundary token was
+  already enqueued when the break reached the front of the queue (a forced pending token is sized
+  `pp_infinity`). The port therefore reproduces the streaming queue, not an offline layout.
+- That needs in-place update of an earlier queue entry (`seq-set`), and field-precise liveness so
+  that taking a sequence field out of a state record moves it instead of cloning it (a per-variable
+  last use would clone every sequence in the state at every step).
+- The advance loop becomes a single bounded fold over a tick sequence in which each tick either
+  formats the head token (if ready) or enqueues the next event, which is the same interleaving as
+  Format's eager `advance_left` and keeps the whole pass linear.
