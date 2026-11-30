@@ -127,7 +127,16 @@ The oracle is the already-qualified Rust projection: `run_domain_native_v1_tests
 typed IR, compile the projection with rustc, and compare every function on boundary
 covering vectors; injected codegen faults (carry polarity, a field offset, a sum payload
 offset) are each killed by the suite. Every encoder is also compared with the system
-assembler (a test oracle only). Language-level gaps this exposed: the shared checker
-refuses `match` over user enums (rust-domain-v1 Deferred too). Next slices toward
-compiling the toolchain's own code: bounded collections and fold, byte-level codecs, then
-the effect ports a program needs to read files, which is where Scry-sized programs begin.
+assembler (a test oracle only). Language-level gap this exposed: the shared checker
+refuses `match` over user enums (rust-domain-v1 Deferred too).
+
+### What this is not
+
+Rune is not a general-purpose language. It is deliberately non-Turing: the `.rune` FSMs
+are the source code, and domain functions are total, bounded, non-recursive pure
+functions that an FSM's guards, effects, and obligations may call. There is no unbounded
+loop, no recursion, no ambient I/O, and no general program. "Self-hosting" therefore means
+that Rune's own lifecycle and cell machines (observation, Weave and Engrave cells, the
+parent lifecycle) run as engraved FSMs, with I/O only at the edges as ports outside Rune
+(a Maybe port with a Boolean consequence inside), never that the OCaml toolchain is
+rewritten as Rune programs. Domain slices are added only when an FSM needs them.
