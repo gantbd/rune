@@ -187,8 +187,8 @@ let admit ~entry ir =
         | _ -> refuse ord_ir)
       transition_items
   in
-  let keyed = List.map (fun e -> Printf.sprintf "%d/%d" e.source e.event) edges in
-  if not (no_duplicates keyed) then refuse ord_ir;
+  (* Parallel edges with the same source and event are carried: the caller selects an
+     edge by index, so they are distinct authored edges, not an ambiguity. *)
   let count = List.length state_ids in
   let posts = Array.make count None in
   (match clause "postconditions" items with
@@ -324,8 +324,6 @@ let decode_payload ~name payload =
   if !pos <> length then raise Malformed;
   if not (no_duplicates (Array.to_list states) && no_duplicates (Array.to_list events))
   then raise Malformed;
-  let keyed = Array.to_list (Array.map (fun e -> Printf.sprintf "%d/%d" e.source e.event) edges) in
-  if not (no_duplicates keyed) then raise Malformed;
   let table = { name; states; initial; events; rungs; posts; edges } in
   (* Canonical: the decoded table must re-encode to exactly these bytes. *)
   if not (String.equal (encode_payload table) payload) then raise Malformed;
@@ -334,10 +332,15 @@ let decode_payload ~name payload =
 let inspect_object ~profile_digest bytes =
   let length = String.length bytes in
   let ( let* ) result f = match result with Ok v -> f v | Error o -> Error o in
+  (* The kernel's identifier alphabet, not Weave's lowercase-only BCM4 entry rule. *)
   let identifier offset =
-    match Weave_core.decode_identifier bytes offset with
-    | Ok value -> Ok value
-    | Error () -> Error ()
+    if offset + 2 > length then Error ()
+    else
+      let size = Weave_core.get_u16 bytes offset in
+      if size < 1 || size > max_identifier || offset + 2 + size > length then Error ()
+      else
+        let value = String.sub bytes (offset + 2) size in
+        if legal_identifier value then Ok (value, offset + 2 + size) else Error ()
   in
   if length > max_object || length < 10 then Error ord_object
   else if String.sub bytes 0 8 <> Weave_core.object_magic || Weave_core.get_u16 bytes 8 <> 1
@@ -383,7 +386,7 @@ let inspect_object ~profile_digest bytes =
 
 (* Digest of fsm/rune-weave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let profile_digest_hex =
-  "c73dcdd7b104fbf9dd7e6c23e491eb9b9bb4c7e8ca75e4da8e7c828f84c7e2f4"
+  "207ab50555bff68f36732c068398be38bc1663a4e3f0767f5301183e53c685ae"
 
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 

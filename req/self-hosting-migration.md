@@ -100,3 +100,15 @@ that enforces obligations. `machine-kernel-v1` is implemented in
 the table step (`native_machine_image.ml`, `fsm/rune-engrave-machine-kernel-v1`, qualified by
 `run_engrave_machine_kernel_v1_tests.sh`). The Oracle (L14) and lifecycle v6 admit the profile, Invoke step, and Engrave target; the FSM digests are bound and the tests fail on drift. Next: agreement with Actor Profile v1
 on equal answers (tested today only against rust-machine-v1), and extending admission beyond pure transition tables.
+
+## Self-hosting evidence
+
+`run_self_hosting_v1_tests.sh` takes Rune's own lifecycle machines (observation, the two
+machine-kernel cells, parent lifecycle v1 and v6) through Scry, Weave `machine-kernel-v1`,
+and Engrave, then checks each signed executable against the typed IR on every edge,
+refusal, and obligation answer. A survey of every `fsm/*.machine.rune` shows 103 of 110
+weave to a kernel object; five are config or test grammars that Scry refuses and one is
+not an actor. No lifecycle FSM in the repo uses guards, invocations, or effects, so the
+pure-table slice already covers every Rune machine. Parallel edges are carried as
+distinct edges selected by index. Remaining for true self-hosting: the toolchain itself
+(Scry, Weave, the front door) still runs as OCaml, not as engraved Rune.

@@ -85,6 +85,16 @@ let () =
     (Machine_kernel.inspect_object ~profile_digest:(Weave_core.digest "other") bytes
      = Error Machine_kernel.ord_profile_digest)
     "profile digest binds";
+  (* machine names are the Scry names: mixed case and underscores round trip *)
+  (let pascal = {|(actor RuneGate_V1 (states Open-1 b) (initial Open-1) (events (event Open-1__b)) (transitions (transition (from Open-1) (to b) (on Open-1__b))))|} in
+   match Machine_kernel.admit ~entry:"RuneGate_V1" (canonical pascal) with
+   | exception Machine_kernel.Refuse _ -> failwith "mixed-case machine refused"
+   | t ->
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t in
+       require
+         (match Machine_kernel.inspect_object ~profile_digest:digest obj with
+          | Ok (decoded, _) -> decoded = t | Error _ -> false)
+         "mixed-case round trip");
   (* closed admission: every populated semantic field is refused, never dropped *)
   let with_transition extra =
     {|(actor gate (states a b) (initial a) (events (event a__b)) (transitions (transition (from a) (to b) (on a__b) |}
@@ -115,9 +125,17 @@ let () =
     "undeclared initial";
   refused Machine_kernel.ord_ir {|(actor gate (states) (initial a) (events) (transitions))|}
     "no states";
-  refused Machine_kernel.ord_ir
-    {|(actor gate (states a b) (initial a) (events (event e)) (transitions (transition (from a) (to b) (on e)) (transition (from a) (to a) (on e))))|}
-    "duplicate (source,event)";
+  (* parallel edges are distinct authored edges selected by index *)
+  (match
+     admit
+       {|(actor gate (states a b) (initial a) (events (event e)) (transitions (transition (from a) (to b) (on e) (precondition "p")) (transition (from a) (to b) (on e))))|}
+   with
+   | Ok t ->
+       let st edge pre = Machine_kernel.step t ~state:0 ~edge ~pre ~post:true in
+       require (st 0 false = Error Machine_kernel.Precondition_false) "guarded parallel edge";
+       require (st 1 false = Ok 1) "unguarded parallel edge";
+       require (st 0 true = Ok 1) "parallel edge advances"
+   | Error _ -> failwith "parallel edges refused");
   refused Machine_kernel.ord_ir
     {|(actor gate (states a) (initial a) (events) (rungs (rung a sideways)) (transitions))|}
     "unknown rung";
