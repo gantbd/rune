@@ -69,6 +69,7 @@ type expr =
   | Some_ of expr | None_ | Ok_ of expr | Err_ of expr
   | Empty
   | Seq_push of expr * expr
+  | Seq_get of expr * expr                   (* the item at a u64 index, or None *)
   | Set_insert of expr * expr
   | Set_remove of expr * expr
   | Map_insert of expr * expr * expr
@@ -209,6 +210,7 @@ let rec parse_expr = function
   | Sexp.List [ Sexp.Atom "err"; e ] -> Err_ (parse_expr e)
   | Sexp.List [ Sexp.Atom "empty" ] -> Empty
   | Sexp.List [ Sexp.Atom "seq-push"; c; v ] -> Seq_push (parse_expr c, parse_expr v)
+  | Sexp.List [ Sexp.Atom "seq-get"; c; i ] -> Seq_get (parse_expr c, parse_expr i)
   | Sexp.List [ Sexp.Atom "set-insert"; c; v ] -> Set_insert (parse_expr c, parse_expr v)
   | Sexp.List [ Sexp.Atom "set-remove"; c; v ] -> Set_remove (parse_expr c, parse_expr v)
   | Sexp.List [ Sexp.Atom "map-insert"; c; k; v ] -> Map_insert (parse_expr c, parse_expr k, parse_expr v)
@@ -329,7 +331,7 @@ let children = function
   | Bitnot e | Shift (_, e, _) | Cast (_, e) -> [ e ]
   | Variant (_, _, e) -> Option.to_list e
   | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b) | Arith (_, a, b) | Bitop (_, a, b)
-  | Seq_push (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
+  | Seq_push (a, b) | Seq_get (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
   | Map_remove (a, b) | Contains (a, b) -> [ a; b ]
   | Map_insert (a, b, c) | If (a, b, c) -> [ a; b; c ]
   | And es | Or es -> es
@@ -395,7 +397,7 @@ let check_call_graph d =
     | Bitnot e | Shift (_, e, _) | Cast (_, e) -> calls acc e
     | Variant (_, _, e) -> (match e with Some e -> calls acc e | None -> acc)
     | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b) | Arith (_, a, b) | Bitop (_, a, b)
-    | Seq_push (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
+    | Seq_push (a, b) | Seq_get (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
     | Map_remove (a, b) | Contains (a, b) -> calls (calls acc a) b
     | Map_insert (a, b, c) -> calls (calls (calls acc a) b) c
     | Fold (c, _, init, _, body) -> calls (calls (calls acc c) init) body
@@ -558,6 +560,10 @@ and infer d env e =
   | Seq_push (c, v) ->
       (match infer d env c with
        | BSeq (item, _) as t -> check d env item v; Option t
+       | _ -> refuse P.Type_mismatch)
+  | Seq_get (c, i) ->
+      (match infer d env c with
+       | BSeq (item, _) -> check d env U64 i; Option item
        | _ -> refuse P.Type_mismatch)
   | Set_insert (c, v) ->
       (match infer d env c with
@@ -814,6 +820,7 @@ and rx d env e : string * int =
   | Map_get (c, k) -> (Printf.sprintf "%s.get(%s)" (rp (place d env c, 10) 10) (borrowed d env k), 10)
   | Map_remove (c, k) -> (Printf.sprintf "%s.removed(%s)" (recv d env c) (borrowed d env k), 10)
   | Contains (c, v) -> (Printf.sprintf "%s.contains(%s)" (place d env c) (borrowed d env v), 10)
+  | Seq_get (c, i) -> (Printf.sprintf "%s.get_at(%s)" (place d env c) (str d env i), 10)
   | Len c -> (Printf.sprintf "%s.len() as u64" (place d env c), 9)
   | Fold (c, acc, init, item, body) ->
       let item_ty = match infer d env c with BSeq (t, _) | BSet (t, _) -> t | t -> t in
@@ -1012,6 +1019,9 @@ impl<T, const N: usize> Default for BoundedSeq<T, N> {
 }
 
 impl<T: Clone, const N: usize> BoundedSeq<T, N> {
+    pub fn get_at(&self, index: u64) -> Option<T> {
+        usize::try_from(index).ok().and_then(|i| self.items.get(i)).cloned()
+    }
     pub fn pushed(mut self, value: T) -> Option<Self> {
         if self.items.len() >= N {
             return None;

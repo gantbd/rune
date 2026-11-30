@@ -3118,7 +3118,7 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
     | Sexp.List (Sexp.Atom "request" :: Sexp.Atom port :: Sexp.Atom method_name :: args) ->
       valid_name port && valid_name method_name && List.for_all valid_expr args
     | Sexp.List [ Sexp.Atom "empty" ] -> true
-    | Sexp.List (Sexp.Atom ("seq-push" | "set-insert" | "set-remove") :: args) ->
+    | Sexp.List (Sexp.Atom ("seq-push" | "seq-get" | "set-insert" | "set-remove") :: args) ->
       List.length args = 2 && List.for_all valid_expr args
     | Sexp.List (Sexp.Atom ("map-insert") :: args) ->
       List.length args = 3 && List.for_all valid_expr args
@@ -3278,7 +3278,7 @@ let validate_domain_test (s : Sexp.t) : (unit, error list) result =
           "construct"; "get"; "variant"; "eq"; "and"; "or"; "not";
           "checked-add"; "checked-sub"; "lt"; "le"; "gt"; "ge"; "some"; "none"; "ok"; "err"; "pair"; "first"; "second";
           "if"; "let"; "call"; "call-method"; "request"; "empty"; "seq-push"; "set-insert"; "set-remove";
-          "map-insert"; "map-get"; "map-remove"; "contains"; "len"; "fold"; "match" ] ->
+          "map-insert"; "map-get"; "map-remove"; "contains"; "len"; "fold"; "match"; "seq-get" ] ->
       rest <> [] || head = "none" || head = "empty"
     | _ -> false
   in

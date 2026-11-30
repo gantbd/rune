@@ -105,6 +105,8 @@ def ty_words(t):
         if t in records:
             return sum(ty_words(ft) for _, ft in records[t])
         return 1 + max([ty_words(p) if p else 0 for _, p in enums[t]])
+    if t[0] == 'bounded-seq':
+        return 1 + int(t[2]) * ty_words(t[1])
     if t[0] == 'option':
         return 1 + ty_words(t[1])
     if t[0] == 'result':
@@ -139,6 +141,13 @@ def samples(t, k=0):
                 for v in samples(p, k + idx)[:2]:
                     out.append((idx, v))
         return out
+    if t[0] == 'bounded-seq':
+        n = int(t[2])
+        pool = samples(t[1], k)
+        out = []
+        for length in sorted({0, 1, 2, max(n // 2, 1), n}):
+            out.append(('seq', tuple(pool[(k + i) % len(pool)] for i in range(length))))
+        return out
     if t[0] == 'option':
         return [None] + [('some', v) for v in samples(t[1], k)[:2]]
     if t[0] == 'result':
@@ -160,6 +169,9 @@ def flatten(t, v):
         p = enums[t][idx][1]
         words = [idx] + (flatten(p, payload) if p else [])
         return words + [0] * (ty_words(t) - len(words))
+    if t[0] == 'bounded-seq':
+        items = [w for x in v[1] for w in flatten(t[1], x)]
+        return [len(v[1])] + items + [0] * (int(t[2]) * ty_words(t[1]) - len(items))
     if t[0] == 'option':
         words = [0] if v is None else [1] + flatten(t[1], v[1])
         return words + [0] * (ty_words(t) - len(words))
@@ -179,6 +191,8 @@ def rust_ty(t):
         return 'bool'
     if isinstance(t, str):
         return t
+    if t[0] == 'bounded-seq':
+        return f'BoundedSeq<{rust_ty(t[1])}, {t[2]}>'
     if t[0] == 'option':
         return f'Option<{rust_ty(t[1])}>'
     if t[0] == 'result':
@@ -199,6 +213,8 @@ def lit(t, v):
         idx, payload = v
         name, p = enums[t][idx]
         return f'{t}::{name}' + (f'({lit(p, payload)})' if p else '')
+    if t[0] == 'bounded-seq':
+        return f'mk::<{rust_ty(t[1])}, {t[2]}>(&[' + ', '.join(lit(t[1], x) for x in v[1]) + '])'
     if t[0] == 'option':
         return 'None' if v is None else f'Some({lit(t[1], v[1])})'
     if t[0] == 'result':
@@ -233,6 +249,11 @@ def push_words(expr, t, indent):
             arms.append(f'{pad}    {head} => {{ {body} }}\n')
         return f'{pad}match {expr} {{\n' + ''.join(arms) + f'{pad}}}\n'
     total = ty_words(t)
+    if t[0] == 'bounded-seq':
+        v = f'v{next(counter)}'
+        return (f'{pad}{{ let {v} = {expr}; out.push({v}.len() as u64); let mut count = 0usize;\n'
+                f'{pad}  for x in {v}.iter() {{ out.push(*x as u64); count += 1; }}\n'
+                f'{pad}  for _ in count..{int(t[2])} {{ out.push(0); }} }}\n')
     if t[0] == 'option':
         v = f'v{next(counter)}'
         return (f'{pad}match {expr} {{\n{pad}    None => {{ for _ in 0..{total} {{ out.push(0); }} }}\n'
@@ -264,7 +285,13 @@ for fi, (name, args, ret) in enumerate(funcs):
         cases.append((fi, v))
 
 module = stem
-rust = [f'#[path = "rs/{module}.rs"]', 'mod generated;', f'use generated::{module}::*;', 'fn main() {',
+rust = [f'#[path = "rs/{module}.rs"]', 'mod generated;', f'use generated::{module}::*;',
+        'fn mk<T: Clone, const N: usize>(items: &[T]) -> BoundedSeq<T, N> {',
+        '    let mut s = BoundedSeq::<T, N>::default();',
+        '    for x in items { s = s.pushed(x.clone()).unwrap(); }',
+        '    s',
+        '}',
+        'fn main() {',
         '    let mut out: Vec<u64> = Vec::new();']
 for n, (fi, v) in enumerate(cases):
     name, args, ret = funcs[fi]
@@ -332,6 +359,18 @@ for fi, (name, args, ret) in enumerate(funcs):
             # a narrow integer argument must be canonical: one past its maximum is refused
             w = list(flat); w[pos] = 2 ** INTS[t]
             refuse(request(w), f'{name} {t} out of range'); bad += 1
+        if isinstance(t, list) and t[0] == 'bounded-seq':
+            n = int(t[2])
+            w = list(flat); w[pos] = n + 1
+            refuse(request(w), f'{name} length over capacity'); bad += 1
+            w = list(flat); w[pos] = 0; w[pos + n] = 1
+            refuse(request(w), f'{name} nonzero padding'); bad += 1
+            if t[1] in INTS and INTS[t[1]] < 64:
+                w = list(flat); w[pos] = 1; w[pos + 1] = 2 ** INTS[t[1]]
+                refuse(request(w), f'{name} item out of range'); bad += 1
+            if t[1] == 'bool':
+                w = list(flat); w[pos] = 1; w[pos + 1] = 2
+                refuse(request(w), f'{name} bool item 2'); bad += 1
         if is_sum(t):
             w = list(flat); w[pos] = 9
             refuse(request(w), f'{name} tag out of range'); bad += 1

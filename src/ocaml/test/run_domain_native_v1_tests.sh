@@ -63,7 +63,7 @@ if "$rune" engrave --target $target "$tmp/s/scalars.domain.rune.obj" -o "$tmp/s/
 [ "$(cat "$tmp/s/other")" = x ] || fail "differing file modified"
 
 # 3. differential: native executable versus the compiled Rust projection, per fixture
-for pair in scalars:Scalars shapes:Shapes ints:Ints; do
+for pair in scalars:Scalars shapes:Shapes ints:Ints seqs:Seqs; do
   fixture=${pair%%:*} entry=${pair#*:}
   python3 "$here/domain_native_diff.py" "$rune" "$fixtures/$fixture.domain.rune" "$entry" "$tmp/diff-$fixture" \
     || fail "differential $fixture"
@@ -122,8 +122,11 @@ if [ -z "${MUTANT_RUN:-}" ] && [ "$failures" -eq 0 ]; then
   cp "$src" "$tmp/domain_native.ml.orig"
   restore_src() { cp "$tmp/domain_native.ml.orig" "$src"; }
   trap 'restore_src; (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe >/dev/null 2>&1) || true; rm -rf "$tmp"' EXIT HUP INT TERM
-  int_mutant() {
-    label=$1 from=$2 to=$3
+  # mutant FIXTURE ENTRY LABEL FROM TO: the differential on FIXTURE must fail with the fault injected
+  int_mutant() { mutant ints Ints "$@"; }
+  seq_mutant() { mutant seqs Seqs "$@"; }
+  mutant() {
+    fixture=$1 entry=$2 label=$3 from=$4 to=$5
     restore_src
     python3 - "$src" "$from" "$to" <<'PY'
 import sys
@@ -133,7 +136,7 @@ assert s.count(a) == 1, a
 open(p, 'w').write(s.replace(a, b))
 PY
     (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe >/dev/null 2>&1) || { echo "  FAIL mutant does not build: $label" >&2; failures=$((failures + 1)); return; }
-    if python3 "$here/domain_native_diff.py" "$rune" "$fixtures/ints.domain.rune" Ints "$tmp/mut-$$" >/dev/null 2>&1; then
+    if python3 "$here/domain_native_diff.py" "$rune" "$fixtures/$fixture.domain.rune" "$entry" "$tmp/mut-$$" >/dev/null 2>&1; then
       echo "  FAIL integer mutant survived: $label" >&2; failures=$((failures + 1))
     else echo "  caught integer fault: $label"; fi
     rm -rf "$tmp/mut-$$"
@@ -150,6 +153,14 @@ PY
   int_mutant "multiplication computed as addition" "| _ -> word g (A.mul ~rd:0 ~rn:0 ~rm:2));" "| _ -> word g (A.adds ~rd:0 ~rn:0 ~rm:2));"
   int_mutant "narrow request range off by one" 'load_imm g 1 maximum; word g (A.cmp_reg ~rn:0 ~rm:1); emit g (A.Bcond (A.hi, "bad"))' 'load_imm g 1 maximum; word g (A.cmp_reg ~rn:0 ~rm:1); emit g (A.Bcond (A.hs, "bad"))'
   int_mutant "bit-not not masked" "word g (A.mvn ~rd:0 ~rm:0); mask g t;" "word g (A.mvn ~rd:0 ~rm:0);"
+  # faults in the sequence runtime: ownership, capacity, bounds, iteration, copying, the wire
+  seq_mutant "every read treated as the last: values alias" "let is_last e = List.memq e !lasts" "let is_last _ = true"
+  seq_mutant "push ignores capacity" "word g (A.cmp_reg ~rn:3 ~rm:4); emit g (A.Bcond (A.hs, l_full));" "word g (A.cmp_reg ~rn:3 ~rm:4); emit g (A.Bcond (A.hi, l_full));"
+  seq_mutant "seq-get bound off by one" "word g (A.cmp_reg ~rn:2 ~rm:3); emit g (A.Bcond (A.hs, l_none));" "word g (A.cmp_reg ~rn:2 ~rm:3); emit g (A.Bcond (A.hi, l_none));"
+  seq_mutant "fold runs one iteration too many" "word g (A.ldr_off ~rt:6 ~rn:4 ~imm:0); word g (A.cmp_reg ~rn:5 ~rm:6); emit g (A.Bcond (A.hs, l_done));" "word g (A.ldr_off ~rt:6 ~rn:4 ~imm:0); word g (A.cmp_reg ~rn:5 ~rm:6); emit g (A.Bcond (A.hi, l_done));"
+  seq_mutant "clone omits the length word" "word g (A.ldr_off ~rt:5 ~rn:4 ~imm:0); word g (A.add_imm ~rd:6 ~rn:5 ~imm:1); word g (A.movz ~rd:7 ~imm:0 ~shift:0);" "word g (A.ldr_off ~rt:5 ~rn:4 ~imm:0); word g (A.add_imm ~rd:6 ~rn:5 ~imm:0); word g (A.movz ~rd:7 ~imm:0 ~shift:0);"
+  seq_mutant "request padding not checked" "emit g (A.Cbnz (8, \"bad\")); word g (A.add_imm ~rd:7 ~rn:7 ~imm:1); emit g (A.B \"sl_pad\");" "word g (A.add_imm ~rd:7 ~rn:7 ~imm:1); emit g (A.B \"sl_pad\");"
+  seq_mutant "reply padding is not zero" "word g (A.add_reg_lsl ~rd:11 ~rn:1 ~rm:7 ~amount:3); word g (A.str_off ~rt:31 ~rn:11 ~imm:8);" "word g (A.add_reg_lsl ~rd:11 ~rn:1 ~rm:7 ~amount:3); word g (A.str_off ~rt:7 ~rn:11 ~imm:8);"
   restore_src
   (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe)
 fi

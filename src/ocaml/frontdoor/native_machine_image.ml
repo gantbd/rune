@@ -304,8 +304,13 @@ let table_bytes (table : Machine_kernel.table) =
 
 let lineage ~object_sha ~fsm_digest = "RUNEMK01" ^ object_sha ^ fsm_digest
 
-let bind_stream =
-  "\x11\x51\x72\x00\x40_read\x00\x90\x40_write\x00\x90\x40_exit\x00\x90\x00"
+(* dyld binds each named libSystem symbol into one 8 byte GOT slot, in order *)
+let bind_stream_of symbols =
+  "\x11\x51\x72\x00"
+  ^ String.concat "" (List.map (fun name -> "\x40_" ^ name ^ "\x00\x90") symbols)
+  ^ "\x00"
+
+let default_symbols = [ "read"; "write"; "exit" ]
 
 (* Largest image: a 4095 edge table. *)
 let max_image = 4 * 16384 + 1024
@@ -313,7 +318,8 @@ let max_image = 4 * 16384 + 1024
 (* The one Mach-O and ad hoc signature builder, shared by every native cell. [table_patch]
    is (adrp index, add index) of an instruction pair that addresses the start of
    [const]; the GOT loads at [got_adrps] address read, write, and exit. *)
-let build ~identity ~program ~got_adrps ~table_patch ~const =
+let build ?(symbols = default_symbols) ~identity ~program ~got_adrps ~table_patch ~const () =
+  let bind_stream = bind_stream_of symbols in
   let program_bytes = 4 * Array.length program in
   let const_offset = round_up (text_offset + program_bytes) 16 in
   let text_size = round_up (const_offset + String.length const) page in
@@ -342,7 +348,7 @@ let build ~identity ~program ~got_adrps ~table_patch ~const =
   set_segment image 336 ~name:"__DATA_CONST" ~vmaddr:(at text_size) ~vmsize:(Int64.of_int page)
     ~fileoff:(Int64.of_int text_size) ~filesize:(Int64.of_int page) ~prot:3 ~nsects:1
     ~flags:0x10 ~cmdsize:152;
-  set_section image 408 ~sect:"__got" ~seg:"__DATA_CONST" ~addr:(at text_size) ~size:24L
+  set_section image 408 ~sect:"__got" ~seg:"__DATA_CONST" ~addr:(at text_size) ~size:(Int64.of_int (8 * List.length symbols))
     ~fileoff:text_size ~align:3 ~flags:0l;
   set_segment image 488 ~name:"__LINKEDIT" ~vmaddr:(at (text_size + page))
     ~vmsize:(Int64.of_int page) ~fileoff:(Int64.of_int (text_size + page))
@@ -420,4 +426,4 @@ let build ~identity ~program ~got_adrps ~table_patch ~const =
 
 let encode ~table ~object_sha ~fsm_digest =
   build ~identity ~program ~got_adrps ~table_patch:(Some (table_adrp, table_add))
-    ~const:(table_bytes table ^ lineage ~object_sha ~fsm_digest)
+    ~const:(table_bytes table ^ lineage ~object_sha ~fsm_digest) ()
