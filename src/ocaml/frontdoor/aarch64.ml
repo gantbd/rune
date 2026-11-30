@@ -11,7 +11,7 @@ let ( ||| ) = Int32.logor
 let reg r = if r < 0 || r > 31 then invalid_arg "register" else r
 
 (* condition codes *)
-let eq = 0 and ne = 1 and hs = 2 and lo = 3 and hi = 8 and ls = 9 and ge = 10 and lt = 11 and gt = 12 and le = 13
+let eq = 0 and ne = 1 and hs = 2 and lo = 3 and hi = 8 and ls = 9
 
 let movz ~rd ~imm ~shift = w (0xD2800000 lor ((shift / 16) lsl 21) lor (imm lsl 5) lor reg rd)
 let movk ~rd ~imm ~shift = w (0xF2800000 lor ((shift / 16) lsl 21) lor (imm lsl 5) lor reg rd)

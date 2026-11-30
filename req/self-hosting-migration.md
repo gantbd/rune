@@ -308,28 +308,11 @@ language.
   calls over 51 functions (including the SHA-256 round functions `ch`, `maj`, both sigmas, and a
   full `T1` round) equal the compiled Rust projection, and six injected integer faults are each
   caught.
-- **D2b, bounded sequences and `fold`: done.** Settled design: values keep the Rust projection's
-  value semantics, and the native compiler gets speed from ownership, not from new rules. A
-  sequence is one word, a pointer to a block `[len][items]` in an arena (one anonymous `mmap`
-  taken at start, bump allocated and never freed; exhaustion is the deterministic exit 66). A
-  liveness pass finds each variable's last read; a read of a non-Copy variable moves its block
-  when nothing reads the variable afterwards and otherwise clones it (type-directed, through
-  records, pairs, options, and enums), so `seq-push` updates in place with no aliasing and a
-  program that reads a sequence twice is still correct, only slower. Borrowing operations
-  (`len`, `seq-get`, the source of a `fold`) read a place without cloning. A new `seq-get`
-  (positional read returning an option) was added to the shared language and the Rust runtime.
-  A sequence crosses the wire only whole (argument, result, or optional result); the entry
-  point now reads the request until end of input and loops over short writes, so the
-  size is bounded by the arena, not by a stack buffer (a 520 KB request round-trips). Qualification: 512
-  calls over 22 functions, including capacity-4096 in-place builds and capacity-65536 folds,
-  equal the compiled Rust projection, 66 corrupt requests (length over capacity, nonzero
-  padding, out-of-range items) are refused, and seven injected faults in the sequence
-  runtime (aliasing, capacity, bounds, iteration, clone, wire padding) are each caught.
-  Open for a later slice: items that are records, sequences inside signatures other than
-  whole, and a packed byte representation (items are one word each today).
-- **D2c to D2e, remaining:** bounded sets and maps; byte arrays and literals; and cost
-  certificates (an arena bound and an iteration bound per function, sealed into the object like
-  the machine certificate, so exhaustion becomes a pre-known refusal and not a runtime surprise).
+- **D2b to D2e, remaining:** bounded sequences, sets, and maps; `fold`; byte arrays and
+  literals; and cost certificates. Open design point for D2b: a bounded collection of N items
+  cannot live on the machine stack by value (N can be the full input size), so collections
+  need an arena with affine (use-once) values, which the checker must enforce itself instead of
+  relying on Rust's borrow checker; this is decided when D2b starts.
 
 ### Progress: milestone 2 (canonical s-expressions), step 1: the executable specification
 
