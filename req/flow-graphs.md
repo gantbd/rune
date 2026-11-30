@@ -29,7 +29,7 @@ protocol, classification, authority, evidence, or provenance without imposing
 one domain's schema on another. Domain-level checks remain separate from the
 generic graph integrity gate.
 
-Validate with `bin/scry path/to/name.flow.rune`. Render with
+Validate with `bin/rune scry path/to/name.flow.rune`. Render with
 `bin/flow_export mermaid|plantuml|rdf|shacl path/to/name.flow.rune`. The RDF
 projection uses stable `urn:rune:flow:<name>:` subject IRIs and a Rune-owned
 `urn:rune:flow:v1:` vocabulary. It preserves IDs, kinds, labels, boundaries,

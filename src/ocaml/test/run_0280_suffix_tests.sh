@@ -5,7 +5,7 @@
 # Exit 0 on all-pass; exit 1 on any-fail.
 #
 # Path conventions:
-#   - SCRY: the scry binary; defaults to ../bin/scry from this script's dir
+#   - SCRY: the scry binary; defaults to the private kernel ../_build/default/scry.exe
 #   - FIX:  the fixtures dir relative to this script
 #
 # Invoked by `dune runtest` via the `(rule (alias runtest))` stanza in
@@ -14,7 +14,7 @@
 set -u
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SCRY="${SCRY:-$HERE/../../../bin/scry}"
+SCRY="${SCRY:-$HERE/../_build/default/scry.exe}"
 FIX="$HERE/fixtures/0280-suffix-validation"
 
 PASS=0

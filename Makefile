@@ -4,7 +4,7 @@ RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
 BIN_DIR := bin
 
-OCAML_BINS := scry t6_prover preservation_prover distinguishability_prover lattice_check ref_resolve rune_loader fold_check corpus_check machine_path_check flow_export
+OCAML_BINS := t6_prover preservation_prover distinguishability_prover lattice_check ref_resolve rune_loader fold_check corpus_check machine_path_check flow_export
 
 help:
 	@echo "Build:"
@@ -82,7 +82,7 @@ clean: clean-links
 
 clean-links:
 	@set -e; \
-	for bin in $(OCAML_BINS) rune invoke engrave smith forge ley term; do \
+	for bin in $(OCAML_BINS) rune invoke scry engrave smith forge ley term; do \
 		rm -f $(BIN_DIR)/$$bin; \
 	done; \
 	rm -f $(OCAML_DIR)/_build/default/frontdoor/rune-h4-evaluator-bootstrap

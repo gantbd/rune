@@ -4,7 +4,7 @@
 set -u
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SCRY="${SCRY:-$HERE/../../../bin/scry}"
+SCRY="${SCRY:-$HERE/../_build/default/scry.exe}"
 FIX="$HERE/fixtures/semantic-effects"
 PASS=0
 FAIL=0

@@ -3,7 +3,7 @@ set -eu
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
-SCRY="${SCRY:-$ROOT/bin/scry}"
+SCRY="${SCRY:-$ROOT/src/ocaml/_build/default/scry.exe}"
 EXPORT="${FLOW_EXPORT:-$ROOT/bin/flow_export}"
 FIXTURE="$HERE/fixtures/flow/valid.flow.rune"
 

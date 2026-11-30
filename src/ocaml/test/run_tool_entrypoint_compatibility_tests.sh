@@ -133,6 +133,7 @@ compare_input phase-refused '{"bytesHex":"00"}' decode-phase --stage0-law "$law"
 compare_input wrong-law '{}' decode --stage0-law "$wrong_law"
 
 # Smith and the direct engrave entrypoint are retired to archive/; `rune engrave` is canonical.
+test ! -e "$root/bin/scry"
 test ! -e "$root/bin/smith"
 test ! -e "$root/bin/engrave"
 

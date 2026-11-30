@@ -64,9 +64,9 @@ the neutral object and strict phase semantics. The laws are served by
 [`fsm/rune-oracle-core-v7.grounding.rune`](fsm/rune-oracle-core-v7.grounding.rune)).
 Law L02 separates direction from capability; only L14 states what is available.
 
-Bare `rune` and `rune --help` return the same standard help response. Direct
-`scry` and `invoke` entrypoints remain compatibility surfaces. Smith and the direct
-`engrave` entrypoint are retired to `archive/`.
+Bare `rune` and `rune --help` return the same standard help response. The direct
+`invoke` entrypoint remains a compatibility surface. `bin/scry`, Smith, and the
+direct `engrave` entrypoint are retired; `scry.exe` is a private kernel behind `rune scry`.
 
 `rune weave` requires an explicit `--profile` and `--entry`, and `rune engrave`
 requires an exact `--target`; none is ever inferred. Absent `--target` Weave emits

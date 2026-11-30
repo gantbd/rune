@@ -30,13 +30,12 @@ specifies layered grounding surfaces. Validate a file with:
 ```sh
 bin/rune scry fsm/rune-parent-lifecycle-v6.machine.rune  # writes fsm/rune-parent-lifecycle-v6.machine.rune.ir
 bin/rune scry SOURCE.rune -o /path/to/out.rune.ir        # explicit output (must end in .rune.ir)
-bin/scry fsm/rune-parent-lifecycle-v6.machine.rune >/dev/null  # compatibility: validate only
 ```
 
 `rune scry` is the canonical entrypoint. It is file-to-file: the source must end
 in `.rune`, and it writes canonical `.rune.ir` (beside the source by default; `-`
-is not accepted as a path). `bin/scry` remains as a compatibility command that
-validates and writes to stdout. `rune weave`, `rune invoke`, and `rune engrave`
+is not accepted as a path). The `scry.exe` kernel is private to the front door and to
+fixture tests; there is no public `bin/scry`. `rune weave`, `rune invoke`, and `rune engrave`
 consume Scry's canonical IR and are described in the root
 [`README.md`](../README.md).
 
