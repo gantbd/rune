@@ -54,3 +54,17 @@ in one place, and puts every rustfmt layout rule (line 100, call args 60, struct
 chains 60, if/else 50) in the printer, where it can be tested against rustfmt on a corpus.
 The fixed codec and bounded-collection runtime stays a rustfmt-formatted, reviewed text block.
 The same shape is the template for the other language targets (Go, Ada/SPARK).
+
+## Fidelity law: the FSM is canonical
+
+Once Scry has settled an IR, every later phase and every target must be faithful
+to the FSM it came from. A populated semantic field is either enforced or refused
+with zero output; it is never ignored, dropped, or merely disclosed. Disclaimers
+in generated output do not satisfy this law.
+
+Tracked gaps against the law (each is a defect, not an allowance):
+
+| Target | Gap | Required fix |
+| --- | --- | --- |
+| `rust-machine-v1` (Implemented) | `step(state, event)` does not enforce edge preconditions or destination postconditions. Unknown clauses (guards, invocation, effects, input) already refuse `UnsupportedConstruct`. | A successor takes the Boolean evaluation of each obligation as an input and refuses `PreconditionFalse` or `PostconditionFalse`, as `machine-kernel-v1` specifies; then the parent lifecycle admits it. |
+| `machine-kernel-v1` (Deferred, design) | None by construction: obligations are explicit inputs and the kernel must equal the Actor Profile v1 reference on equal answers. | Qualify before any Oracle pin. |

@@ -281,7 +281,7 @@ mkdomain bcm4field '(record R (field c ByteChunkMaterializeResultV4))' ''
 refuse byte-chunk-type UnsupportedConstruct bcm4field.domain.rune
 mkdomain bcm4body "$F" '(function f (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex "0a0b")))))'
 refuse byte-chunk-intrinsic UnsupportedConstruct bcm4body.domain.rune
-grep -q 'byte-chunk-intrinsics-use-the-neutral-route' "$tmp/e"
+grep -q 'use-the-neutral-route-or-a-later-profile' "$tmp/e"
 mkdomain array64 '(record R (field xs (array u64 4)))' ''
 refuse non-u8-array UnsupportedConstruct array64.domain.rune
 mkdomain lenscalar "$F" '(function f (args (arg x u64)) (returns u64) (body (len (arg x))))'

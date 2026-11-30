@@ -24,7 +24,7 @@ let refusal_code = function
   | Unsupported_ir_head -> ("UnsupportedIrHead", "rust-target-projects-machines-only")
   | Name_invalid -> ("NameInvalid", "use-legal-state-event-and-machine-names")
   | Name_collision -> ("NameCollision", "use-distinct-names")
-  | Unsupported_construct -> ("UnsupportedConstruct", "construct-is-outside-the-rust-projection-byte-chunk-intrinsics-use-the-neutral-route")
+  | Unsupported_construct -> ("UnsupportedConstruct", "construct-is-outside-the-rust-projection-use-the-neutral-route-or-a-later-profile")
   | Type_mismatch -> ("TypeMismatch", "fix-the-body-type")
   | Recursive_call -> ("RecursiveCall", "remove-recursion")
   | Subject_mismatch -> ("SubjectDigestMismatch", "update-the-subject-digest-or-restore-the-subject")
@@ -113,10 +113,26 @@ let no_duplicates items =
   let sorted = List.sort_uniq String.compare items in
   List.length sorted = List.length items
 
-(* A transition carries (from F) (to T) (on E) and may carry further clauses
-   such as preconditions; only the three that determine the step function are used. *)
+(* A transition carries (from F) (to T) (on E) and may carry a precondition.
+   KNOWN FIDELITY GAP: this projection does not yet enforce preconditions or
+   postconditions (see req/self-hosting-migration.md); it must be superseded by a
+   successor that takes their evaluations as inputs. Every other clause (guards,
+   invocation, effects, input) refuses rather than being ignored. *)
+let transition_clauses = [ "from"; "to"; "on"; "precondition" ]
+
+let ir_top_level = [ "states"; "initial"; "events"; "compass"; "narrative";
+                     "rune-source"; "postconditions"; "rungs"; "transitions" ]
+
+let check_closed ~allowed items =
+  List.iter
+    (function
+      | Sexp.List (Sexp.Atom head :: _) when List.mem head allowed -> ()
+      | _ -> refuse Unsupported_construct)
+    items
+
 let transition = function
   | Sexp.List (Sexp.Atom "transition" :: items) ->
+      check_closed ~allowed:transition_clauses items;
       let single name =
         match clause name items with
         | Some [ Sexp.Atom value ] -> value
@@ -175,6 +191,7 @@ let project ~ir =
       | Sexp.List (Sexp.Atom _ :: _) -> refuse Unsupported_ir_head
       | _ -> refuse Ir_invalid
     in
+    check_closed ~allowed:ir_top_level items;
     let state_ids = atoms (required "states" items) in
     let event_ids =
       List.map

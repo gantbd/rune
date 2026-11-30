@@ -129,4 +129,13 @@ printf '(actor door (states closed) (initial closed) (events) (transitions))' >"
 refuse noncanonical-ir IrInvalid weave --target rust --out-dir "$tmp/r7" "$tmp/w/loose.rune.ir"
 test ! -e "$tmp/r7"
 
+# Semantic clauses a pure step table cannot honour refuse; they are never silently ignored.
+sed 's/(on closed__open)/(on closed__open) (when g)/' "$tmp/w/door.machine.rune.ir" >"$tmp/w/guarded.rune.ir"
+cmp -s "$tmp/w/guarded.rune.ir" "$tmp/w/door.machine.rune.ir" && { echo 'FAIL guard injection did not apply' >&2; exit 1; }
+refuse transition-guard UnsupportedConstruct weave --target rust --out-dir "$tmp/r8" "$tmp/w/guarded.rune.ir"
+test ! -e "$tmp/r8"
+sed 's/^ (transitions/ (guards (guard g))\n (transitions/' "$tmp/w/door.machine.rune.ir" >"$tmp/w/guards.rune.ir"
+refuse top-level-guards UnsupportedConstruct weave --target rust --out-dir "$tmp/r9" "$tmp/w/guards.rune.ir"
+test ! -e "$tmp/r9"
+
 echo 'PASS rune weave --target rust: exact projection, receipt, determinism, custody, refusals, and compilation'
