@@ -6,8 +6,8 @@ implements slice 1a: types, constants, ports as request enums, functions and met
 the core expression vocabulary, and canonical codecs, qualified by
 `make test-projection`. Bounded collections, fold, byte-chunk intrinsics, and the
 `domain-test` projection are Deferred (`req/self-hosting-migration.md` step 3), so the
-Aegis acceptance corpus is not yet re-qualified. Component runtime admission remains
-separate**.
+broader generic acceptance corpus is not yet re-qualified. Component runtime admission
+remains separate**.
 
 ## Boundary
 
@@ -79,7 +79,7 @@ output count/resource errors/saturation, and golden-signal traffic/error/latency
 saturation. Telemetry is nonauthoritative and cannot select compilation or
 convert a refusal into success.
 
-The focused Aegis-shaped acceptance fixture proves one successful exact-lineage
+The focused generic acceptance fixture proves one successful exact-lineage
 record with candidate and output count one. Refusal fixtures prove zero stdout;
 they do not claim that a log proves absence of filesystem or owner effects.
 
@@ -98,22 +98,17 @@ they do not claim that a log proves absence of filesystem or owner effects.
 | LINDDUN/Detectability and Disclosure | Output or diagnostic presence reveals protected domain content. | Content-free observations and closed error categories; component owners separately classify generated public API exposure. |
 | LINDDUN/Unawareness and Non-compliance | A component consumes generated code without reviewing purpose, retention, or policy. | Separate component TEST/CODE Runes, privacy review, human gate, and runtime admission remain mandatory. |
 
-## Aegis acceptance corpus
+## External acceptance corpora
 
-The independent fixture exercises the shape required by the existing Aegis V2
-manifest without writing the Aegis repository:
-
-- 10 protocol algebra items;
-- 8 wire/profile items including four named canonical-codec operations;
-- 9 owner/service items including five associated methods; and
-- 7 client-boundary items including a typed effect-request data boundary.
-
-All 34 required names and their declaration/function/associated-method/port
-families are present in the private generated Rust, which compiles and executes
-the independent codec and function harness. This proves generic compiler
-expressiveness and the exact acceptance shape. It does **not** prove the fixture
-contains Aegis's complete business semantics, authorize a write to Aegis,
-qualify an Aegis runtime, settle an owner effect, or authorize deployment.
+Rune qualifies the domain rail with generic fixtures that it owns. A consuming
+component's own acceptance corpus, manifest, and business semantics belong in that
+component's repository and are exercised there with Rune's tools; they are never
+vendored here. Generic fixtures cover the shapes such corpora need (protocol
+algebra, wire codecs, owner functions and associated methods, and a typed
+effect-request boundary), and generic compiler expressiveness is the only claim.
+Passing them does **not** prove any component's business semantics, authorize a
+write to any component, qualify a component runtime, settle an owner effect, or
+authorize deployment.
 
 Native AOT remains outside this capability and retains its separate experiment
 and human-admission gates.
