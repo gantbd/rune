@@ -26,15 +26,24 @@ Self-hosting is Deferred in Oracle L14. It needs steps 1 to 3 (a native Rust pro
 of Rune's own machine and domain artifacts) before Rune's tools can be generated from
 Rune sources.
 
-## Temporary allowances (must be removed)
+## Temporary allowances
 
-Lint allowances exist only while the emitters are built out; none may become permanent.
+None. The emitted modules carry no lint allowances (`make test-projection` fails on any
+`allow(`), and the tests link generated modules as library crates so they need none.
 
-| Allowance | Where | Why it exists | Removal condition |
-| --- | --- | --- | --- |
-| `#![allow(unused_parens, unused_variables)]` | emitted by `rust-domain-v1` | Expressions are fully parenthesized and unused arguments are emitted as written | Precedence-aware rendering and a policy for unused arguments, then assert `rustc -D warnings` clean with no module-level allowances |
+## Generated-code obligations (`run_rust_quality_gates_tests.sh`)
 
-The tests carry no `allow(dead_code)`: harnesses link each generated module as a library crate.
+Every emitted Rust module must meet, as executable gates: `clippy::all -D warnings`; no lint
+allowances; no panic path (`unwrap`, `expect`, `panic!`, `unreachable!`, `todo!`); and the
+closed set (no `unsafe`, `loop`, `while`, `extern`, `include!`, dynamic dispatch, heap
+indirection, or ambient `process`/`fs`/`net`/`time`/`env`/`thread`/`io`). Status:
+
+| Gate | Status |
+| --- | --- |
+| clippy::all, no allowances, panic-free, closed set | **Enforced** on machine, domain, and test outputs |
+| rustfmt-canonical output | **Tracked ratchet**: the fixed runtime is formatted; expression bodies are not yet. `door` is enforced clean; the rest is reported. Needs a width-aware layout engine that reproduces rustfmt's heuristics (call args 60, struct literal 18, chain 60, if/else 50, line 100) |
+| Lifted BCM4 runtime | **Tracked exception**: dense, not rustfmt/clippy-clean, contains `unwrap` and a `while`; replace with a native, readable runtime |
+| RED/USE/golden-signal observation of the projection operation (`req/domain-artifacts.md` instrumentation acceptance) | **Not yet emitted** by Weave: one content-free terminal record (red, use, golden signals, lineage) to an optional `RUNE_OBSERVATIONS` sink; telemetry never decides the outcome |
 
 ## Lifted code to replace
 

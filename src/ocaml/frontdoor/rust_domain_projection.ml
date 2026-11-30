@@ -1,9 +1,4 @@
-(* TEMPORARY: the generated module carries #![allow(unused_parens, unused_variables)]
-   only while the emitter is built out. It over-parenthesizes expressions and does not
-   rename unused parameters. Remove both allowances once rendering is precedence-aware
-   and unused arguments are handled; tracked in req/self-hosting-migration.md.
-
-   rust-domain-v1: pure projection of one domain IR to one Rust module.
+(* rust-domain-v1: pure projection of one domain IR to one Rust module.
 
    An OCaml translation of the retired Smith domain-rust rail (slices 1a to 1c): the same
    closed algebra, the same resolver, call-graph check, and bidirectional type
@@ -658,62 +653,188 @@ let rec rust_ty = function
   | BSet (t, n) -> Printf.sprintf "BoundedSet<%s, %d>" (rust_ty t) n
   | BMap (k, v, n) -> Printf.sprintf "BoundedMap<%s, %s, %d>" (rust_ty k) (rust_ty v) n
 
-let rec rust_expr = function
-  | Arg n -> n ^ ".clone()"
-  | Bool_ b -> string_of_bool b
-  | U64_ v -> v ^ "u64"
+(* ---------- type-directed, precedence-aware expression rendering ----------
+
+   Precedence of the produced text (higher binds tighter):
+     0 block-like or struct-literal (needs parens as an operand, receiver, or condition)
+     1 ||   2 &&   3 comparison   8 unary   9 cast   10 atom or postfix chain
+   Parentheses are emitted only where the grammar needs them, and values are cloned only
+   when their type is not Copy, so the output needs no lint allowances. *)
+
+let rec is_copy d = function
+  | U8 | U16 | U32 | U64 | Bool | Unit -> true
+  | Named n -> named_is_copy d n
+  | Option t | Array (t, _) -> is_copy d t
+  | Result (a, b) | Pair (a, b) -> is_copy d a && is_copy d b
+  | Effect p -> port_is_copy d p
+  | BSeq _ | BSet _ | BMap _ | Bcm4_result -> false
+
+and named_is_copy d n =
+  match
+    List.find_opt (fun x -> (match x with Constant _ -> false | _ -> true) && decl_name x = n) d.decls
+  with
+  | Some (Newtype (_, t)) -> is_copy d t
+  | Some (Fixed _) -> true
+  | Some (Record (_, fs)) -> List.for_all (fun (f : field) -> is_copy d f.ty) fs
+  | Some (Enum (_, vs)) ->
+      List.for_all (fun (_, t) -> match t with None -> true | Some t -> is_copy d t) vs
+  | _ -> false
+
+and port_is_copy d p =
+  match List.find_opt (fun port -> port.pname = p) d.ports with
+  | Some port ->
+      List.for_all (fun m -> List.for_all (fun (a : field) -> is_copy d a.ty) m.margs) port.methods
+  | None -> false
+
+let copy_of d env e = try is_copy d (infer d env e) with P.Refuse _ -> false
+
+let rp (s, p) required = if p < required then "(" ^ s ^ ")" else s
+
+let inverse_order = function "<" -> ">=" | "<=" -> ">" | ">" -> "<=" | _ -> "<"
+
+let payload_binding d env scrutinee tag =
+  match (infer d env scrutinee, tag) with
+  | Option inner, "Some" -> Some inner
+  | Result (ok, _), "Ok" -> Some ok
+  | Result (_, err), "Err" -> Some err
+  | _ -> None
+
+(* Idiomatic lowerings for the Option shapes clippy::all would otherwise reject:
+     match checked_sub { None => 0, Some(b) => b } ->  a.saturating_sub(b)
+     match o { None => D, Some(b) => b }          ->  o.unwrap_or_default() / o.unwrap_or(D)
+     match o { None => None, Some(b) => Some(e) } ->  o.map(|b| e)
+   Anything else stays an ordinary, exhaustive match. *)
+let option_cases (t1, b1, e1) (t2, b2, e2) =
+  match ((t1, b1, e1), (t2, b2, e2)) with
+  | ("None", None, n), ("Some", Some b, s) | ("Some", Some b, s), ("None", None, n) -> Some (n, b, s)
+  | _ -> None
+
+let is_place = function Arg _ | Constant_ _ | Get _ | First _ | Second _ -> true | _ -> false
+
+(* A place is rendered without a clone so it can be borrowed or read field-wise. *)
+let rec place d env e =
+  match e with
+  | Arg n | Constant_ n -> n
+  | Get (b, f) -> place d env b ^ "." ^ f
+  | First p -> place d env p ^ ".0"
+  | Second p -> place d env p ^ ".1"
+  | e -> rp (rx d env e) 10
+
+and value d env e =
+  let s = place d env e in
+  if copy_of d env e then s else s ^ ".clone()"
+
+and str d env e = fst (rx d env e)
+
+and cmp d env e = if is_place e then place d env e else rp (rx d env e) 4
+
+and recv d env e = if is_place e then value d env e else rp (rx d env e) 10
+
+and borrowed d env e = "&" ^ (if is_place e then place d env e else rp (rx d env e) 9)
+
+and option_shape d env scrutinee c1 c2 =
+  match (infer d env scrutinee, option_cases c1 c2) with
+  | Option inner, Some (n, b, s) ->
+      let recv_s = rp (rx d env scrutinee) 10 in
+      (match (n, s) with
+       | U64_ "0", Arg b' when String.equal b b' && (match scrutinee with Checked ("checked_sub", _, _) -> true | _ -> false) ->
+           (match scrutinee with
+            | Checked (_, x, y) -> Some (Printf.sprintf "%s.saturating_sub(%s)" (recv d env x) (str d env y), 10)
+            | _ -> None)
+       | n, Arg b' when String.equal b b' ->
+           (match n with
+            | U64_ "0" | Bool_ false -> Some (recv_s ^ ".unwrap_or_default()", 10)
+            | n -> Some (Printf.sprintf "%s.unwrap_or(%s)" recv_s (str d env n), 10))
+       | None_, Some_ inner_e ->
+           Some (Printf.sprintf "%s.map(|%s| %s)" recv_s b (str d ((b, inner) :: env) inner_e), 10)
+       | _ -> None)
+  | _ -> None
+  | exception P.Refuse _ -> None
+
+and rx d env e : string * int =
+  match e with
+  | Arg _ | Constant_ _ | Get _ | First _ | Second _ -> (value d env e, 10)
+  | Bool_ b -> (string_of_bool b, 10)
+  | U64_ v -> (v ^ "u64", 10)
   | Construct (n, fs) ->
-      Printf.sprintf "%s { %s }" n
-        (String.concat ", " (List.map (fun (f, e) -> f ^ ": " ^ rust_expr e) fs))
-  | Get (e, f) -> Printf.sprintf "(%s).%s.clone()" (rust_expr e) f
-  | Variant (t, v, None) -> Printf.sprintf "%s::%s" t v
-  | Variant (t, v, Some e) -> Printf.sprintf "%s::%s(%s)" t v (rust_expr e)
-  | Newtype_ (t, e) -> Printf.sprintf "%s(%s)" t (rust_expr e)
-  | Constant_ n -> n
-  | Pair_ (a, b) -> Printf.sprintf "(%s, %s)" (rust_expr a) (rust_expr b)
-  | First e -> Printf.sprintf "(%s).0" (rust_expr e)
-  | Second e -> Printf.sprintf "(%s).1" (rust_expr e)
-  | Eq (a, b) -> Printf.sprintf "((%s) == (%s))" (rust_expr a) (rust_expr b)
-  | And es -> "(" ^ String.concat " && " (List.map (fun e -> "(" ^ rust_expr e ^ ")") es) ^ ")"
-  | Or es -> "(" ^ String.concat " || " (List.map (fun e -> "(" ^ rust_expr e ^ ")") es) ^ ")"
-  | Not e -> Printf.sprintf "!(%s)" (rust_expr e)
-  | Checked (op, a, b) -> Printf.sprintf "(%s).%s(%s)" (rust_expr a) op (rust_expr b)
-  | Order (op, a, b) -> Printf.sprintf "((%s) %s (%s))" (rust_expr a) op (rust_expr b)
-  | If (c, y, n) -> Printf.sprintf "(if %s { %s } else { %s })" (rust_expr c) (rust_expr y) (rust_expr n)
-  | Let (n, v, b) -> Printf.sprintf "{ let %s = %s; %s }" n (rust_expr v) (rust_expr b)
+      let field (f, x) =
+        let v = str d env x in
+        if String.equal v f then f else f ^ ": " ^ v
+      in
+      (Printf.sprintf "%s { %s }" n (String.concat ", " (List.map field fs)), 0)
+  | Variant (t, v, None) -> (Printf.sprintf "%s::%s" t v, 10)
+  | Variant (t, v, Some x) -> (Printf.sprintf "%s::%s(%s)" t v (str d env x), 10)
+  | Newtype_ (t, x) -> (Printf.sprintf "%s(%s)" t (str d env x), 10)
+  | Pair_ (a, b) -> (Printf.sprintf "(%s, %s)" (str d env a) (str d env b), 10)
+  | Eq (a, b) -> (Printf.sprintf "%s == %s" (cmp d env a) (cmp d env b), 3)
+  | Order (op, a, b) -> (Printf.sprintf "%s %s %s" (cmp d env a) op (cmp d env b), 3)
+  | Not (Eq (a, b)) -> (Printf.sprintf "%s != %s" (cmp d env a) (cmp d env b), 3)
+  | Not (Order (op, a, b)) ->
+      (Printf.sprintf "%s %s %s" (cmp d env a) (inverse_order op) (cmp d env b), 3)
+  | Not x -> ("!" ^ rp (rx d env x) 10, 8)
+  | And es -> (String.concat " && " (List.map (fun x -> rp (rx d env x) 2) es), 2)
+  | Or es -> (String.concat " || " (List.map (fun x -> rp (rx d env x) 1) es), 1)
+  | Checked (op, a, b) -> (Printf.sprintf "%s.%s(%s)" (recv d env a) op (str d env b), 10)
+  | If (c, y, n) ->
+      ( Printf.sprintf "if %s { %s } else { %s }" (rp (rx d env c) 1) (str d env y) (str d env n), 0 )
+  | Let (n, v, b) ->
+      let env' = (n, infer d env v) :: env in
+      (Printf.sprintf "{ let %s = %s; %s }" n (str d env v) (str d env' b), 0)
+  | Match (s, [ (t1, b1, e1); (t2, b2, e2) ]) when option_shape d env s (t1, b1, e1) (t2, b2, e2) <> None ->
+      (match option_shape d env s (t1, b1, e1) (t2, b2, e2) with
+       | Some rendered -> rendered
+       | None -> assert false)
   | Match (s, cases) ->
-      Printf.sprintf "(match %s { %s })" (rust_expr s)
-        (String.concat " "
-           (List.map
-              (fun (tag, binder, body) ->
-                match binder with
-                | Some b -> Printf.sprintf "%s(%s) => %s," tag b (rust_expr body)
-                | None -> Printf.sprintf "%s => %s," tag (rust_expr body))
-              cases))
-  | Call (n, args) -> Printf.sprintf "%s(%s)" n (String.concat ", " (List.map rust_expr args))
+      let arm (tag, binder, body) =
+        match binder with
+        | Some name ->
+            let env' = match payload_binding d env s tag with Some t -> (name, t) :: env | None -> env in
+            Printf.sprintf "%s(%s) => %s," tag name (str d env' body)
+        | None -> Printf.sprintf "%s => %s," tag (str d env body)
+      in
+      (Printf.sprintf "match %s { %s }" (rp (rx d env s) 1) (String.concat " " (List.map arm cases)), 0)
+  | Call (n, args) -> (Printf.sprintf "%s(%s)" n (String.concat ", " (List.map (str d env) args)), 10)
   | Call_method (o, n, args) ->
-      Printf.sprintf "%s::%s(%s)" o n (String.concat ", " (List.map rust_expr args))
+      (Printf.sprintf "%s::%s(%s)" o n (String.concat ", " (List.map (str d env) args)), 10)
   | Request (p, m, args) ->
-      Printf.sprintf "%sRequest::%s { %s }" p (P.variant_name m)
-        (String.concat ", " (List.mapi (fun i a -> Printf.sprintf "arg%d: %s" i (rust_expr a)) args))
-  | Some_ e -> Printf.sprintf "Some(%s)" (rust_expr e)
-  | None_ -> "None"
-  | Ok_ e -> Printf.sprintf "Ok(%s)" (rust_expr e)
-  | Err_ e -> Printf.sprintf "Err(%s)" (rust_expr e)
-  | Bcm4 (ir4, identity) ->
-      let list bytes = String.concat ", " (List.init (String.length bytes) (fun i -> string_of_int (Char.code bytes.[i]))) in
-      Printf.sprintf "ByteChunkMaterializeResultV4::from_ir4(&[%s], [%s])" (list ir4) (list identity)
-  | Empty -> "Default::default()"
-  | Seq_push (c, v) -> Printf.sprintf "(%s).pushed(%s)" (rust_expr c) (rust_expr v)
-  | Set_insert (c, v) -> Printf.sprintf "(%s).inserted(%s)" (rust_expr c) (rust_expr v)
-  | Set_remove (c, v) -> Printf.sprintf "(%s).removed(&%s)" (rust_expr c) (rust_expr v)
-  | Map_insert (c, k, v) -> Printf.sprintf "(%s).inserted(%s, %s)" (rust_expr c) (rust_expr k) (rust_expr v)
-  | Map_get (c, k) -> Printf.sprintf "(%s).get(&%s)" (rust_expr c) (rust_expr k)
-  | Map_remove (c, k) -> Printf.sprintf "(%s).removed(&%s)" (rust_expr c) (rust_expr k)
-  | Contains (c, v) -> Printf.sprintf "(%s).contains(&%s)" (rust_expr c) (rust_expr v)
-  | Len c -> Printf.sprintf "((%s).len() as u64)" (rust_expr c)
+      ( Printf.sprintf "%sRequest::%s { %s }" p (P.variant_name m)
+          (String.concat ", " (List.mapi (fun i a -> Printf.sprintf "arg%d: %s" i (str d env a)) args)),
+        0 )
+  | Some_ x -> (Printf.sprintf "Some(%s)" (str d env x), 10)
+  | None_ -> ("None", 10)
+  | Ok_ x -> (Printf.sprintf "Ok(%s)" (str d env x), 10)
+  | Err_ x -> (Printf.sprintf "Err(%s)" (str d env x), 10)
+  | Empty -> ("Default::default()", 10)
+  | Seq_push (c, v) -> (Printf.sprintf "%s.pushed(%s)" (recv d env c) (str d env v), 10)
+  | Set_insert (c, v) -> (Printf.sprintf "%s.inserted(%s)" (recv d env c) (str d env v), 10)
+  | Set_remove (c, v) -> (Printf.sprintf "%s.removed(%s)" (recv d env c) (borrowed d env v), 10)
+  | Map_insert (c, k, v) ->
+      (Printf.sprintf "%s.inserted(%s, %s)" (recv d env c) (str d env k) (str d env v), 10)
+  | Map_get (c, k) -> (Printf.sprintf "%s.get(%s)" (rp (place d env c, 10) 10) (borrowed d env k), 10)
+  | Map_remove (c, k) -> (Printf.sprintf "%s.removed(%s)" (recv d env c) (borrowed d env k), 10)
+  | Contains (c, v) -> (Printf.sprintf "%s.contains(%s)" (place d env c) (borrowed d env v), 10)
+  | Len c -> (Printf.sprintf "%s.len() as u64" (place d env c), 9)
   | Fold (c, acc, init, item, body) ->
-      Printf.sprintf "(%s).iter().cloned().fold(%s, |%s, %s| %s)" (rust_expr c) (rust_expr init) acc item (rust_expr body)
+      let item_ty = match infer d env c with BSeq (t, _) | BSet (t, _) -> t | t -> t in
+      let env' = (item, item_ty) :: (acc, infer d env init) :: env in
+      ( Printf.sprintf "%s.iter().cloned().fold(%s, |%s, %s| %s)" (place d env c) (str d env init)
+          acc item (str d env' body),
+        10 )
+  | Bcm4 (ir4, identity) ->
+      let list bytes =
+        String.concat ", " (List.init (String.length bytes) (fun i -> string_of_int (Char.code bytes.[i])))
+      in
+      (Printf.sprintf "ByteChunkMaterializeResultV4::from_ir4(&[%s], [%s])" (list ir4) (list identity), 10)
+
+(* Function bodies: leading lets become statements, anything else is the tail expression. *)
+let rec body_lines d env e =
+  match e with
+  | Let (n, v, b) ->
+      Printf.sprintf "let %s = %s;" n (str d env v) :: body_lines d ((n, infer d env v) :: env) b
+  | e -> [ str d env e ]
+
+let rec used_args e =
+  match e with Arg n -> [ n ] | e -> List.concat_map used_args (children e)
 
 let max_len t = Printf.sprintf "<%s as DomainCodec>::MAX_ENCODED_LEN" (rust_ty t)
 
@@ -823,8 +944,11 @@ impl<T: DomainCodec> DomainCodec for Option<T> {
 }
 
 impl<T: DomainCodec, E: DomainCodec> DomainCodec for Result<T, E> {
-    const MAX_ENCODED_LEN: usize =
-        1 + if T::MAX_ENCODED_LEN > E::MAX_ENCODED_LEN { T::MAX_ENCODED_LEN } else { E::MAX_ENCODED_LEN };
+    const MAX_ENCODED_LEN: usize = 1 + if T::MAX_ENCODED_LEN > E::MAX_ENCODED_LEN {
+        T::MAX_ENCODED_LEN
+    } else {
+        E::MAX_ENCODED_LEN
+    };
     fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
         match self {
             Ok(v) => {
@@ -911,6 +1035,9 @@ impl<T: Clone, const N: usize> BoundedSeq<T, N> {
     pub fn len(&self) -> usize {
         self.items.len()
     }
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
 }
 
 impl<T: DomainCodec, const N: usize> DomainCodec for BoundedSeq<T, N> {
@@ -971,6 +1098,9 @@ impl<T: Clone + PartialEq, const N: usize> BoundedSet<T, N> {
     pub fn len(&self) -> usize {
         self.items.len()
     }
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
 }
 
 impl<T: DomainCodec + PartialEq, const N: usize> DomainCodec for BoundedSet<T, N> {
@@ -1013,7 +1143,11 @@ impl<K, V, const N: usize> Default for BoundedMap<K, V, N> {
 
 impl<K: Clone + PartialEq, V: Clone, const N: usize> BoundedMap<K, V, N> {
     pub fn inserted(mut self, key: K, value: V) -> Option<Self> {
-        if let Some(entry) = self.items.iter_mut().find(|(candidate, _)| candidate == &key) {
+        if let Some(entry) = self
+            .items
+            .iter_mut()
+            .find(|(candidate, _)| candidate == &key)
+        {
             entry.1 = value;
             return Some(self);
         }
@@ -1028,7 +1162,10 @@ impl<K: Clone + PartialEq, V: Clone, const N: usize> BoundedMap<K, V, N> {
         self
     }
     pub fn get(&self, key: &K) -> Option<V> {
-        self.items.iter().find(|(candidate, _)| candidate == key).map(|(_, value)| value.clone())
+        self.items
+            .iter()
+            .find(|(candidate, _)| candidate == key)
+            .map(|(_, value)| value.clone())
     }
     pub fn contains(&self, key: &K) -> bool {
         self.items.iter().any(|(candidate, _)| candidate == key)
@@ -1036,9 +1173,14 @@ impl<K: Clone + PartialEq, V: Clone, const N: usize> BoundedMap<K, V, N> {
     pub fn len(&self) -> usize {
         self.items.len()
     }
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
 }
 
-impl<K: DomainCodec + PartialEq, V: DomainCodec, const N: usize> DomainCodec for BoundedMap<K, V, N> {
+impl<K: DomainCodec + PartialEq, V: DomainCodec, const N: usize> DomainCodec
+    for BoundedMap<K, V, N>
+{
     const MAX_ENCODED_LEN: usize = 4 + N * (K::MAX_ENCODED_LEN + V::MAX_ENCODED_LEN);
     fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
         let n = u32::try_from(self.items.len()).map_err(|_| CodecError::InvalidTag)?;
@@ -1068,39 +1210,82 @@ impl<K: DomainCodec + PartialEq, V: DomainCodec, const N: usize> DomainCodec for
 }
 |}
 
+(* rustfmt layout (max_width 100) for the generated items whose width depends on names. *)
+let max_width = 100
+
+(* `head = a + b;`: one line when it fits; else the whole value one level deeper; else the
+   terms wrapped one per line with a leading `+`. *)
+let assign_sum indent head terms =
+  let value = String.concat " + " terms in
+  let one = Printf.sprintf "%s%s = %s;" indent head value in
+  if String.length one <= max_width then one ^ "\n"
+  else
+    let deeper = indent ^ "    " in
+    let next = deeper ^ value ^ ";" in
+    if String.length next <= max_width then Printf.sprintf "%s%s =\n%s\n" indent head next
+    else
+      match terms with
+      | first :: (_ :: _ as rest) ->
+          Printf.sprintf "%s%s = %s\n%s;\n" indent head first
+            (String.concat "\n" (List.map (fun t -> deeper ^ "+ " ^ t) rest))
+      | _ -> Printf.sprintf "%s%s =\n%s\n" indent head next
+
+let assign indent head value = assign_sum indent head [ value ]
+
+(* `pat => expr,`: one line when it fits, else the arm body in a block. *)
+let arm indent pat expr =
+  let one = Printf.sprintf "%s%s => %s," indent pat expr in
+  if String.length one <= max_width then one ^ "\n"
+  else Printf.sprintf "%s%s => {\n%s    %s\n%s}\n" indent pat indent expr indent
+
 let render d ~ir_sha =
   let b = Buffer.create 8192 in
   let add fmt = Printf.ksprintf (Buffer.add_string b) fmt in
-  let derive = "#[derive(Clone, Debug, PartialEq, Eq)]" in
+  let derive_for name =
+    if named_is_copy d name then "#[derive(Clone, Copy, Debug, PartialEq, Eq)]"
+    else "#[derive(Clone, Debug, PartialEq, Eq)]"
+  in
   add "// @generated by %s; no target text was accepted.\n" generator;
   add "// source-ir-sha256: %s\n" ir_sha;
-  add "pub mod %s {\n    #![forbid(unsafe_code)]\n    #![allow(unused_parens, unused_variables)] // TEMPORARY: see rune weave rust-domain-v1 notes\n\n" d.module_name;
-  add "    pub const DOMAIN_NAME: &str = %S;\n    pub const DOMAIN_MODULE: &str = %S;\n" d.dname d.module_name;
-  add "    pub const TYPED_IR_SHA256: &str = \"sha256:%s\";\n    pub const GENERATOR: &str = %S;\n\n" ir_sha generator;
+  add "pub mod %s {\n    #![forbid(unsafe_code)]\n\n" d.module_name;
+  let const_str name value = assign "    " (Printf.sprintf "pub const %s: &str" name) (Printf.sprintf "%S" value) in
+  Buffer.add_string b (const_str "DOMAIN_NAME" d.dname);
+  Buffer.add_string b (const_str "DOMAIN_MODULE" d.module_name);
+  Buffer.add_string b (const_str "TYPED_IR_SHA256" ("sha256:" ^ ir_sha));
+  Buffer.add_string b (const_str "GENERATOR" generator);
+  add "\n";
   if List.exists (fun f -> match f.body with Bcm4 _ -> true | _ -> false) d.funcs then begin
     Buffer.add_string b R.result_preamble;
     Buffer.add_string b R.engrave_runtime;
     Buffer.add_string b "\n"
   end;
-  String.split_on_char '\n' (preamble ^ collections_runtime)
+  let rstrip text =
+    let n = ref (String.length text) in
+    while !n > 0 && text.[!n - 1] = '\n' do decr n done;
+    String.sub text 0 !n
+  in
+  String.split_on_char '\n' (rstrip (preamble ^ collections_runtime))
   |> List.iter (fun line -> if line = "" then add "\n" else add "    %s\n" line);
   List.iter
     (function
       | Newtype (n, t) ->
-          add "\n    %s\n    pub struct %s(pub %s);\n\n" derive n (rust_ty t);
-          add "    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = %s;\n" n (max_len t);
+          add "\n    %s\n    pub struct %s(pub %s);\n\n" (derive_for n) n (rust_ty t);
+          add "    impl DomainCodec for %s {\n" n;
+          Buffer.add_string b (assign "        " "const MAX_ENCODED_LEN: usize" (max_len t));
           add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n            self.0.encode_into(o, a)\n        }\n";
           add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            Ok(Self(<%s as DomainCodec>::decode_from(i, a)?))\n        }\n    }\n" (rust_ty t)
       | Fixed (n, w) ->
-          add "\n    %s\n    pub struct %s(pub [u8; %d]);\n\n" derive n w;
-          add "    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = %d;\n" n w;
+          add "\n    %s\n    pub struct %s(pub [u8; %d]);\n\n" (derive_for n) n w;
+          add "    impl DomainCodec for %s {\n" n;
+          Buffer.add_string b (assign "        " "const MAX_ENCODED_LEN: usize" (string_of_int w));
           add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n            self.0.encode_into(o, a)\n        }\n";
           add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            Ok(Self(<[u8; %d] as DomainCodec>::decode_from(i, a)?))\n        }\n    }\n" w
       | Record (n, fs) ->
-          add "\n    %s\n    pub struct %s {\n" derive n;
+          add "\n    %s\n    pub struct %s {\n" (derive_for n) n;
           List.iter (fun (f : field) -> add "        pub %s: %s,\n" f.name (rust_ty f.ty)) fs;
-          add "    }\n\n    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = %s;\n" n
-            (String.concat " + " (List.map (fun (f : field) -> max_len f.ty) fs));
+          add "    }\n\n    impl DomainCodec for %s {\n" n;
+          Buffer.add_string b
+            (assign_sum "        " "const MAX_ENCODED_LEN: usize" (List.map (fun (f : field) -> max_len f.ty) fs));
           add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n";
           List.iter (fun (f : field) -> add "            self.%s.encode_into(o, a)?;\n" f.name) fs;
           add "            Ok(())\n        }\n";
@@ -1108,13 +1293,22 @@ let render d ~ir_sha =
           List.iter (fun (f : field) -> add "                %s: <%s as DomainCodec>::decode_from(i, a)?,\n" f.name (rust_ty f.ty)) fs;
           add "            })\n        }\n    }\n"
       | Enum (n, vs) ->
-          add "\n    %s\n    pub enum %s {\n" derive n;
+          add "\n    %s\n    pub enum %s {\n" (derive_for n) n;
           List.iter (fun (v, t) -> match t with
             | Some t -> add "        %s(%s),\n" v (rust_ty t)
             | None -> add "        %s,\n" v) vs;
-          let payloads = List.filter_map snd vs in
-          add "    }\n\n    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = 2 + (%s);\n" n
-            (max_of (List.map max_len payloads));
+          let terms =
+            List.fold_left (fun acc t -> if List.mem t acc then acc else acc @ [ t ]) []
+              (List.map max_len (List.filter_map snd vs))
+          in
+          let max_expr =
+            match terms with
+            | [] -> "2"
+            | [ one ] -> "2 + " ^ one
+            | many -> "2 + (" ^ max_of many ^ ")"
+          in
+          add "    }\n\n    impl DomainCodec for %s {\n" n;
+          Buffer.add_string b (assign "        " "const MAX_ENCODED_LEN: usize" max_expr);
           add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n            match self {\n";
           List.iteri (fun i (v, t) -> match t with
             | Some _ -> add "                Self::%s(x) => {\n                    (%du16).encode_into(o, a)?;\n                    x.encode_into(o, a)?\n                }\n" v i
@@ -1122,7 +1316,10 @@ let render d ~ir_sha =
           add "            }\n            Ok(())\n        }\n";
           add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            match u16::decode_from(i, a)? {\n";
           List.iteri (fun idx (v, t) -> match t with
-            | Some t -> add "                %d => Ok(Self::%s(<%s as DomainCodec>::decode_from(i, a)?)),\n" idx v (rust_ty t)
+            | Some t ->
+                Buffer.add_string b
+                  (arm "                " (string_of_int idx)
+                     (Printf.sprintf "Ok(Self::%s(<%s as DomainCodec>::decode_from(i, a)?))" v (rust_ty t)))
             | None -> add "                %d => Ok(Self::%s),\n" idx v) vs;
           add "                _ => Err(CodecError::InvalidTag),\n            }\n        }\n    }\n"
       | Constant (n, t, CU64 v) -> add "\n    pub const %s: %s = %s;\n" n (rust_ty t) v
@@ -1132,7 +1329,9 @@ let render d ~ir_sha =
     d.decls;
   List.iter
     (fun p ->
-      add "\n    %s\n    pub enum %sRequest {\n" derive p.pname;
+      add "\n    %s\n    pub enum %sRequest {\n"
+        (if port_is_copy d p.pname then "#[derive(Clone, Copy, Debug, PartialEq, Eq)]"
+         else "#[derive(Clone, Debug, PartialEq, Eq)]") p.pname;
       List.iter
         (fun m ->
           add "        %s {%s},\n" (P.variant_name m.mname)
@@ -1142,16 +1341,28 @@ let render d ~ir_sha =
       add "    }\n")
     d.ports;
   let signature f =
+    let used = used_args f.body in
     Printf.sprintf "pub fn %s(%s) -> %s" f.fname
-      (String.concat ", " (List.map (fun (a : field) -> a.name ^ ": " ^ rust_ty a.ty) f.args))
+      (String.concat ", "
+         (List.map
+            (fun (a : field) ->
+              (if List.mem a.name used then a.name else "_" ^ a.name) ^ ": " ^ rust_ty a.ty)
+            f.args))
       (rust_ty f.returns)
   in
-  List.iter (fun f -> if f.owner = None then add "\n    %s {\n        %s\n    }\n" (signature f) (rust_expr f.body)) d.funcs;
+  let body_text indent f =
+    let env = List.map (fun (a : field) -> (a.name, a.ty)) f.args in
+    String.concat ("\n" ^ indent) (body_lines d env f.body)
+  in
+  List.iter
+    (fun f ->
+      if f.owner = None then add "\n    %s {\n        %s\n    }\n" (signature f) (body_text "        " f))
+    d.funcs;
   let owners = List.sort_uniq String.compare (List.filter_map (fun f -> f.owner) d.funcs) in
   List.iter
     (fun owner ->
       add "\n    impl %s {\n" owner;
-      List.iter (fun f -> if f.owner = Some owner then add "        %s {\n            %s\n        }\n" (signature f) (rust_expr f.body)) d.funcs;
+      List.iter (fun f -> if f.owner = Some owner then add "        %s {\n            %s\n        }\n" (signature f) (body_text "            " f)) d.funcs;
       add "    }\n")
     owners;
   List.iter
@@ -1245,8 +1456,11 @@ let render_test d t ~test_ir_sha ~subject_hex =
     (fun (name, e) ->
       add "\n    #[test]\n    fn %s() {\n" name;
       (match e with
-       | True_ x -> add "        assert!(%s);\n" (rust_expr x)
-       | Equal (l, r) -> add "        assert_eq!(%s, %s);\n" (rust_expr l) (rust_expr r));
+       | True_ x -> add "        assert!(%s);\n" (str d [] x)
+       | Equal (l, Bool_ true) | Equal (Bool_ true, l) -> add "        assert!(%s);\n" (str d [] l)
+       | Equal (l, Bool_ false) | Equal (Bool_ false, l) ->
+           add "        assert!(!%s);\n" (rp (rx d [] l) 10)
+       | Equal (l, r) -> add "        assert_eq!(%s, %s);\n" (str d [] l) (str d [] r));
       add "    }\n")
     t.cases;
   add "}\n";

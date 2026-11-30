@@ -26,7 +26,7 @@ let refusal_code = function
   | Name_collision -> ("NameCollision", "use-distinct-names")
   | Unsupported_construct -> ("UnsupportedConstruct", "slice-excludes-collections-fold-and-intrinsics")
   | Type_mismatch -> ("TypeMismatch", "fix-the-body-type")
-  | Recursive_call -> ("RecursiveCall", "remove-recursive-calls")
+  | Recursive_call -> ("RecursiveCall", "remove-recursion")
   | Subject_mismatch -> ("SubjectDigestMismatch", "update-the-subject-digest-or-restore-the-subject")
 
 type projection = {

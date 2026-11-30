@@ -26,7 +26,8 @@ printf 'rune-projection-receipt-v1\ntarget rust-domain-v1\nsource-ir-sha256 %s\n
   "$ir_sha" "$rs_sha" >"$tmp/receipt.expected"
 cmp "$tmp/ledger/ledger.projection.receipt" "$tmp/receipt.expected"
 grep -q "^// source-ir-sha256: $ir_sha$" "$tmp/ledger/ledger.rs"
-grep -q 'pub const TYPED_IR_SHA256: &str = "sha256:'"$ir_sha"'";' "$tmp/ledger/ledger.rs"
+# layout-independent: the constant carries the exact IR digest however it is wrapped
+tr -d ' \n' <"$tmp/ledger/ledger.rs" | grep -q 'pubconstTYPED_IR_SHA256:&str="sha256:'"$ir_sha"'";'
 grep -q 'CompareAndSwap { arg0: u64, arg1: Entry }' "$tmp/ledger/ledger.rs"
 
 # --- IR route is byte-identical (determinism); exact reuse; conflict refuses

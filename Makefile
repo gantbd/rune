@@ -39,6 +39,7 @@ test-lifecycle:
 test-projection:
 	sh $(OCAML_DIR)/test/run_weave_project_rust_v1_tests.sh
 	sh $(OCAML_DIR)/test/run_weave_project_rust_domain_v1_tests.sh
+	sh $(OCAML_DIR)/test/run_rust_quality_gates_tests.sh
 
 test-oracle:
 	sh $(OCAML_DIR)/test/run_oracle_core_v7_tests.sh
