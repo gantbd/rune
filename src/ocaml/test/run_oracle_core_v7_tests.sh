@@ -12,7 +12,7 @@ authority="$root/fsm/rune-oracle-core-v7.grounding.rune"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-authority_sha=db4aa3896c434a68b7f5681f3489b85f38599b5623c7b60ea4d00daf946a1442
+authority_sha=49719426cd82c384f485a3a2095550dc9d5a0b4b636c6fae9f5a38a4587f5982
 tool_authority=b3a6d5b63a762f545a5b70731b14f26b0b8df7ec
 scry_source_sha=cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19
 
@@ -42,7 +42,7 @@ test "$(grep -c '^L[0-9][0-9] ' "$tmp/human.out")" -eq 14
 grep -q '^L04 Scry alone parses validates types' "$tmp/human.out"
 grep -q '^L05 Weave alone consumes canonical typed IR' "$tmp/human.out"
 grep -q '^L08 canonical rune engrave is the native-binary exit' "$tmp/human.out"
-grep -q '^L09 object Invoke interprets a .rune.obj only for admitted slices' "$tmp/human.out"
+grep -q '^L09 Invoke interprets only admitted slices' "$tmp/human.out"
 grep -q 'MissingObjectEngraveImplementation' "$tmp/human.out"
 grep -q '^L02 direction is not capability' "$tmp/human.out"
 grep -q '^L14 current DEV status uses Implemented Held and Deferred' "$tmp/human.out"
@@ -59,7 +59,7 @@ cmp "$tmp/human.err" "$tmp/human.expected.err"
 "$scry" "$authority" >"$tmp/oracle.ir" 2>"$tmp/oracle.scry.err"
 test ! -s "$tmp/oracle.scry.err"
 test "$(shasum -a 256 "$tmp/oracle.ir" | awk '{print $1}')" = \
-  c9931639e649e7fa1c3fd08cec0cecdb4573664bc05872f0a24841cf0b32dae5
+  bf06743b6546874090beb2606cce96ad3e93acc435f41c160e88948a6a69d74f
 
 set +e
 "$rune" oracle --format json >"$tmp/unsupported.out" 2>"$tmp/unsupported.err"

@@ -17,7 +17,7 @@ help:
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 	@echo "Qualification:"
 	@echo "  make test-tool-entrypoints  verify rune scry/invoke/engrave routing parity"
-	@echo "  make test-lifecycle         verify Weave composition, BCM4 ObjectInvoke, and literal native Engrave"
+	@echo "  make test-lifecycle         verify Weave composition, BCM4 Invoke, and literal native Engrave"
 	@echo "  make test-oracle            verify the exact Rune Oracle v7 authority and receipts"
 	@echo "  make test-scry-file-profile        verify bounded regular-file Scry custody, reuse, conflict, and refusals"
 	@echo "  make test-flow-export       qualify the closed flow projection fixtures"

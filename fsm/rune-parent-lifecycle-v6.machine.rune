@@ -73,7 +73,7 @@
       (when "Oracle v7 and v5 predecessor validate") (where "entry")
       (why "topology must be exact before any child runs") (how "decode once")
       (extent "one operation") (examples "status table bound"))
-    (precondition "RuneParentLifecycleV5 and RUNECP01 through RUNECP05 remain immutable and are never decoded as v6. DEV status vocabulary is closed to Implemented Held and Deferred. The bound table is Scry Implemented, Weave neutral BCM4 Implemented, BCM4 ObjectInvoke Implemented, Engrave of a LiteralStatic BCM4 object to the native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 Implemented, Weave language projection Deferred, every other Engrave Held. Oracle v7 L14 is the only capability statement; direction is never capability."))
+    (precondition "RuneParentLifecycleV5 and RUNECP01 through RUNECP05 remain immutable and are never decoded as v6. DEV status vocabulary is closed to Implemented Held and Deferred. The bound table is Scry Implemented, Weave neutral BCM4 Implemented, BCM4 Invoke Implemented (named ObjectInvoke in the immutable v1 through v5 manifests), Engrave of a LiteralStatic BCM4 object to the native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 Implemented, Weave language projection Deferred, every other Engrave Held. Oracle v7 L14 is the only capability statement; direction is never capability."))
 
   (edge (from authority-bound) (to ir-branch)
     (rosetta (intent "settle canonical IR once") (values one-kernel exact-identity)
@@ -99,7 +99,7 @@
       (what "completion edge") (when "neutral Weave settles") (where "lifecycle")
       (why "Invoke and Engrave are separate operations") (how "preserve v1 through v5 terminal laws")
       (extent "one terminal") (examples "x.rune.obj durable"))
-    (precondition "Object Invoke selects only admitted slices finite-input-v1 Actor Profile v1 and BCM4 ObjectInvoke; general object Invoke is not operational. Native executable output is not produced by this edge."))
+    (precondition "Invoke selects only admitted slices finite-input-v1 Actor Profile v1 and BCM4 over a .rune.obj; general Invoke is not operational. Native executable output is not produced by this edge."))
 
   (edge (from ir-branch) (to held)
     (rosetta (intent "hold an explicit language target while projection is Deferred") (values fail-closed honest-capability)
