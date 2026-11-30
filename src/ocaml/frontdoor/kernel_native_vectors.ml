@@ -18,6 +18,9 @@ let explore table state ~limit =
       { K.evaluate =
           (fun ~edge:_ ~post:_ ~digest:_ ->
             let a = take 2 in Buffer.add_char bytes (Char.chr a); a = 1);
+        literal =
+          (fun ~digest:_ ->
+            let a = take 2 in Buffer.add_char bytes (Char.chr a); a = 1);
         settle =
           (fun ~edge:_ ~digest:_ ->
             let v = take 3 in

@@ -4,14 +4,15 @@
    the question plan of the object already names every question, so the stream carries
    only the answers, in the exact order the attempt law consults them.
 
-   Request:  u16be state, then the answers consumed in law order. An Evaluate answer is
-             one byte, 0 or 1. A Settle answer is one byte: 0 Succeeded, 1 Refused, 2 Unknown.
+   Request:  u16be state, then the answers consumed in law order. An Evaluate answer
+             (a precondition, a gate literal, or an outcome) is one byte, 0 or 1. A Settle answer is one byte: 0 Succeeded, 1 Refused, 2 Unknown.
              A Choose answer is a u16be: 0 declined, k+1 selects k.
    Reply:    u8 class then a payload.
                0 Advanced           u16 edge, u16 destination, u16 event
                1 MachineRefused     u8 tag then
                                       0 NoEligibleTransition
                                       1 PreconditionDenied  u16 edge
+                                      9 GateDenied          u16 edge (a guard's DNF is false)
                                       2 InvokedMachineRefused u16 edge
                                       3 InvokedMachineUnknown u16 edge
                                       4 PostconditionDenied u16 edge, u8 outcome index
@@ -33,16 +34,18 @@ let run (table : K.table) ~state answers =
     let pos = ref 0 and fault = ref None in
     let length = String.length answers in
     let set_fault tag = if !fault = None then fault := Some tag in
+    let evaluate () =
+      if !fault <> None then false
+      else if !pos >= length then (set_fault 0; false)
+      else begin
+        let b = Char.code answers.[!pos] in
+        incr pos;
+        if b > 1 then (set_fault 5; false) else b = 1
+      end
+    in
     let oracle =
-      { K.evaluate =
-          (fun ~edge:_ ~post:_ ~digest:_ ->
-            if !fault <> None then false
-            else if !pos >= length then (set_fault 0; false)
-            else begin
-              let b = Char.code answers.[!pos] in
-              incr pos;
-              if b > 1 then (set_fault 5; false) else b = 1
-            end);
+      { K.evaluate = (fun ~edge:_ ~post:_ ~digest:_ -> evaluate ());
+        literal = (fun ~digest:_ -> evaluate ());
         settle =
           (fun ~edge:_ ~digest:_ ->
             if !fault <> None then K.Settled_unknown
@@ -80,6 +83,7 @@ let run (table : K.table) ~state answers =
              ^ (match r with
                 | K.No_eligible -> u8 0
                 | K.Pre_denied (edge, _) -> u8 1 ^ u16 edge
+                | K.Gate_denied (edge, _) -> u8 9 ^ u16 edge
                 | K.Child_denied (edge, _) -> u8 2 ^ u16 edge
                 | K.Child_unknown (edge, _) -> u8 3 ^ u16 edge
                 | K.Post_denied (edge, index, _) -> u8 4 ^ u16 edge ^ u8 index
@@ -101,6 +105,7 @@ let describe (table : K.table) reply =
       (match b 1 with
        | 0 -> "refused NoEligibleTransition"
        | 1 -> Printf.sprintf "refused PreconditionDenied edge=%d" (w 2)
+       | 9 -> Printf.sprintf "refused GateDenied edge=%d" (w 2)
        | 2 -> Printf.sprintf "refused InvokedMachineRefused edge=%d" (w 2)
        | 3 -> Printf.sprintf "refused InvokedMachineUnknown edge=%d" (w 2)
        | 4 -> Printf.sprintf "refused PostconditionDenied edge=%d outcome=%d" (w 2) (b 4)

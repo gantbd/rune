@@ -171,6 +171,31 @@ Unknown) consulted after a true precondition, identified by v1's invocation desc
 and carried through the adapter, the answer stream (a one-byte Settle answer), Invoke, and the
 engraved image; a Refused or Unknown child makes its edge ineligible and, if first, is the
 reported denial. The kernel now admits everything Actor Profile v1 admits (119 machines, over
-50,000 transcripts compared). Guards, gates, effects, and permits are the remaining v2
-additions on this one kernel; the v2 static invoke closure (acyclic, bounded, effect-bounded)
+50,000 transcripts compared). Effects and permits are the remaining v2 additions on this one kernel (guards and gates below); the v2 static invoke closure (acyclic, bounded, effect-bounded)
 is a Weave-time check on top of the runtime settlement.
+
+### Guards and gates
+
+A guard is a gate and a gate is Scry's proven DNF over a closed vocabulary, so the kernel does
+not parse criteria; it evaluates the clauses Scry emitted. A literal is a predicate of the
+vocabulary (`human`, `agent`, `service`, `authenticated`, `distinct`, `may X`, `claim A B`,
+`approved`) or a declared condition, possibly negated. Its tier says who must answer: a
+Boolean literal is a fact of the environment, a Maybe literal is an agent's claim, a Mu literal
+is a human's approval. The kernel treats every answer as a Boolean and never judges it, but
+the tier is identity-bound in the object, so the question plan names the authority each
+answer needs. Law order per edge: precondition, then gate, then invoke; clauses and literals
+in authored order; a false literal ends its clause; the first true clause ends the gate; each
+distinct literal is asked at most once per attempt, so one attempt cannot hold two answers to
+one question. A false gate makes its edge ineligible and, if first, is the reported
+`GateDenied`. Relation predicates are refused because their reach is not pre-known.
+
+Qualification: Actor Profile v1 refuses gates, so the v1 reference cannot judge them. The
+kernel still equals v1 on every v1-admitted machine (119 machines, 50,000+ transcripts). For
+gates the oracles are independent of the kernel: a Python reading of the typed IR written from
+the law (`run_self_hosting_v1_tests.sh`), which the engraved image and Invoke must equal on
+every answer stream, and a semantic check that each gate's DNF equals its authored criteria
+tree on every assignment of its literals (nested `all`, `any`, and `not` included). Injected
+faults (negation ignored, a literal asked twice, clauses conjoined, literals disjoined within a
+clause, and four in the native program) are each caught. Scry emits `compelled` only for a
+state with one edge or provably disjoint gates, so gated machines also exercise real
+compelled and choose rungs.

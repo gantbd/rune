@@ -54,6 +54,7 @@ let render_kernel (table : K.table) (result, (c : T.counters)) =
         (match r with
          | K.No_eligible -> "refused no-eligible"
          | K.Pre_denied (_, d) -> "refused pre-denied " ^ hex d
+         | K.Gate_denied (_, d) -> "refused gate-denied " ^ hex d
          | K.Child_denied (_, d) -> "refused child-denied " ^ hex d
          | K.Child_unknown (_, d) -> "refused child-unknown " ^ hex d
          | K.Post_denied (_, _, d) -> "refused post-denied " ^ hex d
@@ -120,6 +121,7 @@ let run_kernel table state decisions =
         (fun ~edge ~post ~digest ->
           let a = take 2 = 1 in
           trace := Eval_step (edge, post, digest, a) :: !trace; a);
+      literal = (fun ~digest:_ -> failwith "a gate literal in a v1 machine");
       settle =
         (fun ~edge ~digest ->
           let v = match take 3 with 0 -> K.Settled_ok | 1 -> K.Settled_refused | _ -> K.Settled_unknown in

@@ -33,6 +33,7 @@ let () =
       { Machine_kernel.evaluate =
           (fun ~edge:_ ~post:_ ~digest:_ ->
             match !remaining with a :: rest -> remaining := rest; a | [] -> failwith "unscripted answer");
+        literal = (fun ~digest:_ -> failwith "unscripted literal");
         settle = (fun ~edge:_ ~digest:_ -> failwith "unscripted settlement");
         choose = (fun ~edges:_ -> choose) }
     in
@@ -143,6 +144,7 @@ let () =
          let oracle =
            { Machine_kernel.evaluate = (fun ~edge:_ ~post:_ ~digest:_ ->
                match !pres with a :: r -> pres := r; consulted := "pre" :: !consulted; a | [] -> failwith "pre");
+             literal = (fun ~digest:_ -> failwith "literal");
              settle = (fun ~edge ~digest:_ ->
                match !vs with v :: r -> vs := r; consulted := Printf.sprintf "settle%d" edge :: !consulted; v | [] -> failwith "settle");
              choose = (fun ~edges:_ -> Machine_kernel.Selected 0) }
@@ -175,7 +177,7 @@ let () =
   List.iter
     (fun extra ->
       refused Machine_kernel.ord_kind (with_transition extra) ("must refuse " ^ extra))
-    [ {|(guard g)|}; {|(when "x")|}; {|(bears e)|}; {|(emits x)|};
+    [ {|(guard g)|}; {|(bears e)|}; {|(emits x)|};
       {|(effects e)|}; {|(input x)|} ];
   refused Machine_kernel.ord_ir (with_transition {|(precondition "a") (precondition "b")|})
     "duplicate precondition";
@@ -184,8 +186,7 @@ let () =
   in
   List.iter
     (fun extra -> refused Machine_kernel.ord_kind (with_top extra) ("must refuse " ^ extra))
-    [ {|(guards (guard g))|}; {|(effects (effect e))|}; {|(relations (relation r))|};
-      {|(conditions (condition c))|}; {|(input (symbol s))|}; {|(criteria (criterion c))|};
+    [ {|(effects (effect e))|}; {|(relations (relation r))|}; {|(input (symbol s))|};
       {|(unknown thing)|} ];
   refused Machine_kernel.ord_ir {|(actor gate (states a) (states a) (initial a) (events) (transitions))|}
     "duplicate top-level clause";
@@ -216,6 +217,135 @@ let () =
   refused Machine_kernel.ord_ir
     {|(actor gate (states a) (initial a) (events) (postconditions (postcondition (state z) ("x"))) (transitions))|}
     "postcondition for an undeclared state";
+  (* guards and gates: Scry's proven DNF, evaluated inside the kernel over literal answers *)
+  let gated =
+    {|(actor g (states a b c) (initial a) (events (event a__b) (event a__c) (event b__c))
+ (guards (guard ask) (guard human-ok) (guard pick))
+ (criteria
+  (gate human-ok (clause (tier bool) (pred human) (pred may approve)))
+  (gate pick (clause (tier bool) (pred ready))
+   (clause (tier bool) (pred agent) (not (pred distinct))))
+  (gate ask (clause (tier mu) (pred claim x y) (pred approved))))
+ (rungs (rung a choose) (rung b compelled)) (conditions (condition ready))
+ (transitions (transition (from a) (to b) (on a__b) (when human-ok))
+  (transition (from a) (to c) (on a__c) (when pick))
+  (transition (from b) (to c) (on b__c) (when ask))))|}
+  in
+  (match admit ~entry:"g" gated with
+   | Error o -> failwith (Printf.sprintf "gated machine refused %d" o)
+   | Ok t ->
+       let l = t.Machine_kernel.literals in
+       require (Array.length l = 7) "seven distinct literals";
+       require (l.(0).Machine_kernel.predicate = "human" && l.(1).Machine_kernel.predicate = "may"
+                && l.(1).Machine_kernel.args = [ "approve" ]) "literals in first-use order";
+       require (l.(5).Machine_kernel.tier = Machine_kernel.Tier_maybe && l.(6).Machine_kernel.tier = Machine_kernel.Tier_mu)
+         "tiers are identity-bound";
+       require (Array.length t.Machine_kernel.gates = 3
+                && t.Machine_kernel.gates.(0).Machine_kernel.gname = "ask") "gates in guard order";
+       let consult state answers =
+         let remaining = ref answers and asked = ref [] in
+         let oracle =
+           { Machine_kernel.evaluate = (fun ~edge:_ ~post:_ ~digest:_ -> failwith "pre");
+             literal = (fun ~digest ->
+               let idx = ref (-1) in
+               Array.iteri (fun i x -> if x.Machine_kernel.ldigest = digest then idx := i) l;
+               asked := t.Machine_kernel.literals.(!idx).Machine_kernel.predicate :: !asked;
+               match !remaining with a :: r -> remaining := r; a | [] -> failwith "unscripted literal");
+             settle = (fun ~edge:_ ~digest:_ -> failwith "settle");
+             choose = (fun ~edges:_ -> Machine_kernel.Selected 0) }
+         in
+         let outcome, c = Machine_kernel.attempt t ~state ~oracle in
+         (outcome, List.rev !asked, c.Machine_kernel.evaluated)
+       in
+       (* human-ok needs human and may; pick needs ready, or agent and not distinct *)
+       (match consult 0 [ true; true; false; false ] with
+        | Machine_kernel.Advanced 0, [ "human"; "may"; "ready"; "agent" ], 4 -> ()
+        | _ -> failwith "gate one true, gate two false by clause order");
+       (match consult 0 [ false; true ] with
+        | Machine_kernel.Advanced 1, [ "human"; "ready" ], 2 -> ()
+        | _ -> failwith "a failed clause stops at its first false literal; a true clause stops the gate");
+       (match consult 0 [ true; false; false; true; false ] with
+        | Machine_kernel.Advanced 1, [ "human"; "may"; "ready"; "agent"; "distinct" ], 5 -> ()
+        | _ -> failwith "negation: not distinct holds when distinct is false");
+       (match consult 0 [ false; false; true; true ] with
+        | Machine_kernel.Refused (Machine_kernel.Gate_denied (0, _)), [ "human"; "ready"; "agent"; "distinct" ], 4 -> ()
+        | _ -> failwith "first denial is the gate of the first denied edge");
+       (match consult 1 [ true; true ] with
+        | Machine_kernel.Advanced 2, [ "claim"; "approved" ], 2 -> ()
+        | _ -> failwith "maybe and mu literals are asked like any other");
+       (* every question is asked once per attempt *)
+       (match
+          admit ~entry:"s"
+            {|(actor s (states a b c) (initial a) (events (event ab) (event ac)) (guards (guard g1) (guard g2))
+ (criteria (gate g1 (clause (tier bool) (pred human))) (gate g2 (clause (tier bool) (pred human) (pred agent))))
+ (rungs (rung a choose))
+ (transitions (transition (from a) (to b) (on ab) (when g1)) (transition (from a) (to c) (on ac) (when g2))))|}
+        with
+        | Error _ -> failwith "shared literal machine refused"
+        | Ok t2 ->
+            let asked = ref 0 in
+            let oracle =
+              { Machine_kernel.evaluate = (fun ~edge:_ ~post:_ ~digest:_ -> false);
+                literal = (fun ~digest:_ -> incr asked; true);
+                settle = (fun ~edge:_ ~digest:_ -> Machine_kernel.Settled_ok);
+                choose = (fun ~edges:_ -> Machine_kernel.Selected 0) }
+            in
+            ignore (Machine_kernel.attempt t2 ~state:0 ~oracle);
+            require (!asked = 2) "a literal shared by two gates is asked once");
+       (* a guard with no criteria is always true; a gate with no clause is never true *)
+       (match
+          admit ~entry:"s"
+            {|(actor s (states a b c) (initial a) (events (event ab) (event ac)) (guards (guard open) (guard shut))
+ (criteria (gate shut)) (rungs (rung a choose))
+ (transitions (transition (from a) (to b) (on ab) (when open)) (transition (from a) (to c) (on ac) (when shut))))|}
+        with
+        | Error _ -> failwith "open and shut guards refused"
+        | Ok t3 ->
+            let oracle =
+              { Machine_kernel.evaluate = (fun ~edge:_ ~post:_ ~digest:_ -> false);
+                literal = (fun ~digest:_ -> failwith "no literal here");
+                settle = (fun ~edge:_ ~digest:_ -> Machine_kernel.Settled_ok);
+                choose = (fun ~edges:_ -> Machine_kernel.Selected 0) }
+            in
+            require (fst (Machine_kernel.attempt t3 ~state:0 ~oracle) = Machine_kernel.Advanced 0)
+              "an unconditioned guard is true and an empty gate is false");
+       (* the gated object round trips and no single byte flip yields an equal object *)
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t in
+       require
+         (match Machine_kernel.inspect_object ~profile_digest:digest obj with
+          | Ok (d, _) -> d = t | Error _ -> false)
+         "gated object round trip";
+       for offset = 0 to String.length obj - 1 do
+         let m = Bytes.of_string obj in
+         Bytes.set m offset (Char.chr (Char.code obj.[offset] lxor 0x01));
+         match Machine_kernel.inspect_object ~profile_digest:digest (Bytes.to_string m) with
+         | Error _ -> ()
+         | Ok (d, sha) -> require (d <> t || sha <> source_sha) "gated mutation equal to original"
+       done);
+  (* refused guard shapes: closed vocabulary, arity, declared tier, declared guard, bounds *)
+  let guarded body crit =
+    Printf.sprintf "(actor gate (states a b) (initial a) (events (event e)) (guards (guard g)) (criteria %s) (rungs (rung a compelled)) %s (transitions (transition (from a) (to b) (on e) (when g))))" crit body
+  in
+  refused Machine_kernel.ord_kind (guarded "" "(gate g (clause (tier bool) (pred owner)))") "relation or unknown predicate";
+  refused Machine_kernel.ord_ir (guarded "" "(gate g (clause (tier bool) (pred may)))") "wrong arity";
+  refused Machine_kernel.ord_ir (guarded "" "(gate g (clause (tier bool) (pred approved)))") "wrong declared tier";
+  refused Machine_kernel.ord_ir (guarded "" "(gate g (clause (tier mu) (pred human)))") "tier above its literals";
+  refused Machine_kernel.ord_ir {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (transitions (transition (from a) (to b) (on e) (when nope))))|} "when on an undeclared guard";
+  refused Machine_kernel.ord_ir (guarded "" "(gate other (clause (tier bool) (pred human)))") "criteria for an undeclared guard";
+  refused Machine_kernel.ord_bound
+    (guarded "" ("(gate g " ^ String.concat " " (List.init 9 (fun i -> Printf.sprintf "(clause (tier bool) (pred may a%d))" i)) ^ ")"))
+    "more than eight clauses";
+  refused Machine_kernel.ord_bound
+    (guarded "" ("(gate g (clause (tier bool) " ^ String.concat " " (List.init 9 (fun _ -> "(pred human)")) ^ "))"))
+    "more than eight literals in a clause";
+  (let gate name base =
+     Printf.sprintf "(gate %s %s)" name
+       (String.concat " " (List.init 8 (fun i -> Printf.sprintf "(clause (tier bool) %s)"
+          (String.concat " " (List.init 8 (fun j -> Printf.sprintf "(pred may x%d_%d_%d)" base i j))))))
+   in
+   refused Machine_kernel.ord_bound
+     (Printf.sprintf "(actor gate (states a b) (initial a) (events (event e)) (guards (guard g) (guard h)) (criteria %s %s) (rungs (rung a compelled)) (transitions (transition (from a) (to b) (on e) (when g))))" (gate "g" 0) (gate "h" 1))
+     "more than 64 distinct literals");
   (* bounds *)
   let many n =
     let names = List.init n (fun i -> Printf.sprintf "s%d" i) in

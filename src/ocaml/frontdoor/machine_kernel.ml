@@ -16,6 +16,10 @@ let profile_version = 1
 let payload_kind = "machine-table"
 let max_states = 4095
 let max_edges = 4095
+let max_literals = 64
+let max_gates = 64
+let max_clauses = 8
+let max_clause_literals = 8
 let max_object = 1_048_576
 let max_identifier = 256
 
@@ -43,11 +47,31 @@ type rung = No_rung | Compelled | Choose
 (* [pre] and [posts] are Actor Profile v1 descriptor digests: the identity of each
    obligation exactly as the v1 Evaluate exchange binds it. [posts] are the selected
    destination's outcomes for this edge, in authored order. *)
+(* The epistemic tier of a gate literal: who must answer it. A Boolean literal is a fact
+   of the environment, a Maybe literal is an agent's claim, a Mu literal is a human's
+   approval. The kernel treats every answer as a Boolean and never judges it; the tier is
+   identity-bound so the question plan names the authority each answer needs. *)
+type tier = Tier_bool | Tier_maybe | Tier_mu
+
+(* One question a gate can put to a port: a predicate of the closed criteria vocabulary or
+   a declared world condition, applied to atoms. Asked at most once per attempt. *)
+type literal = {
+  predicate : string;
+  args : string list;
+  tier : tier;
+  ldigest : string;                    (* literal identity *)
+}
+
+(* A gate is Scry's proven DNF: a disjunction of clauses, each a conjunction of literals
+   (literal number, negated). No clause is false; one empty clause is true. *)
+type gate = { gname : string; clauses : (int * bool) list list }
+
 type edge = {
   source : int;
   destination : int;
   event : int;
   pre : string option;
+  gate : (int * string) option;        (* gate number, edge-bound gate identity *)
   invoke : (string * string) option;   (* child machine, invocation identity *)
   posts : string list;
 }
@@ -58,6 +82,8 @@ type table = {
   initial : int;
   events : string array;
   rungs : rung array;
+  literals : literal array;
+  gates : gate array;
   edges : edge array;
 }
 
@@ -76,6 +102,7 @@ type verdict = Settled_ok | Settled_refused | Settled_unknown
 
 type oracle = {
   evaluate : edge:int -> post:bool -> digest:string -> bool;
+  literal : digest:string -> bool;
   settle : edge:int -> digest:string -> verdict;
   choose : edges:int list -> choice;
 }
@@ -83,6 +110,7 @@ type oracle = {
 type refusal =
   | No_eligible
   | Pre_denied of int * string          (* edge, obligation identity *)
+  | Gate_denied of int * string         (* edge, gate identity *)
   | Child_denied of int * string        (* edge, invocation identity *)
   | Child_unknown of int * string
   | Post_denied of int * int * string   (* edge, outcome index, obligation identity *)
@@ -103,6 +131,7 @@ type counters = {
 let attempt table ~state ~oracle =
   let counters = { inspected = 0; evaluated = 0; children = 0; eligible = 0; chooser = 0 } in
   let first = ref None in
+  let memo = Array.make (Array.length table.literals) None in
   let eligible = ref [] in
   Array.iteri
     (fun index e ->
@@ -116,6 +145,30 @@ let attempt table ~state ~oracle =
               let yes = oracle.evaluate ~edge:index ~post:false ~digest in
               if (not yes) && !first = None then first := Some (Pre_denied (index, digest));
               yes
+        in
+        let ok =
+          if not ok then false
+          else
+            match e.gate with
+            | None -> true
+            | Some (g, digest) ->
+                let answer id =
+                  match memo.(id) with
+                  | Some v -> v
+                  | None ->
+                      counters.evaluated <- counters.evaluated + 1;
+                      let v = oracle.literal ~digest:table.literals.(id).ldigest in
+                      memo.(id) <- Some v;
+                      v
+                in
+                let holds =
+                  List.exists
+                    (fun clause ->
+                      List.for_all (fun (id, negated) -> if negated then not (answer id) else answer id) clause)
+                    table.gates.(g).clauses
+                in
+                if (not holds) && !first = None then first := Some (Gate_denied (index, digest));
+                holds
         in
         let ok =
           if not ok then false
@@ -182,9 +235,16 @@ let legal_identifier text =
        (fun c -> is_letter c || (c >= '0' && c <= '9') || c = '-' || c = '_')
        text
 
+(* The closed criteria vocabulary of Scry (predicate, arity, tier). Relation predicates are
+   not in it: their reach is not pre-known, so a machine using one is refused. *)
+let vocabulary =
+  [ ("human", (0, Tier_bool)); ("agent", (0, Tier_bool)); ("service", (0, Tier_bool));
+    ("may", (1, Tier_bool)); ("authenticated", (0, Tier_bool)); ("distinct", (0, Tier_bool));
+    ("claim", (2, Tier_maybe)); ("approved", (0, Tier_mu)) ]
+
 let top_level = [ "states"; "initial"; "events"; "compass"; "narrative"; "rune-source";
-                  "postconditions"; "rungs"; "transitions" ]
-let transition_clauses = [ "from"; "to"; "on"; "precondition"; "invoke" ]
+                  "postconditions"; "rungs"; "transitions"; "guards"; "criteria"; "conditions" ]
+let transition_clauses = [ "from"; "to"; "on"; "precondition"; "invoke"; "when" ]
 
 let no_duplicates items =
   List.length (List.sort_uniq String.compare items) = List.length items
@@ -246,6 +306,18 @@ let invocation_digest ~machine ~from_state ~to_state ~signal ~child =
     (String.concat ""
        (List.map frame [ machine; from_state; to_state; signal; "invoke"; child ]))
 
+let tier_name = function Tier_bool -> "bool" | Tier_maybe -> "maybe" | Tier_mu -> "mu"
+let tier_code = function Tier_bool -> 0 | Tier_maybe -> 1 | Tier_mu -> 2
+let tier_join a b = if tier_code a >= tier_code b then a else b
+
+(* A gate literal is identified by the machine, its tier, its predicate, and its atoms. *)
+let literal_digest ~machine ~tier ~predicate ~args =
+  digest (String.concat "" (List.map frame ([ machine; "literal"; tier_name tier; predicate ] @ args)))
+
+(* A gate refusal is edge-bound like every other obligation. *)
+let gate_digest ~machine ~from_state ~to_state ~signal ~gate =
+  digest (String.concat "" (List.map frame [ machine; from_state; to_state; signal; "gate"; gate ]))
+
 let phrase = function Sexp.Atom x -> x | x -> Sexp.to_string x
 
 let admit ~entry ir =
@@ -295,6 +367,94 @@ let admit ~entry ir =
               outcomes.(index) <- List.map phrase texts
           | _ -> refuse ord_ir)
         entries);
+  (* guards: the declared gates, with Scry's proven DNF *)
+  let declared_conditions =
+    match clause "conditions" items with
+    | None -> []
+    | Some entries ->
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom "condition"; Sexp.Atom c ] ->
+                if not (legal_identifier c) || List.mem_assoc c vocabulary then refuse ord_ir;
+                c
+            | _ -> refuse ord_ir)
+          entries
+  in
+  if not (no_duplicates declared_conditions) then refuse ord_ir;
+  let guard_names =
+    match clause "guards" items with
+    | None -> []
+    | Some entries ->
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom "guard"; Sexp.Atom g ] ->
+                if not (legal_identifier g) then refuse ord_identity;
+                g
+            | _ -> refuse ord_ir)
+          entries
+  in
+  if not (no_duplicates guard_names) then refuse ord_ir;
+  let literal_table = ref [] in   (* reversed (predicate, args) in first-use order *)
+  let literal_id predicate args =
+    let rec find i = function
+      | [] -> None
+      | x :: rest -> if x = (predicate, args) then Some i else find (i + 1) rest
+    in
+    match find 0 (List.rev !literal_table) with
+    | Some i -> i
+    | None ->
+        literal_table := (predicate, args) :: !literal_table;
+        List.length !literal_table - 1
+  in
+  let tier_of predicate args =
+    match List.assoc_opt predicate vocabulary with
+    | Some (arity, tier) ->
+        if List.length args <> arity then refuse ord_ir;
+        tier
+    | None ->
+        if List.mem predicate declared_conditions && args = [] then Tier_bool else refuse ord_kind
+  in
+  let parse_literal = function
+    | Sexp.List (Sexp.Atom "pred" :: Sexp.Atom predicate :: args) ->
+        let args = atoms args in
+        let tier = tier_of predicate args in
+        (literal_id predicate args, false, tier)
+    | Sexp.List [ Sexp.Atom "not"; Sexp.List (Sexp.Atom "pred" :: Sexp.Atom predicate :: args) ] ->
+        let args = atoms args in
+        let tier = tier_of predicate args in
+        (literal_id predicate args, true, tier)
+    | _ -> refuse ord_ir
+  in
+  let parse_clause = function
+    | Sexp.List (Sexp.Atom "clause" :: Sexp.List [ Sexp.Atom "tier"; Sexp.Atom declared ] :: lits) ->
+        if List.length lits > max_clause_literals then refuse ord_bound;
+        let parsed = List.map parse_literal lits in
+        let joined = List.fold_left (fun t (_, _, lt) -> tier_join t lt) Tier_bool parsed in
+        if not (String.equal declared (tier_name joined)) then refuse ord_ir;
+        List.map (fun (id, negated, _) -> (id, negated)) parsed
+    | _ -> refuse ord_ir
+  in
+  let criteria =
+    match clause "criteria" items with
+    | None -> []
+    | Some entries ->
+        List.map
+          (function
+            | Sexp.List (Sexp.Atom "gate" :: Sexp.Atom g :: clauses) ->
+                if List.length clauses > max_clauses then refuse ord_bound;
+                (g, List.map parse_clause clauses)
+            | _ -> refuse ord_ir)
+          entries
+  in
+  List.iter (fun (g, _) -> if not (List.mem g guard_names) then refuse ord_ir) criteria;
+  if not (no_duplicates (List.map fst criteria)) then refuse ord_ir;
+  if List.length guard_names > max_gates || List.length !literal_table > max_literals then refuse ord_bound;
+  (* a guard without criteria is always true: one empty clause *)
+  let gates =
+    List.map
+      (fun g -> { gname = g; clauses = (match List.assoc_opt g criteria with Some cs -> cs | None -> [ [] ]) })
+      guard_names
+  in
   let edges =
     List.map
       (function
@@ -313,6 +473,15 @@ let admit ~entry ir =
                           ~expression:(phrase text))
               | Some _ -> refuse ord_ir
             in
+            let gate =
+              match clause "when" parts with
+              | None -> None
+              | Some [ Sexp.Atom g ] ->
+                  (match List.find_opt (fun (_, x) -> String.equal x g) (List.mapi (fun i x -> (i, x)) guard_names) with
+                   | Some (i, _) -> Some (i, gate_digest ~machine:name ~from_state ~to_state ~signal ~gate:g)
+                   | None -> refuse ord_ir)
+              | Some _ -> refuse ord_ir
+            in
             let invoke =
               match clause "invoke" parts with
               | None -> None
@@ -327,7 +496,7 @@ let admit ~entry ir =
                   obligation_digest ~machine:name ~from_state ~to_state ~signal ~post:true ~expression)
                 outcomes.(destination)
             in
-            { source; destination; event; pre; invoke; posts }
+            { source; destination; event; pre; gate; invoke; posts }
         | _ -> refuse ord_ir)
       transition_items
   in
@@ -356,8 +525,16 @@ let admit ~entry ir =
       if outgoing && rungs.(i) = No_rung then refuse ord_ir;
       if (not outgoing) && rungs.(i) <> No_rung then refuse ord_ir)
     state_ids;
+  let literals =
+    Array.of_list
+      (List.rev_map
+         (fun (predicate, args) ->
+           let tier = tier_of predicate args in
+           { predicate; args; tier; ldigest = literal_digest ~machine:name ~tier ~predicate ~args })
+         !literal_table)
+  in
   { name; states = Array.of_list state_ids; initial; events = Array.of_list event_ids;
-    rungs; edges = Array.of_list edges }
+    rungs; literals; gates = Array.of_list gates; edges = Array.of_list edges }
 
 (* ---- encoding ------------------------------------------------------------ *)
 
@@ -369,12 +546,32 @@ let encode_payload table =
   Weave_core.add_u16 b table.initial;
   Weave_core.add_u16 b (Array.length table.events);
   Weave_core.add_u16 b (Array.length table.edges);
+  Weave_core.add_u16 b (Array.length table.literals);
+  Weave_core.add_u16 b (Array.length table.gates);
   Array.iteri
     (fun i state ->
       Weave_core.add_identifier b state;
       Weave_core.add_u8 b (rung_code table.rungs.(i)))
     table.states;
   Array.iter (Weave_core.add_identifier b) table.events;
+  Array.iter
+    (fun l ->
+      Weave_core.add_identifier b l.predicate;
+      Weave_core.add_u8 b (tier_code l.tier);
+      Weave_core.add_u8 b (List.length l.args);
+      List.iter (fun a -> Weave_core.add_u16 b (String.length a); Buffer.add_string b a) l.args;
+      Buffer.add_string b l.ldigest)
+    table.literals;
+  Array.iter
+    (fun g ->
+      Weave_core.add_identifier b g.gname;
+      Weave_core.add_u8 b (List.length g.clauses);
+      List.iter
+        (fun clause ->
+          Weave_core.add_u8 b (List.length clause);
+          List.iter (fun (id, negated) -> Weave_core.add_u8 b (id lor (if negated then 0x80 else 0))) clause)
+        g.clauses)
+    table.gates;
   Array.iter
     (fun e ->
       Weave_core.add_u16 b e.source;
@@ -383,6 +580,9 @@ let encode_payload table =
       (match e.pre with
        | None -> Weave_core.add_u8 b 0
        | Some d -> Weave_core.add_u8 b 1; Buffer.add_string b d);
+      (match e.gate with
+       | None -> Weave_core.add_u16 b 0xFFFF
+       | Some (g, d) -> Weave_core.add_u16 b g; Buffer.add_string b d);
       (match e.invoke with
        | None -> Weave_core.add_u8 b 0
        | Some (child, d) -> Weave_core.add_u8 b 1; Weave_core.add_identifier b child; Buffer.add_string b d);
@@ -433,6 +633,9 @@ let decode_payload ~name payload =
   let initial = u16 () in
   let event_count = u16 () in
   let edge_count = u16 () in
+  let literal_count = u16 () in
+  let gate_count = u16 () in
+  if literal_count > max_literals || gate_count > max_gates then raise Malformed;
   if state_count < 1 || state_count > max_states || edge_count > max_edges
      || event_count > max_edges || initial >= state_count
   then raise Malformed;
@@ -445,6 +648,39 @@ let decode_payload ~name payload =
         state)
   in
   let events = Array.init event_count (fun _ -> identifier ()) in
+  let literals =
+    Array.init literal_count (fun _ ->
+        let predicate = identifier () in
+        let tier = match u8 () with 0 -> Tier_bool | 1 -> Tier_maybe | 2 -> Tier_mu | _ -> raise Malformed in
+        let argc = u8 () in
+        let args =
+          List.init argc (fun _ ->
+              let n = u16 () in
+              if n < 1 || n > max_identifier then raise Malformed;
+              raw n)
+        in
+        let ldigest = raw 32 in
+        (* the identity is derivable from the fields, so it is enforced *)
+        if not (String.equal ldigest (literal_digest ~machine:name ~tier ~predicate ~args)) then raise Malformed;
+        { predicate; args; tier; ldigest })
+  in
+  let gates =
+    Array.init gate_count (fun _ ->
+        let gname = identifier () in
+        let clause_count = u8 () in
+        if clause_count > max_clauses then raise Malformed;
+        let clauses =
+          List.init clause_count (fun _ ->
+              let n = u8 () in
+              if n > max_clause_literals then raise Malformed;
+              List.init n (fun _ ->
+                  let v = u8 () in
+                  let id = v land 0x7f in
+                  if id >= literal_count then raise Malformed;
+                  (id, v land 0x80 <> 0)))
+        in
+        { gname; clauses })
+  in
   let edges =
     Array.init edge_count (fun _ ->
         let source = u16 () in
@@ -453,17 +689,30 @@ let decode_payload ~name payload =
         if source >= state_count || destination >= state_count || event >= event_count then
           raise Malformed;
         let pre = flagged () in
+        let gate_number = u16 () in
+        let gate =
+          if gate_number = 0xFFFF then None
+          else begin
+            if gate_number >= gate_count then raise Malformed;
+            let d = raw 32 in
+            let from_state = states.(source) and to_state = states.(destination) in
+            let signal = events.(event) in
+            if not (String.equal d (gate_digest ~machine:name ~from_state ~to_state ~signal ~gate:gates.(gate_number).gname))
+            then raise Malformed;
+            Some (gate_number, d)
+          end
+        in
         let invoke = match u8 () with
           | 0 -> None
           | 1 -> let child = identifier () in Some (child, raw 32)
           | _ -> raise Malformed in
         let count = u8 () in
-        { source; destination; event; pre; invoke; posts = List.init count (fun _ -> raw 32) })
+        { source; destination; event; pre; gate; invoke; posts = List.init count (fun _ -> raw 32) })
   in
   if !pos <> length then raise Malformed;
   if not (no_duplicates (Array.to_list states) && no_duplicates (Array.to_list events))
   then raise Malformed;
-  let table = { name; states; initial; events; rungs; edges } in
+  let table = { name; states; initial; events; rungs; literals; gates; edges } in
   (* Canonical: the decoded table must re-encode to exactly these bytes. *)
   if not (String.equal (encode_payload table) payload) then raise Malformed;
   table
@@ -525,7 +774,7 @@ let inspect_object ~profile_digest bytes =
 
 (* Digest of fsm/rune-weave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let profile_digest_hex =
-  "acefd543d06261ff20cf67fde731705875a23e0e8408bd9d49c750356728e6cf"
+  "8dde50755cb858317358f4e12909e08d58c4ced20d4add22911d281655cb978d"
 
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 

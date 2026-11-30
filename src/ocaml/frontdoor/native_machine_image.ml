@@ -14,7 +14,7 @@ let target = "aarch64-apple-darwin-machine-kernel-v1"
 let identity = "rune.machine-kernel.v1"
 (* sha256 of fsm/rune-engrave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let fsm_digest_hex =
-  "0a8e8530c43295e931c3befd1b29716c2110c57c959854ca60287930588fc1d6"
+  "07d9fdf365dac3a042fb746965b4c654c38336246a3b7d9148a753720b0c71b9"
 
 let text_offset = 784
 let page = 0x4000
@@ -24,9 +24,11 @@ let page = 0x4000
      x19 request length   x20 answer cursor   x21 answer end   x22 state
      x23 sticky fault (tag + 1, 0 none)   x24 eligible count   x25 first denied edge
      x26 eligible list    x27 selected edge   x28 reply buffer   x7 table
-   The table (little endian) is u16 states, u16 edges, one 8 byte record per edge (u16
-   source, u16 destination, u16 event, u8 flags (bit 0 precondition, bit 1 invoke), u8 outcome count), then one
-   rung byte per state (1 compelled, 2 choose). No instruction depends on host data. *)
+   The table (little endian) is u16 states, u16 edges, u16 gates, u16 clauses, one 16 byte record per edge (u16
+   source, u16 destination, u16 event, u8 flags (bit 0 precondition, bit 1 invoke), u8 outcome count, u16 gate
+   or 0xFFFF, six bytes of zero), one rung byte per state (1 compelled, 2 choose), one 4 byte record per gate
+   (u16 first clause, u16 clause count), one 4 byte record per clause (u16 first literal, u16 literal count), and
+   one byte per literal use (low 7 bits the literal number, bit 7 negation). No instruction depends on host data. *)
 module A = Aarch64
 
 let program_sites =
@@ -49,7 +51,8 @@ let program_sites =
   w A.stp_fp_lr_push; w A.mov_fp_sp;
   for _ = 1 to 5 do w (A.sub_sp ~imm:4080) done;
   w (A.add_imm ~rd:28 ~rn:31 ~imm:0);
-  w (A.add_imm ~rd:26 ~rn:28 ~imm:16);
+  for k = 0 to 7 do w (A.str_off ~rt:31 ~rn:28 ~imm:(16 + (8 * k))) done;
+  w (A.add_imm ~rd:26 ~rn:28 ~imm:80);
   w (A.add_imm ~rd:1 ~rn:26 ~imm:4080); w (A.add_imm ~rd:1 ~rn:1 ~imm:4080); w (A.add_imm ~rd:1 ~rn:1 ~imm:32);
   w (A.mov ~rd:20 ~rm:1);
   imm ~rd:0 0; imm ~rd:2 8192;
@@ -70,13 +73,18 @@ let program_sites =
   (* scan the outgoing edges in authored order *)
   lbl "scan";
   w (A.cmp_reg ~rn:10 ~rm:9); emit (A.Bcond (A.hs, "scan_done"));
-  w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:10 ~amount:3);
+  w (A.add_imm ~rd:11 ~rn:7 ~imm:8); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:10 ~amount:4);
   w (A.ldrh_off ~rt:12 ~rn:11 ~imm:0); w (A.cmp_reg ~rn:12 ~rm:22); emit (A.Bcond (A.ne, "scan_next"));
   w (A.ldurb ~rt:13 ~rn:11 ~imm:6);
   w (A.and_one ~rd:14 ~rn:13); emit (A.Cbz (14, "no_pre"));
   emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "no_pre"));
   imm ~rd:4 1; emit (A.B "denied");
   lbl "no_pre";
+  w (A.ldrh_off ~rt:14 ~rn:11 ~imm:8); imm ~rd:4 0xFFFF; w (A.cmp_reg ~rn:14 ~rm:4);
+  emit (A.Bcond (A.eq, "no_gate"));
+  w (A.mov ~rd:0 ~rm:14); emit (A.Bl "gate_eval"); emit (A.Cbnz (0, "no_gate"));
+  imm ~rd:4 9; emit (A.B "denied");
+  lbl "no_gate";
   w (A.lsr_w ~rd:14 ~rn:13 ~amount:1); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));
   emit (A.Bl "settle_answer"); emit (A.Cbz (0, "eligible"));
   imm ~rd:4 2; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 3;
@@ -98,7 +106,7 @@ let program_sites =
   w (A.cmp_imm ~rn:24 ~imm:1); emit (A.Bcond (A.ne, "many"));
   w (A.ldrh_off ~rt:27 ~rn:26 ~imm:0); emit (A.B "selected");
   lbl "many";
-  w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:9 ~amount:3);
+  w (A.add_imm ~rd:11 ~rn:7 ~imm:8); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:9 ~amount:4);
   w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:22 ~amount:0); w (A.ldurb ~rt:13 ~rn:11 ~imm:0);
   w (A.cmp_imm ~rn:13 ~imm:1); emit (A.Bcond (A.ne, "choose"));
   imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 5; put8 ~reg:4 ~off:1; put16 ~reg:24 ~off:2; finish_with ~len:4;
@@ -114,7 +122,7 @@ let program_sites =
   w (A.add_reg_lsl ~rd:1 ~rn:26 ~rm:14 ~amount:1); w (A.ldrh_off ~rt:27 ~rn:1 ~imm:0);
   lbl "selected";
   (* destination outcomes of the selected edge, one answer each, stopping at the first false *)
-  w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:27 ~amount:3);
+  w (A.add_imm ~rd:11 ~rn:7 ~imm:8); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:27 ~amount:4);
   w (A.ldurb ~rt:15 ~rn:11 ~imm:7); imm ~rd:14 0;
   lbl "posts";
   w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hs, "advanced"));
@@ -154,6 +162,42 @@ let program_sites =
   lbl "ea_missing"; imm ~rd:23 1; imm ~rd:0 0; w A.ret;
   lbl "ea_malformed"; imm ~rd:23 6; imm ~rd:0 0; w A.ret;
   lbl "ea_false"; imm ~rd:0 0; w A.ret;
+  (* a gate's DNF over literal answers: clauses in authored order, literals in authored order,
+     the first false literal ends its clause, the first true clause ends the gate, and every
+     literal is asked at most once per attempt (the memo holds answer + 1) *)
+  lbl "gate_eval";
+  w (A.stp_push ~rt:10 ~rt2:11); w (A.stp_push ~rt:30 ~rt2:31);
+  w (A.add_imm ~rd:1 ~rn:7 ~imm:8); w (A.add_reg_lsl ~rd:1 ~rn:1 ~rm:9 ~amount:4);
+  w (A.add_reg_lsl ~rd:1 ~rn:1 ~rm:8 ~amount:0);
+  w (A.ldrh_off ~rt:3 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:2 ~rn:1 ~rm:3 ~amount:2);
+  w (A.ldrh_off ~rt:3 ~rn:7 ~imm:6); w (A.add_reg_lsl ~rd:3 ~rn:2 ~rm:3 ~amount:2);
+  w (A.add_reg_lsl ~rd:4 ~rn:1 ~rm:0 ~amount:2);
+  w (A.ldrh_off ~rt:5 ~rn:4 ~imm:0); w (A.ldrh_off ~rt:6 ~rn:4 ~imm:2);
+  imm ~rd:17 0;
+  lbl "ge_clause";
+  w (A.cmp_reg ~rn:17 ~rm:6); emit (A.Bcond (A.hs, "ge_false"));
+  w (A.add_reg_lsl ~rd:4 ~rn:5 ~rm:17 ~amount:0); w (A.add_reg_lsl ~rd:4 ~rn:2 ~rm:4 ~amount:2);
+  w (A.ldrh_off ~rt:10 ~rn:4 ~imm:0); w (A.ldrh_off ~rt:11 ~rn:4 ~imm:2);
+  imm ~rd:16 0;
+  lbl "ge_lit";
+  w (A.cmp_reg ~rn:16 ~rm:11); emit (A.Bcond (A.hs, "ge_true"));
+  w (A.add_reg_lsl ~rd:4 ~rn:10 ~rm:16 ~amount:0); w (A.add_reg_lsl ~rd:4 ~rn:3 ~rm:4 ~amount:0);
+  w (A.ldurb ~rt:4 ~rn:4 ~imm:0);
+  w (A.lsr_w ~rd:14 ~rn:4 ~amount:7); w (A.and_7f ~rd:4 ~rn:4);
+  w (A.add_imm ~rd:1 ~rn:28 ~imm:16); w (A.add_reg_lsl ~rd:1 ~rn:1 ~rm:4 ~amount:0);
+  w (A.ldurb ~rt:0 ~rn:1 ~imm:0); emit (A.Cbnz (0, "ge_known"));
+  emit (A.Bl "eval_answer");
+  w (A.add_imm ~rd:0 ~rn:0 ~imm:1); w (A.sturb ~rt:0 ~rn:1 ~imm:0);
+  lbl "ge_known";
+  w (A.cmp_imm ~rn:0 ~imm:2); w (A.cset ~rd:0 ~cond:A.eq); w (A.eor_reg ~rd:0 ~rn:0 ~rm:14);
+  emit (A.Cbz (0, "ge_next_clause"));
+  w (A.add_imm ~rd:16 ~rn:16 ~imm:1); emit (A.B "ge_lit");
+  lbl "ge_next_clause";
+  w (A.add_imm ~rd:17 ~rn:17 ~imm:1); emit (A.B "ge_clause");
+  lbl "ge_true"; imm ~rd:0 1; emit (A.B "ge_ret");
+  lbl "ge_false"; imm ~rd:0 0;
+  lbl "ge_ret";
+  w (A.ldp_pop ~rt:30 ~rt2:31); w (A.ldp_pop ~rt:10 ~rt2:11); w A.ret;
   lbl "settle_answer";
   emit (A.Cbnz (23, "sa_unknown"));
   w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.hs, "sa_missing"));
@@ -223,22 +267,39 @@ let set_section b o ~sect ~seg ~addr ~size ~fileoff ~align ~flags =
 
 let round_up value unit = (value + unit - 1) / unit * unit
 
-(* The table the program indexes; its layout is documented with the program. *)
 let rung_code = function Machine_kernel.No_rung -> 0 | Machine_kernel.Compelled -> 1 | Machine_kernel.Choose -> 2
 
+(* The table the program indexes; its layout is documented with the program. The gate,
+   clause, and literal arrays flatten Scry's DNF in authored order. *)
 let table_bytes (table : Machine_kernel.table) =
   let b = Buffer.create 64 in
   let u16 v = Buffer.add_char b (Char.chr (v land 0xff)); Buffer.add_char b (Char.chr (v lsr 8)) in
+  let u8 v = Buffer.add_char b (Char.chr v) in
+  let clauses = Array.to_list table.gates |> List.concat_map (fun g -> g.Machine_kernel.clauses) in
   u16 (Array.length table.states);
   u16 (Array.length table.edges);
+  u16 (Array.length table.gates);
+  u16 (List.length clauses);
   Array.iter
     (fun (e : Machine_kernel.edge) ->
       u16 e.source; u16 e.destination; u16 e.event;
-      Buffer.add_char b
-        (Char.chr ((if e.pre = None then 0 else 1) lor (if e.invoke = None then 0 else 2)));
-      Buffer.add_char b (Char.chr (List.length e.posts)))
+      u8 ((if e.pre = None then 0 else 1) lor (if e.invoke = None then 0 else 2));
+      u8 (List.length e.posts);
+      u16 (match e.gate with None -> 0xFFFF | Some (g, _) -> g);
+      u16 0; u16 0; u16 0)
     table.edges;
-  Array.iter (fun r -> Buffer.add_char b (Char.chr (rung_code r))) table.rungs;
+  Array.iter (fun r -> u8 (rung_code r)) table.rungs;
+  let first_clause = ref 0 in
+  Array.iter
+    (fun g ->
+      u16 !first_clause; u16 (List.length g.Machine_kernel.clauses);
+      first_clause := !first_clause + List.length g.Machine_kernel.clauses)
+    table.gates;
+  let first_literal = ref 0 in
+  List.iter
+    (fun clause -> u16 !first_literal; u16 (List.length clause); first_literal := !first_literal + List.length clause)
+    clauses;
+  List.iter (List.iter (fun (id, negated) -> u8 (id lor (if negated then 0x80 else 0)))) clauses;
   Buffer.contents b
 
 let lineage ~object_sha ~fsm_digest = "RUNEMK01" ^ object_sha ^ fsm_digest

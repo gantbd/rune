@@ -16,8 +16,8 @@ Rune never judges whether an assertion is true, never performs an effect, and ne
 
 | Actor IR field | v1 | v2 |
 | --- | --- | --- |
-| transition `guard` / `when`, declared `guards` | refused | **Semantic.** Each guard is a declared condition answered by an `Evaluate` exchange of kind `Condition`. |
-| `gates`, `criteria`, `conditions` | refused | **Semantic.** The truth vector of the declared conditions is the only input; the criteria's DNF is **computed inside Rune** (bounded terms and literals) and decides gate eligibility. |
+| transition `when`, declared `guards` | refused | **Semantic (implemented in the kernel).** A guard names a gate; the gate is Scry's proven DNF. |
+| `gates`, `criteria`, `conditions` | refused | **Semantic (implemented in the kernel).** Each literal of the closed criteria vocabulary or a declared condition is one `Evaluate` question, asked at most once per attempt; the DNF is **computed inside Rune** by clause and literal order, with bounded terms and literals. The literal's tier (Boolean fact, Maybe claim, Mu approval) is identity-bound. Relation predicates stay refused. |
 | `rungs` | semantic | Semantic, and now derivable: `compelled` when the outgoing eligible sets are pairwise disjoint over every truth vector, otherwise `choose`. The authored and the derived rung must agree. |
 | transition `effects`, `bears`, `effect_decls` | refused | **Declared outputs.** The result of a taken edge carries its ordered effect identities (`verb × domain`). Rune never performs, retries, or confirms an effect. |
 | `permits` | refused | **Static.** Checked at Weave: every effect borne by an edge is within the effective permits of its source. A violation refuses admission, never runtime. |
@@ -32,7 +32,7 @@ v1's exchanges are kept and one is added:
 
 ```text
 Evaluate(Obligation)            -> true | false      (precondition, postcondition)
-Evaluate(Condition)             -> true | false      (guard / criteria condition)
+Evaluate(Literal)               -> true | false      (a gate literal; its tier names who answers)
 SettleInvocation(Invocation)    -> Succeeded | Refused | Unknown
 Choose(CurrentState, Eligible)  -> Index | Declined
 ```
@@ -44,7 +44,7 @@ The descriptor of each exchange binds profile, source and typed-IR identities, s
 The decision order is fixed. For one attempt from state `s`:
 
 1. `s` must be a declared state; otherwise `InvalidState`.
-2. Scan the outgoing edges in authored order. For each, consume in this order: its precondition, then its guard conditions, then the DNF of its gate, then its invoke verdict. An edge is eligible only when every present answer is the required Boolean. A `false` guard or an unsatisfied DNF makes the edge ineligible; a `false` precondition makes it `PreconditionDenied`; a child `Refused` or `Unknown` maps to `InvokedMachineRefused` or `InvokedMachineUnknown`.
+2. Scan the outgoing edges in authored order. For each, consume in this order: its precondition, then the DNF of its gate (clauses and literals in authored order, each distinct literal asked once per attempt), then its invoke verdict. An edge is eligible only when every present answer is the required Boolean. A `false` guard or an unsatisfied DNF makes the edge ineligible; a `false` precondition makes it `PreconditionDenied`; a child `Refused` or `Unknown` maps to `InvokedMachineRefused` or `InvokedMachineUnknown`.
 3. Apply the rung to the frozen eligible set: `compelled` with zero eligible refuses `NoEligibleTransition`, with more than one refuses `AmbiguousCompelled`; `choose` with more than one consumes exactly one `Choose` exchange, and a singleton never calls the chooser.
 4. Check the destination's postconditions in authored order. A `false` refuses `PostconditionFalse`.
 5. Commit one result: destination, emitted signal, and the **ordered effect requests of the taken edge**. Every refusal leaves the state unchanged and requests no effect.

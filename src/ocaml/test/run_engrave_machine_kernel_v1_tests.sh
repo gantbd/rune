@@ -30,7 +30,8 @@ mkdir "$tmp/m"
 printf '(machine door %s (initial closed) (state closed %s) (state open %s) (edge (from closed) (to open) %s) (edge (from open) (to closed) %s))\n' "$r" "$r" "$r" "$r" "$r" >"$tmp/m/door.machine.rune"
 printf '(machine gate %s (initial a) (state a %s) (state b %s) (edge (from a) (to b) %s (precondition "a is ready")))\n' "$r" "$r" "$r" "$r" >"$tmp/m/gate.machine.rune"
 printf '(machine ring %s (initial a) (state a %s) (state b %s) (state c %s) (edge (from a) (to b) %s (precondition "p1")) (edge (from b) (to c) %s) (edge (from c) (to a) %s (precondition "p3")) (edge (from a) (to c) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/m/ring.machine.rune"
-for name in door gate ring; do
+printf '(machine gated %s (initial a) (condition ready %s) (state a %s) (state b %s) (state c %s) (gate human-ok %s (criteria (all (human) (may approve)))) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (gate ask %s (criteria (all (claim x y) (approved)))) (edge (from a) (to b) (gate human-ok) %s) (edge (from a) (to c) (gate pick) %s) (edge (from b) (to c) (gate ask) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/m/gated.machine.rune"
+for name in door gate ring gated; do
   "$rune" weave --profile machine-kernel-v1 --entry "$name" "$tmp/m/$name.machine.rune" 2>/dev/null || fail "weave $name"
   "$rune" engrave --target $target "$tmp/m/$name.machine.rune.obj" -o "$tmp/m/$name" 2>"$tmp/m/$name.err" \
     || fail "engrave $name: $(head -c 200 "$tmp/m/$name.err")"
@@ -68,8 +69,25 @@ cat >"$tmp/h/nest.raw" <<'IR'
  (transitions (transition (from s) (to x) (on a) (precondition "pa") (invoke ca)) (transition (from s) (to y) (on b) (invoke cb))
   (transition (from s) (to z) (on c) (precondition "pc"))))
 IR
+cat >"$tmp/h/lock.raw" <<'IR'
+(actor lock (states s a b c d) (initial s) (events (event e1) (event e2) (event e3) (event e4))
+ (guards (guard g1) (guard g2) (guard g3) (guard open) (guard shut))
+ (criteria
+  (gate g1 (clause (tier bool) (pred human) (pred may x)) (clause (tier bool) (pred agent) (not (pred distinct))))
+  (gate g2 (clause (tier maybe) (pred claim p q)) (clause (tier bool) (pred ready)) (clause (tier bool) (not (pred human))))
+  (gate g3 (clause (tier mu) (pred approved) (pred human)))
+  (gate shut))
+ (conditions (condition ready))
+ (rungs (rung s choose))
+ (postconditions (postcondition (state a) ("a1")))
+ (transitions (transition (from s) (to a) (on e1) (precondition "p") (when g1) (invoke k))
+  (transition (from s) (to b) (on e2) (when g2))
+  (transition (from s) (to c) (on e3) (when g3))
+  (transition (from s) (to d) (on e4) (when open))
+  (transition (from s) (to d) (on e4) (when shut))))
+IR
 vectors="$ocaml/_build/default/frontdoor/kernel_native_vectors.exe"
-for name in fan pick nest; do
+for name in fan pick nest lock; do
   "$vectors" --canonical "$tmp/h/$name.raw" "$tmp/h/$name.rune.ir" || fail "canonicalize $name"
   "$rune" weave --profile machine-kernel-v1 --entry "$name" "$tmp/h/$name.rune.ir" 2>/dev/null || fail "weave $name"
   "$rune" engrave --target $target "$tmp/h/$name.rune.obj" -o "$tmp/h/$name" 2>/dev/null || fail "engrave $name"
@@ -80,14 +98,14 @@ done
 # answer assignment the kernel can be asked in every state, plus truncated, surplus,
 # malformed, and invalid-state streams, the engraved reply bytes and exit class equal the
 # reference reply, which Invoke also returns
-for name in door gate ring fan pick nest; do
+for name in door gate ring gated fan pick nest lock; do
   "$vectors" "$tmp/m/$name.machine.rune.obj" >"$tmp/m/$name.vectors" || fail "vectors $name"
 done
 python3 - "$rune" "$tmp/m" <<'PY' || failures=$((failures + 1))
 import subprocess, sys
 rune, d = sys.argv[1], sys.argv[2]
 checked = 0
-for name in ("door", "gate", "ring", "fan", "pick", "nest"):
+for name in ("door", "gate", "ring", "gated", "fan", "pick", "nest", "lock"):
     obj = f"{d}/{name}.machine.rune.obj"
     for line in open(f"{d}/{name}.vectors").read().split("\n"):
         if not line:
@@ -135,11 +153,11 @@ refuse wrongprofile engrave --target $target --profile byte-chunk-materialize-v4
 [ ! -e "$tmp/wp.exe" ] || fail "wrong profile produced an executable"
 refuse badtarget engrave --target aarch64-apple-darwin-other "$tmp/m/gate.machine.rune.obj" -o "$tmp/bt.exe"
 [ ! -e "$tmp/bt.exe" ] || fail "unknown target produced an executable"
-# a guarded machine is refused at Weave, so Engrave never sees it
+# a machine that bears an effect is refused at Weave, so Engrave never sees it
 mkdir "$tmp/g"
-printf '(machine m %s (initial a) (state a %s) (state b %s) (gate g %s) (edge (from a) (to b) (gate g) %s))\n' "$r" "$r" "$r" "$r" "$r" >"$tmp/g/m.machine.rune"
-refuse guarded engrave --target $target --profile machine-kernel-v1 --entry m "$tmp/g/m.machine.rune" -o "$tmp/g/m.exe"
-[ ! -e "$tmp/g/m.exe" ] || fail "guarded machine produced an executable"
+printf '(machine m %s (initial a) (permits read) (state a %s) (state b %s) (edge (from a) (to b) (reads notes) %s))\n' "$r" "$r" "$r" "$r" >"$tmp/g/m.machine.rune"
+refuse effectful engrave --target $target --profile machine-kernel-v1 --entry m "$tmp/g/m.machine.rune" -o "$tmp/g/m.exe"
+[ ! -e "$tmp/g/m.exe" ] || fail "an effectful machine produced an executable"
 
 # L16: the engrave edges are observed
 RUNE_OBSERVATIONS="$tmp/obs.jsonl" "$rune" engrave --target $target "$tmp/m/door.machine.rune.obj" -o "$tmp/obs.exe" 2>/dev/null || fail "observed engrave"
@@ -175,6 +193,10 @@ PY
   image_mutant "surplus answers ignored" 'w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.eq, "send"));' 'w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.ne, "send"));'
   image_mutant "refused and unknown children swapped" 'imm ~rd:4 2; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 3;' 'imm ~rd:4 3; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 2;'
   image_mutant "invoke ignored" 'w (A.lsr_w ~rd:14 ~rn:13 ~amount:1); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));' 'w (A.lsr_w ~rd:14 ~rn:13 ~amount:5); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));'
+  image_mutant "negated literal ignored" 'w (A.cmp_imm ~rn:0 ~imm:2); w (A.cset ~rd:0 ~cond:A.eq); w (A.eor_reg ~rd:0 ~rn:0 ~rm:14);' 'w (A.cmp_imm ~rn:0 ~imm:2); w (A.cset ~rd:0 ~cond:A.eq);'
+  image_mutant "literal asked again instead of remembered" 'w (A.ldurb ~rt:0 ~rn:1 ~imm:0); emit (A.Cbnz (0, "ge_known"));' 'w (A.ldurb ~rt:0 ~rn:1 ~imm:0); imm ~rd:0 0; emit (A.Cbnz (0, "ge_known"));'
+  image_mutant "gate denial reported as precondition denial" 'imm ~rd:4 9; emit (A.B "denied");' 'imm ~rd:4 1; emit (A.B "denied");'
+  image_mutant "first false literal does not end the clause" 'emit (A.Cbz (0, "ge_next_clause"));' 'emit (A.Cbz (31, "ge_next_clause"));'
   image_mutant "first denied edge not recorded" 'w (A.mov ~rd:25 ~rm:10); w (A.mov ~rd:27 ~rm:4); emit (A.B "scan_next");' 'emit (A.B "scan_next");'
   restore_image
   (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe)

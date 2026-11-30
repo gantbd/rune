@@ -46,6 +46,8 @@ let ldrh_off ~rt ~rn ~imm =
 let strh_off ~rt ~rn ~imm =
   if imm mod 2 <> 0 || imm < 0 || imm > 8190 then invalid_arg "strh offset";
   w (0x79000000 lor ((imm / 2) lsl 10) lor (reg rn lsl 5) lor reg rt)
+let and_7f ~rd ~rn = w (0x92401800 lor (reg rn lsl 5) lor reg rd)
+let eor_reg ~rd ~rn ~rm = w (0xCA000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
 let and_one ~rd ~rn = w (0x92400000 lor (reg rn lsl 5) lor reg rd)
 let rev ~rd ~rn = w (0xDAC00C00 lor (reg rn lsl 5) lor reg rd)
 

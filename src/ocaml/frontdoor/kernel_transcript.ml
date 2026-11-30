@@ -91,16 +91,18 @@ let execute (table : K.table) ~source_id ~ir_id tr =
           cdigest = candidate_digest ~source_id ~ir_id ~edge ~from_state ~to_state ~signal })
       edges
   in
+  let evaluate expected =
+    if !fault <> None then false
+    else
+      match next () with
+      | None -> false
+      | Some (Eval { digest; answer }) when String.equal digest expected -> consume (); answer
+      | Some (Eval { digest; _ }) -> set_fault (10, !cursor, Some expected, Some digest); false
+      | Some _ -> set_fault (12, !cursor, None, None); false
+  in
   let oracle =
-    { K.evaluate =
-        (fun ~edge:_ ~post:_ ~digest:expected ->
-          if !fault <> None then false
-          else
-            match next () with
-            | None -> false
-            | Some (Eval { digest; answer }) when String.equal digest expected -> consume (); answer
-            | Some (Eval { digest; _ }) -> set_fault (10, !cursor, Some expected, Some digest); false
-            | Some _ -> set_fault (12, !cursor, None, None); false);
+    { K.evaluate = (fun ~edge:_ ~post:_ ~digest -> evaluate digest);
+      literal = (fun ~digest -> evaluate digest);
       settle =
         (fun ~edge:_ ~digest:expected ->
           if !fault <> None then K.Settled_unknown

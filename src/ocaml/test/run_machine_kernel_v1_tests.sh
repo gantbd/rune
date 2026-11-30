@@ -70,7 +70,6 @@ PY
 }
 st="(state a $r) (state b $r)"
 refuse_case entry "(machine m $r (initial a) $st (edge (from a) (to b) $r))" other 7
-refuse_case gate "(machine m $r (initial a) $st (gate g $r) (edge (from a) (to b) (gate g) $r))" m 5
 
 # weave --target is not this profile's route and stays refused here
 if "$rune" weave --profile machine-kernel-v1 --entry door --target rust "$tmp/a/door.machine.rune" 2>/dev/null; then fail "--target accepted with --profile"; fi
@@ -114,6 +113,27 @@ kexpect 01 1 01020000 'refused InvokedMachineRefused edge=0'
 kexpect 02 1 01030000 'refused InvokedMachineUnknown edge=0'
 kexpect 03 2 0205 'transcript-refused MalformedCodec'
 kexpect '' 2 0200 'transcript-refused MissingExchange'
+# guards: a gate is Scry's proven DNF over literal answers, asked lazily and once each
+mkdir "$tmp/q"
+printf '(machine gated %s (initial a) (condition ready %s) (state a %s) (state b %s) (state c %s) (gate human-ok %s (criteria (all (human) (may approve)))) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (gate ask %s (criteria (all (claim x y) (approved)))) (edge (from a) (to b) (gate human-ok) %s) (edge (from a) (to c) (gate pick) %s) (edge (from b) (to c) (gate ask) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/q/gated.machine.rune"
+weave gated "$tmp/q/gated.machine.rune" 2>/dev/null || fail "weave gated refused"
+qobj="$tmp/q/gated.machine.rune.obj"
+qexpect() {
+  state=$1 answers=$2 want_status=$3 want_hex=$4 want_text=$5
+  set +e; out=$("$rune" invoke machine-kernel-v1 "$qobj" --state "$state" --answers "$answers" 2>/dev/null); status=$?; set -e
+  [ "$status" = "$want_status" ] || fail "gated $state '$answers': status $status, wanted $want_status"
+  [ "$(printf '%s\n' "$out" | sed -n 1p)" = "$want_hex" ] || fail "gated $state '$answers': reply $(printf '%s\n' "$out" | sed -n 1p), wanted $want_hex"
+  [ "$(printf '%s\n' "$out" | sed -n 2p)" = "$want_text" ] || fail "gated $state '$answers': text $(printf '%s\n' "$out" | sed -n 2p)"
+}
+# human, may approve true: edge 0 is eligible; pick asks ready, agent (both false); the outcome of b is true
+qexpect 0 '0101000001' 0 00000000010000 'advanced edge=0 state=1 name=b signal=a__b'
+# nothing holds: human false, ready false, agent false: the first denial is the first edge's gate
+qexpect 0 '000000' 1 01090000 'refused GateDenied edge=0'
+# a true clause ends the gate: ready alone satisfies pick
+qexpect 0 '000101' 0 00000100020001 'advanced edge=1 state=2 name=c signal=a__c'
+# Maybe and Mu literals are asked like any other
+qexpect 1 '010101' 0 00000200020002 'advanced edge=2 state=2 name=c signal=b__c'
+qexpect 0 '01' 2 0200 'transcript-refused MissingExchange'
 for bad in zz 0 ; do
   if "$rune" invoke machine-kernel-v1 "$obj" --state 0 --answers "$bad" >"$tmp/bad.out" 2>/dev/null; then fail "invoke accepted answers '$bad'"; fi
   [ ! -s "$tmp/bad.out" ] || fail "malformed answers wrote stdout"
