@@ -59,6 +59,7 @@ let route_of phase arguments =
   | "engrave" ->
       (match value_after "--target" with
        | Some "aarch64-apple-darwin-bcm4-literal-v1" -> "target-aarch64-apple-darwin-bcm4-literal-v1"
+       | Some "aarch64-apple-darwin-machine-kernel-v1" -> "target-aarch64-apple-darwin-machine-kernel-v1"
        | Some _ -> "other"
        | None -> "untargeted")
   | "scry" -> "file"

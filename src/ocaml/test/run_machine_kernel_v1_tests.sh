@@ -128,4 +128,4 @@ assert r["outcome"] == "refused" and r["edges"][-1]["edge"].endswith("__held"), 
 PY
 
 if [ "$failures" -ne 0 ]; then echo "FAIL machine-kernel-v1: $failures failure(s)" >&2; exit 1; fi
-echo 'PASS machine-kernel-v1 Weave profile is deterministic, closed, observed, and Held downstream'
+echo 'PASS machine-kernel-v1 Weave profile is deterministic, closed, observed, and consumed downstream'

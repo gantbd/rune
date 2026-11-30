@@ -86,6 +86,7 @@ sink never changes the exit status.
 | Weave target rust (domain, domain-test) | Yes | Per-edge (Implemented) | Type-checked, no unknown forms |
 | Weave `machine-kernel-v1` | Yes (`RUNEWR01`, frozen ordinals) | Per-edge (Implemented) | Closed admission: every populated field carried or refused; obligations are inputs to `step`. Invoke steps the table (Implemented); Engrave and Oracle admission Held |
 | Invoke (finite-input, Actor Profile v1, BCM4) | Yes | Phase level, including delegated routes (Implemented) | Actor Profile v1 is the reference |
+| Engrave `machine-kernel-v1` (aarch64-apple-darwin) | Yes | Per-edge (Implemented) | Signed executable equals Invoke for every state, edge, and answer |
 | Engrave (literal cell) | Yes | Phase level (Implemented) | Equality-checked against Invoke |
 
 The observation module is `src/ocaml/frontdoor/observation.ml`, specified by
@@ -95,6 +96,8 @@ Weave, Invoke, and Engrave (phase level only today); observation of the internal
 of the BCM4 and Actor Profile children; and a Rust successor for `rust-machine-v1`
 that enforces obligations. `machine-kernel-v1` is implemented in
 `src/ocaml/frontdoor/machine_kernel.ml` and qualified by
-`run_machine_kernel_v1_tests.sh`; `rune invoke machine-kernel-v1` steps its table. Next: agreement with Actor Profile v1
+`run_machine_kernel_v1_tests.sh`; `rune invoke machine-kernel-v1` steps its table. `rune engrave --target aarch64-apple-darwin-machine-kernel-v1` emits a signed executable of
+the table step (`native_machine_image.ml`, `fsm/rune-engrave-machine-kernel-v1`, qualified by
+`run_engrave_machine_kernel_v1_tests.sh`). Next: agreement with Actor Profile v1
 on equal answers (tested today only against rust-machine-v1), a parent lifecycle successor that admits the
 profile into the Oracle, and the Engrave code generator.
