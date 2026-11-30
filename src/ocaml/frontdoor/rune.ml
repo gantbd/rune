@@ -54,10 +54,27 @@ let executable_directory () =
       (Printf.sprintf "cannot resolve canonical executable: %s: %s"
          operation (Unix.error_message error))
 
-let exec target argv0 arguments =
+(* Qualified child tools are run and awaited, not exec'd, so the front door can
+   settle exactly one observation (Oracle L16) and still return the child status. *)
+let run_child ~phase target argv0 arguments =
   if not (Sys.file_exists target) then
     refuse (Printf.sprintf "required qualified tool is absent: %s" target);
-  Unix.execv target (Array.of_list (argv0 :: arguments))
+  Observation.begin_ ~phase ~arguments;
+  flush_all ();
+  match Unix.fork () with
+  | 0 ->
+      (try Unix.execv target (Array.of_list (argv0 :: arguments))
+       with _ -> Unix._exit 127)
+  | pid ->
+      let rec wait () =
+        match Unix.waitpid [] pid with
+        | _, Unix.WEXITED code -> code
+        | _, (Unix.WSIGNALED signal | Unix.WSTOPPED signal) -> 128 + abs signal
+        | exception Unix.Unix_error (Unix.EINTR, _, _) -> wait ()
+      in
+      let status = wait () in
+      Observation.finish ~status;
+      status
 
 let tail () =
   let count = Array.length Sys.argv in
@@ -89,7 +106,7 @@ let () =
       | [ ("help" | "--help" | "-h") ] -> print_endline invoke_usage
       | ("actor" | "byte-chunk-materialize-v4" | "decode" | "run-word" | "step"
         | "decode-result-class" | "decode-phase") :: _ ->
-          exec (Filename.concat build_root "p1/invoke.exe") "invoke" arguments
+          exit (run_child ~phase:"invoke" (Filename.concat build_root "p1/invoke.exe") "invoke" arguments)
       | _ ->
           exit
             (Composition_core.run_invoke

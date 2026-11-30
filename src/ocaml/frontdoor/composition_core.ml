@@ -8,6 +8,7 @@ let stop ?(stdout_bytes = "") ?(stderr_bytes = "") status =
   raise (Stop { status; stdout_bytes; stderr_bytes })
 
 let error phase code orientation =
+  Observation.category code;
   stop ~stderr_bytes:(Printf.sprintf "rune: %s: %s: %s\n" phase code orientation) 2
 
 let ends_with text suffix =
@@ -36,8 +37,16 @@ let require_regular phase path =
 let read phase ?maximum path =
   require_regular phase path;
   match Weave_core.read_file ?maximum path with
-  | Ok bytes -> bytes
-  | Error `Bound -> error phase "InputUnavailableOrBound" "reduce-input-bytes"
+  | Ok bytes ->
+      (match maximum with
+       | Some m -> Observation.use ~name:"input_bytes" ~used:(String.length bytes) ~maximum:m
+       | None -> ());
+      bytes
+  | Error `Bound ->
+      (match maximum with
+       | Some m -> Observation.use ~name:"input_bytes" ~used:m ~maximum:m
+       | None -> ());
+      error phase "InputUnavailableOrBound" "reduce-input-bytes"
   | exception _ -> error phase "InputUnavailableOrBound" "provide-readable-input"
 
 let publish_or_reuse phase ~maximum path bytes =
@@ -305,6 +314,7 @@ let project_domain_test ~scry_path ~input ~test_ir =
 let run_weave_project ~scry_path arguments =
   let target, directory, input = parse_project arguments in
   if target <> "rust" then error "weave" "UnsupportedTarget" "use-target-rust";
+  Observation.advance "target-resolved";
   if directory = "-" || String.length directory > 4096 then
     error "weave" "OutputSuffixMismatch" "use-output-directory";
   let kind =
@@ -314,6 +324,8 @@ let run_weave_project ~scry_path arguments =
   in
   let ir_path = ensure_ir ~scry_path input kind in
   let ir = read "weave" ~maximum:262_144 ir_path in
+  Observation.lineage
+    ~typed_ir_sha256:(Finite_input_sha256.hex (Finite_input_sha256.digest ir));
   if Weave_core.canonical_typed_ir ir <> Ok () then
     error "weave" "IrInvalid" "provide-canonical-actor-ir";
   let projected =
@@ -327,6 +339,7 @@ let run_weave_project ~scry_path arguments =
       let code, orientation = Rust_machine_projection.refusal_code reason in
       error "weave" code orientation
   | Ok projection ->
+      Observation.advance "emitted";
       ensure_out_dir directory;
       publish_or_reuse "weave" ~maximum:Rust_machine_projection.max_module_bytes
         (Filename.concat directory projection.Rust_machine_projection.module_file)
@@ -335,6 +348,7 @@ let run_weave_project ~scry_path arguments =
       publish_or_reuse "weave" ~maximum:4096
         (Filename.concat directory projection.Rust_machine_projection.receipt_file)
         projection.Rust_machine_projection.receipt_bytes;
+      Observation.advance "projected";
       { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
 let run_weave_neutral ~scry_path arguments =
@@ -828,7 +842,15 @@ let render result =
 let invoke action =
   try action () with Stop result -> result
 
-let run_scry ~scry_path arguments = render (invoke (fun () -> run_scry ~scry_path arguments))
-let run_weave ~scry_path arguments = render (invoke (fun () -> run_weave ~scry_path arguments))
-let run_invoke ~scry_path arguments = render (invoke (fun () -> run_invoke ~scry_path arguments))
-let run_engrave ~scry_path arguments = render (invoke (fun () -> run_engrave ~scry_path arguments))
+(* Every phase settles through here exactly once: observe it (Oracle L16), then
+   render the unchanged result. Observation can never alter the result. *)
+let observed phase arguments action =
+  Observation.begin_ ~phase ~arguments;
+  let status = render (invoke action) in
+  Observation.finish ~status;
+  status
+
+let run_scry ~scry_path arguments = observed "scry" arguments (fun () -> run_scry ~scry_path arguments)
+let run_weave ~scry_path arguments = observed "weave" arguments (fun () -> run_weave ~scry_path arguments)
+let run_invoke ~scry_path arguments = observed "invoke" arguments (fun () -> run_invoke ~scry_path arguments)
+let run_engrave ~scry_path arguments = observed "engrave" arguments (fun () -> run_engrave ~scry_path arguments)

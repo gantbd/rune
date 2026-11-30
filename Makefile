@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
+.PHONY: help build rust ocaml link self-assess test-observation test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -18,6 +18,7 @@ help:
 	@echo "  make test-tool-entrypoints  verify rune scry/invoke/engrave routing parity"
 	@echo "  make test-lifecycle         verify Weave composition, BCM4 Invoke, and literal native Engrave"
 	@echo "  make test-projection        verify weave --target rust over machine and domain IR: projection, codecs, custody, refusals, rustc"
+	@echo "  make test-observation       verify Oracle L16 terminal observations: RED/USE/golden signals, refusals as evidence, inert sinks"
 	@echo "  make test-oracle            verify the exact Rune Oracle v7 authority and receipts"
 	@echo "  make test-scry-file-profile        verify bounded regular-file Scry custody, reuse, conflict, and refusals"
 	@echo "  make test-flow-export       qualify the closed flow projection fixtures"
@@ -29,7 +30,7 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-tool-entrypoints test-oracle test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
+	$(MAKE) test-tool-entrypoints test-oracle test-observation test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
 
 test-lifecycle:
 	sh $(OCAML_DIR)/test/run_composition_facade_v1_tests.sh
@@ -40,6 +41,9 @@ test-projection:
 	sh $(OCAML_DIR)/test/run_weave_project_rust_v1_tests.sh
 	sh $(OCAML_DIR)/test/run_weave_project_rust_domain_v1_tests.sh
 	sh $(OCAML_DIR)/test/run_rust_quality_gates_tests.sh
+
+test-observation:
+	sh $(OCAML_DIR)/test/run_observation_v1_tests.sh
 
 test-oracle:
 	sh $(OCAML_DIR)/test/run_oracle_core_v7_tests.sh

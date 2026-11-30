@@ -80,15 +80,17 @@ sink never changes the exit status.
 
 | Phase | Typed refusal record | L16 terminal observation | L15 fidelity |
 | --- | --- | --- | --- |
-| Scry | Yes (closed taxonomy, file custody) | Not emitted (gap) | Defines the IR; unknown clauses refuse |
-| Weave neutral (BCM4) | Yes (`RUNEWR01`) | Not emitted (gap) | Frozen BCM4 slice |
-| Weave target rust (machine) | Yes | Not emitted (gap) | Gap: obligations not enforced; unknown clauses refuse |
-| Weave target rust (domain, domain-test) | Yes | Not emitted (gap) | Type-checked, no unknown forms |
+| Scry | Yes (closed taxonomy, file custody) | Phase level (Implemented) | Defines the IR; unknown clauses refuse |
+| Weave neutral (BCM4) | Yes (`RUNEWR01`) | Phase level (Implemented) | Frozen BCM4 slice |
+| Weave target rust (machine) | Yes | Per-edge (Implemented) | Gap: obligations not enforced; unknown clauses refuse |
+| Weave target rust (domain, domain-test) | Yes | Per-edge (Implemented) | Type-checked, no unknown forms |
 | Weave `machine-kernel-v1` | Specified | Specified | Specified: obligations are inputs |
-| Invoke (finite-input, Actor Profile v1, BCM4) | Yes | Not emitted (gap) | Actor Profile v1 is the reference |
-| Engrave (literal cell) | Yes | Not emitted (gap) | Equality-checked against Invoke |
+| Invoke (finite-input, Actor Profile v1, BCM4) | Yes | Phase level, including delegated routes (Implemented) | Actor Profile v1 is the reference |
+| Engrave (literal cell) | Yes | Phase level (Implemented) | Equality-checked against Invoke |
 
-Next slice: one shared observation module (modeled on the archived Smith
-`observability.rs`: content-free, optional, best-effort, closed labels) called
-once at each front-door settle point, with a test that a failing or absent sink
-never changes the result and that no path or content appears in a record.
+The observation module is `src/ocaml/frontdoor/observation.ml`, specified by
+`fsm/rune-observation-v1.machine.rune` and qualified by
+`run_observation_v1_tests.sh`. Remaining gaps: per-edge timing for Scry, neutral
+Weave, Invoke, and Engrave (phase level only today); observation of the internals
+of the BCM4 and Actor Profile children; and a Rust successor for `rust-machine-v1`
+that enforces obligations.
