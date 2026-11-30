@@ -49,6 +49,11 @@ x.rune ─scry─► x.rune.ir ─weave─► x.rune.obj ─engrave─► native
                                                           (Deferred)
 ```
 
+The exit is chosen once, and only at `.rune.ir`: `rune engrave` is the
+native-binary exit (from source or IR it composes Scry and Weave first, and its
+final phase consumes only a self-bound `.rune.obj`), while a language target is
+selected at Weave with `--target` and never at Engrave.
+
 Its canonical parent machine is
 [`fsm/rune-parent-lifecycle-v6.machine.rune`](fsm/rune-parent-lifecycle-v6.machine.rune)
 (v1–v5 are immutable predecessors); it delegates to child machines such as

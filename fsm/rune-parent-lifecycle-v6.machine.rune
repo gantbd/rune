@@ -109,7 +109,7 @@
       (where "Engrave boundary") (why "Engrave is Held until its target cell reproduces")
       (how "typed refusal MissingObjectEngraveImplementation") (extent "one request")
       (examples "rune engrave x.rune.obj"))
-    (precondition "Engrave consumes only a self-bound .rune.obj and targets a native Rune executable; a language toolchain is not Engrave. The v5 target cell aarch64-apple-darwin-bcm4-literal-v1 stays Held until it reproduces an artifact end to end at the branch head. No HOLD may fall back to Smith, another evaluator, another target, or host inference."))
+    (precondition "Engrave is the native-binary exit: from source or typed IR it first composes Scry and Weave once each with explicit profile and entry, and its final phase consumes only a self-bound .rune.obj to target a native Rune executable. A language target is never selected at Engrave; it is selected at Weave from .rune.ir, and a language toolchain is not Engrave. The v5 target cell aarch64-apple-darwin-bcm4-literal-v1 stays Held until it reproduces an artifact end to end at the branch head. No HOLD may fall back to Smith, another evaluator, another target, or host inference."))
 
   (edge (from authority-unbound) (to held)
     (rosetta (intent "hold mismatched v6 authority") (values refusal)
