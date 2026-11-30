@@ -16,6 +16,7 @@ type refusal =
   | Unsupported_construct
   | Type_mismatch
   | Recursive_call
+  | Subject_mismatch
 
 let refusal_code = function
   | Ir_invalid -> ("IrInvalid", "provide-canonical-actor-or-domain-ir")
@@ -26,6 +27,7 @@ let refusal_code = function
   | Unsupported_construct -> ("UnsupportedConstruct", "slice-excludes-collections-fold-and-intrinsics")
   | Type_mismatch -> ("TypeMismatch", "fix-the-body-type")
   | Recursive_call -> ("RecursiveCall", "remove-recursive-calls")
+  | Subject_mismatch -> ("SubjectDigestMismatch", "update-the-subject-digest-or-restore-the-subject")
 
 type projection = {
   module_name : string;
@@ -55,12 +57,12 @@ let head_of ir =
   | _ -> None
 
 (* Shared by every rust projection: bind target, exact IR, and exact output. *)
-let build ~target ~ir_sha ~module_name ~module_bytes =
+let build ?(extra = []) ~target ~ir_sha ~module_name ~module_bytes () =
   let module_file = module_name ^ ".rs" in
   let receipt_bytes =
     String.concat "\n"
-      [ receipt_magic; "target " ^ target; "source-ir-sha256 " ^ ir_sha;
-        "output " ^ module_file; "output-sha256 " ^ sha256_hex module_bytes; "" ]
+      ([ receipt_magic; "target " ^ target; "source-ir-sha256 " ^ ir_sha ] @ extra
+       @ [ "output " ^ module_file; "output-sha256 " ^ sha256_hex module_bytes; "" ])
   in
   { module_name; module_file; receipt_file = module_name ^ ".projection.receipt";
     module_bytes; receipt_bytes }
@@ -204,5 +206,5 @@ let project ~ir =
       render ~ir_sha ~module_name ~states ~events ~initial ~transitions
     in
     if String.length module_bytes > max_module_bytes then refuse Bound_exceeded;
-    Ok (build ~target:target_id ~ir_sha ~module_name ~module_bytes)
+    Ok (build ~target:target_id ~ir_sha ~module_name ~module_bytes ())
   with Refuse reason -> Error reason

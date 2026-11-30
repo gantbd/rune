@@ -1163,17 +1163,116 @@ let render d ~ir_sha =
   add "}\n";
   Buffer.contents b
 
+let load_domain ir =
+  let sexp =
+    match Parsexp.Single.parse_string ir with Ok v -> v | Error _ -> refuse P.Ir_invalid
+  in
+  let d = parse sexp in
+  validate d;
+  check_call_graph d;
+  type_check d;
+  d
+
 let project ~ir =
   try
-    let sexp =
-      match Parsexp.Single.parse_string ir with Ok v -> v | Error _ -> refuse P.Ir_invalid
-    in
-    let d = parse sexp in
-    validate d;
-    check_call_graph d;
-    type_check d;
+    let d = load_domain ir in
     let ir_sha = P.sha256_hex ir in
     let module_bytes = render d ~ir_sha in
     if String.length module_bytes > P.max_module_bytes then refuse P.Bound_exceeded;
-    Ok (P.build ~target:target_id ~ir_sha ~module_name:d.module_name ~module_bytes)
+    Ok (P.build ~target:target_id ~ir_sha ~module_name:d.module_name ~module_bytes ())
+  with P.Refuse reason -> Error reason
+
+(* ---------- domain-test: the material-bound TEST projection ---------- *)
+
+let test_target_id = "rust-domain-test-v1"
+
+type texp = True_ of expr | Equal of expr * expr
+type test = { tname : string; spath : string; sdigest : string; cases : (string * texp) list }
+
+let safe_relative path =
+  path <> "" && path.[0] <> '/'
+  && List.for_all (fun part -> part <> "" && part <> "." && part <> "..") (String.split_on_char '/' path)
+
+let valid_digest value =
+  String.length value = 71 && String.sub value 0 7 = "sha256:"
+  && String.for_all (function '0' .. '9' | 'a' .. 'f' -> true | _ -> false) (String.sub value 7 64)
+
+let parse_test = function
+  | Sexp.List (Sexp.Atom "domain-test" :: Sexp.Atom name :: sections) ->
+      let heads =
+        List.map (function Sexp.List (Sexp.Atom h :: _) -> h | _ -> refuse P.Ir_invalid) sections in
+      if List.length (List.sort_uniq String.compare heads) <> List.length heads then refuse P.Ir_invalid;
+      List.iter (fun h -> if not (List.mem h [ "version"; "subject"; "cases" ]) then refuse P.Ir_invalid) heads;
+      let section n = match clause n sections with Some r -> r | None -> refuse P.Ir_invalid in
+      (match section "version" with [ Sexp.Atom "1" ] -> () | _ -> refuse P.Ir_invalid);
+      let spath, sdigest =
+        match section "subject" with [ Sexp.Atom p; Sexp.Atom d ] -> (p, d) | _ -> refuse P.Ir_invalid in
+      if not (safe_relative spath) || not (valid_digest sdigest) then refuse P.Ir_invalid;
+      let cases =
+        match section "cases" with
+        | [] -> refuse P.Ir_invalid
+        | cs ->
+            List.map
+              (function
+                | Sexp.List [ Sexp.Atom "case"; Sexp.Atom n; Sexp.List [ Sexp.Atom "expect-true"; e ] ] ->
+                    (ident n, True_ (parse_expr e))
+                | Sexp.List [ Sexp.Atom "case"; Sexp.Atom n; Sexp.List [ Sexp.Atom "expect-eq"; a; b ] ] ->
+                    (ident n, Equal (parse_expr a, parse_expr b))
+                | _ -> refuse P.Ir_invalid)
+              cs
+      in
+      let names = List.map fst cases in
+      unique `Name names;
+      if List.mem "lineage_is_bound" names then refuse P.Name_collision;
+      { tname = ident name; spath; sdigest; cases }
+  | _ -> refuse P.Ir_invalid
+
+(* The subject binding of a domain-test IR, validated but not yet verified. *)
+let subject_binding ~test_ir =
+  try
+    match Parsexp.Single.parse_string test_ir with
+    | Error _ -> Error P.Ir_invalid
+    | Ok sexp -> let t = parse_test sexp in Ok (t.spath, t.sdigest)
+  with P.Refuse reason -> Error reason
+
+let render_test d t ~test_ir_sha ~subject_hex =
+  let b = Buffer.create 2048 in
+  let add fmt = Printf.ksprintf (Buffer.add_string b) fmt in
+  add "\n#[cfg(test)]\nmod domain_test_%s {\n    use super::%s::*;\n\n" (String.lowercase_ascii t.tname) d.module_name;
+  add "    const SUBJECT_SHA256: &str = \"sha256:%s\";\n    const TEST_TYPED_IR_SHA256: &str = \"sha256:%s\";\n" subject_hex test_ir_sha;
+  add "\n    #[test]\n    fn lineage_is_bound() {\n        assert_eq!(SUBJECT_SHA256.len(), 71);\n        assert_eq!(TEST_TYPED_IR_SHA256.len(), 71);\n    }\n";
+  List.iter
+    (fun (name, e) ->
+      add "\n    #[test]\n    fn %s() {\n" name;
+      (match e with
+       | True_ x -> add "        assert!(%s);\n" (rust_expr x)
+       | Equal (l, r) -> add "        assert_eq!(%s, %s);\n" (rust_expr l) (rust_expr r));
+      add "    }\n")
+    t.cases;
+  add "}\n";
+  Buffer.contents b
+
+let project_test ~test_ir ~subject_ir ~subject_sha256 =
+  try
+    let t =
+      match Parsexp.Single.parse_string test_ir with
+      | Ok sexp -> parse_test sexp
+      | Error _ -> refuse P.Ir_invalid
+    in
+    if not (String.equal t.sdigest ("sha256:" ^ subject_sha256)) then refuse P.Subject_mismatch;
+    let d = load_domain subject_ir in
+    List.iter
+      (fun (_, e) ->
+        match e with
+        | True_ x -> check d [] Bool x
+        | Equal (l, r) -> check d [] (infer d [] l) r)
+      t.cases;
+    let subject_ir_sha = P.sha256_hex subject_ir and test_ir_sha = P.sha256_hex test_ir in
+    let module_bytes =
+      render d ~ir_sha:subject_ir_sha ^ render_test d t ~test_ir_sha ~subject_hex:subject_sha256
+    in
+    if String.length module_bytes > P.max_module_bytes then refuse P.Bound_exceeded;
+    Ok (P.build ~target:test_target_id ~ir_sha:test_ir_sha
+          ~extra:[ "subject-sha256 " ^ subject_sha256 ]
+          ~module_name:(String.lowercase_ascii t.tname) ~module_bytes ())
   with P.Refuse reason -> Error reason

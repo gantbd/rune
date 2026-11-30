@@ -282,6 +282,24 @@ let ensure_out_dir path =
        with Unix.Unix_error _ -> error "weave" "CustodyFailure" "out-dir-creation-failed")
   | exception Unix.Unix_error _ -> error "weave" "CustodyFailure" "out-dir-unavailable"
 
+(* A domain-test names its subject relative to itself. Verify the subject's source digest
+   before running Scry on it, then project both together. *)
+let project_domain_test ~scry_path ~input ~test_ir =
+  match Rust_domain_projection.subject_binding ~test_ir with
+  | Error reason -> Error reason
+  | Ok (relative, bound_digest) ->
+      let subject_path = Filename.concat (Filename.dirname input) relative in
+      if classify subject_path <> Some Source then
+        error "weave" "InputSuffixMismatch" "subject-must-be-dot-rune";
+      let subject_bytes = read "weave" ~maximum:262_144 subject_path in
+      let subject_sha256 = Finite_input_sha256.hex (Finite_input_sha256.digest subject_bytes) in
+      if not (String.equal bound_digest ("sha256:" ^ subject_sha256)) then
+        Error Rust_machine_projection.Subject_mismatch
+      else
+        let subject_ir_path = ensure_ir ~scry_path subject_path Source in
+        let subject_ir = read "weave" ~maximum:262_144 subject_ir_path in
+        Rust_domain_projection.project_test ~test_ir ~subject_ir ~subject_sha256
+
 (* Language projection leaves the lifecycle at canonical .rune.ir. The target
    names a closed profile, so neither --profile nor --entry is accepted. *)
 let run_weave_project ~scry_path arguments =
@@ -301,6 +319,7 @@ let run_weave_project ~scry_path arguments =
   let projected =
     match Rust_machine_projection.head_of ir with
     | Some "domain" -> Rust_domain_projection.project ~ir
+    | Some "domain-test" -> project_domain_test ~scry_path ~input ~test_ir:ir
     | _ -> Rust_machine_projection.project ~ir
   in
   match projected with

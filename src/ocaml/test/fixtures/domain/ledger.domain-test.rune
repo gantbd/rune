@@ -1,0 +1,10 @@
+(domain-test LedgerTests
+  (version 1)
+  (subject "ledger.domain.rune" "sha256:be15b6b4418deb748a8d7bde1f747aa4b7eb5c0c42f897981d32aac09e96f3b9")
+  (cases
+    (case same_id_holds
+      (expect-true (call same_id (newtype EntryId (u64 3)) (newtype EntryId (u64 3)))))
+    (case same_id_differs
+      (expect-eq (call same_id (newtype EntryId (u64 3)) (newtype EntryId (u64 4))) (bool false)))
+    (case entries_compare_by_field
+      (expect-eq (get (construct Entry (field id (newtype EntryId (u64 1))) (field value (u64 9))) value) (u64 9)))))

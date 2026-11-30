@@ -14,7 +14,7 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
 
-cp "$fixtures/ledger.domain.rune" "$fixtures/kitchen.domain.rune" "$fixtures/bags.domain.rune" "$fixtures/chunks.domain.rune" "$tmp/"
+cp "$fixtures/ledger.domain.rune" "$fixtures/kitchen.domain.rune" "$fixtures/bags.domain.rune" "$fixtures/chunks.domain.rune" "$fixtures/ledger.domain-test.rune" "$tmp/"
 
 # --- source route publishes exactly module and receipt, bound to the exact IR
 "$rune" weave --target rust --out-dir "$tmp/ledger" "$tmp/ledger.domain.rune" >"$tmp/o" 2>"$tmp/e"
@@ -224,10 +224,82 @@ fn main() {
 EOF
 (cd "$tmp" && rustc --edition 2021 -D warnings --extern gen=libgen_chunks.rlib chunks_main.rs -o chunks_bin && ./chunks_bin)
 
-# --- refusals: closed taxonomy, exit 2, no output directory left behind
 mkdomain() {
   printf '(domain D\n  (version 1)\n  (module d)\n  (types %s)\n  (ports)\n  (functions %s)\n  (codecs))\n' "$2" "$3" >"$tmp/$1.domain.rune"
 }
+
+# --- domain-test: the TEST projection verifies the bound subject, then emits subject + cases
+"$rune" weave --target rust --out-dir "$tmp/ledgertests" "$tmp/ledger.domain-test.rune" >"$tmp/o" 2>"$tmp/e"
+test ! -s "$tmp/o"; test ! -s "$tmp/e"
+test "$(ls "$tmp/ledgertests" | wc -l | tr -d ' ')" -eq 2
+test_ir_sha=$(shasum -a 256 "$tmp/ledger.domain-test.rune.ir" | awk '{print $1}')
+subject_sha=$(shasum -a 256 "$tmp/ledger.domain.rune" | awk '{print $1}')
+out_sha=$(shasum -a 256 "$tmp/ledgertests/ledgertests.rs" | awk '{print $1}')
+printf 'rune-projection-receipt-v1\ntarget rust-domain-test-v1\nsource-ir-sha256 %s\nsubject-sha256 %s\noutput ledgertests.rs\noutput-sha256 %s\n' \
+  "$test_ir_sha" "$subject_sha" "$out_sha" >"$tmp/test-receipt.expected"
+cmp "$tmp/ledgertests/ledgertests.projection.receipt" "$tmp/test-receipt.expected"
+grep -q '^mod domain_test_ledgertests {$' "$tmp/ledgertests/ledgertests.rs"
+(cd "$tmp" && rustc --edition 2021 --test -D warnings ledgertests/ledgertests.rs -o ledgertests_bin \
+  && ./ledgertests_bin >ledgertests.run 2>&1)
+grep -q 'test result: ok. 4 passed; 0 failed' "$tmp/ledgertests.run"
+
+# A false expectation must compile but fail when run: the emitted tests are real.
+mktest() {
+  name=$1 subject=$2 cases=$3
+  digest=$(shasum -a 256 "$tmp/$subject" | awk '{print $1}')
+  printf '(domain-test %s\n  (version 1)\n  (subject "%s" "sha256:%s")\n  (cases %s))\n' "$name" "$subject" "$digest" "$cases" >"$tmp/$name.domain-test.rune"
+}
+mktest FalseCase ledger.domain.rune '(case wrong (expect-true (call same_id (newtype EntryId (u64 1)) (newtype EntryId (u64 2)))))'
+"$rune" weave --target rust --out-dir "$tmp/falsecase" "$tmp/FalseCase.domain-test.rune"
+(cd "$tmp" && rustc --edition 2021 --test -D warnings falsecase/falsecase.rs -o falsecase_bin)
+set +e
+"$tmp/falsecase_bin" >"$tmp/falsecase.run" 2>&1
+test $? -ne 0
+set -e
+grep -q 'test result: FAILED. 1 passed; 1 failed' "$tmp/falsecase.run"
+
+# --- domain-test refusals (each leaves no output directory)
+refuse_test() {
+  label=$1 code=$2 input=$3
+  set +e
+  "$rune" weave --target rust --out-dir "$tmp/t-$label" "$tmp/$input" >"$tmp/o" 2>"$tmp/e"
+  status=$?
+  set -e
+  test "$status" -eq 2; test ! -s "$tmp/o"; grep -q "$code" "$tmp/e"; test ! -e "$tmp/t-$label"
+  echo "  ok refused $label ($code)"
+}
+# stale subject: one byte changed after the test bound its digest
+cp "$tmp/ledger.domain.rune" "$tmp/stale.domain.rune"
+mktest Stale stale.domain.rune '(case c (expect-true (bool true)))'
+printf '\n' >>"$tmp/stale.domain.rune"
+refuse_test stale-subject SubjectDigestMismatch Stale.domain-test.rune
+# missing subject file
+printf '(domain-test Missing\n  (version 1)\n  (subject "absent.domain.rune" "sha256:%s")\n  (cases (case c (expect-true (bool true)))))\n' "$subject_sha" >"$tmp/Missing.domain-test.rune"
+refuse_test missing-subject InputUnavailableOrBound Missing.domain-test.rune
+# subject with a wrong suffix
+cp "$tmp/ledger.domain.rune" "$tmp/subject.txt"
+mktest BadSuffix subject.txt '(case c (expect-true (bool true)))'
+refuse_test subject-suffix InputSuffixMismatch BadSuffix.domain-test.rune
+# traversal in the subject path
+printf '(domain-test Escape\n  (version 1)\n  (subject "../ledger.domain.rune" "sha256:%s")\n  (cases (case c (expect-true (bool true)))))\n' "$subject_sha" >"$tmp/Escape.domain-test.rune"
+refuse_test subject-traversal IrInvalid Escape.domain-test.rune
+# case typing
+mktest NotBool ledger.domain.rune '(case c (expect-true (u64 1)))'
+refuse_test case-not-bool TypeMismatch NotBool.domain-test.rune
+mktest EqMismatch ledger.domain.rune '(case c (expect-eq (u64 1) (bool true)))'
+refuse_test eq-type-mismatch TypeMismatch EqMismatch.domain-test.rune
+mktest NoArgs ledger.domain.rune '(case c (expect-true (arg x)))'
+refuse_test arg-out-of-scope IrInvalid NoArgs.domain-test.rune
+mktest DupCase ledger.domain.rune '(case c (expect-true (bool true))) (case c (expect-true (bool true)))'
+refuse_test duplicate-case NameCollision DupCase.domain-test.rune
+mktest Reserved ledger.domain.rune '(case lineage_is_bound (expect-true (bool true)))'
+refuse_test reserved-case-name NameCollision Reserved.domain-test.rune
+# a subject the domain projection itself refuses
+mkdomain recsub '(newtype C u64)' '(function f (args (arg x u64)) (returns u64) (body (call f (arg x))))'
+mktest RecTest recsub.domain.rune '(case c (expect-true (bool true)))'
+refuse_test subject-refused RecursiveCall RecTest.domain-test.rune
+
+# --- refusals: closed taxonomy, exit 2, no output directory left behind
 refuse() {
   label=$1 code=$2 input=$3
   set +e
