@@ -23,6 +23,9 @@ fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 pinned=$(sed -n 's/^  "\([0-9a-f]\{64\}\)"$/\1/p' "$ocaml/frontdoor/machine_kernel.ml" | head -1)
 actual=$(shasum -a 256 "$root/fsm/rune-weave-machine-kernel-v1.machine.rune" | cut -d' ' -f1)
 [ "$pinned" = "$actual" ] || fail "profile digest pin $pinned differs from FSM $actual"
+# the Oracle grounding binds this exact profile FSM and the Engrave cell FSM
+grep -q "$actual" "$root/fsm/rune-oracle-core-v7.grounding.rune" || fail "Oracle grounding does not bind the profile FSM digest"
+grep -q "$(shasum -a 256 "$root/fsm/rune-engrave-machine-kernel-v1.machine.rune" | cut -d' ' -f1)" "$root/fsm/rune-oracle-core-v7.grounding.rune" || fail "Oracle grounding does not bind the Engrave FSM digest"
 
 r='(rosetta (intent "x") (values v) (outcomes "x") (who "x") (what "x") (when "x") (where "x") (why "x") (how "x") (extent "x") (examples "x"))'
 mkdir "$tmp/a" "$tmp/b"
