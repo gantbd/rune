@@ -2,10 +2,11 @@
 
 Status: **Scry validation is current. The Smith-based `domain-rust` rail is retired to
 `archive/`; its native Weave replacement (`rune weave --target rust`, `rust-domain-v1`)
-implements slices 1a and 1b: types, constants, ports as request enums, bounded
+implements slices 1a to 1c: types, constants, ports as request enums, bounded
 sequences, sets and maps, functions and methods over the expression vocabulary
-including `fold`, and canonical codecs, qualified by `make test-projection`.
-Byte-chunk intrinsics and the `domain-test` projection are Deferred (`req/self-hosting-migration.md` step 3), so the
+including `fold`, the byte-chunk intrinsic (with Smith's BCM4 result and receipt
+runtime lifted verbatim), and canonical codecs, qualified by `make test-projection`.
+The `domain-test` projection is Deferred (`req/self-hosting-migration.md` step 3), so the
 broader generic acceptance corpus is not yet re-qualified. Component runtime admission
 remains separate**.
 
