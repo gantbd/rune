@@ -68,3 +68,27 @@ Tracked gaps against the law (each is a defect, not an allowance):
 | --- | --- | --- |
 | `rust-machine-v1` (Implemented) | `step(state, event)` does not enforce edge preconditions or destination postconditions. Unknown clauses (guards, invocation, effects, input) already refuse `UnsupportedConstruct`. | A successor takes the Boolean evaluation of each obligation as an input and refuses `PreconditionFalse` or `PostconditionFalse`, as `machine-kernel-v1` specifies; then the parent lifecycle admits it. |
 | `machine-kernel-v1` (Deferred, design) | None by construction: obligations are explicit inputs and the kernel must equal the Actor Profile v1 reference on equal answers. | Qualify before any Oracle pin. |
+
+## Alignment: Oracle, Scry, Weave, Invoke, Engrave
+
+Oracle L15 (fidelity) and L16 (evidence) bind every phase. "Zero output" in any
+earlier law or frozen FSM means zero artifact bytes only: a refusal always yields
+its typed refusal record and one terminal observation carrying RED (per edge),
+USE (per bounded resource of a state), and the golden signals, to the optional
+`RUNE_OBSERVATIONS` JSONL sink. Telemetry never decides an outcome and a failing
+sink never changes the exit status.
+
+| Phase | Typed refusal record | L16 terminal observation | L15 fidelity |
+| --- | --- | --- | --- |
+| Scry | Yes (closed taxonomy, file custody) | Not emitted (gap) | Defines the IR; unknown clauses refuse |
+| Weave neutral (BCM4) | Yes (`RUNEWR01`) | Not emitted (gap) | Frozen BCM4 slice |
+| Weave target rust (machine) | Yes | Not emitted (gap) | Gap: obligations not enforced; unknown clauses refuse |
+| Weave target rust (domain, domain-test) | Yes | Not emitted (gap) | Type-checked, no unknown forms |
+| Weave `machine-kernel-v1` | Specified | Specified | Specified: obligations are inputs |
+| Invoke (finite-input, Actor Profile v1, BCM4) | Yes | Not emitted (gap) | Actor Profile v1 is the reference |
+| Engrave (literal cell) | Yes | Not emitted (gap) | Equality-checked against Invoke |
+
+Next slice: one shared observation module (modeled on the archived Smith
+`observability.rs`: content-free, optional, best-effort, closed labels) called
+once at each front-door settle point, with a test that a failing or absent sink
+never changes the result and that no path or content appears in a record.

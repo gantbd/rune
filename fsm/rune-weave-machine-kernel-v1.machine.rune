@@ -49,8 +49,8 @@
       (why "a partial object must never exist") (how "atomic publish without replacement")
       (extent "one terminal") (examples "door.rune.obj")))
   (state held
-    (rosetta (intent "settle the first refusal with zero partial output") (values fail-closed)
-      (outcomes "typed refusal and retained upstream checkpoints") (who "first detector")
+    (rosetta (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals") (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals and retained upstream checkpoints") (who "first detector")
       (what "HOLD terminal") (when "any guard fails") (where "current boundary")
       (why "no fallback") (how "closed refusal taxonomy") (extent "one terminal")
       (examples "unsupported construct" "bound exceeded")))

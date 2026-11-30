@@ -10,7 +10,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (when "before Scry Weave Invoke or Engrave")
     (where "canonical rune oracle grounding boundary")
     (why "a convenient facade must preserve phase laws and state current capability honestly")
-    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836 and parent lifecycle rune-parent-lifecycle-v6 source 1a85c8793f169b97506c49a82ff82a71f3b78b6c72bf48d50585ada1c0160ac0")
+    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836 and parent lifecycle rune-parent-lifecycle-v6 source 6042311ad4950d877bb33136232bb1a14aded8dd37cf72c2cca43bc3d9a35783")
     (extent "DEV file composition doctrine only; no object Invoke backend native production or self-hosting claim")
     (examples "rune scry program.rune" "rune weave --target rust --out-dir out/ program.rune.ir" "rune weave --profile byte-chunk-materialize-v4 --entry literal_one program.rune" "rune engrave --target aarch64-apple-darwin-bcm4-literal-v1 program.rune.obj"))
   (surface activated
@@ -27,7 +27,9 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (entry epistemic guidance "L11 Maybe may investigate and propose but cannot choose a Boolean decode; Mu is explicit human authorization and cannot change bytes bounds or capability facts; Holofractal preservation means finite obligations survive each admitted phase and does not claim unbounded recursion")
     (entry safe-use guidance "L12 bind this Oracle identity then supply exact profile and entry and any target for every Weave route and the exact target for every Engrave; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability; a Deferred or Held route must be expected to refuse")
     (entry trust guidance "L13 a language projection hands source to that language native toolchain which is outside Rune proof and in DEV is unpinned and untrusted; Rune binds only the projected source identity and target; Smith is retired and no route may call it; language targets are native Weave outputs once a parent lifecycle successor admits them")
-    (entry maturity guidance "L14 current DEV status uses Implemented Held and Deferred: Implemented is Scry file custody .rune to .rune.ir and neutral Weave for BCM4 source-or-IR to .rune.obj and BCM4 Invoke and Engrave of a LiteralStatic BCM4 object to a native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 which reproduces end to end and Weave target rust over machine IR (rust-machine-v1) and over domain IR slices 1a and 1b (rust-domain-v1: types constants ports functions methods bounded collections fold and codecs; the byte-chunk intrinsic belongs to the neutral route and refuses here) to a Rust module and receipt in an output directory and over domain-test IR (rust-domain-test-v1: a digest-verified subject plus its cases as Rust tests) whose emitted Rust compiles and runs; Held is every other Engrave target and untargeted Engrave; Deferred is every other Weave language target and general Invoke VM backend breadth production release and self-hosting; none may be simulated"))
+    (entry maturity guidance "L14 current DEV status uses Implemented Held and Deferred: Implemented is Scry file custody .rune to .rune.ir and neutral Weave for BCM4 source-or-IR to .rune.obj and BCM4 Invoke and Engrave of a LiteralStatic BCM4 object to a native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 which reproduces end to end and Weave target rust over machine IR (rust-machine-v1) and over domain IR slices 1a and 1b (rust-domain-v1: types constants ports functions methods bounded collections fold and codecs; the byte-chunk intrinsic belongs to the neutral route and refuses here) to a Rust module and receipt in an output directory and over domain-test IR (rust-domain-test-v1: a digest-verified subject plus its cases as Rust tests) whose emitted Rust compiles and runs; Held is every other Engrave target and untargeted Engrave; Deferred is every other Weave language target and general Invoke VM backend breadth production release and self-hosting; none may be simulated; tracked fidelity gap: rust-machine-v1 does not yet enforce authored preconditions or postconditions (L15) and a successor is required; Deferred also includes machine-kernel-v1 neutral Weave and the L16 observation records, which are specified but not emitted")
+    (entry fidelity guidance "L15 the FSM is canonical: once Scry has settled typed IR every later phase and every target must be faithful to the FSM it came from with no weaker projection; a populated semantic field is either enforced or refused and is never ignored dropped or disclosed away by a disclaimer; authored preconditions and destination postconditions are semantic and an executable must take their Boolean evaluations as inputs and refuse when a present one is false while the judging of truth stays a Maybe port outside Rune; unknown fields refuse; a language target or native image that cannot be faithful refuses rather than approximates")
+    (entry evidence guidance "L16 refusal is evidence not silence: a refusal yields zero artifact bytes and zero partial phase output and always yields its typed refusal record, and every phase Scry Weave Invoke and Engrave settles exactly once at an FSM terminal state and emits one content-free terminal observation for success and for refusal alike to an optional best-effort sink named by RUNE_OBSERVATIONS as JSONL; the observation names phase profile or target the last edge traversed the terminal state a closed outcome and refusal category and lineage digests and carries RED per FSM edge (rate errors duration) USE per bounded resource of a state (utilization against its bound saturation errors) and the golden signals latency traffic errors and saturation derived from them with labels limited to closed FSM and profile names and never paths content or caller identifiers; telemetry never decides an outcome never enters semantic identity and a failing sink never changes the exit status; the phrases zero output zero partial output zero final artifact and zero target bytes in earlier laws and frozen FSMs mean artifact bytes only"))
   (concern rune-safe-use)
   (foundations
     (citation "rune-composition-facade-v1" (rationale "owns public grammar filenames reuse atomicity and terminal refusal"))
@@ -39,7 +41,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
 |}
 
 let authority_digest =
-  "0e7612c13e657173851c19da77abd4a63c9dc114eb20f8440367c1e2634a6f15"
+  "e0723e56ded2e24463f192e52db0eb2b1994228253dd51716e4a3620290020c9"
 
 let tool_authority = "b3a6d5b63a762f545a5b70731b14f26b0b8df7ec"
 
@@ -49,7 +51,7 @@ let scry_source_digest =
 let expected_fact_ids =
   [| "authority"; "direction"; "program"; "scry"; "weave"; "naming";
      "custody"; "engrave"; "invoke"; "boolean"; "epistemic"; "safe-use";
-     "trust"; "maturity" |]
+     "trust"; "maturity"; "fidelity"; "evidence" |]
 
 let help_view =
   String.concat "\n"
@@ -201,7 +203,7 @@ let success_receipt selected_format output_length work_used peak_memory_used =
     | `Rune -> "rune"
   in
   Printf.sprintf
-    "rune-oracle-receipt-v7|7|%s|%s|%s|14|%s|%d|%d|%d|success\n"
+    "rune-oracle-receipt-v7|7|%s|%s|%s|16|%s|%d|%d|%d|success\n"
     authority_digest tool_authority scry_source_digest format output_length
     work_used peak_memory_used
 

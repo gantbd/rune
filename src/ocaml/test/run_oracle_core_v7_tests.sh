@@ -12,7 +12,7 @@ authority="$root/fsm/rune-oracle-core-v7.grounding.rune"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-authority_sha=0e7612c13e657173851c19da77abd4a63c9dc114eb20f8440367c1e2634a6f15
+authority_sha=e0723e56ded2e24463f192e52db0eb2b1994228253dd51716e4a3620290020c9
 tool_authority=b3a6d5b63a762f545a5b70731b14f26b0b8df7ec
 scry_source_sha=cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19
 
@@ -28,7 +28,7 @@ test "$(shasum -a 256 "$tmp/rune.out" | awk '{print $1}')" = "$authority_sha"
 rune_length=$(wc -c <"$tmp/rune.out" | tr -d ' ')
 rune_work=$((15 + rune_length + rune_length + 16))
 rune_memory=$((15 + rune_length + rune_length + 4096))
-printf 'rune-oracle-receipt-v7|7|%s|%s|%s|14|rune|%s|%s|%s|success\n' \
+printf 'rune-oracle-receipt-v7|7|%s|%s|%s|16|rune|%s|%s|%s|success\n' \
   "$authority_sha" "$tool_authority" "$scry_source_sha" \
   "$rune_length" "$rune_work" "$rune_memory" >"$tmp/rune.expected.err"
 cmp "$tmp/rune.err" "$tmp/rune.expected.err"
@@ -38,7 +38,7 @@ cmp "$tmp/rune.err" "$tmp/rune.expected.err"
 cmp "$tmp/human.out" "$tmp/human-core.out"
 grep -q '^Rune Oracle Core v7$' "$tmp/human.out"
 grep -q "^Authority source sha256: $authority_sha$" "$tmp/human.out"
-test "$(grep -c '^L[0-9][0-9] ' "$tmp/human.out")" -eq 14
+test "$(grep -c '^L[0-9][0-9] ' "$tmp/human.out")" -eq 16
 grep -q '^L04 Scry alone parses validates types' "$tmp/human.out"
 grep -q '^L05 Weave alone consumes canonical typed IR' "$tmp/human.out"
 grep -q '^L08 canonical rune engrave is the native-binary exit' "$tmp/human.out"
@@ -53,7 +53,7 @@ grep -q 'over domain-test IR (rust-domain-test-v1' "$tmp/human.out"
 human_length=$(wc -c <"$tmp/human.out" | tr -d ' ')
 human_work=$((1 + human_length + rune_length + 16))
 human_memory=$((1 + human_length + rune_length + 4096))
-printf 'rune-oracle-receipt-v7|7|%s|%s|%s|14|human|%s|%s|%s|success\n' \
+printf 'rune-oracle-receipt-v7|7|%s|%s|%s|16|human|%s|%s|%s|success\n' \
   "$authority_sha" "$tool_authority" "$scry_source_sha" \
   "$human_length" "$human_work" "$human_memory" >"$tmp/human.expected.err"
 cmp "$tmp/human.err" "$tmp/human.expected.err"
@@ -61,7 +61,7 @@ cmp "$tmp/human.err" "$tmp/human.expected.err"
 "$scry" "$authority" >"$tmp/oracle.ir" 2>"$tmp/oracle.scry.err"
 test ! -s "$tmp/oracle.scry.err"
 test "$(shasum -a 256 "$tmp/oracle.ir" | awk '{print $1}')" = \
-  569168d5f9a28e9ca76fb6a13a262c270f84212c7be39f5a008b460974601e04
+  a80c80279d493de4805fc3db5dbcb4e8ce95afeee7142457325027bc9bc277d3
 
 set +e
 "$rune" oracle --format json >"$tmp/unsupported.out" 2>"$tmp/unsupported.err"
