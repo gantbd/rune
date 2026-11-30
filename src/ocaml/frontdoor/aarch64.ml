@@ -31,6 +31,13 @@ let eor_one ~rd ~rn = w (0xD2400000 lor (reg rn lsl 5) lor reg rd)
 let sub_imm ~rd ~rn ~imm = w (0xD1000000 lor (imm lsl 10) lor (reg rn lsl 5) lor reg rd)
 let sub_sp ~imm = w (0xD10003FF lor (imm lsl 10))
 let orr_lsl ~rd ~rn ~rm ~amount = w (0xAA000000 lor (reg rm lsl 16) lor (amount lsl 10) lor (reg rn lsl 5) lor reg rd)
+let sub_reg ~rd ~rn ~rm = w (0xCB000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let ldr_off ~rt ~rn ~imm =
+  if imm mod 8 <> 0 || imm < 0 || imm > 32760 then invalid_arg "ldr offset";
+  w (0xF9400000 lor ((imm / 8) lsl 10) lor (reg rn lsl 5) lor reg rt)
+let str_off ~rt ~rn ~imm =
+  if imm mod 8 <> 0 || imm < 0 || imm > 32760 then invalid_arg "str offset";
+  w (0xF9000000 lor ((imm / 8) lsl 10) lor (reg rn lsl 5) lor reg rt)
 let rev ~rd ~rn = w (0xDAC00C00 lor (reg rn lsl 5) lor reg rd)
 
 (* pair loads and stores *)

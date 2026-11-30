@@ -86,7 +86,7 @@ sink never changes the exit status.
 | Weave target rust (domain, domain-test) | Yes | Per-edge (Implemented) | Type-checked, no unknown forms |
 | Weave `machine-kernel-v1` | Yes (`RUNEWR01`, frozen ordinals) | Per-edge (Implemented) | Closed admission: every populated field carried or refused; obligations are inputs to `step`. Invoke steps the table and Engrave emits the executable (Implemented); admitted by Oracle v7 L14 and lifecycle v6 |
 | Invoke (finite-input, Actor Profile v1, BCM4) | Yes | Phase level, including delegated routes (Implemented) | Actor Profile v1 is the reference |
-| Weave `domain-native-v1` and Engrave (aarch64-apple-darwin) | Yes (`RUNEWR01`) | Per-edge (Implemented) | Scalar slice only; everything else refuses; equals compiled Rust on every vector and every encoding equals the assembler |
+| Weave `domain-native-v1` and Engrave (aarch64-apple-darwin) | Yes (`RUNEWR01`) | Per-edge (Implemented) | Records, enums, pairs, options, results and scalars; everything else refuses; equals compiled Rust on every vector and every encoding equals the assembler |
 | Engrave `machine-kernel-v1` (aarch64-apple-darwin) | Yes | Per-edge (Implemented) | Signed executable equals Invoke for every state, edge, and answer |
 | Engrave (literal cell) | Yes | Phase level (Implemented) | Equality-checked against Invoke |
 
@@ -116,14 +116,18 @@ distinct edges selected by index. Remaining for true self-hosting: the toolchain
 
 ## Native domain compilation (domain-native-v1)
 
-`rune weave --profile domain-native-v1 --entry NAME` admits the scalar slice of a domain
-(u64, bool, newtype-over-u64, optional scalar results, constants, checked add and sub,
-ordering, equality, `if`, `let`, `match` over an option, non-recursive calls) and
-`rune engrave --target aarch64-apple-darwin-domain-native-v1` compiles it with
-`src/ocaml/frontdoor/domain_native.ml` and `aarch64.ml`: a stack-machine code generator
-and a closed instruction encoder, with no host compiler, assembler, or linker. The oracle
-is the already-qualified Rust projection: `run_domain_native_v1_tests.sh` compiles that
-projection with rustc and compares 2598 calls, and compares every encoder with the
-system assembler (a test oracle only). Next slices toward compiling the toolchain's own
-code: records and enums, bounded collections and fold, byte-level codecs, then the
-effect ports a program needs to read files, which is where Scry-sized programs begin.
+`rune weave --profile domain-native-v1 --entry NAME` admits a slice of the domain language
+and `rune engrave --target aarch64-apple-darwin-domain-native-v1` compiles it with
+`src/ocaml/frontdoor/domain_native.ml` and `aarch64.ml`: a stack-machine code generator over
+a word layout (scalars, records, enums, pairs, options, results) and a closed instruction
+encoder, with no host compiler, assembler, or linker. Requests and replies are canonical
+u64be word sequences; the program validates booleans, tags, and padding before use.
+The oracle is the already-qualified Rust projection: `run_domain_native_v1_tests.sh` and
+`domain_native_diff.py` derive types, vectors, Rust literals, and canonical words from the
+typed IR, compile the projection with rustc, and compare every function on boundary
+covering vectors; injected codegen faults (carry polarity, a field offset, a sum payload
+offset) are each killed by the suite. Every encoder is also compared with the system
+assembler (a test oracle only). Language-level gaps this exposed: the shared checker
+refuses `match` over user enums (rust-domain-v1 Deferred too). Next slices toward
+compiling the toolchain's own code: bounded collections and fold, byte-level codecs, then
+the effect ports a program needs to read files, which is where Scry-sized programs begin.

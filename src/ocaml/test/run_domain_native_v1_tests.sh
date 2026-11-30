@@ -62,66 +62,12 @@ printf 'x' >"$tmp/s/other"; chmod 700 "$tmp/s/other"
 if "$rune" engrave --target $target "$tmp/s/scalars.domain.rune.obj" -o "$tmp/s/other" 2>/dev/null; then fail "overwrote a differing file"; fi
 [ "$(cat "$tmp/s/other")" = x ] || fail "differing file modified"
 
-# 3. differential: native executable versus the compiled Rust projection
-"$rune" weave --target rust --out-dir "$tmp/rs" "$tmp/s/scalars.domain.rune.ir" 2>/dev/null || fail "rust projection"
-python3 - "$rune" "$tmp" <<'PY' || failures=$((failures + 1))
-import re, struct, subprocess, sys
-rune, tmp = sys.argv[1:3]
-ir = open(f'{tmp}/s/scalars.domain.rune.ir').read()
-# signatures straight from the typed IR
-funcs = []
-for m in re.finditer(r'\(function (\w+)\s*\(args((?:\s*\(arg \w+ \w+\))*)\)\s*\(returns (\(option \w+\)|\w+)\)', ir):
-    name, args, ret = m.groups()
-    funcs.append((name, re.findall(r'\(arg \w+ (\w+)\)', args), ret))
-assert len(funcs) >= 15, funcs
-M = 2**64 - 1
-big = [0, 1, 2, 19, 20, 21, 49, 50, 51, 99, 100, 101, 2**63, M - 1, M]
-small = [0, 1, 20, 50, 100, M]
-def vectors(types):
-    pool = {'u64': big if len(types) < 3 else small, 'Qty': big if len(types) < 3 else small, 'bool': [0, 1]}
-    out = [[]]
-    for t in types:
-        out = [v + [x] for v in out for x in pool[t]]
-    return out
-def lit(t, v):
-    return {'u64': f'{v}u64', 'bool': 'true' if v else 'false', 'Qty': f'Qty({v}u64)'}[t]
-rust = ['#[path = "rs/scalars.rs"]', 'mod generated;', 'use generated::scalars::*;', 'fn main() {']
-cases = []
-for idx, (name, types, ret) in enumerate(funcs):
-    for v in vectors(types):
-        call = f'{name}({", ".join(lit(t, x) for t, x in zip(types, v))})'
-        if ret.startswith('(option'):
-            body = f'match {call} {{ Some(x) => println!("{idx} {len(cases)} 1 {{}}", {"x.0" if "Qty" in ret else "x"}), None => println!("{idx} {len(cases)} 2 0") }}'
-        elif ret == 'bool':
-            body = f'println!("{idx} {len(cases)} 0 {{}}", {call} as u64)'
-        elif ret == 'Qty':
-            body = f'println!("{idx} {len(cases)} 0 {{}}", {call}.0)'
-        else:
-            body = f'println!("{idx} {len(cases)} 0 {{}}", {call})'
-        rust.append('    ' + body + ';')
-        cases.append((idx, v, types))
-rust.append('}')
-open(f'{tmp}/diff.rs', 'w').write('\n'.join(rust) + '\n')
-subprocess.run(['rustc', '--edition', '2021', '-A', 'warnings', '-o', f'{tmp}/diff', f'{tmp}/diff.rs'], check=True, capture_output=True)
-expected = {}
-for line in subprocess.check_output([f'{tmp}/diff']).decode().split('\n'):
-    if line:
-        i, n, kind, value = line.split()
-        expected[int(n)] = (int(kind), int(value))
-exe = f'{tmp}/s/native'
-for n, (idx, v, types) in enumerate(cases):
-    req = struct.pack('>H', idx) + b''.join(struct.pack('>Q', x) for x in v)
-    r = subprocess.run([exe], input=req, capture_output=True)
-    assert r.returncode == 0 and len(r.stdout) == 9, (funcs[idx][0], v, r)
-    got = (r.stdout[0], struct.unpack('>Q', r.stdout[1:])[0])
-    assert got == expected[n], (funcs[idx][0], v, got, expected[n])
-# malformed requests exit 64 with no output
-for req in (b'', b'\x00', struct.pack('>H', 0) + b'\x00' * 15, struct.pack('>H', 0) + b'\x00' * 17,
-            struct.pack('>H', 99) + b'\x00' * 16, struct.pack('>H', 5) + struct.pack('>Q', 2) + struct.pack('>Q', 0)):
-    r = subprocess.run([exe], input=req, capture_output=True)
-    assert r.returncode == 64 and r.stdout == b'', (req, r)
-print(f'  differential: {len(cases)} calls over {len(funcs)} functions equal the compiled Rust projection')
-PY
+# 3. differential: native executable versus the compiled Rust projection, per fixture
+for pair in scalars:Scalars shapes:Shapes; do
+  fixture=${pair%%:*} entry=${pair#*:}
+  python3 "$here/domain_native_diff.py" "$rune" "$fixtures/$fixture.domain.rune" "$entry" "$tmp/diff-$fixture" \
+    || fail "differential $fixture"
+done
 
 # 4. out-of-slice domains refuse closed at Weave with the frozen ordinals
 refuse() {
@@ -137,7 +83,7 @@ assert len(d) == 407 and d[:8] == b'RUNEWR01', d[:80]
 assert int.from_bytes(d[331:333], 'big') == int(sys.argv[2]), int.from_bytes(d[331:333], 'big')
 PY
 }
-refuse records 5 "$fixtures/ledger.domain.rune" Ledger
+refuse ports 5 "$fixtures/ledger.domain.rune" Ledger
 refuse collections 5 "$fixtures/bags.domain.rune" Bags
 refuse wrongentry 7 "$fixtures/scalars.domain.rune" Other
 for rejected in recursion unknown-type; do
@@ -171,4 +117,4 @@ assert w["route"] == "profile-domain-native-v1" and e["route"] == "target-aarch6
 PY
 
 if [ "$failures" -ne 0 ]; then echo "FAIL domain-native-v1: $failures failure(s)" >&2; exit 1; fi
-echo 'PASS domain-native-v1: scalar domain compiled natively, encodings equal the assembler, results equal compiled Rust'
+echo 'PASS domain-native-v1: domain slice compiled natively, encodings equal the assembler, results equal compiled Rust'

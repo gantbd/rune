@@ -18,9 +18,8 @@ let profile_version = 1
 let max_object = 262_144 + 1024
 let max_functions = 64
 let max_arguments = 8
-let max_slots = 30
-let max_program_bytes = 47 * 1024
-let max_image = 6 * 16384
+let max_program_bytes = 192 * 1024
+let max_image = 16 * 16384
 let target = "aarch64-apple-darwin-domain-native-v1"
 let identity = "rune.domain-native.v1"
 
@@ -32,94 +31,71 @@ let ordinal_of = function
   | P.Unsupported_ir_head | P.Unsupported_construct -> 5
   | P.Name_invalid | P.Name_collision -> 8
 
-(* ---- admission --------------------------------------------------------- *)
+(* ---- layout ------------------------------------------------------------- *)
 
-let newtype_of_u64 d n = R.find_newtype d n = Some R.U64
+(* Every value is a sequence of 8 byte words. Scalars are one word. A record is its
+   fields in order. A sum (option, result, enum) is a tag word then the payload padded
+   with zero words to the widest variant, so equal values have equal words. *)
 
-let scalar d = function
-  | R.U64 | R.Bool -> true
-  | R.Named n -> newtype_of_u64 d n
-  | _ -> false
-
-let value_type d = function R.Option t -> scalar d t | t -> scalar d t
-
-let rec check_expr d env = function
-  | R.Arg n -> if not (List.mem_assoc n env) then fail P.Ir_invalid
-  | R.Bool_ _ | R.U64_ _ | R.None_ -> ()
-  | R.Constant_ n ->
-      (match R.find_constant d n with
-       | Some R.U64 -> ()
-       | _ -> fail P.Unsupported_construct)
-  | R.Newtype_ (n, e) ->
-      if not (newtype_of_u64 d n) then fail P.Unsupported_construct;
-      check_expr d env e
-  | R.Eq (a, b) ->
-      if not (scalar d (R.infer d env a)) then fail P.Unsupported_construct;
-      check_expr d env a; check_expr d env b
-  | R.Order (_, a, b) | R.Checked (_, a, b) -> check_expr d env a; check_expr d env b
-  | R.And es | R.Or es -> List.iter (check_expr d env) es
-  | R.Not e | R.Some_ e -> check_expr d env e
-  | R.If (c, y, n) -> check_expr d env c; check_expr d env y; check_expr d env n
-  | R.Let (name, v, b) ->
-      let t = R.infer d env v in
-      if not (value_type d t) then fail P.Unsupported_construct;
-      check_expr d env v; check_expr d ((name, t) :: env) b
-  | R.Match (s, cases) ->
-      let payload =
-        match R.infer d env s with
-        | R.Option t when scalar d t -> t
-        | _ -> fail P.Unsupported_construct
-      in
-      check_expr d env s;
-      let tags = List.map (fun (t, _, _) -> t) cases in
-      if List.sort compare tags <> [ "None"; "Some" ] then fail P.Unsupported_construct;
-      List.iter
-        (fun (tag, binder, body) ->
-          let env' =
-            match (tag, binder) with
-            | "Some", Some name -> (name, payload) :: env
-            | "None", None -> env
-            | _ -> fail P.Unsupported_construct
-          in
-          check_expr d env' body)
-        cases
-  | R.Call (name, args) ->
-      (match R.find_function d None name with
-       | Some _ -> List.iter (check_expr d env) args
-       | None -> fail P.Ir_invalid)
+let variants d = function
+  | R.Option t -> [ ("None", None); ("Some", Some t) ]
+  | R.Result (a, b) -> [ ("Ok", Some a); ("Err", Some b) ]
+  | R.Named n ->
+      (match R.find_enum d n with
+       | Some vs -> vs
+       | None -> fail P.Unsupported_construct)
   | _ -> fail P.Unsupported_construct
 
-let admit ~entry ir =
-  let d = R.load_domain ir in
-  if not (String.equal d.R.dname entry) then fail P.Name_invalid;
-  if d.R.ports <> [] || d.R.codecs <> [] then fail P.Unsupported_construct;
-  List.iter
-    (function
-      | R.Newtype (_, R.U64) -> ()
-      | R.Constant (_, R.U64, R.CU64 _) -> ()
-      | _ -> fail P.Unsupported_construct)
-    d.R.decls;
-  if List.length d.R.funcs > max_functions then fail P.Bound_exceeded;
-  List.iter
-    (fun (f : R.func) ->
-      if f.R.owner <> None then fail P.Unsupported_construct;
-      if List.length f.R.args > max_arguments then fail P.Bound_exceeded;
-      List.iter
-        (fun (a : R.field) -> if not (scalar d a.R.ty) then fail P.Unsupported_construct)
-        f.R.args;
-      if not (value_type d f.R.returns) then fail P.Unsupported_construct;
-      check_expr d (List.map (fun (a : R.field) -> (a.R.name, a.R.ty)) f.R.args) f.R.body)
-    d.R.funcs;
-  d
+let rec words_in d seen ty =
+  match ty with
+  | R.U64 | R.Bool -> 1
+  | R.Named n ->
+      if List.mem n seen then fail P.Unsupported_construct;
+      let seen = n :: seen in
+      (match (R.find_newtype d n, R.find_record d n, R.find_enum d n) with
+       | Some R.U64, _, _ -> 1
+       | None, Some fields, _ ->
+           List.fold_left (fun acc (f : R.field) -> acc + words_in d seen f.R.ty) 0 fields
+       | None, None, Some vs ->
+           1 + List.fold_left
+                 (fun acc (_, t) -> max acc (match t with None -> 0 | Some t -> words_in d seen t))
+                 0 vs
+       | _ -> fail P.Unsupported_construct)
+  | R.Option t -> 1 + words_in d seen t
+  | R.Result (a, b) -> 1 + max (words_in d seen a) (words_in d seen b)
+  | R.Pair (a, b) -> words_in d seen a + words_in d seen b
+  | _ -> fail P.Unsupported_construct
+
+let words d ty = words_in d [] ty
+let cells d ty = (words d ty + 1) / 2
+
+let is_scalar d ty =
+  match ty with R.U64 | R.Bool -> true | R.Named n -> R.find_newtype d n = Some R.U64 | _ -> false
+
+let field_offset d record name =
+  match R.find_record d record with
+  | None -> fail P.Unsupported_construct
+  | Some fields ->
+      let rec go off = function
+        | [] -> fail P.Ir_invalid
+        | (f : R.field) :: rest ->
+            if String.equal f.R.name name then (off, f.R.ty) else go (off + words d f.R.ty) rest
+      in
+      go 0 fields
+
+let tag_of d ty name =
+  let rec go i = function
+    | [] -> fail P.Ir_invalid
+    | (n, t) :: rest -> if String.equal n name then (i, t) else go (i + 1) rest
+  in
+  go 0 (variants d ty)
 
 (* ---- code generation --------------------------------------------------- *)
-
-type loc = Slot of int | Frame of int
 
 type gen = {
   mutable items : A.item list;      (* reversed *)
   mutable pos : int;                (* instructions emitted so far *)
-  mutable depth : int;
+  mutable depth : int;              (* 16 byte cells below the frame pointer *)
   mutable labels : int;
   mutable got_sites : (int * int) list;  (* instruction index, GOT slot *)
 }
@@ -142,21 +118,50 @@ let load_imm g rd value =
   done
 
 let u64_of text = Int64.of_string ("0u" ^ text)
+let max_depth = 200
 
-let push g =
-  word g (A.stp_push ~rt:0 ~rt2:1);
-  g.depth <- g.depth + 1;
-  if g.depth > max_slots then fail P.Bound_exceeded
+(* frame offset of the value on top of the stack *)
+let top_base g = -16 * g.depth
 
-let pop g =
-  word g (A.ldp_pop ~rt:0 ~rt2:1);
-  g.depth <- g.depth - 1
+let reserve g c =
+  if c > 0 then begin
+    word g (A.sub_sp ~imm:(16 * c));
+    g.depth <- g.depth + c;
+    if g.depth > max_depth then fail P.Bound_exceeded
+  end;
+  top_base g
 
-let discard g =
-  word g (A.add_sp ~imm:16);
-  g.depth <- g.depth - 1
+let release g c =
+  if c > 0 then begin
+    word g (A.add_sp ~imm:(16 * c));
+    g.depth <- g.depth - c
+  end
 
-let offset_of = function Slot k -> -16 * (k + 1) | Frame off -> off
+(* rd := address of frame offset [off] *)
+let frame_addr g rd off =
+  if off >= 0 then word g (A.add_imm ~rd ~rn:29 ~imm:off)
+  else word g (A.sub_imm ~rd ~rn:29 ~imm:(-off))
+
+(* Copy [n] words between frame offsets. The direction is chosen statically so an
+   overlapping move is correct. *)
+let copy g ~src ~dst ~n =
+  if n > 0 && src <> dst then begin
+    frame_addr g 2 src; frame_addr g 3 dst;
+    let one k =
+      word g (A.ldr_off ~rt:4 ~rn:2 ~imm:(8 * k)); word g (A.str_off ~rt:4 ~rn:3 ~imm:(8 * k))
+    in
+    if dst > src then for k = n - 1 downto 0 do one k done
+    else for k = 0 to n - 1 do one k done
+  end
+
+let zero g ~dst ~n =
+  if n > 0 then begin
+    frame_addr g 3 dst;
+    for k = 0 to n - 1 do word g (A.str_off ~rt:31 ~rn:3 ~imm:(8 * k)) done
+  end
+
+let store_imm g ~dst value =
+  load_imm g 0 value; frame_addr g 3 dst; word g (A.str_off ~rt:0 ~rn:3 ~imm:0)
 
 let call_got g slot =
   g.got_sites <- (g.pos, slot) :: g.got_sites;
@@ -164,159 +169,370 @@ let call_got g slot =
   word g (A.ldr_got ~rt:16 ~rn:16 ~slot);
   word g (A.blr ~rn:16)
 
-let rec gen_expr g d env e =
+type binding = { bty : R.ty; boff : int }
+
+let env_types env = List.map (fun (n, b) -> (n, b.bty)) env
+
+(* Pop two scalar cells into x0 (earlier) and x2 (later). *)
+let pop2 g =
+  word g (A.ldr_off ~rt:2 ~rn:31 ~imm:0);
+  word g (A.ldr_off ~rt:0 ~rn:31 ~imm:16);
+  release g 2
+
+let push_x0 g =
+  let base = reserve g 1 in
+  frame_addr g 3 base; word g (A.str_off ~rt:0 ~rn:3 ~imm:0)
+
+let rec gen_expr g d env ty e =
   let sub = gen_expr g d env in
   match e with
   | R.Arg n ->
-      word g (A.ldp ~rt:0 ~rt2:1 ~rn:29 ~imm:(offset_of (List.assoc n env)))
-  | R.Bool_ b -> word g (A.movz ~rd:0 ~imm:(if b then 1 else 0) ~shift:0)
-  | R.U64_ v -> load_imm g 0 (u64_of v)
+      let b = List.assoc n env in
+      let base = reserve g (cells d b.bty) in
+      copy g ~src:b.boff ~dst:base ~n:(words d b.bty)
+  | R.Bool_ v -> load_imm g 0 (if v then 1L else 0L); push_x0 g
+  | R.U64_ v -> load_imm g 0 (u64_of v); push_x0 g
   | R.Constant_ n ->
       (match List.find_map (function R.Constant (m, _, R.CU64 v) when m = n -> Some v | _ -> None) d.R.decls with
-       | Some v -> load_imm g 0 (u64_of v)
+       | Some v -> load_imm g 0 (u64_of v); push_x0 g
        | None -> fail P.Ir_invalid)
-  | R.Newtype_ (_, x) -> sub x
-  | R.Eq (a, b) -> binary g sub a b; word g (A.cmp_reg ~rn:0 ~rm:2); word g (A.cset ~rd:0 ~cond:A.eq)
+  | R.Newtype_ (n, x) ->
+      (match R.find_newtype d n with Some t -> sub t x | None -> fail P.Ir_invalid)
+  | R.Eq (a, b) ->
+      let t = R.infer d (env_types env) a in
+      if not (is_scalar d t) then fail P.Unsupported_construct;
+      sub t a; sub t b; pop2 g;
+      word g (A.cmp_reg ~rn:0 ~rm:2); word g (A.cset ~rd:0 ~cond:A.eq); push_x0 g
   | R.Order (op, a, b) ->
-      binary g sub a b;
+      sub R.U64 a; sub R.U64 b; pop2 g;
       word g (A.cmp_reg ~rn:0 ~rm:2);
       let cond = match op with "<" -> A.lo | "<=" -> A.ls | ">" -> A.hi | _ -> A.hs in
-      word g (A.cset ~rd:0 ~cond)
+      word g (A.cset ~rd:0 ~cond); push_x0 g
   | R.And es | R.Or es ->
       let combine = match e with R.And _ -> A.and_ | _ -> A.orr in
       (match es with
        | [] -> fail P.Ir_invalid
        | first :: rest ->
-           sub first;
+           sub R.Bool first;
            List.iter
-             (fun x ->
-               push g; sub x;
-               word g (A.mov ~rd:2 ~rm:0);
-               pop g;
-               word g (combine ~rd:0 ~rn:0 ~rm:2))
+             (fun x -> sub R.Bool x; pop2 g; word g (combine ~rd:0 ~rn:0 ~rm:2); push_x0 g)
              rest)
-  | R.Not x -> sub x; word g (A.eor_one ~rd:0 ~rn:0)
+  | R.Not x ->
+      sub R.Bool x; word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0); word g (A.eor_one ~rd:0 ~rn:0);
+      word g (A.str_off ~rt:0 ~rn:31 ~imm:0)
   | R.Checked (op, a, b) ->
-      binary g sub a b;
+      sub R.U64 a; sub R.U64 b; pop2 g;
       if String.equal op "checked_add" then begin
         word g (A.adds ~rd:0 ~rn:0 ~rm:2); word g (A.cset ~rd:1 ~cond:A.lo)
       end else begin
         word g (A.subs ~rd:0 ~rn:0 ~rm:2); word g (A.cset ~rd:1 ~cond:A.hs)
-      end
-  | R.Some_ x -> sub x; word g (A.movz ~rd:1 ~imm:1 ~shift:0)
-  | R.None_ -> word g (A.movz ~rd:0 ~imm:0 ~shift:0); word g (A.movz ~rd:1 ~imm:0 ~shift:0)
+      end;
+      (* None carries a zero payload so equal values have equal words *)
+      word g (A.sub_reg ~rd:3 ~rn:31 ~rm:1); word g (A.and_ ~rd:0 ~rn:0 ~rm:3);
+      let base = reserve g 1 in
+      frame_addr g 3 base;
+      word g (A.str_off ~rt:1 ~rn:3 ~imm:0); word g (A.str_off ~rt:0 ~rn:3 ~imm:8)
+  | R.None_ ->
+      let base = reserve g (cells d ty) in
+      zero g ~dst:base ~n:(words d ty)
+  | R.Some_ x ->
+      (match ty with
+       | R.Option t -> inject g d env ty ~tag:1 ~payload:(Some (t, x))
+       | _ -> fail P.Type_mismatch)
+  | R.Ok_ x ->
+      (match ty with
+       | R.Result (a, _) -> inject g d env ty ~tag:0 ~payload:(Some (a, x))
+       | _ -> fail P.Type_mismatch)
+  | R.Err_ x ->
+      (match ty with
+       | R.Result (_, b) -> inject g d env ty ~tag:1 ~payload:(Some (b, x))
+       | _ -> fail P.Type_mismatch)
+  | R.Variant (tname, vname, payload) ->
+      let tag, pty = tag_of d (R.Named tname) vname in
+      let payload =
+        match (pty, payload) with
+        | Some t, Some x -> Some (t, x)
+        | None, None -> None
+        | _ -> fail P.Type_mismatch
+      in
+      inject g d env (R.Named tname) ~tag ~payload
+  | R.Construct (name, fields) ->
+      let base = reserve g (cells d (R.Named name)) in
+      zero g ~dst:base ~n:(words d (R.Named name));
+      List.iter
+        (fun (fname, x) ->
+          let off, fty = field_offset d name fname in
+          sub fty x;
+          copy g ~src:(top_base g) ~dst:(base + (8 * off)) ~n:(words d fty);
+          release g (cells d fty))
+        fields
+  | R.Pair_ (a, b) ->
+      (match ty with
+       | R.Pair (ta, tb) ->
+           let base = reserve g (cells d ty) in
+           zero g ~dst:base ~n:(words d ty);
+           sub ta a;
+           copy g ~src:(top_base g) ~dst:base ~n:(words d ta);
+           release g (cells d ta);
+           sub tb b;
+           copy g ~src:(top_base g) ~dst:(base + (8 * words d ta)) ~n:(words d tb);
+           release g (cells d tb)
+       | _ -> fail P.Type_mismatch)
+  | R.Get (x, f) ->
+      let rt = R.infer d (env_types env) x in
+      (match rt with
+       | R.Named name ->
+           let off, fty = field_offset d name f in
+           sub rt x; project g d ~rt ~off ~fty
+       | _ -> fail P.Type_mismatch)
+  | R.First p ->
+      (match R.infer d (env_types env) p with
+       | R.Pair (ta, _) as pt -> sub pt p; project g d ~rt:pt ~off:0 ~fty:ta
+       | _ -> fail P.Type_mismatch)
+  | R.Second p ->
+      (match R.infer d (env_types env) p with
+       | R.Pair (ta, tb) as pt -> sub pt p; project g d ~rt:pt ~off:(words d ta) ~fty:tb
+       | _ -> fail P.Type_mismatch)
   | R.If (c, y, n) ->
       let l_else = fresh g and l_end = fresh g in
-      sub c;
+      sub R.Bool c; word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0); release g 1;
       emit g (A.Cbz (0, l_else));
       let depth = g.depth in
-      sub y; emit g (A.B l_end);
+      sub ty y; emit g (A.B l_end);
       g.depth <- depth;
-      emit g (A.Label l_else); sub n;
+      emit g (A.Label l_else); sub ty n;
       emit g (A.Label l_end)
   | R.Let (name, v, body) ->
-      sub v; push g;
-      gen_expr g d ((name, Slot (g.depth - 1)) :: env) body;
-      discard g
+      let vt = R.infer d (env_types env) v in
+      let d0 = g.depth in
+      sub vt v;
+      let vbase = top_base g in
+      gen_expr g d ((name, { bty = vt; boff = vbase }) :: env) ty body;
+      slide g d ~below:(g.depth - d0 - cells d ty) ~ty
   | R.Match (s, cases) ->
-      sub s; push g;
-      let slot = g.depth - 1 in
-      let l_none = fresh g and l_end = fresh g in
-      emit g (A.Cbz (1, l_none));
-      let depth = g.depth in
-      let find tag = List.find (fun (t, _, _) -> t = tag) cases in
-      let _, binder, some_body = find "Some" in
-      let env' = match binder with Some n -> (n, Slot slot) :: env | None -> env in
-      gen_expr g d env' some_body; emit g (A.B l_end);
-      g.depth <- depth;
-      emit g (A.Label l_none);
-      let _, _, none_body = find "None" in
-      sub none_body;
-      emit g (A.Label l_end);
-      discard g
+      let st = R.infer d (env_types env) s in
+      let d0 = g.depth in
+      sub st s;
+      let sbase = top_base g in
+      let scells = g.depth - d0 in
+      let l_end = fresh g in
+      let n = List.length cases in
+      List.iteri
+        (fun i (tname, binder, body) ->
+          let tag, pty = tag_of d st tname in
+          let l_next = fresh g in
+          if i < n - 1 then begin
+            frame_addr g 2 sbase; word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
+            word g (A.cmp_imm ~rn:0 ~imm:tag); emit g (A.Bcond (A.ne, l_next))
+          end;
+          let env' =
+            match (binder, pty) with
+            | Some name, Some t -> (name, { bty = t; boff = sbase + 8 }) :: env
+            | None, None -> env
+            | _ -> fail P.Type_mismatch
+          in
+          g.depth <- d0 + scells;
+          gen_expr g d env' ty body;
+          slide g d ~below:scells ~ty;
+          emit g (A.B l_end);
+          emit g (A.Label l_next))
+        cases;
+      g.depth <- d0 + cells d ty;
+      emit g (A.Label l_end)
   | R.Call (name, args) ->
-      List.iter (fun a -> sub a; push g) args;
-      emit g (A.Bl ("f_" ^ name));
-      word g (A.add_sp ~imm:(16 * List.length args));
-      g.depth <- g.depth - List.length args
+      (match R.find_function d None name with
+       | None -> fail P.Ir_invalid
+       | Some f ->
+           ignore (reserve g (cells d f.R.returns));
+           let arg_cells =
+             List.fold_left2
+               (fun acc (p : R.field) a -> sub p.R.ty a; acc + cells d p.R.ty)
+               0 f.R.args args
+           in
+           emit g (A.Bl ("f_" ^ name));
+           release g arg_cells)
   | _ -> fail P.Unsupported_construct
 
-and binary g sub a b =
-  sub a; push g; sub b;
-  word g (A.mov ~rd:2 ~rm:0);
-  pop g
+(* Build a sum value: zeroed area, tag, then the payload words. *)
+and inject g d env ty ~tag ~payload =
+  let base = reserve g (cells d ty) in
+  zero g ~dst:base ~n:(words d ty);
+  store_imm g ~dst:base (Int64.of_int tag);
+  match payload with
+  | None -> ()
+  | Some (pty, x) ->
+      gen_expr g d env pty x;
+      copy g ~src:(top_base g) ~dst:(base + 8) ~n:(words d pty);
+      release g (cells d pty)
 
-(* The request is u16be function index then one u64be per argument; the reply is a kind
-   byte (0 scalar, 1 Some, 2 None) then a u64be value, then exit 0. A malformed request
-   exits 64 with no output. *)
+(* The aggregate [rt] is on top; replace it by its member of type [fty] at word [off]. *)
+and project g d ~rt ~off ~fty =
+  let cr = cells d rt and cf = cells d fty in
+  let src = top_base g + (8 * off) in
+  let dst = top_base g + (16 * (cr - cf)) in
+  copy g ~src ~dst ~n:(words d fty);
+  release g (cr - cf)
+
+(* A value of type [ty] is on top of [below] dead cells: move it down over them. *)
+and slide g d ~below ~ty =
+  let src = top_base g and dst = top_base g + (16 * below) in
+  copy g ~src ~dst ~n:(words d ty);
+  release g below
+
+(* ---- the entry point -------------------------------------------------- *)
+
+let max_words = 64
+let buffer = 528
+
+(* Validate a request value in place so the program only sees canonical values:
+   booleans are 0 or 1, tags are in range, and every unused payload word is zero. *)
+let rec validate g d ty ~off =
+  match ty with
+  | R.U64 -> ()
+  | R.Bool ->
+      frame_addr g 2 off; word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
+      word g (A.cmp_imm ~rn:0 ~imm:1); emit g (A.Bcond (A.hi, "bad"))
+  | R.Named n when R.find_newtype d n <> None -> ()
+  | R.Named n when R.find_record d n <> None ->
+      let o = ref off in
+      List.iter
+        (fun (f : R.field) -> validate g d f.R.ty ~off:!o; o := !o + (8 * words d f.R.ty))
+        (Option.get (R.find_record d n))
+  | R.Pair (a, b) -> validate g d a ~off; validate g d b ~off:(off + (8 * words d a))
+  | R.Option _ | R.Result _ | R.Named _ ->
+      let vs = variants d ty in
+      let total = words d ty in
+      frame_addr g 2 off; word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
+      word g (A.cmp_imm ~rn:0 ~imm:(List.length vs)); emit g (A.Bcond (A.hs, "bad"));
+      List.iteri
+        (fun i (_, payload) ->
+          let l_skip = fresh g in
+          frame_addr g 2 off; word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
+          word g (A.cmp_imm ~rn:0 ~imm:i); emit g (A.Bcond (A.ne, l_skip));
+          let used = match payload with None -> 0 | Some t -> words d t in
+          (match payload with Some t -> validate g d t ~off:(off + 8) | None -> ());
+          frame_addr g 2 off;
+          for k = 1 + used to total - 1 do
+            word g (A.ldr_off ~rt:0 ~rn:2 ~imm:(8 * k)); emit g (A.Cbnz (0, "bad"))
+          done;
+          emit g (A.Label l_skip))
+        vs
+  | _ -> fail P.Unsupported_construct
+
+(* The request is u16be function index then each argument's words as u64be; the reply
+   is the result's words as u64be, then exit 0. A malformed request exits 64 with no
+   output. *)
 let compile d =
   let g = { items = []; pos = 0; depth = 0; labels = 0; got_sites = [] } in
   let funcs = d.R.funcs in
-  (* main *)
-  word g A.stp_fp_lr_push; word g A.mov_fp_sp; word g (A.sub_sp ~imm:96);
-  word g (A.mov_w ~rd:0 ~imm:0); word g (A.sub_imm ~rd:1 ~rn:29 ~imm:96);
-  word g (A.movz ~rd:2 ~imm:80 ~shift:0);
+  let total_words (f : R.func) =
+    List.fold_left (fun a (x : R.field) -> a + words d x.R.ty) 0 f.R.args
+  in
+  List.iter
+    (fun (f : R.func) ->
+      if total_words f > max_words || words d f.R.returns > max_words then fail P.Bound_exceeded)
+    funcs;
+  (* main: the request buffer is at x29 - buffer *)
+  word g A.stp_fp_lr_push; word g A.mov_fp_sp; word g (A.sub_sp ~imm:buffer);
+  word g (A.mov_w ~rd:0 ~imm:0); word g (A.sub_imm ~rd:1 ~rn:29 ~imm:buffer);
+  word g (A.movz ~rd:2 ~imm:(2 + (8 * max_words)) ~shift:0);
   call_got g 0;
   word g (A.mov ~rd:19 ~rm:0);
   word g (A.cmp_imm ~rn:19 ~imm:2); emit g (A.Bcond (A.lo, "bad"));
-  word g (A.ldurb ~rt:0 ~rn:29 ~imm:(-96)); word g (A.ldurb ~rt:1 ~rn:29 ~imm:(-95));
+  word g (A.sub_imm ~rd:2 ~rn:29 ~imm:buffer);
+  word g (A.ldurb ~rt:0 ~rn:2 ~imm:0); word g (A.ldurb ~rt:1 ~rn:2 ~imm:1);
   word g (A.orr_lsl ~rd:20 ~rn:1 ~rm:0 ~amount:8);
   List.iteri
     (fun i (f : R.func) ->
       emit g (A.Label (Printf.sprintf "d%d" i));
       let next = Printf.sprintf "d%d" (i + 1) in
-      let argc = List.length f.R.args in
       word g (A.cmp_imm ~rn:20 ~imm:i); emit g (A.Bcond (A.ne, next));
-      word g (A.cmp_imm ~rn:19 ~imm:(2 + (8 * argc))); emit g (A.Bcond (A.ne, "bad"));
-      List.iteri
-        (fun j (a : R.field) ->
-          word g (A.ldur ~rt:0 ~rn:29 ~imm:(-96 + 2 + (8 * j)));
-          word g (A.rev ~rd:0 ~rn:0);
-          if a.R.ty = R.Bool then begin
-            word g (A.cmp_imm ~rn:0 ~imm:1); emit g (A.Bcond (A.hi, "bad"))
-          end;
-          word g (A.movz ~rd:1 ~imm:0 ~shift:0);
-          word g (A.stp_push ~rt:0 ~rt2:1))
+      word g (A.cmp_imm ~rn:19 ~imm:(2 + (8 * total_words f))); emit g (A.Bcond (A.ne, "bad"));
+      g.depth <- buffer / 16;
+      let result_base = reserve g (cells d f.R.returns) in
+      let consumed = ref 0 in
+      List.iter
+        (fun (a : R.field) ->
+          let w = words d a.R.ty in
+          let base = reserve g (cells d a.R.ty) in
+          for k = 0 to w - 1 do
+            word g (A.sub_imm ~rd:2 ~rn:29 ~imm:buffer);
+            word g (A.add_imm ~rd:2 ~rn:2 ~imm:(2 + (8 * (!consumed + k))));
+            word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
+            word g (A.rev ~rd:0 ~rn:0);
+            frame_addr g 3 (base + (8 * k)); word g (A.str_off ~rt:0 ~rn:3 ~imm:0)
+          done;
+          consumed := !consumed + w;
+          validate g d a.R.ty ~off:base)
         f.R.args;
       emit g (A.Bl ("f_" ^ f.R.fname));
-      word g (A.add_sp ~imm:(16 * argc));
-      (match f.R.returns with
-       | R.Option _ ->
-           let none = Printf.sprintf "n%d" i in
-           word g (A.cmp_imm ~rn:1 ~imm:1); emit g (A.Bcond (A.ne, none));
-           word g (A.movz ~rd:2 ~imm:1 ~shift:0); emit g (A.B "reply");
-           emit g (A.Label none);
-           word g (A.movz ~rd:2 ~imm:2 ~shift:0); word g (A.movz ~rd:0 ~imm:0 ~shift:0);
-           emit g (A.B "reply")
-       | _ -> word g (A.movz ~rd:2 ~imm:0 ~shift:0); emit g (A.B "reply")))
+      let wr = words d f.R.returns in
+      for k = 0 to wr - 1 do
+        frame_addr g 3 (result_base + (8 * k)); word g (A.ldr_off ~rt:0 ~rn:3 ~imm:0);
+        word g (A.rev ~rd:0 ~rn:0);
+        word g (A.sub_imm ~rd:2 ~rn:29 ~imm:buffer); word g (A.str_off ~rt:0 ~rn:2 ~imm:(8 * k))
+      done;
+      word g (A.movz ~rd:2 ~imm:(8 * wr) ~shift:0);
+      emit g (A.B "reply"))
     funcs;
   emit g (A.Label (Printf.sprintf "d%d" (List.length funcs)));
   emit g (A.B "bad");
+  (* reply: x2 = byte count; the buffer holds the words *)
   emit g (A.Label "reply");
-  word g (A.sturb ~rt:2 ~rn:29 ~imm:(-96)); word g (A.rev ~rd:0 ~rn:0);
-  word g (A.stur ~rt:0 ~rn:29 ~imm:(-95));
-  word g (A.sub_imm ~rd:1 ~rn:29 ~imm:96);
-  word g (A.movz ~rd:0 ~imm:1 ~shift:0); word g (A.movz ~rd:2 ~imm:9 ~shift:0);
+  word g (A.sub_imm ~rd:1 ~rn:29 ~imm:buffer);
+  word g (A.movz ~rd:0 ~imm:1 ~shift:0);
   call_got g 1;
   word g (A.movz ~rd:0 ~imm:0 ~shift:0);
   call_got g 2; word g A.brk;
   emit g (A.Label "bad");
   word g (A.movz ~rd:0 ~imm:64 ~shift:0);
   call_got g 2; word g A.brk;
-  (* functions *)
+  (* functions: arguments sit above the frame, then the caller's result area *)
   List.iter
     (fun (f : R.func) ->
       emit g (A.Label ("f_" ^ f.R.fname));
       word g A.stp_fp_lr_push; word g A.mov_fp_sp;
       g.depth <- 0;
-      let n = List.length f.R.args in
-      let env = List.mapi (fun i (a : R.field) -> (a.R.name, Frame (16 + (16 * (n - 1 - i))))) f.R.args in
-      gen_expr g d env f.R.body;
+      let sizes = List.map (fun (a : R.field) -> cells d a.R.ty) f.R.args in
+      let total_cells = List.fold_left ( + ) 0 sizes in
+      (* argument i sits above all later arguments *)
+      let env =
+        let rec go = function
+          | [], _ -> []
+          | (a : R.field) :: rest, _ :: cs ->
+              let after = List.fold_left ( + ) 0 cs in
+              (a.R.name, { bty = a.R.ty; boff = 16 + (16 * after) }) :: go (rest, cs)
+          | _ -> []
+        in
+        go (f.R.args, sizes)
+      in
+      gen_expr g d env f.R.returns f.R.body;
+      copy g ~src:(top_base g) ~dst:(16 + (16 * total_cells)) ~n:(words d f.R.returns);
       word g A.mov_sp_fp; word g A.ldp_fp_lr_pop; word g A.ret)
     funcs;
   let program = A.assemble (List.rev g.items) in
   if 4 * Array.length program > max_program_bytes then fail P.Bound_exceeded;
   (program, g.got_sites)
+
+let admit ~entry ir =
+  let d = R.load_domain ir in
+  if not (String.equal d.R.dname entry) then fail P.Name_invalid;
+  if d.R.ports <> [] || d.R.codecs <> [] then fail P.Unsupported_construct;
+  List.iter
+    (function
+      | R.Newtype (_, R.U64) | R.Record _ | R.Enum _ -> ()
+      | R.Constant (_, R.U64, R.CU64 _) -> ()
+      | _ -> fail P.Unsupported_construct)
+    d.R.decls;
+  if List.length d.R.funcs > max_functions then fail P.Bound_exceeded;
+  List.iter
+    (fun (f : R.func) ->
+      if f.R.owner <> None then fail P.Unsupported_construct;
+      if List.length f.R.args > max_arguments then fail P.Bound_exceeded)
+    d.R.funcs;
+  (* admission is compilation: whatever cannot be compiled is refused, never dropped *)
+  ignore (compile d);
+  d
 
 let lineage ~object_sha ~fsm_digest = "RUNEDN01" ^ object_sha ^ fsm_digest
 
@@ -333,9 +549,9 @@ let image ~domain ~object_sha ~fsm_digest =
 (* sha256 of fsm/rune-weave-domain-native-v1.machine.rune and of
    fsm/rune-engrave-domain-native-v1.machine.rune; tests recompute both. *)
 let profile_digest_hex =
-  "cad09a3912a635614674fa3cbaf4f7aefda40238240f63989bf9a9ecf2857cb4"
+  "d3652e76101ba9c67b83849a298dfe2b2aae6b8dd894b777e5557ad54e35eb0e"
 let engrave_digest_hex =
-  "a726ce170ea02c1603a83ef2a89f6e3a6028ad5f8ad37b0b3b28603ca854cfb5"
+  "baac3f6755a0d02dfa6eefec84df08ddad707bd68151c60d56e6e7f40705b6f8"
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 let engrave_digest = Weave_core.digest_of_hex engrave_digest_hex
 
