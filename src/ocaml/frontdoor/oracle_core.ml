@@ -10,7 +10,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (when "before Scry Weave Invoke or Engrave")
     (where "canonical rune oracle grounding boundary")
     (why "a convenient facade must preserve phase laws and state current capability honestly")
-    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836 and parent lifecycle rune-parent-lifecycle-v6 source 4f5f6afd463c97cd3636e38f376c2908cb58b14e38b202233f4b628dbefa0c0c")
+    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836 and parent lifecycle rune-parent-lifecycle-v6 source a1bc750fe60d629353036d1c88f08dad7ae8989e03c0d23cc290e8c152c9453c")
     (extent "DEV file composition doctrine only; no object Invoke backend native production or self-hosting claim")
     (examples "rune scry program.rune" "rune weave --target rust --out-dir out/ program.rune.ir (Deferred)" "rune weave --profile byte-chunk-materialize-v4 --entry literal_one program.rune" "rune engrave --target aarch64-apple-darwin-bcm4-literal-v1 program.rune.obj"))
   (surface activated
@@ -26,7 +26,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (entry boolean guidance "L10 Boolean law requires total bounded deterministic complete-input behavior exact first refusal zero partial phase output checked arithmetic and no normalization repair fallback content inference profile inference or duplicated kernel")
     (entry epistemic guidance "L11 Maybe may investigate and propose but cannot choose a Boolean decode; Mu is explicit human authorization and cannot change bytes bounds or capability facts; Holofractal preservation means finite obligations survive each admitted phase and does not claim unbounded recursion")
     (entry safe-use guidance "L12 bind this Oracle identity then supply exact profile and entry and any target for every Weave route and the exact target for every Engrave; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability; a Deferred or Held route must be expected to refuse")
-    (entry trust guidance "L13 a language projection hands source to that language native toolchain which is outside Rune proof and in DEV is unpinned and untrusted; Rune binds only the projected source identity and target; Smith projections remain non-canonical until a parent lifecycle successor admits language targets as Weave outputs and replaces them")
+    (entry trust guidance "L13 a language projection hands source to that language native toolchain which is outside Rune proof and in DEV is unpinned and untrusted; Rune binds only the projected source identity and target; Smith is retired and no route may call it; language targets are native Weave outputs once a parent lifecycle successor admits them")
     (entry maturity guidance "L14 current DEV status uses Implemented Held and Deferred: Implemented is Scry file custody .rune to .rune.ir and neutral Weave for BCM4 source-or-IR to .rune.obj and BCM4 Invoke and Engrave of a LiteralStatic BCM4 object to a native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 which reproduces end to end; Held is every other Engrave target and untargeted Engrave; Deferred is Weave language projection general Invoke VM backend breadth production release and self-hosting; none may be simulated"))
   (concern rune-safe-use)
   (foundations
@@ -39,7 +39,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
 |}
 
 let authority_digest =
-  "49719426cd82c384f485a3a2095550dc9d5a0b4b636c6fae9f5a38a4587f5982"
+  "024c98349a92298c825326a2d9956f710741524a0203e1a80b09bff90c420f2d"
 
 let tool_authority = "b3a6d5b63a762f545a5b70731b14f26b0b8df7ec"
 

@@ -108,7 +108,7 @@
       (where "Weave boundary") (why "direction is not capability")
       (how "typed refusal before projection work") (extent "one request")
       (examples "rune weave --target rust --out-dir out/ x.rune.ir"))
-    (precondition "While language projection is Deferred, any explicit language target refuses with the IR checkpoint retained. When a successor admits projection, the projection output form is an explicit output directory, the projected source identity and target are bound, and the language's native toolchain is DEV-unpinned and outside Rune proof. Smith projections remain non-canonical until that successor replaces them. No fallback to Smith, another evaluator, or host inference."))
+    (precondition "While language projection is Deferred, any explicit language target refuses with the IR checkpoint retained. When a successor admits projection, the projection output form is an explicit output directory, the projected source identity and target are bound, and the language's native toolchain is DEV-unpinned and outside Rune proof. Smith is retired to archive and no route may call it; projection is a native Weave output. No fallback to Smith, another evaluator, or host inference."))
 
   (edge (from object-settled) (to engraved)
     (rosetta (intent "engrave the Implemented literal cell") (values atomicity exact-identity honest-capability)

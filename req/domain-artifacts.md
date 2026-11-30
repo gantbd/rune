@@ -1,7 +1,9 @@
 # Closed domain artifacts
 
-Status: **development capability; generic `domain-rust` projection qualified by
-the focused offline suite; component runtime admission remains separate**.
+Status: **Scry validation is current. The Smith-based `domain-rust` projection and its
+suite are retired to `archive/` and not run by `make self-assess`; a native Weave
+replacement is planned (`req/self-hosting-migration.md` step 3). Component runtime
+admission remains separate**.
 
 ## Boundary
 

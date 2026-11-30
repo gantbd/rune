@@ -19,13 +19,14 @@ rune/
 ├── fsm/            # Rune's own compiler/tool/qualification machines
 ├── req/            # language, toolchain, and qualification requirements
 ├── src/ocaml/      # Scry, Invoke, proof tools, and language utilities
-├── src/rust/       # Engrave/Smith, Forge, Ley, and shared support
-└── artifacts/      # qualified language/toolchain artifacts
+├── src/rust/       # shared: native evaluator bootstrap and bounded codecs
+└── archive/        # retired components (Smith, Forge, Ley, Term, Author); see archive/README.md
 ```
 
 The nine durable compiler/tool machines are the domain artifact and test pair,
 domain semantic artifact and test pair, native Smith admission, Rune authoring,
-Rune loader, Smith, and toolchain hardening. Qualification-specific finite-input
+Rune loader, Smith, and toolchain hardening (the Smith machines are historical;
+Smith itself is retired to `archive/`). Qualification-specific finite-input
 machines remain alongside them because they bind the current Boolean rail.
 
 ## Canonical interface
@@ -64,8 +65,8 @@ the neutral object and strict phase semantics. The laws are served by
 Law L02 separates direction from capability; only L14 states what is available.
 
 Bare `rune` and `rune --help` return the same standard help response. Direct
-`scry`, `invoke`, `engrave`, and `smith` entrypoints remain compatibility
-and historical provenance surfaces.
+`scry` and `invoke` entrypoints remain compatibility surfaces. Smith and the direct
+`engrave` entrypoint are retired to `archive/`.
 
 `rune weave` requires an explicit `--profile` and `--entry`, and `rune engrave`
 requires an exact `--target`; none is ever inferred. Absent `--target` Weave emits
@@ -79,8 +80,8 @@ intermediates settle, and a ResourceDynamic object or another target refuses by
 the frozen child order, all with no final artifact. In DEV the Rust H4 evaluator's
 family pin was recomputed from the OCaml-instantiated object and awaits its
 author's confirmation. Language toolchains are outside Rune's proof and, in DEV,
-unpinned (L13). Smith projections remain non-canonical until admitted as Weave
-targets.
+unpinned (L13). Smith is retired; language targets will be native Weave outputs
+([`req/self-hosting-migration.md`](req/self-hosting-migration.md)).
 
 ## Language authority
 
@@ -95,9 +96,9 @@ Typed [`flow` runes](req/flow-graphs.md) are a domain-neutral graph dialect.
 none becomes a second source of truth.
 
 Closed domain artifacts and their CODE/TEST materials are described in
-[`req/domain-artifacts.md`](req/domain-artifacts.md). Engrave routes through the
-unchanged Smith implementation, so historical Smith names and provenance fields
-remain stable.
+[`req/domain-artifacts.md`](req/domain-artifacts.md). Their Smith-based
+CODE/TEST projection is retired to `archive/` and pending a native Weave
+replacement; Scry still validates the `domain` and `domain-test` forms.
 
 ## Build and qualification
 
