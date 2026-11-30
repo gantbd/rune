@@ -23,3 +23,8 @@
  (modules actor_profile_test)
  (libraries actor_profile_lib))
 
+
+(test
+ (name kernel_unification_test)
+ (modules kernel_unification_test)
+ (libraries actor_profile_lib rune_frontdoor_core))

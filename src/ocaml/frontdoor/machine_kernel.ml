@@ -17,7 +17,7 @@ let payload_kind = "machine-table"
 let max_states = 4095
 let max_edges = 4095
 let max_object = 1_048_576
-let max_identifier = 64
+let max_identifier = 256
 
 (* Frozen RUNEWR01 ordinals used by this profile. *)
 let ord_object = 2
@@ -40,7 +40,16 @@ let refuse ordinal = raise (Refuse ordinal)
 
 type rung = No_rung | Compelled | Choose
 
-type edge = { source : int; destination : int; event : int; pre : string option }
+(* [pre] and [posts] are Actor Profile v1 descriptor digests: the identity of each
+   obligation exactly as the v1 Evaluate exchange binds it. [posts] are the selected
+   destination's outcomes for this edge, in authored order. *)
+type edge = {
+  source : int;
+  destination : int;
+  event : int;
+  pre : string option;
+  posts : string list;
+}
 
 type table = {
   name : string;
@@ -48,35 +57,96 @@ type table = {
   initial : int;
   events : string array;
   rungs : rung array;
-  posts : string option array;
   edges : edge array;
 }
 
-type step_refusal =
-  | Invalid_state
-  | Invalid_edge
-  | Edge_not_from_state
-  | Precondition_false
-  | Postcondition_false
+(* ---- the Actor Profile v1 attempt law ---------------------------------- *)
 
-let step_refusal_name = function
-  | Invalid_state -> "InvalidState"
-  | Invalid_edge -> "InvalidEdge"
-  | Edge_not_from_state -> "EdgeNotFromState"
-  | Precondition_false -> "PreconditionFalse"
-  | Postcondition_false -> "PostconditionFalse"
+(* One atomic attempt from [state], exactly as Actor Profile v1 defines it. Judgments
+   are never made here: the oracle supplies each Maybe answer and the kernel consults it
+   in the fixed order of the law. Outgoing edges are scanned in authored order; an edge
+   with a precondition consults it once. The eligible set is then settled by the rung,
+   and only a selected edge's destination outcomes are consulted, one at a time, stopping
+   at the first false. *)
 
-(* The sole kernel function. The order of decision is fixed and the result is
-   total: no other input, no effect, and every refusal leaves the state unchanged. *)
-let step table ~state ~edge ~pre ~post =
-  if state < 0 || state >= Array.length table.states then Error Invalid_state
-  else if edge < 0 || edge >= Array.length table.edges then Error Invalid_edge
-  else
-    let e = table.edges.(edge) in
-    if e.source <> state then Error Edge_not_from_state
-    else if e.pre <> None && not pre then Error Precondition_false
-    else if table.posts.(e.destination) <> None && not post then Error Postcondition_false
-    else Ok e.destination
+type choice = Declined | Selected of int
+
+type oracle = {
+  evaluate : edge:int -> post:bool -> digest:string -> bool;
+  choose : edges:int list -> choice;
+}
+
+type refusal =
+  | No_eligible
+  | Pre_denied of int * string          (* edge, obligation identity *)
+  | Post_denied of int * int * string   (* edge, outcome index, obligation identity *)
+  | Compelled of int
+  | Choice_declined
+  | Choice_range of int * int
+
+type outcome = Advanced of int | Refused of refusal
+
+type counters = {
+  mutable inspected : int;
+  mutable evaluated : int;
+  mutable eligible : int;
+  mutable chooser : int;
+}
+
+let attempt table ~state ~oracle =
+  let counters = { inspected = 0; evaluated = 0; eligible = 0; chooser = 0 } in
+  let first = ref None in
+  let eligible = ref [] in
+  Array.iteri
+    (fun index e ->
+      if e.source = state then begin
+        counters.inspected <- counters.inspected + 1;
+        let ok =
+          match e.pre with
+          | None -> true
+          | Some digest ->
+              counters.evaluated <- counters.evaluated + 1;
+              let yes = oracle.evaluate ~edge:index ~post:false ~digest in
+              if (not yes) && !first = None then first := Some (Pre_denied (index, digest));
+              yes
+        in
+        if ok then begin
+          counters.eligible <- counters.eligible + 1;
+          eligible := index :: !eligible
+        end
+      end)
+    table.edges;
+  let eligible = List.rev !eligible in
+  let provisional =
+    match eligible with
+    | [] -> Refused (Option.value ~default:No_eligible !first)
+    | [ edge ] -> Advanced edge
+    | many ->
+        (match table.rungs.(state) with
+         | Compelled -> Refused (Compelled (List.length many))
+         | _ ->
+             counters.chooser <- counters.chooser + 1;
+             (match oracle.choose ~edges:many with
+              | Declined -> Refused Choice_declined
+              | Selected i when i < List.length many -> Advanced (List.nth many i)
+              | Selected i -> Refused (Choice_range (i, List.length many))))
+  in
+  let outcome =
+    match provisional with
+    | Advanced edge ->
+        let denied =
+          List.find_mapi
+            (fun i digest ->
+              counters.evaluated <- counters.evaluated + 1;
+              if oracle.evaluate ~edge ~post:true ~digest then None else Some (i, digest))
+            table.edges.(edge).posts
+        in
+        (match denied with
+         | None -> provisional
+         | Some (i, digest) -> Refused (Post_denied (edge, i, digest)))
+    | refused -> refused
+  in
+  (outcome, counters)
 
 (* ---- admission ----------------------------------------------------------- *)
 
@@ -128,16 +198,25 @@ let index_of names name =
   in
   find 0 names
 
-(* An obligation is identified by the sha256 of its prose: the text itself never
-   enters the object. A postcondition is the state's outcomes, length prefixed. *)
-let obligation_digest texts =
-  let buffer = Buffer.create 128 in
-  List.iter
-    (fun text ->
-      Weave_core.add_u32 buffer (Int32.of_int (String.length text));
-      Buffer.add_string buffer text)
-    texts;
-  digest (Buffer.contents buffer)
+(* An obligation is identified exactly as Actor Profile v1 binds it in an Evaluate
+   exchange: the sha256 of the 8 byte length framed machine, source, destination,
+   signal, kind, and expression. The prose itself never enters the object. The
+   definition is duplicated from the independent reference, so a test compares the two. *)
+let frame text =
+  let n = String.length text in
+  let b = Bytes.create (8 + n) in
+  for i = 0 to 7 do Bytes.set b i (Char.chr ((n lsr (8 * (7 - i))) land 0xff)) done;
+  Bytes.blit_string text 0 b 8 n;
+  Bytes.unsafe_to_string b
+
+let obligation_digest ~machine ~from_state ~to_state ~signal ~post ~expression =
+  digest
+    (String.concat ""
+       (List.map frame
+          [ machine; from_state; to_state; signal;
+            (if post then "postcondition" else "precondition"); expression ]))
+
+let phrase = function Sexp.Atom x -> x | x -> Sexp.to_string x
 
 let admit ~entry ir =
   let sexp =
@@ -169,44 +248,53 @@ let admit ~entry ir =
     (state_ids @ event_ids);
   if not (no_duplicates state_ids && no_duplicates event_ids) then refuse ord_ir;
   let initial = index_of state_ids initial_id in
+  (* destination outcomes, in authored order; an empty list is no obligation *)
+  let count = List.length state_ids in
+  let outcomes = Array.make count [] in
+  (match clause "postconditions" items with
+  | None -> ()
+  | Some entries ->
+      let seen = Array.make count false in
+      List.iter
+        (function
+          | Sexp.List [ Sexp.Atom "postcondition"; Sexp.List [ Sexp.Atom "state"; Sexp.Atom state ];
+                        Sexp.List texts ] ->
+              let index = index_of state_ids state in
+              if seen.(index) then refuse ord_ir;
+              seen.(index) <- true;
+              outcomes.(index) <- List.map phrase texts
+          | _ -> refuse ord_ir)
+        entries);
   let edges =
     List.map
       (function
         | Sexp.List (Sexp.Atom "transition" :: parts) ->
             check_closed ~allowed:transition_clauses parts;
+            let source = index_of state_ids (single_atom (required "from" parts)) in
+            let destination = index_of state_ids (single_atom (required "to" parts)) in
+            let event = index_of event_ids (single_atom (required "on" parts)) in
+            let from_state = List.nth state_ids source and to_state = List.nth state_ids destination in
+            let signal = List.nth event_ids event in
             let pre =
               match clause "precondition" parts with
               | None -> None
-              | Some [ Sexp.Atom text ] -> Some (obligation_digest [ text ])
+              | Some [ text ] ->
+                  Some (obligation_digest ~machine:name ~from_state ~to_state ~signal ~post:false
+                          ~expression:(phrase text))
               | Some _ -> refuse ord_ir
             in
-            { source = index_of state_ids (single_atom (required "from" parts));
-              destination = index_of state_ids (single_atom (required "to" parts));
-              event = index_of event_ids (single_atom (required "on" parts));
-              pre }
+            let posts =
+              List.map
+                (fun expression ->
+                  obligation_digest ~machine:name ~from_state ~to_state ~signal ~post:true ~expression)
+                outcomes.(destination)
+            in
+            { source; destination; event; pre; posts }
         | _ -> refuse ord_ir)
       transition_items
   in
   (* Parallel edges with the same source and event are carried: the caller selects an
      edge by index, so they are distinct authored edges, not an ambiguity. *)
-  let count = List.length state_ids in
-  let posts = Array.make count None in
-  (match clause "postconditions" items with
-  | None -> ()
-  | Some entries ->
-      List.iter
-        (function
-          | Sexp.List [ Sexp.Atom "postcondition"; Sexp.List [ Sexp.Atom "state"; Sexp.Atom state ];
-                        Sexp.List outcomes ] ->
-              let index = index_of state_ids state in
-              if posts.(index) <> None then refuse ord_ir;
-              (* An empty outcome list is no obligation. *)
-              posts.(index) <-
-                (if outcomes = [] then Some "" else Some (obligation_digest (atoms outcomes)))
-          | _ -> refuse ord_ir)
-        entries;
-      (* "" marks a seen-but-empty entry; normalize it to absent. *)
-      Array.iteri (fun i value -> if value = Some "" then posts.(i) <- None) posts);
   let rungs = Array.make count No_rung in
   (match clause "rungs" items with
   | None -> ()
@@ -223,8 +311,15 @@ let admit ~entry ir =
                 | _ -> refuse ord_ir)
           | _ -> refuse ord_ir)
         entries);
+  (* Actor Profile v1 rung totality: exactly the states with outgoing edges carry a rung. *)
+  List.iteri
+    (fun i _ ->
+      let outgoing = List.exists (fun e -> e.source = i) edges in
+      if outgoing && rungs.(i) = No_rung then refuse ord_ir;
+      if (not outgoing) && rungs.(i) <> No_rung then refuse ord_ir)
+    state_ids;
   { name; states = Array.of_list state_ids; initial; events = Array.of_list event_ids;
-    rungs; posts; edges = Array.of_list edges }
+    rungs; edges = Array.of_list edges }
 
 (* ---- encoding ------------------------------------------------------------ *)
 
@@ -239,10 +334,7 @@ let encode_payload table =
   Array.iteri
     (fun i state ->
       Weave_core.add_identifier b state;
-      Weave_core.add_u8 b (rung_code table.rungs.(i));
-      match table.posts.(i) with
-      | None -> Weave_core.add_u8 b 0
-      | Some d -> Weave_core.add_u8 b 1; Buffer.add_string b d)
+      Weave_core.add_u8 b (rung_code table.rungs.(i)))
     table.states;
   Array.iter (Weave_core.add_identifier b) table.events;
   Array.iter
@@ -250,9 +342,11 @@ let encode_payload table =
       Weave_core.add_u16 b e.source;
       Weave_core.add_u16 b e.destination;
       Weave_core.add_u16 b e.event;
-      match e.pre with
-      | None -> Weave_core.add_u8 b 0
-      | Some d -> Weave_core.add_u8 b 1; Buffer.add_string b d)
+      (match e.pre with
+       | None -> Weave_core.add_u8 b 0
+       | Some d -> Weave_core.add_u8 b 1; Buffer.add_string b d);
+      Weave_core.add_u8 b (List.length e.posts);
+      List.iter (Buffer.add_string b) e.posts)
     table.edges;
   Buffer.contents b
 
@@ -302,13 +396,11 @@ let decode_payload ~name payload =
      || event_count > max_edges || initial >= state_count
   then raise Malformed;
   let rungs = Array.make state_count No_rung in
-  let posts = Array.make state_count None in
   let states =
     Array.init state_count (fun i ->
         let state = identifier () in
         rungs.(i) <- (match u8 () with 0 -> No_rung | 1 -> Compelled | 2 -> Choose
                                        | _ -> raise Malformed);
-        posts.(i) <- flagged ();
         state)
   in
   let events = Array.init event_count (fun _ -> identifier ()) in
@@ -319,12 +411,14 @@ let decode_payload ~name payload =
         let event = u16 () in
         if source >= state_count || destination >= state_count || event >= event_count then
           raise Malformed;
-        { source; destination; event; pre = flagged () })
+        let pre = flagged () in
+        let count = u8 () in
+        { source; destination; event; pre; posts = List.init count (fun _ -> raw 32) })
   in
   if !pos <> length then raise Malformed;
   if not (no_duplicates (Array.to_list states) && no_duplicates (Array.to_list events))
   then raise Malformed;
-  let table = { name; states; initial; events; rungs; posts; edges } in
+  let table = { name; states; initial; events; rungs; edges } in
   (* Canonical: the decoded table must re-encode to exactly these bytes. *)
   if not (String.equal (encode_payload table) payload) then raise Malformed;
   table
@@ -386,7 +480,7 @@ let inspect_object ~profile_digest bytes =
 
 (* Digest of fsm/rune-weave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let profile_digest_hex =
-  "207ab50555bff68f36732c068398be38bc1663a4e3f0767f5301183e53c685ae"
+  "059d98b2bbc5a8911de7127c2b6245b6dfa97b152ec8b99edd2ede43db765d49"
 
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 

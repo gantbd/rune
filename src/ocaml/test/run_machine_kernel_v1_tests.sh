@@ -76,29 +76,33 @@ refuse_case gate "(machine m $r (initial a) $st (gate g $r) (edge (from a) (to b
 # weave --target is not this profile's route and stays refused here
 if "$rune" weave --profile machine-kernel-v1 --entry door --target rust "$tmp/a/door.machine.rune" 2>/dev/null; then fail "--target accepted with --profile"; fi
 
-# Invoke over the table: obligations are explicit inputs and the decision order is fixed
+# Invoke runs one atomic attempt of the Actor Profile v1 law; the Maybe answers are a
+# stream of Evaluate bytes and Choose words in the order the law consults them
 mkdir "$tmp/g"
 printf '(machine gate %s (initial a) (state a %s) (state b %s) (edge (from a) (to b) %s (precondition "a is ready")))\n' "$r" "$r" "$r" "$r" >"$tmp/g/gate.machine.rune"
 weave gate "$tmp/g/gate.machine.rune" 2>/dev/null || fail "weave gate refused"
 obj="$tmp/g/gate.machine.rune.obj"
-inv() { "$rune" invoke machine-kernel-v1 "$obj" --state "$1" --edge "$2" --pre "$3" --post "$4"; }
-expect() { # expect WANT_STATUS WANT_TEXT -- state edge pre post
-  want=$1 text=$2; shift 3
-  set +e; out=$(inv "$@" 2>"$tmp/inv.err"); status=$?; set -e
-  [ "$status" = "$want" ] || fail "invoke $*: status $status, wanted $want"
-  case "$want" in 0) [ "$out" = "$text" ] || fail "invoke $*: got '$out'" ;;
-    *) grep -q "$text" "$tmp/inv.err" || fail "invoke $*: stderr lacks $text: $(cat "$tmp/inv.err")" ;; esac
+# expect STATE ANSWERS STATUS REPLY_HEX TEXT: gate has one edge a->b with a precondition and one outcome on b
+expect() {
+  state=$1 answers=$2 want_status=$3 want_hex=$4 want_text=$5
+  set +e; out=$("$rune" invoke machine-kernel-v1 "$obj" --state "$state" --answers "$answers" 2>"$tmp/inv.err"); status=$?; set -e
+  [ "$status" = "$want_status" ] || fail "invoke $state '$answers': status $status, wanted $want_status"
+  [ "$(printf '%s\n' "$out" | sed -n 1p)" = "$want_hex" ] || fail "invoke $state '$answers': reply $(printf '%s\n' "$out" | sed -n 1p), wanted $want_hex"
+  [ "$(printf '%s\n' "$out" | sed -n 2p)" = "$want_text" ] || fail "invoke $state '$answers': text $(printf '%s\n' "$out" | sed -n 2p)"
 }
-expect 0 'state 1 b' -- 0 0 true true
-expect 2 PreconditionFalse -- 0 0 false true
-expect 2 PostconditionFalse -- 0 0 true false
-expect 2 PreconditionFalse -- 0 0 false false
-expect 2 EdgeNotFromState -- 1 0 true true
-expect 2 InvalidEdge -- 0 1 true true
-expect 2 InvalidState -- 2 0 true true
-expect 2 InvocationMalformed -- 0 x true true
-expect 2 InvocationMalformed -- 0 0 maybe true
-[ -z "$(inv 0 0 false true 2>/dev/null || true)" ] || fail "a refusal wrote stdout"
+expect 0 0101 0 00000000010000 'advanced edge=0 state=1 name=b signal=a__b'
+expect 0 00 1 01010000 'refused PreconditionDenied edge=0'
+expect 0 0100 1 0104000000 'refused PostconditionDenied edge=0 outcome=0'
+expect 0 01 2 0200 'transcript-refused MissingExchange'
+expect 0 010100 2 0201 'transcript-refused SurplusExchange'
+expect 0 0201 2 0205 'transcript-refused MalformedCodec'
+expect 1 '' 1 0100 'refused NoEligibleTransition'
+expect 2 '' 2 0209 'transcript-refused LineageMismatch'
+for bad in zz 0 ; do
+  if "$rune" invoke machine-kernel-v1 "$obj" --state 0 --answers "$bad" >"$tmp/bad.out" 2>/dev/null; then fail "invoke accepted answers '$bad'"; fi
+  [ ! -s "$tmp/bad.out" ] || fail "malformed answers wrote stdout"
+done
+if "$rune" invoke machine-kernel-v1 "$obj" --state x --answers 00 >/dev/null 2>&1; then fail "invoke accepted a non-numeric state"; fi
 # BCM4 invoke and Engrave over a kernel object stay Held
 if "$rune" invoke "$obj" >/dev/null 2>&1; then fail "BCM4 invoke accepted a kernel object"; fi
 if "$rune" engrave "$obj" >/dev/null 2>&1; then fail "engrave accepted a kernel object"; fi

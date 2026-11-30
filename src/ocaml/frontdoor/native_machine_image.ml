@@ -14,32 +14,153 @@ let target = "aarch64-apple-darwin-machine-kernel-v1"
 let identity = "rune.machine-kernel.v1"
 (* sha256 of fsm/rune-engrave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let fsm_digest_hex =
-  "a301907e1fc26fee670e41513158330f628e83b1f610736139a4a69768f3840a"
+  "1f6d52bb2f3937ccd7e9ddf25b0c783a9ce8fc8a03e5e15b791d105fb14bf628"
 
 let text_offset = 784
 let page = 0x4000
 
-(* step: read 7 bytes, require 6, decode, decide in the kernel's fixed order, write
-   the 3 byte reply, exit with the code. Indices 5, 55, 59, 64 load a GOT slot
-   (read, write, exit, exit); 22 and 23 address the table. *)
-let program =
-  [| 0xa9bd7bfdl; 0x910003fdl; 0x52800000l; 0x910043e1l; 0xd28000e2l; 0x90000010l;
-     0xf9400210l; 0xd63f0200l; 0xf100181fl; 0x540006c1l; 0x394043e1l; 0x394047e2l;
-     0x2a012041l; 0x39404be3l; 0x39404fe4l; 0x2a032083l; 0x394053e5l; 0x394057e6l;
-     0x710004bfl; 0x54000588l; 0x710004dfl; 0x54000548l; 0x90000007l; 0x910000e7l;
-     0x794000e8l; 0x794004e9l; 0x5280002al; 0x6b08003fl; 0x54000282l; 0x5280004al;
-     0x6b09007fl; 0x54000222l; 0x910010ebl; 0x8b030d6bl; 0x7940016cl; 0x5280006al;
-     0x6b01019fl; 0x54000161l; 0x3940116dl; 0x5280008al; 0x3400004dl; 0x340000e5l;
-     0x3940156dl; 0x528000aal; 0x3400004dl; 0x34000066l; 0x5280000al; 0x79400561l;
-     0x390063eal; 0x53087c22l; 0x390067e2l; 0x39006be1l; 0x52800020l; 0x910063e1l;
-     0xd2800062l; 0x90000010l; 0xf9400610l; 0xd63f0200l; 0x394063e0l; 0x90000010l;
-     0xf9400a10l; 0xd63f0200l; 0xd4200000l; 0x52800800l; 0x90000010l; 0xf9400a10l;
-     0xd63f0200l; 0xd4200000l |]
+(* The engraved program is the Actor Profile v1 attempt law over the compact answer
+   stream of Kernel_native, which defines its request and reply bytes. Register use:
+     x19 request length   x20 answer cursor   x21 answer end   x22 state
+     x23 sticky fault (tag + 1, 0 none)   x24 eligible count   x25 first denied edge
+     x26 eligible list    x27 selected edge   x28 reply buffer   x7 table
+   The table (little endian) is u16 states, u16 edges, one 8 byte record per edge (u16
+   source, u16 destination, u16 event, u8 has precondition, u8 outcome count), then one
+   rung byte per state (1 compelled, 2 choose). No instruction depends on host data. *)
+module A = Aarch64
 
+let program_sites =
+  let items = ref [] and pos = ref 0 and got = ref [] and table_site = ref (-1) in
+  let emit i = items := i :: !items; (match i with A.Label _ -> () | _ -> incr pos) in
+  let w x = emit (A.I x) in
+  let got_call slot =
+    got := !pos :: !got;
+    w (A.adrp_placeholder ~rd:16); w (A.ldr_got ~rt:16 ~rn:16 ~slot); w (A.blr ~rn:16)
+  in
+  let lbl n = emit (A.Label n) in
+  let put16 ~reg ~off =
+    w (A.lsr_w ~rd:5 ~rn:reg ~amount:8);
+    w (A.sturb ~rt:5 ~rn:28 ~imm:off); w (A.sturb ~rt:reg ~rn:28 ~imm:(off + 1))
+  in
+  let put8 ~reg ~off = w (A.sturb ~rt:reg ~rn:28 ~imm:off) in
+  let imm ~rd v = w (A.movz ~rd ~imm:v ~shift:0) in
+  let finish_with ~len = imm ~rd:3 len; emit (A.B "finish") in
+  (* main *)
+  w A.stp_fp_lr_push; w A.mov_fp_sp;
+  for _ = 1 to 5 do w (A.sub_sp ~imm:4080) done;
+  w (A.add_imm ~rd:28 ~rn:31 ~imm:0);
+  w (A.add_imm ~rd:26 ~rn:28 ~imm:16);
+  w (A.add_imm ~rd:1 ~rn:26 ~imm:4080); w (A.add_imm ~rd:1 ~rn:1 ~imm:4080); w (A.add_imm ~rd:1 ~rn:1 ~imm:32);
+  w (A.mov ~rd:20 ~rm:1);
+  imm ~rd:0 0; imm ~rd:2 8192;
+  got_call 0;
+  w (A.mov ~rd:19 ~rm:0);
+  imm ~rd:4 8192; w (A.cmp_reg ~rn:19 ~rm:4); emit (A.Bcond (A.hs, "bad"));
+  w (A.cmp_imm ~rn:19 ~imm:2); emit (A.Bcond (A.lo, "bad"));
+  w (A.ldurb ~rt:3 ~rn:20 ~imm:0); w (A.ldurb ~rt:4 ~rn:20 ~imm:1);
+  w (A.orr_lsl ~rd:22 ~rn:4 ~rm:3 ~amount:8);
+  w (A.add_reg_lsl ~rd:21 ~rn:20 ~rm:19 ~amount:0);
+  w (A.add_imm ~rd:20 ~rn:20 ~imm:2);
+  imm ~rd:23 0; imm ~rd:24 0; imm ~rd:25 0xFFFF;
+  table_site := !pos;
+  w 0x90000007l; w (A.add_imm ~rd:7 ~rn:7 ~imm:0);
+  w (A.ldrh_off ~rt:8 ~rn:7 ~imm:0); w (A.ldrh_off ~rt:9 ~rn:7 ~imm:2);
+  w (A.cmp_reg ~rn:22 ~rm:8); emit (A.Bcond (A.hs, "lineage"));
+  imm ~rd:10 0;
+  (* scan the outgoing edges in authored order *)
+  lbl "scan";
+  w (A.cmp_reg ~rn:10 ~rm:9); emit (A.Bcond (A.hs, "scan_done"));
+  w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:10 ~amount:3);
+  w (A.ldrh_off ~rt:12 ~rn:11 ~imm:0); w (A.cmp_reg ~rn:12 ~rm:22); emit (A.Bcond (A.ne, "scan_next"));
+  w (A.ldurb ~rt:13 ~rn:11 ~imm:6); emit (A.Cbz (13, "eligible"));
+  emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "eligible"));
+  imm ~rd:14 0xFFFF; w (A.cmp_reg ~rn:25 ~rm:14); emit (A.Bcond (A.ne, "scan_next"));
+  w (A.mov ~rd:25 ~rm:10); emit (A.B "scan_next");
+  lbl "eligible";
+  w (A.add_reg_lsl ~rd:1 ~rn:26 ~rm:24 ~amount:1); w (A.strh_off ~rt:10 ~rn:1 ~imm:0);
+  w (A.add_imm ~rd:24 ~rn:24 ~imm:1);
+  lbl "scan_next";
+  w (A.add_imm ~rd:10 ~rn:10 ~imm:1); emit (A.B "scan");
+  lbl "scan_done";
+  emit (A.Cbnz (24, "have_eligible"));
+  imm ~rd:14 0xFFFF; w (A.cmp_reg ~rn:25 ~rm:14); emit (A.Bcond (A.ne, "pre_denied"));
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 0; put8 ~reg:4 ~off:1; finish_with ~len:2;
+  lbl "pre_denied";
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; put8 ~reg:4 ~off:1; put16 ~reg:25 ~off:2; finish_with ~len:4;
+  lbl "have_eligible";
+  w (A.cmp_imm ~rn:24 ~imm:1); emit (A.Bcond (A.ne, "many"));
+  w (A.ldrh_off ~rt:27 ~rn:26 ~imm:0); emit (A.B "selected");
+  lbl "many";
+  w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:9 ~amount:3);
+  w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:22 ~amount:0); w (A.ldurb ~rt:13 ~rn:11 ~imm:0);
+  w (A.cmp_imm ~rn:13 ~imm:1); emit (A.Bcond (A.ne, "choose"));
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 5; put8 ~reg:4 ~off:1; put16 ~reg:24 ~off:2; finish_with ~len:4;
+  lbl "choose";
+  emit (A.Bl "choose_answer");
+  emit (A.Cbnz (0, "chosen"));
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 6; put8 ~reg:4 ~off:1; finish_with ~len:2;
+  lbl "chosen";
+  w (A.sub_imm ~rd:14 ~rn:0 ~imm:1); w (A.cmp_reg ~rn:14 ~rm:24); emit (A.Bcond (A.lo, "in_range"));
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 7; put8 ~reg:4 ~off:1;
+  put16 ~reg:14 ~off:2; put16 ~reg:24 ~off:4; finish_with ~len:6;
+  lbl "in_range";
+  w (A.add_reg_lsl ~rd:1 ~rn:26 ~rm:14 ~amount:1); w (A.ldrh_off ~rt:27 ~rn:1 ~imm:0);
+  lbl "selected";
+  (* destination outcomes of the selected edge, one answer each, stopping at the first false *)
+  w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:27 ~amount:3);
+  w (A.ldurb ~rt:15 ~rn:11 ~imm:7); imm ~rd:14 0;
+  lbl "posts";
+  w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hs, "advanced"));
+  emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "post_ok"));
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 4; put8 ~reg:4 ~off:1;
+  put16 ~reg:27 ~off:2; put8 ~reg:14 ~off:4; finish_with ~len:5;
+  lbl "post_ok";
+  w (A.add_imm ~rd:14 ~rn:14 ~imm:1); emit (A.B "posts");
+  lbl "advanced";
+  imm ~rd:4 0; put8 ~reg:4 ~off:0; put16 ~reg:27 ~off:1;
+  w (A.ldrh_off ~rt:4 ~rn:11 ~imm:2); put16 ~reg:4 ~off:3;
+  w (A.ldrh_off ~rt:4 ~rn:11 ~imm:4); put16 ~reg:4 ~off:5; finish_with ~len:7;
+  lbl "lineage";
+  imm ~rd:23 10; finish_with ~len:0;
+  (* a sticky fault replaces the outcome; surplus answers are a fault too *)
+  lbl "finish";
+  emit (A.Cbz (23, "check_surplus"));
+  imm ~rd:4 2; put8 ~reg:4 ~off:0; w (A.sub_imm ~rd:4 ~rn:23 ~imm:1); put8 ~reg:4 ~off:1;
+  imm ~rd:3 2; emit (A.B "send");
+  lbl "check_surplus";
+  w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.eq, "send"));
+  imm ~rd:4 2; put8 ~reg:4 ~off:0; imm ~rd:4 1; put8 ~reg:4 ~off:1; imm ~rd:3 2;
+  lbl "send";
+  w (A.mov ~rd:2 ~rm:3); w (A.mov ~rd:1 ~rm:28); imm ~rd:0 1;
+  got_call 1;
+  w (A.ldurb ~rt:0 ~rn:28 ~imm:0);
+  got_call 2; w A.brk;
+  lbl "bad";
+  imm ~rd:0 64; got_call 2; w A.brk;
+  (* subroutines: take the next answer under the sticky-fault rule *)
+  lbl "eval_answer";
+  emit (A.Cbnz (23, "ea_false"));
+  w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.hs, "ea_missing"));
+  w (A.ldurb ~rt:0 ~rn:20 ~imm:0); w (A.add_imm ~rd:20 ~rn:20 ~imm:1);
+  w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.hi, "ea_malformed"));
+  w A.ret;
+  lbl "ea_missing"; imm ~rd:23 1; imm ~rd:0 0; w A.ret;
+  lbl "ea_malformed"; imm ~rd:23 6; imm ~rd:0 0; w A.ret;
+  lbl "ea_false"; imm ~rd:0 0; w A.ret;
+  lbl "choose_answer";
+  emit (A.Cbnz (23, "ch_zero"));
+  w (A.sub_reg ~rd:1 ~rn:21 ~rm:20); w (A.cmp_imm ~rn:1 ~imm:2); emit (A.Bcond (A.lo, "ch_missing"));
+  w (A.ldurb ~rt:0 ~rn:20 ~imm:0); w (A.ldurb ~rt:1 ~rn:20 ~imm:1);
+  w (A.orr_lsl ~rd:0 ~rn:1 ~rm:0 ~amount:8); w (A.add_imm ~rd:20 ~rn:20 ~imm:2);
+  w A.ret;
+  lbl "ch_missing"; imm ~rd:23 1; imm ~rd:0 0; w A.ret;
+  lbl "ch_zero"; imm ~rd:0 0; w A.ret;
+  (A.assemble (List.rev !items), List.rev !got, !table_site)
+
+let program, got_adrps, table_site = program_sites
 let program_bytes = 4 * Array.length program
-let table_adrp = 22
-let table_add = 23
-let got_adrps = [ 5; 55; 59; 64 ]
+let table_adrp = table_site
+let table_add = table_site + 1
 
 let set_u8 b o v = Bytes.set b o (Char.chr (v land 0xff))
 let set_u16le b o v = set_u8 b o v; set_u8 b (o + 1) (v lsr 8)
@@ -86,8 +207,9 @@ let set_section b o ~sect ~seg ~addr ~size ~fileoff ~align ~flags =
 
 let round_up value unit = (value + unit - 1) / unit * unit
 
-(* The table: u16 states, u16 edges, then one 8 byte record per edge. The destination
-   postcondition flag is resolved here so the program indexes and never searches. *)
+(* The table the program indexes; its layout is documented with the program. *)
+let rung_code = function Machine_kernel.No_rung -> 0 | Machine_kernel.Compelled -> 1 | Machine_kernel.Choose -> 2
+
 let table_bytes (table : Machine_kernel.table) =
   let b = Buffer.create 64 in
   let u16 v = Buffer.add_char b (Char.chr (v land 0xff)); Buffer.add_char b (Char.chr (v lsr 8)) in
@@ -95,11 +217,11 @@ let table_bytes (table : Machine_kernel.table) =
   u16 (Array.length table.edges);
   Array.iter
     (fun (e : Machine_kernel.edge) ->
-      u16 e.source; u16 e.destination;
+      u16 e.source; u16 e.destination; u16 e.event;
       Buffer.add_char b (if e.pre = None then '\000' else '\001');
-      Buffer.add_char b (if table.posts.(e.destination) = None then '\000' else '\001');
-      u16 0)
+      Buffer.add_char b (Char.chr (List.length e.posts)))
     table.edges;
+  Array.iter (fun r -> Buffer.add_char b (Char.chr (rung_code r))) table.rungs;
   Buffer.contents b
 
 let lineage ~object_sha ~fsm_digest = "RUNEMK01" ^ object_sha ^ fsm_digest

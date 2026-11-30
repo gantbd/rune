@@ -75,7 +75,7 @@ Both are identity-bound by digest in the result lineage. A certificate or plan t
 
 ## One kernel
 
-Oracle L10 forbids a duplicated kernel. `machine-kernel-v1`, Actor Profile v1, and `rust-machine-v1` currently implement overlapping step semantics. Under v2 the machine kernel's `step` is the single core; the Actor Profile transcript (Evaluate, SettleInvocation, Choose) is an adapter that turns an ordered, descriptor-bound transcript into the kernel's Boolean inputs and back into a result. v1 remains the reference for the cases it covers: the v2 kernel must agree with it exactly on every v1-admitted machine and transcript, and v1's refusals remain refusals. No second step function is admitted.
+Oracle L10 forbids a duplicated kernel. `machine-kernel-v1`, Actor Profile v1, and `rust-machine-v1` currently implement overlapping step semantics. The machine kernel's `attempt` is now the single core, equal to the v1 reference on every machine both admit (see `self-hosting-migration.md`); under v2 it remains the single core and is only extended; the Actor Profile transcript (Evaluate, SettleInvocation, Choose) is an adapter that turns an ordered, descriptor-bound transcript into the kernel's Boolean inputs and back into a result. v1 remains the reference for the cases it covers: the v2 kernel must agree with it exactly on every v1-admitted machine and transcript, and v1's refusals remain refusals. No second step function is admitted.
 
 ## Oracle alignment
 

@@ -16,7 +16,7 @@ let usage =
       "  rune invoke --profile byte-chunk-materialize-v4 --entry ENTRY INPUT [--binding-hex BI4]";
       "  rune invoke OBJECT.rune.obj [--binding-hex BI4]";
       "  rune invoke actor SOURCE --transcript RAET";
-      "  rune invoke machine-kernel-v1 OBJECT.rune.obj --state N --edge E --pre BOOL --post BOOL";
+      "  rune invoke machine-kernel-v1 OBJECT.rune.obj --state N --answers HEX";
       "  rune invoke byte-chunk-materialize-v4 --request-hex RQ4 \\";
       "    [--binding-hex BI4]";
       "  rune invoke byte-chunk-materialize-v4 --source SOURCE --entry ENTRY \\";

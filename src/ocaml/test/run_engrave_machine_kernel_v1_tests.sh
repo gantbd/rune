@@ -15,7 +15,7 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 command -v python3 >/dev/null || { echo 'FAIL python3 required' >&2; exit 1; }
 if [ "$(uname -s)-$(uname -m)" != Darwin-arm64 ]; then echo 'SKIP engrave machine-kernel-v1: needs arm64 macOS'; exit 0; fi
 
-(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
+(cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe ./frontdoor/kernel_native_vectors.exe)
 
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
@@ -44,40 +44,63 @@ for name in door gate ring; do
   [ -x "$tmp/m/$name" ] || fail "$name: not executable"
 done
 
-# exhaustive equality of the executable with Invoke
+# hand-authored canonical IR for the rungs Scry does not emit for several edges: a compelled
+# state with three edges, and a choose state with parallel edges and several outcomes
+mkdir "$tmp/h"
+cat >"$tmp/h/fan.raw" <<'IR'
+(actor fan (states s x y z) (initial s) (events (event e1) (event e2) (event e3))
+ (rungs (rung s compelled))
+ (postconditions (postcondition (state x) ("x1")) (postcondition (state y) ()) (postcondition (state z) ("z1" "z2")))
+ (transitions (transition (from s) (to x) (on e1) (precondition "p1")) (transition (from s) (to y) (on e2))
+  (transition (from s) (to z) (on e3) (precondition "p3"))))
+IR
+cat >"$tmp/h/pick.raw" <<'IR'
+(actor pick (states s x y) (initial s) (events (event e1) (event e2))
+ (rungs (rung s choose))
+ (postconditions (postcondition (state x) ("x1" "x2")) (postcondition (state y) ("y1")))
+ (transitions (transition (from s) (to x) (on e1) (precondition "p1")) (transition (from s) (to x) (on e1) (precondition "p1b"))
+  (transition (from s) (to y) (on e2)) (transition (from s) (to y) (on e2) (precondition "p2"))))
+IR
+vectors="$ocaml/_build/default/frontdoor/kernel_native_vectors.exe"
+for name in fan pick; do
+  "$vectors" --canonical "$tmp/h/$name.raw" "$tmp/h/$name.rune.ir" || fail "canonicalize $name"
+  "$rune" weave --profile machine-kernel-v1 --entry "$name" "$tmp/h/$name.rune.ir" 2>/dev/null || fail "weave $name"
+  "$rune" engrave --target $target "$tmp/h/$name.rune.obj" -o "$tmp/h/$name" 2>/dev/null || fail "engrave $name"
+  cp "$tmp/h/$name.rune.obj" "$tmp/m/$name.machine.rune.obj"; cp "$tmp/h/$name" "$tmp/m/$name"
+done
+
+# the executable runs the Actor Profile v1 attempt law over the answer stream: for every
+# answer assignment the kernel can be asked in every state, plus truncated, surplus,
+# malformed, and invalid-state streams, the engraved reply bytes and exit class equal the
+# reference reply, which Invoke also returns
+for name in door gate ring fan pick; do
+  "$vectors" "$tmp/m/$name.machine.rune.obj" >"$tmp/m/$name.vectors" || fail "vectors $name"
+done
 python3 - "$rune" "$tmp/m" <<'PY' || failures=$((failures + 1))
 import subprocess, sys
 rune, d = sys.argv[1], sys.argv[2]
-codes = {"InvalidState": 1, "InvalidEdge": 2, "EdgeNotFromState": 3,
-         "PreconditionFalse": 4, "PostconditionFalse": 5}
 checked = 0
-for name, states, edges in (("door", 2, 2), ("gate", 2, 1), ("ring", 3, 4)):
+for name in ("door", "gate", "ring", "fan", "pick"):
     obj = f"{d}/{name}.machine.rune.obj"
-    for s in range(0, states + 2):
-        for e in range(0, edges + 2):
-            for pre in (0, 1):
-                for post in (0, 1):
-                    inv = subprocess.run(
-                        [rune, "invoke", "machine-kernel-v1", obj, "--state", str(s), "--edge", str(e),
-                         "--pre", "true" if pre else "false", "--post", "true" if post else "false"],
-                        capture_output=True, text=True)
-                    if inv.returncode == 0:
-                        want = (0, int(inv.stdout.split()[1]))
-                    else:
-                        word = inv.stderr.split(":")[2].strip()
-                        want = (codes[word], s)
-                    req = bytes([s >> 8, s & 255, e >> 8, e & 255, pre, post])
-                    run = subprocess.run([f"{d}/{name}"], input=req, capture_output=True)
-                    assert len(run.stdout) == 3, (name, s, e, pre, post, run)
-                    got = (run.stdout[0], (run.stdout[1] << 8) | run.stdout[2])
-                    assert run.returncode == run.stdout[0], (name, s, e, pre, post, run.returncode)
-                    assert got == want, (name, s, e, pre, post, got, want)
-                    checked += 1
-# malformed requests: exit 64, no output
-for req in (b"", b"\0\0\0\0\1", b"\0\0\0\0\1\1\1", b"\0\0\0\0\2\1", b"\0\0\0\0\1\2"):
+    for line in open(f"{d}/{name}.vectors").read().split("\n"):
+        if not line:
+            continue
+        state, stream, expected = (line.split(" ") + ["", ""])[:3] if line.count(" ") == 2 else (line.split(" ")[0], "", line.split(" ")[-1])
+        state = int(state)
+        inv = subprocess.run([rune, "invoke", "machine-kernel-v1", obj, "--state", str(state), "--answers", stream],
+                             capture_output=True, text=True)
+        assert inv.stdout.split("\n")[0] == expected, (name, state, stream, inv.stdout, expected)
+        assert inv.returncode == int(expected[:2], 16), (name, state, stream, inv.returncode)
+        req = state.to_bytes(2, "big") + bytes.fromhex(stream)
+        run = subprocess.run([f"{d}/{name}"], input=req, capture_output=True)
+        assert run.stdout.hex() == expected, (name, state, stream, run.stdout.hex(), expected)
+        assert run.returncode == int(expected[:2], 16), (name, state, stream, run.returncode)
+        checked += 1
+# a request too short to name a state exits 64 with no output
+for req in (b"", b"\x00"):
     run = subprocess.run([f"{d}/door"], input=req, capture_output=True)
     assert run.returncode == 64 and run.stdout == b"", (req, run)
-print(f"  equality: {checked} requests agree with Invoke")
+print(f"  equality: {checked} answer streams give identical replies in Invoke and the engraved image")
 PY
 
 # determinism across directories and routes (object, IR, and source with profile)
@@ -121,6 +144,32 @@ assert edges == ["request-received__object-verified", "object-verified__image-bu
                  "image-built__image-settled"], edges
 assert r["route"] == "target-aarch64-apple-darwin-machine-kernel-v1" and r["outcome"] == "success", r
 PY
+
+# the suite must be able to fail: faults injected into the native program are each caught
+if [ -z "${MUTANT_RUN:-}" ] && [ "$failures" -eq 0 ]; then
+  img="$ocaml/frontdoor/native_machine_image.ml"
+  cp "$img" "$tmp/image.orig"
+  restore_image() { cp "$tmp/image.orig" "$img"; }
+  trap 'restore_image; (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe >/dev/null 2>&1) || true; rm -rf "$tmp"' EXIT HUP INT TERM
+  image_mutant() {
+    label=$1 from=$2 to=$3
+    restore_image
+    python3 - "$img" "$from" "$to" <<'PY'
+import sys
+p, a, b = sys.argv[1:4]
+s = open(p).read()
+assert s.count(a) == 1, a
+open(p, 'w').write(s.replace(a, b))
+PY
+    if MUTANT_RUN=1 sh "$0" >/dev/null 2>&1; then restore_image; echo "  FAIL image mutant survived: $label" >&2; failures=$((failures + 1)); else echo "  caught image fault: $label"; fi
+  }
+  image_mutant "compelled rung treated as choose" 'w (A.cmp_imm ~rn:13 ~imm:1); emit (A.Bcond (A.ne, "choose"));' 'w (A.cmp_imm ~rn:13 ~imm:9); emit (A.Bcond (A.ne, "choose"));'
+  image_mutant "outcome loop off by one" 'w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hs, "advanced"));' 'w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hi, "advanced"));'
+  image_mutant "surplus answers ignored" 'w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.eq, "send"));' 'w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.ne, "send"));'
+  image_mutant "first denied edge not recorded" 'w (A.mov ~rd:25 ~rm:10); emit (A.B "scan_next");' 'emit (A.B "scan_next");'
+  restore_image
+  (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe)
+fi
 
 if [ "$failures" -ne 0 ]; then echo "FAIL engrave machine-kernel-v1: $failures failure(s)" >&2; exit 1; fi
 echo 'PASS engrave machine-kernel-v1: signed executable equals Invoke for every request, deterministic, closed, observed'

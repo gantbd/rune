@@ -84,7 +84,7 @@ sink never changes the exit status.
 | Weave neutral (BCM4) | Yes (`RUNEWR01`) | Phase level (Implemented) | Frozen BCM4 slice |
 | Weave target rust (machine) | Yes | Per-edge (Implemented) | Gap: obligations not enforced; unknown clauses refuse |
 | Weave target rust (domain, domain-test) | Yes | Per-edge (Implemented) | Type-checked, no unknown forms |
-| Weave `machine-kernel-v1` | Yes (`RUNEWR01`, frozen ordinals) | Per-edge (Implemented) | Closed admission: every populated field carried or refused; obligations are inputs to `step`. Invoke steps the table and Engrave emits the executable (Implemented); admitted by Oracle v7 L14 and lifecycle v6 |
+| Weave `machine-kernel-v1` | Yes (`RUNEWR01`, frozen ordinals) | Per-edge (Implemented) | Closed admission: every populated field carried or refused; obligations are inputs to `step`. Invoke runs the Actor Profile v1 attempt law over an answer stream and Engrave emits an executable of the same law (Implemented); equal to the Actor Profile v1 reference; admitted by Oracle v7 L14 and lifecycle v6 |
 | Invoke (finite-input, Actor Profile v1, BCM4) | Yes | Phase level, including delegated routes (Implemented) | Actor Profile v1 is the reference |
 | Weave `domain-native-v1` and Engrave (aarch64-apple-darwin) | Yes (`RUNEWR01`) | Per-edge (Implemented) | Records, enums, pairs, options, results and scalars; everything else refuses; equals compiled Rust on every vector and every encoding equals the assembler |
 | Engrave `machine-kernel-v1` (aarch64-apple-darwin) | Yes | Per-edge (Implemented) | Signed executable equals Invoke for every state, edge, and answer |
@@ -140,3 +140,31 @@ that Rune's own lifecycle and cell machines (observation, Weave and Engrave cell
 parent lifecycle) run as engraved FSMs, with I/O only at the edges as ports outside Rune
 (a Maybe port with a Boolean consequence inside), never that the OCaml toolchain is
 rewritten as Rune programs. Domain slices are added only when an FSM needs them.
+
+## One kernel (Oracle L10)
+
+`machine-kernel-v1` has one step law: `Machine_kernel.attempt`, the Actor Profile v1 total
+execution law (edge scan in authored order, one precondition consultation per edge, rung,
+one chooser consultation, one outcome at a time with the first false stopping). The earlier
+caller-selects-the-edge `step` was removed. The table carries v1's own obligation identities
+(the descriptor digests), so a v1 transcript binds the kernel's questions exactly.
+
+Three layers share that law and are compared:
+
+- `Kernel_transcript` is the transcript adapter. `kernel_unification_test.ml` compares it
+  with the independent reference `Actor_profile.execute` on every machine both admit (116
+  machines, over 50,000 transcripts: every answer assignment, plus dropped, duplicated,
+  reordered, flipped, wrong-descriptor, wrong-kind, wrong-header, wrong-candidate-set and
+  surplus mutations), outcome, refusal identity, fault, and all six counters. Injected
+  kernel faults are each caught.
+- `Kernel_native` is the compact answer stream used by Invoke and by engraved images: the
+  transcript without descriptors, because the question plan already names every question.
+- The engraved image runs the law natively. `run_self_hosting_v1_tests.sh` checks it against
+  a third, independent reading of the typed IR written in Python, and against Invoke, on
+  every answer stream of eight of Rune's own machines. `kernel_native_vectors` supplies the
+  streams, and image faults (rung, outcome loop, surplus, first denial) are each caught.
+
+Known limit: Scry emits a `compelled` rung only for single-edge states, so compelled
+cardinality and multi-edge `choose` are exercised with hand-authored canonical IR.
+`invoke` is not in the kernel profile yet (the reference admits it), which is the next
+addition on top of this one kernel, together with guards, gates, effects, and permits.

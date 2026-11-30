@@ -33,6 +33,11 @@ let () =
       ("orr x20, x1, x0, lsl #8", A.orr_lsl ~rd:20 ~rn:1 ~rm:0 ~amount:8);
       ("eor x0, x0, #1", A.eor_one ~rd:0 ~rn:0);
       ("rev x0, x0", A.rev ~rd:0 ~rn:0);
+      ("add x1, x26, x24, lsl #1", A.add_reg_lsl ~rd:1 ~rn:26 ~rm:24 ~amount:1);
+      ("add x11, x11, x22", A.add_reg_lsl ~rd:11 ~rn:11 ~rm:22 ~amount:0);
+      ("lsr w5, w4, #8", A.lsr_w ~rd:5 ~rn:4 ~amount:8);
+      ("ldrh w12, [x11, #4]", A.ldrh_off ~rt:12 ~rn:11 ~imm:4);
+      ("strh w10, [x1]", A.strh_off ~rt:10 ~rn:1 ~imm:0);
       ("sub x3, xzr, x1", A.sub_reg ~rd:3 ~rn:31 ~rm:1);
       ("ldr x4, [x2, #24]", A.ldr_off ~rt:4 ~rn:2 ~imm:24);
       ("str x0, [sp, #8]", A.str_off ~rt:0 ~rn:31 ~imm:8);

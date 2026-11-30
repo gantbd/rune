@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-observation test-machine-kernel test-engrave-machine-kernel test-self-hosting test-domain-native test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
+.PHONY: help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -22,6 +22,7 @@ help:
 	@echo "  make test-engrave-machine-kernel verify the signed machine-kernel-v1 executable equals Invoke for every request"
 	@echo "  make test-self-hosting      verify Rune lifecycle FSMs run natively through Scry, Weave, and Engrave and match their IR"
 	@echo "  make test-domain-native     verify scalar domain IR compiles natively: encoders equal the assembler, results equal compiled Rust"
+	@echo "  make test-kernel-unification verify the machine kernel equals Actor Profile v1 on every machine both admit"
 	@echo "  make test-observation       verify Oracle L16 terminal observations: RED/USE/golden signals, refusals as evidence, inert sinks"
 	@echo "  make test-oracle            verify the exact Rune Oracle v7 authority and receipts"
 	@echo "  make test-scry-file-profile        verify bounded regular-file Scry custody, reuse, conflict, and refusals"
@@ -34,7 +35,7 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-tool-entrypoints test-oracle test-observation test-machine-kernel test-engrave-machine-kernel test-self-hosting test-domain-native test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
+	$(MAKE) test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
 
 test-lifecycle:
 	sh $(OCAML_DIR)/test/run_composition_facade_v1_tests.sh
@@ -45,6 +46,9 @@ test-projection:
 	sh $(OCAML_DIR)/test/run_weave_project_rust_v1_tests.sh
 	sh $(OCAML_DIR)/test/run_weave_project_rust_domain_v1_tests.sh
 	sh $(OCAML_DIR)/test/run_rust_quality_gates_tests.sh
+
+test-kernel-unification:
+	sh $(OCAML_DIR)/test/run_kernel_unification_v1_tests.sh
 
 test-domain-native:
 	sh $(OCAML_DIR)/test/run_domain_native_v1_tests.sh

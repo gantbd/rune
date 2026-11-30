@@ -38,6 +38,14 @@ let ldr_off ~rt ~rn ~imm =
 let str_off ~rt ~rn ~imm =
   if imm mod 8 <> 0 || imm < 0 || imm > 32760 then invalid_arg "str offset";
   w (0xF9000000 lor ((imm / 8) lsl 10) lor (reg rn lsl 5) lor reg rt)
+let add_reg_lsl ~rd ~rn ~rm ~amount = w (0x8B000000 lor (reg rm lsl 16) lor (amount lsl 10) lor (reg rn lsl 5) lor reg rd)
+let lsr_w ~rd ~rn ~amount = w (0x53007C00 lor (amount lsl 16) lor (reg rn lsl 5) lor reg rd)
+let ldrh_off ~rt ~rn ~imm =
+  if imm mod 2 <> 0 || imm < 0 || imm > 8190 then invalid_arg "ldrh offset";
+  w (0x79400000 lor ((imm / 2) lsl 10) lor (reg rn lsl 5) lor reg rt)
+let strh_off ~rt ~rn ~imm =
+  if imm mod 2 <> 0 || imm < 0 || imm > 8190 then invalid_arg "strh offset";
+  w (0x79000000 lor ((imm / 2) lsl 10) lor (reg rn lsl 5) lor reg rt)
 let rev ~rd ~rn = w (0xDAC00C00 lor (reg rn lsl 5) lor reg rd)
 
 (* pair loads and stores *)

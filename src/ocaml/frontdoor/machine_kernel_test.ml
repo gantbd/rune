@@ -3,7 +3,7 @@ let require condition message = if not condition then failwith message
 let ir =
   {|(actor gate (states a b c) (initial a)
  (events (event a__b) (event b__c) (event c__a))
- (rungs (rung a compelled) (rung b choose))
+ (rungs (rung a compelled) (rung b choose) (rung c compelled))
  (postconditions (postcondition (state a) ()) (postcondition (state b) ("b holds")) (postcondition (state c) ()))
  (transitions
   (transition (from a) (to b) (on a__b) (precondition "a is ready"))
@@ -26,22 +26,42 @@ let refused ordinal text message =
 
 let () =
   let table = match admit ir with Ok t -> t | Error _ -> failwith "admit gate" in
-  let step state edge pre post = Machine_kernel.step table ~state ~edge ~pre ~post in
-  (* decision order *)
-  require (step 9 0 true true = Error Machine_kernel.Invalid_state) "invalid state first";
-  require (step (-1) 0 true true = Error Machine_kernel.Invalid_state) "negative state";
-  require (step 0 9 true true = Error Machine_kernel.Invalid_edge) "invalid edge second";
-  require (step 1 0 true true = Error Machine_kernel.Edge_not_from_state) "edge from state";
-  require (step 0 0 false false = Error Machine_kernel.Precondition_false) "pre before post";
-  require (step 0 0 true false = Error Machine_kernel.Postcondition_false) "post false";
-  require (step 0 0 true true = Ok 1) "both true advances";
-  (* absent obligations are vacuously true and their input is ignored *)
-  require (step 1 1 false false = Ok 2) "absent obligations ignore inputs";
-  require (step 2 2 false false = Ok 0) "absent post on a";
-  (* a state with an empty outcome list carries no postcondition *)
-  require (table.Machine_kernel.posts.(0) = None && table.Machine_kernel.posts.(2) = None)
-    "empty outcomes are no obligation";
-  require (table.Machine_kernel.posts.(1) <> None) "outcomes are an obligation";
+  (* one atomic attempt of the Actor Profile v1 law with scripted Maybe answers *)
+  let attempt_with t ~state ?(choose = Machine_kernel.Selected 0) answers =
+    let remaining = ref answers in
+    let oracle =
+      { Machine_kernel.evaluate =
+          (fun ~edge:_ ~post:_ ~digest:_ ->
+            match !remaining with a :: rest -> remaining := rest; a | [] -> failwith "unscripted answer");
+        choose = (fun ~edges:_ -> choose) }
+    in
+    let outcome, _ = Machine_kernel.attempt t ~state ~oracle in
+    (outcome, !remaining)
+  in
+  let denied_pre = function Machine_kernel.Refused (Machine_kernel.Pre_denied (0, _)), [] -> true | _ -> false in
+  let denied_post = function Machine_kernel.Refused (Machine_kernel.Post_denied (0, 0, _)), [] -> true | _ -> false in
+  require (denied_pre (attempt_with table ~state:0 [ false ])) "precondition denied first";
+  require (denied_post (attempt_with table ~state:0 [ true; false ])) "postcondition denied after selection";
+  require (attempt_with table ~state:0 [ true; true ] = (Machine_kernel.Advanced 0, [])) "both true advances";
+  (* absent obligations consume no answers *)
+  require (attempt_with table ~state:1 [] = (Machine_kernel.Advanced 1, [])) "absent obligations consume nothing";
+  require (attempt_with table ~state:2 [] = (Machine_kernel.Advanced 2, [])) "absent post on a";
+  (* the answer stream protocol: Invoke and the image return these exact bytes *)
+  let reply state stream = Kernel_native.hex (Kernel_native.run table ~state stream) in
+  require (reply 0 "\001\001" = "00000000010000") "advanced reply";
+  require (reply 0 "\000" = "01010000") "precondition denied reply";
+  require (reply 0 "\001\000" = "0104000000") "postcondition denied reply";
+  require (reply 0 "\001" = "0200") "missing answer";
+  require (reply 0 "\001\001\000" = "0201") "surplus answer";
+  require (reply 0 "\002\001" = "0205") "malformed answer";
+  require (reply 9 "" = "0209") "invalid state";
+  require (reply 1 "" = "00000100020001") "unguarded edge advances";
+  (* an empty outcome list is no obligation; a destination's outcomes ride on each edge in
+     authored order *)
+  let edges = table.Machine_kernel.edges in
+  require (edges.(0).Machine_kernel.posts <> [] && edges.(1).Machine_kernel.posts = []
+           && edges.(2).Machine_kernel.posts = [])
+    "outcomes are obligations only when present";
   (* object round trip and determinism *)
   let digest = Weave_core.digest "profile" in
   let source_sha = Weave_core.digest "ir" in
@@ -58,8 +78,8 @@ let () =
     go 0
   in
   require (not (contains bytes "a is ready") && not (contains bytes "b holds")) "no prose";
-  require (contains bytes (Machine_kernel.obligation_digest [ "a is ready" ])) "pre digest bound";
-  require (contains bytes (Machine_kernel.obligation_digest [ "b holds" ])) "post digest bound";
+  require (contains bytes (Machine_kernel.obligation_digest ~machine:"gate" ~from_state:"a" ~to_state:"b" ~signal:"a__b" ~post:false ~expression:"a is ready")) "pre digest bound";
+  require (contains bytes (Machine_kernel.obligation_digest ~machine:"gate" ~from_state:"a" ~to_state:"b" ~signal:"a__b" ~post:true ~expression:"b holds")) "post digest bound";
   (* every truncation and every trailing byte refuses *)
   for length = 0 to String.length bytes - 1 do
     require
@@ -86,7 +106,7 @@ let () =
      = Error Machine_kernel.ord_profile_digest)
     "profile digest binds";
   (* machine names are the Scry names: mixed case and underscores round trip *)
-  (let pascal = {|(actor RuneGate_V1 (states Open-1 b) (initial Open-1) (events (event Open-1__b)) (transitions (transition (from Open-1) (to b) (on Open-1__b))))|} in
+  (let pascal = {|(actor RuneGate_V1 (states Open-1 b) (initial Open-1) (events (event Open-1__b)) (rungs (rung Open-1 compelled)) (transitions (transition (from Open-1) (to b) (on Open-1__b))))|} in
    match Machine_kernel.admit ~entry:"RuneGate_V1" (canonical pascal) with
    | exception Machine_kernel.Refuse _ -> failwith "mixed-case machine refused"
    | t ->
@@ -95,6 +115,18 @@ let () =
          (match Machine_kernel.inspect_object ~profile_digest:digest obj with
           | Ok (decoded, _) -> decoded = t | Error _ -> false)
          "mixed-case round trip");
+  (* real Rune names are long: a 72 byte machine name and long synthesized events round trip *)
+  (let long = String.make 72 'n' in
+   let ev = "state-a-with-a-long-name__state-b-with-a-long-name" in
+   let text = Printf.sprintf "(actor %s (states s0 s1) (initial s0) (events (event %s)) (rungs (rung s0 compelled)) (transitions (transition (from s0) (to s1) (on %s))))" long ev ev in
+   match Machine_kernel.admit ~entry:long (canonical text) with
+   | exception Machine_kernel.Refuse _ -> failwith "long names refused"
+   | t ->
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t in
+       require
+         (match Machine_kernel.inspect_object ~profile_digest:digest obj with
+          | Ok (decoded, _) -> decoded = t | Error _ -> false)
+         "long names round trip");
   (* closed admission: every populated semantic field is refused, never dropped *)
   let with_transition extra =
     {|(actor gate (states a b) (initial a) (events (event a__b)) (transitions (transition (from a) (to b) (on a__b) |}
@@ -128,13 +160,15 @@ let () =
   (* parallel edges are distinct authored edges selected by index *)
   (match
      admit
-       {|(actor gate (states a b) (initial a) (events (event e)) (transitions (transition (from a) (to b) (on e) (precondition "p")) (transition (from a) (to b) (on e))))|}
+       {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a choose)) (transitions (transition (from a) (to b) (on e) (precondition "p")) (transition (from a) (to b) (on e))))|}
    with
    | Ok t ->
-       let st edge pre = Machine_kernel.step t ~state:0 ~edge ~pre ~post:true in
-       require (st 0 false = Error Machine_kernel.Precondition_false) "guarded parallel edge";
-       require (st 1 false = Ok 1) "unguarded parallel edge";
-       require (st 0 true = Ok 1) "parallel edge advances"
+       let at ?choose answers = fst (attempt_with t ~state:0 ?choose answers) in
+       require (at [ false ] = Machine_kernel.Advanced 1) "an unguarded parallel edge is the only eligible one";
+       require (at ~choose:(Machine_kernel.Selected 0) [ true ] = Machine_kernel.Advanced 0) "chooser selects the first";
+       require (at ~choose:(Machine_kernel.Selected 1) [ true ] = Machine_kernel.Advanced 1) "chooser selects the second";
+       require (at ~choose:Machine_kernel.Declined [ true ] = Machine_kernel.Refused Machine_kernel.Choice_declined) "declined";
+       require (at ~choose:(Machine_kernel.Selected 5) [ true ] = Machine_kernel.Refused (Machine_kernel.Choice_range (5, 2))) "out of range"
    | Error _ -> failwith "parallel edges refused");
   refused Machine_kernel.ord_ir
     {|(actor gate (states a) (initial a) (events) (rungs (rung a sideways)) (transitions))|}
@@ -154,6 +188,7 @@ let () =
   let plain =
     {|(actor gate (states a b c) (initial a)
  (events (event a__b) (event b__c) (event c__a))
+ (rungs (rung a compelled) (rung b compelled) (rung c compelled))
  (transitions
   (transition (from a) (to b) (on a__b))
   (transition (from b) (to c) (on b__c))
@@ -181,10 +216,8 @@ let () =
           in
           require (contains text line) ("rust agrees: " ^ line);
           require
-            (Machine_kernel.step table ~state:e.Machine_kernel.source
-               ~edge:(let rec find i = if table.Machine_kernel.edges.(i) == e then i else find (i + 1) in find 0)
-               ~pre:true ~post:true
-             = Ok e.Machine_kernel.destination)
+            (let index = let rec find i = if table.Machine_kernel.edges.(i) == e then i else find (i + 1) in find 0 in
+             fst (attempt_with table ~state:e.Machine_kernel.source []) = Machine_kernel.Advanced index)
             "kernel advances like rust")
         table.Machine_kernel.edges);
   print_endline "PASS machine-kernel-v1 kernel, admission, object, and rust agreement"
