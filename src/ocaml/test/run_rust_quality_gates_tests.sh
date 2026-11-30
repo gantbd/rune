@@ -14,9 +14,8 @@
 #   closed   no unsafe, ambient effects (process, fs, net, time, env, threads, I/O macros),
 #            dynamic dispatch, raw escapes, or unbounded constructs (loop, extern, include)
 #
-# TRACKED EXCEPTION: the lifted BCM4 runtime (rust_domain_bcm4_runtime.ml) predates these
-# gates. Modules that contain it are checked for fmt and the closed set only on the
-# generated, non-lifted part; its removal is tracked in req/self-hosting-migration.md.
+# The byte-chunk (BCM4) intrinsic is not part of the Rust fork: it belongs to the neutral
+# route (weave --profile byte-chunk-materialize-v4), so the Rust projection refuses it.
 set -eu
 
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -79,12 +78,6 @@ done
 project door door.machine.rune && gate door "$tmp/out-door/door.rs" lib
 project lifecycle lifecycle.machine.rune && gate lifecycle "$(ls "$tmp"/out-lifecycle/*.rs | head -1)" lib
 project ledgertests ledger.domain-test.rune && gate ledgertests "$tmp/out-ledgertests/ledgertests.rs" test
-
-# The lifted BCM4 runtime is a tracked exception: report, do not hide.
-if project chunks chunks.domain.rune; then
-  rustfmt --edition 2021 --check "$tmp/out-chunks/chunks.rs" >/dev/null 2>&1 \
-    || echo "  TRACKED chunks: lifted BCM4 runtime is not rustfmt-clean"
-fi
 
 if [ "$failures" -ne 0 ]; then
   echo "FAIL Rust quality gates: $failures violation(s)" >&2

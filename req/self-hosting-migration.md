@@ -11,7 +11,7 @@ with Rune.
 | --- | --- | --- | --- |
 | 1 | Language projection plumbing | `rune weave --target rust --out-dir D X.rune.ir`: native emitter, receipt binding source, IR, and target identities (Oracle L13) | **Done** (`rust-machine-v1`, `make test-projection`); machine IR only, enums plus a total `step` |
 | 2 | Richer FSM to Rust (what `codegen rust` added: signals, rungs, obligations, refusals; about 1.6k lines) | Extend the Weave `rust` target over `machine` IR | Re-home semantic-parity fixtures from `archive/rust/smith/test/` |
-| 3 | Domain artifacts (`domain-rust`, `domain-test-rust`, about 2.4k lines) | Weave `rust` target over `domain` and `domain-test` IR | **Done** (OCaml translation: `rust-domain-v1` for types, ports, functions, codecs, bounded collections, `fold`, byte-chunk intrinsics; and `rust-domain-test-v1` for `domain-test` with digest-verified subject). Next: re-home generic acceptance and hostile `reject-*` fixtures; consumer-owned corpora stay in their own repositories and are never vendored here |
+| 3 | Domain artifacts (`domain-rust`, `domain-test-rust`, about 2.4k lines) | Weave `rust` target over `domain` and `domain-test` IR | **Done** (OCaml translation: `rust-domain-v1` for types, ports, functions, codecs, bounded collections, `fold`; and `rust-domain-test-v1` for `domain-test` with digest-verified subject). Next: re-home generic acceptance and hostile `reject-*` fixtures; consumer-owned corpora stay in their own repositories and are never vendored here |
 | 4 | Other language targets (Erlang, Gleam, Elixir, TypeScript, NIF, Go) | One Weave target each, on demand | Not all need to survive |
 | 5 | Presentation projections and roundtrip | Decide per format; `flow_export` already covers flow graphs | Candidates to drop |
 | 6 | Actor Profile native equivalence | Re-establish against the native Rust target | Restores the asserted equivalence |
@@ -42,13 +42,15 @@ indirection, or ambient `process`/`fs`/`net`/`time`/`env`/`thread`/`io`). Status
 | --- | --- |
 | clippy::all, no allowances, panic-free, closed set | **Enforced** on machine, domain, and test outputs |
 | rustfmt-canonical output | **Tracked ratchet**: the fixed runtime is formatted; expression bodies are not yet. `door` is enforced clean; the rest is reported. Needs a width-aware layout engine that reproduces rustfmt's heuristics (call args 60, struct literal 18, chain 60, if/else 50, line 100) |
-| Lifted BCM4 runtime | **Tracked exception**: dense, not rustfmt/clippy-clean, contains `unwrap` and a `while`; replace with a native, readable runtime |
+| Byte-chunk (BCM4) intrinsic | **Not in the Rust fork**: it belongs to the neutral route (BCM4 Weave, then Invoke and Engrave); the Rust projection refuses it with a typed `UnsupportedConstruct` |
 | RED/USE/golden-signal observation of the projection operation (`req/domain-artifacts.md` instrumentation acceptance) | **Not yet emitted** by Weave: one content-free terminal record (red, use, golden signals, lineage) to an optional `RUNE_OBSERVATIONS` sink; telemetry never decides the outcome |
 
-## Lifted code to replace
+## Direction: AST to AST
 
-`src/ocaml/frontdoor/rust_domain_bcm4_runtime.ml` carries Smith's BCM4 result type and
-receipt/engrave runtime as verbatim Rust text (dense, one statement per line) so the
-byte-chunk intrinsic matches the previously qualified behavior byte for byte. Replace it
-with a readable native emitter, or with a runtime that Rune owns and tests directly,
-once the BCM4 receipt format is specified independently of that text.
+The Rust projections lower typed `.rune.ir` to a Rust AST and a single printer renders it;
+they should not concatenate strings. A small, closed, typed Rust AST (items, types, patterns,
+expressions, attributes) makes the lowering total, keeps type-directed choices (Copy, idioms)
+in one place, and puts every rustfmt layout rule (line 100, call args 60, struct literals 18,
+chains 60, if/else 50) in the printer, where it can be tested against rustfmt on a corpus.
+The fixed codec and bounded-collection runtime stays a rustfmt-formatted, reviewed text block.
+The same shape is the template for the other language targets (Go, Ada/SPARK).

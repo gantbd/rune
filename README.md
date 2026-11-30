@@ -74,7 +74,7 @@ Status uses the closed vocabulary Implemented, Held, and Deferred (Oracle L14):
 | Scry: `.rune` → `.rune.ir` file custody | Implemented |
 | Weave neutral route, BCM4: `.rune.ir` → `.rune.obj` | Implemented |
 | Weave `--target rust` over machine IR: Rust module + receipt (`rust-machine-v1`) | Implemented |
-| Weave `--target rust` over domain IR, slices 1a-1c: types, constants, ports, functions, methods, bounded collections, fold, byte-chunk intrinsics, codecs (`rust-domain-v1`) | Implemented |
+| Weave `--target rust` over domain IR, slices 1a-1b: types, constants, ports, functions, methods, bounded collections, fold, codecs (`rust-domain-v1`) | Implemented |
 | Weave `--target rust` over `domain-test` IR: digest-verified subject plus its cases as Rust tests (`rust-domain-test-v1`) | Implemented |
 | Invoke: finite-input-v1, Actor Profile v1, BCM4 over a `.rune.obj` | Implemented |
 | Engrave: LiteralStatic BCM4 `.rune.obj` → arm64 executable (`--target aarch64-apple-darwin-bcm4-literal-v1`) | Implemented |

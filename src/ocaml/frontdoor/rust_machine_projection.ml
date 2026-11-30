@@ -24,7 +24,7 @@ let refusal_code = function
   | Unsupported_ir_head -> ("UnsupportedIrHead", "rust-target-projects-machines-only")
   | Name_invalid -> ("NameInvalid", "use-legal-state-event-and-machine-names")
   | Name_collision -> ("NameCollision", "use-distinct-names")
-  | Unsupported_construct -> ("UnsupportedConstruct", "slice-excludes-collections-fold-and-intrinsics")
+  | Unsupported_construct -> ("UnsupportedConstruct", "construct-is-outside-the-rust-projection-byte-chunk-intrinsics-use-the-neutral-route")
   | Type_mismatch -> ("TypeMismatch", "fix-the-body-type")
   | Recursive_call -> ("RecursiveCall", "remove-recursion")
   | Subject_mismatch -> ("SubjectDigestMismatch", "update-the-subject-digest-or-restore-the-subject")

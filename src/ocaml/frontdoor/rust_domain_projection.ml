@@ -1,6 +1,6 @@
 (* rust-domain-v1: pure projection of one domain IR to one Rust module.
 
-   An OCaml translation of the retired Smith domain-rust rail (slices 1a to 1c): the same
+   An OCaml translation of the retired Smith domain-rust rail (slices 1a and 1b): the same
    closed algebra, the same resolver, call-graph check, and bidirectional type
    checker, and the same canonical codec law. No I/O or external generator; the same
    IR bytes always yield the same module bytes. Constructs outside the slice refuse
@@ -8,8 +8,6 @@
 
 module Sexp = Sexplib0.Sexp
 module P = Rust_machine_projection
-module BCM = Byte_chunk_materialize_v4
-module R = Rust_domain_bcm4_runtime
 
 let refuse = P.refuse
 let target_id = "rust-domain-v1"
@@ -33,7 +31,6 @@ type ty =
   | BSeq of ty * int
   | BSet of ty * int
   | BMap of ty * ty * int
-  | Bcm4_result
 
 type field = { name : string; ty : ty }
 type cvalue = CU64 of string | CBytes of string
@@ -74,7 +71,6 @@ type expr =
   | Contains of expr * expr
   | Len of expr
   | Fold of expr * string * expr * string * expr  (* collection acc init item body *)
-  | Bcm4 of string * string                       (* embedded IR4 bytes, node identity *)
 
 type func = { owner : string option; fname : string; args : field list; returns : ty; body : expr }
 type codec = { cty : ty; encode : string; decode : string }
@@ -114,7 +110,7 @@ let positive_bound text limit =
 let rec parse_ty = function
   | Sexp.Atom "u8" -> U8 | Sexp.Atom "u16" -> U16 | Sexp.Atom "u32" -> U32
   | Sexp.Atom "u64" -> U64 | Sexp.Atom "bool" -> Bool | Sexp.Atom "unit" -> Unit
-  | Sexp.Atom "ByteChunkMaterializeResultV4" -> Bcm4_result
+  | Sexp.Atom "ByteChunkMaterializeResultV4" -> refuse P.Unsupported_construct
   | Sexp.Atom name -> Named (ident name)
   | Sexp.List [ Sexp.Atom "option"; inner ] -> Option (parse_ty inner)
   | Sexp.List [ Sexp.Atom "result"; ok; err ] -> Result (parse_ty ok, parse_ty err)
@@ -136,21 +132,6 @@ let parse_field head = function
   | Sexp.List [ Sexp.Atom h; Sexp.Atom name; ty ] when String.equal h head ->
       { name = ident name; ty = parse_ty ty }
   | _ -> refuse P.Ir_invalid
-
-(* The lowered byte-chunk node: lowercase hex of U32BE length then IR4, and its sha256. *)
-let parse_bcm4 encoded identity =
-  let bytes = match BCM.of_hex encoded with Ok b -> b | Error _ -> refuse P.Ir_invalid in
-  if String.length bytes < 4 then refuse P.Ir_invalid;
-  let declared =
-    (Char.code bytes.[0] lsl 24) lor (Char.code bytes.[1] lsl 16)
-    lor (Char.code bytes.[2] lsl 8) lor Char.code bytes.[3] in
-  if String.length bytes <> 4 + declared then refuse P.Ir_invalid;
-  let ir4 = String.sub bytes 4 declared in
-  (match BCM.decode_ir4 ir4 with Ok _ -> () | Error _ -> refuse P.Ir_invalid);
-  if String.length identity <> 64 then refuse P.Ir_invalid;
-  let expected = match BCM.of_hex identity with Ok b -> b | Error _ -> refuse P.Ir_invalid in
-  if not (String.equal expected (BCM.node_identity_v4 ir4)) then refuse P.Ir_invalid;
-  Bcm4 (ir4, expected)
 
 let rec parse_expr = function
   | Sexp.List [ Sexp.Atom "arg"; Sexp.Atom n ] -> Arg (ident n)
@@ -216,15 +197,10 @@ let rec parse_expr = function
       [ Sexp.Atom "fold"; c; Sexp.List [ Sexp.Atom "acc"; Sexp.Atom acc; init ];
         Sexp.List [ Sexp.Atom "item"; Sexp.Atom item ]; body ] ->
       Fold (parse_expr c, ident acc, parse_expr init, ident item, parse_expr body)
-  | Sexp.List
-      [ Sexp.Atom "domain-expr"; Sexp.Atom "ByteChunkMaterializeV4";
-        Sexp.List [ Sexp.Atom "static-type"; Sexp.Atom "ByteChunkMaterializeResultV4" ];
-        Sexp.List [ Sexp.Atom "embedded-ir4"; Sexp.List [ Sexp.Atom "hex"; Sexp.Atom encoded ] ];
-        Sexp.List [ Sexp.Atom "node-identity-v4"; Sexp.List [ Sexp.Atom "sha256"; Sexp.Atom identity ] ] ] ->
-      parse_bcm4 encoded identity
   | Sexp.List (Sexp.Atom ("domain-expr" | "byte-chunk-materialize-v4") :: _) ->
-      (* Scry always lowers the intrinsic; any other shape is not canonical IR. *)
-      refuse P.Ir_invalid
+      (* The byte-chunk intrinsic belongs to the neutral route (weave --profile
+         byte-chunk-materialize-v4), not to the Rust projection fork. *)
+      refuse P.Unsupported_construct
   | _ -> refuse P.Ir_invalid
 
 let clause name items =
@@ -318,19 +294,13 @@ let rec type_refs names ports = function
   | Array (t, _) | BSeq (t, _) | BSet (t, _) -> type_refs names ports t
   | BMap (k, v, _) -> type_refs names ports k; type_refs names ports v
   | Effect p -> if not (List.mem p ports) then refuse P.Ir_invalid
-  | U8 | U16 | U32 | U64 | Bool | Unit | Bcm4_result -> ()
+  | U8 | U16 | U32 | U64 | Bool | Unit -> ()
 
 let function_key f = match f.owner with None -> f.fname | Some o -> o ^ "::" ^ f.fname
 
-let rec mentions_bcm4_ty = function
-  | Bcm4_result -> true
-  | Option t | Array (t, _) | BSeq (t, _) | BSet (t, _) -> mentions_bcm4_ty t
-  | Result (a, b) | Pair (a, b) | BMap (a, b, _) -> mentions_bcm4_ty a || mentions_bcm4_ty b
-  | U8 | U16 | U32 | U64 | Bool | Unit | Named _ | Effect _ -> false
-
-(* Direct children of an expression, used to find nested byte-chunk intrinsics. *)
+(* Direct children of an expression. *)
 let children = function
-  | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty | Bcm4 _ -> []
+  | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty -> []
   | Construct (_, fs) -> List.map snd fs
   | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e -> [ e ]
   | Variant (_, _, e) -> Option.to_list e
@@ -343,7 +313,6 @@ let children = function
   | Call (_, args) | Call_method (_, _, args) | Request (_, _, args) -> args
   | Fold (c, _, init, _, body) -> [ c; init; body ]
 
-let rec mentions_bcm4 e = (match e with Bcm4 _ -> true | _ -> false) || List.exists mentions_bcm4 (children e)
 
 let validate d =
   if List.length d.decls > max_declarations then refuse P.Bound_exceeded;
@@ -358,24 +327,6 @@ let validate d =
      @ List.concat_map (fun c -> [ c.encode; c.decode ]) d.codecs);
   unique `Name (List.map function_key d.funcs);
   let refs = type_refs type_names port_names in
-  (* The byte-chunk result type has no codec and no constructor: it may appear only in
-     function and method signatures, and the intrinsic only as a complete body. *)
-  let no_bcm4 t = if mentions_bcm4_ty t then refuse P.Unsupported_construct in
-  List.iter
-    (function
-      | Newtype (_, t) | Constant (_, t, _) -> no_bcm4 t
-      | Fixed _ -> ()
-      | Record (_, fs) -> List.iter (fun (f : field) -> no_bcm4 f.ty) fs
-      | Enum (_, vs) -> List.iter (fun (_, t) -> Option.iter no_bcm4 t) vs)
-    d.decls;
-  List.iter (fun p -> List.iter (fun m -> List.iter (fun (a : field) -> no_bcm4 a.ty) m.margs) p.methods) d.ports;
-  List.iter (fun c -> no_bcm4 c.cty) d.codecs;
-  List.iter
-    (fun f ->
-      match f.body with
-      | Bcm4 _ -> ()
-      | e -> if mentions_bcm4 e then refuse P.Ir_invalid)
-    d.funcs;
   List.iter
     (function
       | Newtype (_, t) -> refs t
@@ -414,7 +365,7 @@ let check_call_graph d =
   let rec calls acc = function
     | Call (n, args) -> List.fold_left calls (n :: acc) args
     | Call_method (o, n, args) -> List.fold_left calls ((o ^ "::" ^ n) :: acc) args
-    | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty | Bcm4 _ -> acc
+    | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty -> acc
     | Construct (_, fs) -> List.fold_left (fun a (_, e) -> calls a e) acc fs
     | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e ->
         calls acc e
@@ -543,7 +494,6 @@ and infer d env e =
                  | None -> refuse P.Ir_invalid)
             | None -> refuse P.Type_mismatch)
        | _ -> refuse P.Type_mismatch)
-  | Bcm4 _ -> Bcm4_result
   | Some_ x -> Option (infer d env x)
   | If (c, y, n) -> check d env Bool c; let t = infer d env y in check d env t n; t
   | Let (name, v, body) -> let vt = infer d env v in infer d (bind env name vt) body
@@ -648,7 +598,6 @@ let rec rust_ty = function
   | Array (t, n) -> Printf.sprintf "[%s; %d]" (rust_ty t) n
   | Pair (a, b) -> Printf.sprintf "(%s, %s)" (rust_ty a) (rust_ty b)
   | Effect p -> p ^ "Request"
-  | Bcm4_result -> "ByteChunkMaterializeResultV4"
   | BSeq (t, n) -> Printf.sprintf "BoundedSeq<%s, %d>" (rust_ty t) n
   | BSet (t, n) -> Printf.sprintf "BoundedSet<%s, %d>" (rust_ty t) n
   | BMap (k, v, n) -> Printf.sprintf "BoundedMap<%s, %s, %d>" (rust_ty k) (rust_ty v) n
@@ -667,7 +616,7 @@ let rec is_copy d = function
   | Option t | Array (t, _) -> is_copy d t
   | Result (a, b) | Pair (a, b) -> is_copy d a && is_copy d b
   | Effect p -> port_is_copy d p
-  | BSeq _ | BSet _ | BMap _ | Bcm4_result -> false
+  | BSeq _ | BSet _ | BMap _ -> false
 
 and named_is_copy d n =
   match
@@ -820,11 +769,6 @@ and rx d env e : string * int =
       ( Printf.sprintf "%s.iter().cloned().fold(%s, |%s, %s| %s)" (place d env c) (str d env init)
           acc item (str d env' body),
         10 )
-  | Bcm4 (ir4, identity) ->
-      let list bytes =
-        String.concat ", " (List.init (String.length bytes) (fun i -> string_of_int (Char.code bytes.[i])))
-      in
-      (Printf.sprintf "ByteChunkMaterializeResultV4::from_ir4(&[%s], [%s])" (list ir4) (list identity), 10)
 
 (* Function bodies: leading lets become statements, anything else is the tail expression. *)
 let rec body_lines d env e =
@@ -1254,11 +1198,6 @@ let render d ~ir_sha =
   Buffer.add_string b (const_str "TYPED_IR_SHA256" ("sha256:" ^ ir_sha));
   Buffer.add_string b (const_str "GENERATOR" generator);
   add "\n";
-  if List.exists (fun f -> match f.body with Bcm4 _ -> true | _ -> false) d.funcs then begin
-    Buffer.add_string b R.result_preamble;
-    Buffer.add_string b R.engrave_runtime;
-    Buffer.add_string b "\n"
-  end;
   let rstrip text =
     let n = ref (String.length text) in
     while !n > 0 && text.[!n - 1] = '\n' do decr n done;

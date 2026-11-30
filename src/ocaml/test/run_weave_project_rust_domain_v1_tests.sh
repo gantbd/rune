@@ -14,7 +14,7 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
 
-cp "$fixtures/ledger.domain.rune" "$fixtures/kitchen.domain.rune" "$fixtures/bags.domain.rune" "$fixtures/chunks.domain.rune" "$fixtures/ledger.domain-test.rune" "$tmp/"
+cp "$fixtures/ledger.domain.rune" "$fixtures/kitchen.domain.rune" "$fixtures/bags.domain.rune" "$fixtures/ledger.domain-test.rune" "$tmp/"
 
 # --- source route publishes exactly module and receipt, bound to the exact IR
 "$rune" weave --target rust --out-dir "$tmp/ledger" "$tmp/ledger.domain.rune" >"$tmp/o" 2>"$tmp/e"
@@ -190,41 +190,6 @@ fn main() {
 EOF
 (cd "$tmp" && rustc --edition 2021 -D warnings --extern gen=libgen_bags.rlib bags_main.rs -o bags_bin && ./bags_bin)
 
-# --- chunks: byte-chunk intrinsics reuse the verbatim BCM4 runtime; IR4 and identity are
-# checked against bytes and a sha256 computed here, independently of Scry and the emitter
-"$rune" weave --target rust --out-dir "$tmp/chunks" "$tmp/chunks.domain.rune"
-(cd "$tmp" && rustc --edition 2021 --crate-type lib -D warnings --crate-name gen chunks/chunks.rs -o libgen_chunks.rlib)
-rust_bytes() { od -An -v -tu1 | tr -s ' \n' ' ' | sed 's/^ //; s/ $//; s/ /, /g'; }
-lit_ir4=$(printf 'RBCMIR04\000\004BCM4\000\000\000\000\002\n\013')
-lit_id=$(printf 'RBCMIR04\000\004BCM4\000\000\000\000\002\n\013' | shasum -a 256 | cut -c1-64)
-id_array=$(printf '%s' "$lit_id" | sed 's/../0x&,/g; s/,$//')
-empty_len=$(printf 'RBCMIR04\000\004BCM4\000\000\000\000\000' | wc -c | tr -d ' ')
-cat >"$tmp/chunks_main.rs" <<EOF
-use gen::chunks::*;
-fn main() {
-    let lit = literal_chunk();
-    let expected_ir4: Vec<u8> = vec![$(printf 'RBCMIR04\000\004BCM4\000\000\000\000\002\n\013' | rust_bytes)];
-    assert_eq!(lit.ir4(), &expected_ir4[..]);
-    assert_eq!(lit.node_identity(), [$id_array]);
-    // A literal takes no binding; its receipt ends with the materialized bytes.
-    let receipt = lit.engrave(None).unwrap();
-    assert_eq!(&receipt[..8], b"RBCMRC04");
-    assert_eq!(&receipt[receipt.len() - 2..], &[10u8, 11][..]);
-    assert_eq!(lit.engrave(Some(&[1u8][..])), Err(ByteChunkMaterializeBindingRefusalV4::SurplusBinding));
-    // An empty literal is 19 bytes of IR4.
-    assert_eq!(empty_chunk().ir4().len(), $empty_len);
-    // A resource slice needs its binding and is 71 bytes of IR4.
-    let slice = slice_chunk();
-    assert_eq!(slice.ir4().len(), 71);
-    assert_eq!(slice.engrave(None), Err(ByteChunkMaterializeBindingRefusalV4::MissingBinding));
-    // Selection between chunks goes through ordinary calls.
-    assert_eq!(pick(true), literal_chunk());
-    assert_eq!(pick(false), empty_chunk());
-    assert_ne!(pick(true), pick(false));
-}
-EOF
-(cd "$tmp" && rustc --edition 2021 -D warnings --extern gen=libgen_chunks.rlib chunks_main.rs -o chunks_bin && ./chunks_bin)
-
 mkdomain() {
   printf '(domain D\n  (version 1)\n  (module d)\n  (types %s)\n  (ports)\n  (functions %s)\n  (codecs))\n' "$2" "$3" >"$tmp/$1.domain.rune"
 }
@@ -311,8 +276,12 @@ refuse() {
   echo "  ok refused $label ($code)"
 }
 F='(newtype C u64)'
+# The byte-chunk intrinsic is the neutral route's (weave --profile byte-chunk-materialize-v4), not the Rust fork's.
 mkdomain bcm4field '(record R (field c ByteChunkMaterializeResultV4))' ''
-refuse byte-chunk-type-in-record UnsupportedConstruct bcm4field.domain.rune
+refuse byte-chunk-type UnsupportedConstruct bcm4field.domain.rune
+mkdomain bcm4body "$F" '(function f (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex "0a0b")))))'
+refuse byte-chunk-intrinsic UnsupportedConstruct bcm4body.domain.rune
+grep -q 'byte-chunk-intrinsics-use-the-neutral-route' "$tmp/e"
 mkdomain array64 '(record R (field xs (array u64 4)))' ''
 refuse non-u8-array UnsupportedConstruct array64.domain.rune
 mkdomain lenscalar "$F" '(function f (args (arg x u64)) (returns u64) (body (len (arg x))))'

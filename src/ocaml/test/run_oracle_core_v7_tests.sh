@@ -12,7 +12,7 @@ authority="$root/fsm/rune-oracle-core-v7.grounding.rune"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-authority_sha=841efc26fe83f9d4161461522f07fe611bc568d927d0118b2ef07b6cad4ec81c
+authority_sha=0e7612c13e657173851c19da77abd4a63c9dc114eb20f8440367c1e2634a6f15
 tool_authority=b3a6d5b63a762f545a5b70731b14f26b0b8df7ec
 scry_source_sha=cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19
 
@@ -47,7 +47,7 @@ grep -q 'MissingObjectEngraveImplementation' "$tmp/human.out"
 grep -q '^L02 direction is not capability' "$tmp/human.out"
 grep -q '^L14 current DEV status uses Implemented Held and Deferred' "$tmp/human.out"
 grep -q 'Engrave of a LiteralStatic BCM4 object to a native arm64 executable' "$tmp/human.out"
-grep -q 'Weave target rust over machine IR (rust-machine-v1) and over domain IR slices 1a to 1c (rust-domain-v1' "$tmp/human.out"
+grep -q 'Weave target rust over machine IR (rust-machine-v1) and over domain IR slices 1a and 1b (rust-domain-v1' "$tmp/human.out"
 grep -q 'over domain-test IR (rust-domain-test-v1' "$tmp/human.out"
 
 human_length=$(wc -c <"$tmp/human.out" | tr -d ' ')
@@ -61,7 +61,7 @@ cmp "$tmp/human.err" "$tmp/human.expected.err"
 "$scry" "$authority" >"$tmp/oracle.ir" 2>"$tmp/oracle.scry.err"
 test ! -s "$tmp/oracle.scry.err"
 test "$(shasum -a 256 "$tmp/oracle.ir" | awk '{print $1}')" = \
-  a16b4046b13343f53f3ab756447cb9458a23eeb625690179a901028abd05a2fa
+  569168d5f9a28e9ca76fb6a13a262c270f84212c7be39f5a008b460974601e04
 
 set +e
 "$rune" oracle --format json >"$tmp/unsupported.out" 2>"$tmp/unsupported.err"
