@@ -54,6 +54,7 @@ let route_of phase arguments =
       (match value_after "--target", value_after "--profile" with
        | Some "rust", _ -> "target-rust"
        | _, Some "byte-chunk-materialize-v4" -> "profile-byte-chunk-materialize-v4"
+       | _, Some "machine-kernel-v1" -> "profile-machine-kernel-v1"
        | _ -> "other")
   | "engrave" ->
       (match value_after "--target" with

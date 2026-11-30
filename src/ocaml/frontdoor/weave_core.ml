@@ -247,6 +247,7 @@ let atomic_publish path bytes =
 
 type receipt_context = {
   tool : string;
+  profile : string;
   source : string;
   typed_ir : string;
   payload : string;
@@ -256,7 +257,7 @@ type receipt_context = {
 }
 
 let initial_context tool =
-  { tool; source = empty_digest; typed_ir = empty_digest; payload = empty_digest;
+  { tool; profile = profile_digest; source = empty_digest; typed_ir = empty_digest; payload = empty_digest;
     fabric = empty_digest; work_used = 0L; memory_used = 0L }
 
 let tool_context = function
@@ -269,7 +270,7 @@ let encode_receipt context ~result ~ordinal ~status ~stdout_bytes =
   add_u16 buffer 1;
   List.iter (Buffer.add_string buffer)
     [ context.tool; empty_digest; empty_digest; context.source; context.typed_ir;
-      lifecycle_digest; profile_digest; context.payload; context.fabric ];
+      lifecycle_digest; context.profile; context.payload; context.fabric ];
   add_u64 buffer work_ceiling;
   add_u64 buffer context.work_used;
   add_u64 buffer memory_ceiling;

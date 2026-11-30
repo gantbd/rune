@@ -242,14 +242,19 @@ let weave_to_path ~profile ~entry ir destination =
   let scratch = scratch_path destination in
   let cleanup () = try Sys.remove scratch with _ -> () in
   Fun.protect ~finally:cleanup (fun () ->
+      let arguments = [ "--profile"; profile; "--entry"; entry; "-o"; scratch; ir ] in
       let phase =
-        Weave_core.execute
-          [ "--profile"; profile; "--entry"; entry; "-o"; scratch; ir ]
+        if String.equal profile Machine_kernel.profile_id then Machine_kernel.execute arguments
+        else Weave_core.execute arguments
       in
       if phase.status <> 0 then
         stop ~stdout_bytes:phase.stdout_bytes ~stderr_bytes:phase.stderr_bytes phase.status;
-      let object_bytes = read "weave" ~maximum:Weave_core.max_object scratch in
-      publish_or_reuse "weave" ~maximum:Weave_core.max_object destination object_bytes;
+      let maximum =
+        if String.equal profile Machine_kernel.profile_id then Machine_kernel.max_object
+        else Weave_core.max_object
+      in
+      let object_bytes = read "weave" ~maximum scratch in
+      publish_or_reuse "weave" ~maximum destination object_bytes;
       phase.stderr_bytes)
 
 let parse_scry = function

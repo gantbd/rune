@@ -1,7 +1,7 @@
 (library
  (name rune_frontdoor_core)
  (wrapped false)
- (modules oracle_core observation weave_core program_resource_constructor bounded_transducer_executor rust_h4_evaluator native_literal_core rust_machine_projection rust_domain_projection composition_core)
+ (modules oracle_core observation weave_core machine_kernel program_resource_constructor bounded_transducer_executor rust_h4_evaluator native_literal_core rust_machine_projection rust_domain_projection composition_core)
  (libraries unix parsexp sexplib0 finite_input_p1_lib rune_custody))
 
 ; Canonical Rune tool front door. This separate build unit deliberately leaves
@@ -15,3 +15,8 @@
  (name weave_core_test)
  (modules weave_core_test)
  (libraries rune_frontdoor_core finite_input_p1_lib))
+
+(test
+ (name machine_kernel_test)
+ (modules machine_kernel_test)
+ (libraries rune_frontdoor_core parsexp sexplib0))
