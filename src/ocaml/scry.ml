@@ -3087,6 +3087,14 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
     | Sexp.List [ Sexp.Atom "arg"; Sexp.Atom _ ] -> true
     | Sexp.List [ Sexp.Atom "bool"; Sexp.Atom ("true" | "false") ] -> true
     | Sexp.List [ Sexp.Atom "u64"; Sexp.Atom n ] -> (try ignore (Int64.of_string n); true with Failure _ -> false)
+    | Sexp.List [ Sexp.Atom ("u8" | "u16" | "u32"); Sexp.Atom n ] ->
+      n <> "" && String.length n <= 10 && String.for_all (function '0'..'9' -> true | _ -> false) n
+    | Sexp.List [ Sexp.Atom ("wrap-add" | "wrap-sub" | "wrap-mul" | "bit-and" | "bit-or" | "bit-xor"); a; b ] ->
+      valid_expr a && valid_expr b
+    | Sexp.List [ Sexp.Atom "bit-not"; a ] -> valid_expr a
+    | Sexp.List [ Sexp.Atom ("shl" | "shr" | "rotl" | "rotr"); a; Sexp.Atom n ] ->
+      n <> "" && String.length n <= 2 && String.for_all (function '0'..'9' -> true | _ -> false) n && valid_expr a
+    | Sexp.List [ Sexp.Atom "cast"; ty; a ] -> valid_type ty && valid_expr a
     | Sexp.List (Sexp.Atom "construct" :: Sexp.Atom _ :: fields) ->
       fields <> [] && List.for_all (function Sexp.List [ Sexp.Atom "field"; Sexp.Atom _; e ] -> valid_expr e | _ -> false) fields
     | Sexp.List [ Sexp.Atom "get"; e; Sexp.Atom _ ] -> valid_expr e
@@ -3265,7 +3273,9 @@ let validate_domain_test (s : Sexp.t) : (unit, error list) result =
   in
   let valid_test_expr = function
     | Sexp.List (Sexp.Atom head :: rest) when List.mem head
-        [ "arg"; "bool"; "u64"; "construct"; "get"; "variant"; "eq"; "and"; "or"; "not";
+        [ "arg"; "bool"; "u64"; "u8"; "u16"; "u32"; "wrap-add"; "wrap-sub"; "wrap-mul"; "bit-and"; "bit-or";
+          "bit-xor"; "bit-not"; "shl"; "shr"; "rotl"; "rotr"; "cast";
+          "construct"; "get"; "variant"; "eq"; "and"; "or"; "not";
           "checked-add"; "checked-sub"; "lt"; "le"; "gt"; "ge"; "some"; "none"; "ok"; "err"; "pair"; "first"; "second";
           "if"; "let"; "call"; "call-method"; "request"; "empty"; "seq-push"; "set-insert"; "set-remove";
           "map-insert"; "map-get"; "map-remove"; "contains"; "len"; "fold"; "match" ] ->

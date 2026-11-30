@@ -48,7 +48,7 @@ let variants d = function
 
 let rec words_in d seen ty =
   match ty with
-  | R.U64 | R.Bool -> 1
+  | R.U8 | R.U16 | R.U32 | R.U64 | R.Bool -> 1
   | R.Named n ->
       if List.mem n seen then fail P.Unsupported_construct;
       let seen = n :: seen in
@@ -70,7 +70,10 @@ let words d ty = words_in d [] ty
 let cells d ty = (words d ty + 1) / 2
 
 let is_scalar d ty =
-  match ty with R.U64 | R.Bool -> true | R.Named n -> R.find_newtype d n = Some R.U64 | _ -> false
+  match ty with
+  | R.U8 | R.U16 | R.U32 | R.U64 | R.Bool -> true
+  | R.Named n -> R.find_newtype d n = Some R.U64
+  | _ -> false
 
 let field_offset d record name =
   match R.find_record d record with
@@ -163,6 +166,13 @@ let zero g ~dst ~n =
 let store_imm g ~dst value =
   load_imm g 0 value; frame_addr g 3 dst; word g (A.str_off ~rt:0 ~rn:3 ~imm:0)
 
+(* a value of a narrow integer type is held zero extended in a 64 bit word *)
+let mask g = function
+  | R.U8 -> word g (A.and_ff ~rd:0 ~rn:0)
+  | R.U16 -> word g (A.and_ffff ~rd:0 ~rn:0)
+  | R.U32 -> word g (A.mov_ww ~rd:0 ~rm:0)
+  | _ -> ()
+
 let call_got g slot =
   g.got_sites <- (g.pos, slot) :: g.got_sites;
   word g (A.adrp_placeholder ~rd:16);
@@ -203,8 +213,57 @@ let rec gen_expr g d env ty e =
       if not (is_scalar d t) then fail P.Unsupported_construct;
       sub t a; sub t b; pop2 g;
       word g (A.cmp_reg ~rn:0 ~rm:2); word g (A.cset ~rd:0 ~cond:A.eq); push_x0 g
+  | R.Int_ (_, v) -> load_imm g 0 (u64_of v); push_x0 g
+  | R.Arith (op, a, b) ->
+      let t = R.infer d (env_types env) e in
+      sub t a; sub t b; pop2 g;
+      (match op with
+       | "wrapping_add" -> word g (A.adds ~rd:0 ~rn:0 ~rm:2)
+       | "wrapping_sub" -> word g (A.subs ~rd:0 ~rn:0 ~rm:2)
+       | _ -> word g (A.mul ~rd:0 ~rn:0 ~rm:2));
+      mask g t; push_x0 g
+  | R.Bitop (op, a, b) ->
+      let t = R.infer d (env_types env) e in
+      sub t a; sub t b; pop2 g;
+      (match op with
+       | "&" -> word g (A.and_ ~rd:0 ~rn:0 ~rm:2)
+       | "|" -> word g (A.orr ~rd:0 ~rn:0 ~rm:2)
+       | _ -> word g (A.eor_reg ~rd:0 ~rn:0 ~rm:2));
+      push_x0 g
+  | R.Bitnot a ->
+      let t = R.infer d (env_types env) e in
+      sub t a;
+      word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0); word g (A.mvn ~rd:0 ~rm:0); mask g t;
+      word g (A.str_off ~rt:0 ~rn:31 ~imm:0)
+  | R.Shift (op, a, n) ->
+      let t = R.infer d (env_types env) e in
+      sub t a;
+      word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0);
+      let bits = match t with R.U8 -> 8 | R.U16 -> 16 | R.U32 -> 32 | _ -> 64 in
+      (match op with
+       | "shl" -> word g (A.lsl_imm ~rd:0 ~rn:0 ~amount:n); mask g t
+       | "shr" -> word g (A.lsr_imm ~rd:0 ~rn:0 ~amount:n)
+       | _ ->
+           (* a rotation of a zero extended value by a constant: (x >> r) | (x << (bits - r)) *)
+           let r = if String.equal op "rotr" then n else (bits - n) mod bits in
+           if r <> 0 then
+             if bits = 64 then word g (A.ror_imm ~rd:0 ~rn:0 ~amount:r)
+             else begin
+               word g (A.mov ~rd:2 ~rm:0);
+               word g (A.lsr_imm ~rd:0 ~rn:0 ~amount:r);
+               word g (A.lsl_imm ~rd:2 ~rn:2 ~amount:(bits - r));
+               word g (A.orr ~rd:0 ~rn:0 ~rm:2);
+               mask g t
+             end);
+      word g (A.str_off ~rt:0 ~rn:31 ~imm:0)
+  | R.Cast (t, a) ->
+      let from = R.infer d (env_types env) a in
+      sub from a;
+      word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0); mask g t;
+      word g (A.str_off ~rt:0 ~rn:31 ~imm:0)
   | R.Order (op, a, b) ->
-      sub R.U64 a; sub R.U64 b; pop2 g;
+      let t = R.infer d (env_types env) a in
+      sub t a; sub t b; pop2 g;
       word g (A.cmp_reg ~rn:0 ~rm:2);
       let cond = match op with "<" -> A.lo | "<=" -> A.ls | ">" -> A.hi | _ -> A.hs in
       word g (A.cset ~rd:0 ~cond); push_x0 g
@@ -389,6 +448,10 @@ let buffer = 528
 let rec validate g d ty ~off =
   match ty with
   | R.U64 -> ()
+  | R.U8 | R.U16 | R.U32 ->
+      let maximum = match ty with R.U8 -> 255L | R.U16 -> 65535L | _ -> 4294967295L in
+      frame_addr g 2 off; word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
+      load_imm g 1 maximum; word g (A.cmp_reg ~rn:0 ~rm:1); emit g (A.Bcond (A.hi, "bad"))
   | R.Bool ->
       frame_addr g 2 off; word g (A.ldr_off ~rt:0 ~rn:2 ~imm:0);
       word g (A.cmp_imm ~rn:0 ~imm:1); emit g (A.Bcond (A.hi, "bad"))
@@ -549,9 +612,9 @@ let image ~domain ~object_sha ~fsm_digest =
 (* sha256 of fsm/rune-weave-domain-native-v1.machine.rune and of
    fsm/rune-engrave-domain-native-v1.machine.rune; tests recompute both. *)
 let profile_digest_hex =
-  "3a970013305d45724df8bafa8fbbca517cd290ce68690cba475010bbc2314174"
+  "3ec7998c783ff2686c4a64ea8b47258bd2109eebe90086a394906533e0c0305a"
 let engrave_digest_hex =
-  "43c359f3ae6a7617de1e092ca8307ffa9060ad8bf64582625eade55013e66759"
+  "d3294f778976252868dd861a48ff796a541541c48b0ea60701ff0bbc97d75b98"
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 let engrave_digest = Weave_core.digest_of_hex engrave_digest_hex
 

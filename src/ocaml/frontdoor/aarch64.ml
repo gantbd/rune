@@ -48,6 +48,20 @@ let strh_off ~rt ~rn ~imm =
   w (0x79000000 lor ((imm / 2) lsl 10) lor (reg rn lsl 5) lor reg rt)
 let and_7f ~rd ~rn = w (0x92401800 lor (reg rn lsl 5) lor reg rd)
 let eor_reg ~rd ~rn ~rm = w (0xCA000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let and_ff ~rd ~rn = w (0x92401C00 lor (reg rn lsl 5) lor reg rd)
+let and_ffff ~rd ~rn = w (0x92403C00 lor (reg rn lsl 5) lor reg rd)
+let mov_ww ~rd ~rm = w (0x2A0003E0 lor (reg rm lsl 16) lor reg rd)
+let mul ~rd ~rn ~rm = w (0x9B007C00 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let mvn ~rd ~rm = w (0xAA2003E0 lor (reg rm lsl 16) lor reg rd)
+let lsl_imm ~rd ~rn ~amount =
+  if amount < 0 || amount > 63 then invalid_arg "shift";
+  w (0xD3400000 lor (((64 - amount) land 63) lsl 16) lor ((63 - amount) lsl 10) lor (reg rn lsl 5) lor reg rd)
+let lsr_imm ~rd ~rn ~amount =
+  if amount < 0 || amount > 63 then invalid_arg "shift";
+  w (0xD340FC00 lor (amount lsl 16) lor (reg rn lsl 5) lor reg rd)
+let ror_imm ~rd ~rn ~amount =
+  if amount < 0 || amount > 63 then invalid_arg "rotate";
+  w (0x93C00000 lor (reg rn lsl 16) lor (amount lsl 10) lor (reg rn lsl 5) lor reg rd)
 let and_one ~rd ~rn = w (0x92400000 lor (reg rn lsl 5) lor reg rd)
 let rev ~rd ~rn = w (0xDAC00C00 lor (reg rn lsl 5) lor reg rd)
 
