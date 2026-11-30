@@ -5,7 +5,7 @@
 
    rust-domain-v1: pure projection of one domain IR to one Rust module.
 
-   An OCaml translation of the retired Smith domain-rust rail (slice 1a): the same
+   An OCaml translation of the retired Smith domain-rust rail (slices 1a and 1b): the same
    closed algebra, the same resolver, call-graph check, and bidirectional type
    checker, and the same canonical codec law. No I/O or external generator; the same
    IR bytes always yield the same module bytes. Constructs outside the slice refuse
@@ -33,6 +33,9 @@ type ty =
   | Array of ty * int
   | Pair of ty * ty
   | Effect of string
+  | BSeq of ty * int
+  | BSet of ty * int
+  | BMap of ty * ty * int
 
 type field = { name : string; ty : ty }
 type cvalue = CU64 of string | CBytes of string
@@ -63,6 +66,16 @@ type expr =
   | Call_method of string * string * expr list
   | Request of string * string * expr list
   | Some_ of expr | None_ | Ok_ of expr | Err_ of expr
+  | Empty
+  | Seq_push of expr * expr
+  | Set_insert of expr * expr
+  | Set_remove of expr * expr
+  | Map_insert of expr * expr * expr
+  | Map_get of expr * expr
+  | Map_remove of expr * expr
+  | Contains of expr * expr
+  | Len of expr
+  | Fold of expr * string * expr * string * expr  (* collection acc init item body *)
 
 type func = { owner : string option; fname : string; args : field list; returns : ty; body : expr }
 type codec = { cty : ty; encode : string; decode : string }
@@ -111,8 +124,12 @@ let rec parse_ty = function
       (match parse_ty inner with
        | U8 -> Array (U8, positive_bound bound 1_048_576)
        | _ -> refuse P.Unsupported_construct)
-  | Sexp.List (Sexp.Atom ("bounded-seq" | "bounded-set" | "bounded-map") :: _) ->
-      refuse P.Unsupported_construct
+  | Sexp.List [ Sexp.Atom "bounded-seq"; inner; Sexp.Atom bound ] ->
+      BSeq (parse_ty inner, positive_bound bound 65_536)
+  | Sexp.List [ Sexp.Atom "bounded-set"; inner; Sexp.Atom bound ] ->
+      BSet (parse_ty inner, positive_bound bound 65_536)
+  | Sexp.List [ Sexp.Atom "bounded-map"; key; value; Sexp.Atom bound ] ->
+      BMap (parse_ty key, parse_ty value, positive_bound bound 65_536)
   | Sexp.List _ -> refuse P.Ir_invalid
 
 let parse_field head = function
@@ -171,11 +188,22 @@ let rec parse_expr = function
   | Sexp.List [ Sexp.Atom "none" ] -> None_
   | Sexp.List [ Sexp.Atom "ok"; e ] -> Ok_ (parse_expr e)
   | Sexp.List [ Sexp.Atom "err"; e ] -> Err_ (parse_expr e)
+  | Sexp.List [ Sexp.Atom "empty" ] -> Empty
+  | Sexp.List [ Sexp.Atom "seq-push"; c; v ] -> Seq_push (parse_expr c, parse_expr v)
+  | Sexp.List [ Sexp.Atom "set-insert"; c; v ] -> Set_insert (parse_expr c, parse_expr v)
+  | Sexp.List [ Sexp.Atom "set-remove"; c; v ] -> Set_remove (parse_expr c, parse_expr v)
+  | Sexp.List [ Sexp.Atom "map-insert"; c; k; v ] -> Map_insert (parse_expr c, parse_expr k, parse_expr v)
+  | Sexp.List [ Sexp.Atom "map-get"; c; k ] -> Map_get (parse_expr c, parse_expr k)
+  | Sexp.List [ Sexp.Atom "map-remove"; c; k ] -> Map_remove (parse_expr c, parse_expr k)
+  | Sexp.List [ Sexp.Atom "contains"; c; v ] -> Contains (parse_expr c, parse_expr v)
+  | Sexp.List [ Sexp.Atom "len"; c ] -> Len (parse_expr c)
   | Sexp.List
-      (Sexp.Atom
-         ( "empty" | "seq-push" | "set-insert" | "set-remove" | "map-insert" | "map-get"
-         | "map-remove" | "contains" | "len" | "fold" | "byte-chunk-materialize-v4" )
-       :: _) -> refuse P.Unsupported_construct
+      [ Sexp.Atom "fold"; c; Sexp.List [ Sexp.Atom "acc"; Sexp.Atom acc; init ];
+        Sexp.List [ Sexp.Atom "item"; Sexp.Atom item ]; body ] ->
+      Fold (parse_expr c, ident acc, parse_expr init, ident item, parse_expr body)
+  | Sexp.List (Sexp.Atom ("byte-chunk-materialize-v4" | "domain-expr") :: _) ->
+      (* Scry lowers the byte-chunk intrinsic to a domain-expr node in IR. *)
+      refuse P.Unsupported_construct
   | _ -> refuse P.Ir_invalid
 
 let clause name items =
@@ -266,7 +294,8 @@ let rec type_refs names ports = function
   | Named n -> if not (List.mem n names) then refuse P.Ir_invalid
   | Option t -> type_refs names ports t
   | Result (a, b) | Pair (a, b) -> type_refs names ports a; type_refs names ports b
-  | Array (t, _) -> type_refs names ports t
+  | Array (t, _) | BSeq (t, _) | BSet (t, _) -> type_refs names ports t
+  | BMap (k, v, _) -> type_refs names ports k; type_refs names ports v
   | Effect p -> if not (List.mem p ports) then refuse P.Ir_invalid
   | U8 | U16 | U32 | U64 | Bool | Unit -> ()
 
@@ -323,13 +352,16 @@ let check_call_graph d =
   let rec calls acc = function
     | Call (n, args) -> List.fold_left calls (n :: acc) args
     | Call_method (o, n, args) -> List.fold_left calls ((o ^ "::" ^ n) :: acc) args
-    | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ -> acc
+    | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty -> acc
     | Construct (_, fs) -> List.fold_left (fun a (_, e) -> calls a e) acc fs
-    | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e ->
+    | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e ->
         calls acc e
     | Variant (_, _, e) -> (match e with Some e -> calls acc e | None -> acc)
-    | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b) ->
-        calls (calls acc a) b
+    | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b)
+    | Seq_push (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
+    | Map_remove (a, b) | Contains (a, b) -> calls (calls acc a) b
+    | Map_insert (a, b, c) -> calls (calls (calls acc a) b) c
+    | Fold (c, _, init, _, body) -> calls (calls (calls acc c) init) body
     | And es | Or es -> List.fold_left calls acc es
     | If (c, y, n) -> calls (calls (calls acc c) y) n
     | Match (s, cases) -> List.fold_left (fun a (_, _, b) -> calls a b) (calls acc s) cases
@@ -366,6 +398,8 @@ let rec check d env expected e =
     | Some_ x ->
         (match expected with Option inner -> check d env inner x; expected | _ -> refuse P.Type_mismatch)
     | None_ -> (match expected with Option _ -> expected | _ -> refuse P.Type_mismatch)
+    | Empty ->
+        (match expected with BSeq _ | BSet _ | BMap _ -> expected | _ -> refuse P.Type_mismatch)
     | Ok_ x ->
         (match expected with Result (ok, _) -> check d env ok x; expected | _ -> refuse P.Type_mismatch)
     | Err_ x ->
@@ -465,7 +499,49 @@ and infer d env e =
       if List.length m.margs <> List.length args then refuse P.Ir_invalid;
       List.iter2 (fun (p : field) a -> check d env p.ty a) m.margs args;
       Effect port
-  | None_ | Ok_ _ | Err_ _ | Match (_, []) -> refuse P.Type_mismatch
+  | Seq_push (c, v) ->
+      (match infer d env c with
+       | BSeq (item, _) as t -> check d env item v; Option t
+       | _ -> refuse P.Type_mismatch)
+  | Set_insert (c, v) ->
+      (match infer d env c with
+       | BSet (item, _) as t -> check d env item v; Option t
+       | _ -> refuse P.Type_mismatch)
+  | Set_remove (c, v) ->
+      (match infer d env c with
+       | BSet (item, _) as t -> check d env item v; t
+       | _ -> refuse P.Type_mismatch)
+  | Map_insert (c, k, v) ->
+      (match infer d env c with
+       | BMap (kt, vt, _) as t -> check d env kt k; check d env vt v; Option t
+       | _ -> refuse P.Type_mismatch)
+  | Map_get (c, k) ->
+      (match infer d env c with
+       | BMap (kt, vt, _) -> check d env kt k; Option vt
+       | _ -> refuse P.Type_mismatch)
+  | Map_remove (c, k) ->
+      (match infer d env c with
+       | BMap (kt, _, _) as t -> check d env kt k; t
+       | _ -> refuse P.Type_mismatch)
+  | Contains (c, v) ->
+      (match infer d env c with
+       | BSeq (item, _) | BSet (item, _) -> check d env item v; Bool
+       | BMap (kt, _, _) -> check d env kt v; Bool
+       | _ -> refuse P.Type_mismatch)
+  | Len c ->
+      (match infer d env c with
+       | BSeq _ | BSet _ | BMap _ -> U64
+       | _ -> refuse P.Type_mismatch)
+  | Fold (c, acc, init, item, body) ->
+      let item_ty =
+        match infer d env c with
+        | BSeq (t, _) | BSet (t, _) -> t
+        | _ -> refuse P.Type_mismatch
+      in
+      let acc_ty = infer d env init in
+      let env' = bind (bind env acc acc_ty) item item_ty in
+      check d env' acc_ty body; acc_ty
+  | Empty | None_ | Ok_ _ | Err_ _ | Match (_, []) -> refuse P.Type_mismatch
 
 and infer_case d env whole first =
   (* Bind the first case's payload so its body can be inferred. *)
@@ -509,6 +585,9 @@ let rec rust_ty = function
   | Array (t, n) -> Printf.sprintf "[%s; %d]" (rust_ty t) n
   | Pair (a, b) -> Printf.sprintf "(%s, %s)" (rust_ty a) (rust_ty b)
   | Effect p -> p ^ "Request"
+  | BSeq (t, n) -> Printf.sprintf "BoundedSeq<%s, %d>" (rust_ty t) n
+  | BSet (t, n) -> Printf.sprintf "BoundedSet<%s, %d>" (rust_ty t) n
+  | BMap (k, v, n) -> Printf.sprintf "BoundedMap<%s, %s, %d>" (rust_ty k) (rust_ty v) n
 
 let rec rust_expr = function
   | Arg n -> n ^ ".clone()"
@@ -552,6 +631,17 @@ let rec rust_expr = function
   | None_ -> "None"
   | Ok_ e -> Printf.sprintf "Ok(%s)" (rust_expr e)
   | Err_ e -> Printf.sprintf "Err(%s)" (rust_expr e)
+  | Empty -> "Default::default()"
+  | Seq_push (c, v) -> Printf.sprintf "(%s).pushed(%s)" (rust_expr c) (rust_expr v)
+  | Set_insert (c, v) -> Printf.sprintf "(%s).inserted(%s)" (rust_expr c) (rust_expr v)
+  | Set_remove (c, v) -> Printf.sprintf "(%s).removed(&%s)" (rust_expr c) (rust_expr v)
+  | Map_insert (c, k, v) -> Printf.sprintf "(%s).inserted(%s, %s)" (rust_expr c) (rust_expr k) (rust_expr v)
+  | Map_get (c, k) -> Printf.sprintf "(%s).get(&%s)" (rust_expr c) (rust_expr k)
+  | Map_remove (c, k) -> Printf.sprintf "(%s).removed(&%s)" (rust_expr c) (rust_expr k)
+  | Contains (c, v) -> Printf.sprintf "(%s).contains(&%s)" (rust_expr c) (rust_expr v)
+  | Len c -> Printf.sprintf "((%s).len() as u64)" (rust_expr c)
+  | Fold (c, acc, init, item, body) ->
+      Printf.sprintf "(%s).iter().cloned().fold(%s, |%s, %s| %s)" (rust_expr c) (rust_expr init) acc item (rust_expr body)
 
 let max_len t = Printf.sprintf "<%s as DomainCodec>::MAX_ENCODED_LEN" (rust_ty t)
 
@@ -716,6 +806,196 @@ impl<const N: usize> DomainCodec for [u8; N] {
 }
 |}
 
+let collections_runtime =
+  {|
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BoundedSeq<T, const N: usize> {
+    items: Vec<T>,
+}
+
+impl<T, const N: usize> Default for BoundedSeq<T, N> {
+    fn default() -> Self {
+        Self { items: Vec::new() }
+    }
+}
+
+impl<T: Clone, const N: usize> BoundedSeq<T, N> {
+    pub fn pushed(mut self, value: T) -> Option<Self> {
+        if self.items.len() >= N {
+            return None;
+        }
+        self.items.push(value);
+        Some(self)
+    }
+    pub fn contains(&self, value: &T) -> bool
+    where
+        T: PartialEq,
+    {
+        self.items.contains(value)
+    }
+    pub fn iter(&self) -> core::slice::Iter<'_, T> {
+        self.items.iter()
+    }
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+}
+
+impl<T: DomainCodec, const N: usize> DomainCodec for BoundedSeq<T, N> {
+    const MAX_ENCODED_LEN: usize = 4 + N * T::MAX_ENCODED_LEN;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        let n = u32::try_from(self.items.len()).map_err(|_| CodecError::InvalidTag)?;
+        n.encode_into(o, a)?;
+        for value in &self.items {
+            value.encode_into(o, a)?;
+        }
+        Ok(())
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        let n = u32::decode_from(i, a)? as usize;
+        if n > N {
+            return Err(CodecError::InvalidTag);
+        }
+        let mut items = Vec::with_capacity(n);
+        for _ in 0..n {
+            items.push(T::decode_from(i, a)?);
+        }
+        Ok(Self { items })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BoundedSet<T, const N: usize> {
+    items: Vec<T>,
+}
+
+impl<T, const N: usize> Default for BoundedSet<T, N> {
+    fn default() -> Self {
+        Self { items: Vec::new() }
+    }
+}
+
+impl<T: Clone + PartialEq, const N: usize> BoundedSet<T, N> {
+    pub fn inserted(mut self, value: T) -> Option<Self> {
+        if self.items.contains(&value) {
+            return Some(self);
+        }
+        if self.items.len() >= N {
+            return None;
+        }
+        self.items.push(value);
+        Some(self)
+    }
+    pub fn removed(mut self, value: &T) -> Self {
+        self.items.retain(|item| item != value);
+        self
+    }
+    pub fn contains(&self, value: &T) -> bool {
+        self.items.contains(value)
+    }
+    pub fn iter(&self) -> core::slice::Iter<'_, T> {
+        self.items.iter()
+    }
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+}
+
+impl<T: DomainCodec + PartialEq, const N: usize> DomainCodec for BoundedSet<T, N> {
+    const MAX_ENCODED_LEN: usize = 4 + N * T::MAX_ENCODED_LEN;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        let n = u32::try_from(self.items.len()).map_err(|_| CodecError::InvalidTag)?;
+        n.encode_into(o, a)?;
+        for value in &self.items {
+            value.encode_into(o, a)?;
+        }
+        Ok(())
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        let n = u32::decode_from(i, a)? as usize;
+        if n > N {
+            return Err(CodecError::InvalidTag);
+        }
+        let mut items = Vec::with_capacity(n);
+        for _ in 0..n {
+            let value = T::decode_from(i, a)?;
+            if items.contains(&value) {
+                return Err(CodecError::InvalidTag);
+            }
+            items.push(value);
+        }
+        Ok(Self { items })
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BoundedMap<K, V, const N: usize> {
+    items: Vec<(K, V)>,
+}
+
+impl<K, V, const N: usize> Default for BoundedMap<K, V, N> {
+    fn default() -> Self {
+        Self { items: Vec::new() }
+    }
+}
+
+impl<K: Clone + PartialEq, V: Clone, const N: usize> BoundedMap<K, V, N> {
+    pub fn inserted(mut self, key: K, value: V) -> Option<Self> {
+        if let Some(entry) = self.items.iter_mut().find(|(candidate, _)| candidate == &key) {
+            entry.1 = value;
+            return Some(self);
+        }
+        if self.items.len() >= N {
+            return None;
+        }
+        self.items.push((key, value));
+        Some(self)
+    }
+    pub fn removed(mut self, key: &K) -> Self {
+        self.items.retain(|(candidate, _)| candidate != key);
+        self
+    }
+    pub fn get(&self, key: &K) -> Option<V> {
+        self.items.iter().find(|(candidate, _)| candidate == key).map(|(_, value)| value.clone())
+    }
+    pub fn contains(&self, key: &K) -> bool {
+        self.items.iter().any(|(candidate, _)| candidate == key)
+    }
+    pub fn len(&self) -> usize {
+        self.items.len()
+    }
+}
+
+impl<K: DomainCodec + PartialEq, V: DomainCodec, const N: usize> DomainCodec for BoundedMap<K, V, N> {
+    const MAX_ENCODED_LEN: usize = 4 + N * (K::MAX_ENCODED_LEN + V::MAX_ENCODED_LEN);
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        let n = u32::try_from(self.items.len()).map_err(|_| CodecError::InvalidTag)?;
+        n.encode_into(o, a)?;
+        for (key, value) in &self.items {
+            key.encode_into(o, a)?;
+            value.encode_into(o, a)?;
+        }
+        Ok(())
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        let n = u32::decode_from(i, a)? as usize;
+        if n > N {
+            return Err(CodecError::InvalidTag);
+        }
+        let mut items = Vec::with_capacity(n);
+        for _ in 0..n {
+            let key = K::decode_from(i, a)?;
+            if items.iter().any(|(candidate, _)| candidate == &key) {
+                return Err(CodecError::InvalidTag);
+            }
+            let value = V::decode_from(i, a)?;
+            items.push((key, value));
+        }
+        Ok(Self { items })
+    }
+}
+|}
+
 let render d ~ir_sha =
   let b = Buffer.create 8192 in
   let add fmt = Printf.ksprintf (Buffer.add_string b) fmt in
@@ -725,7 +1005,7 @@ let render d ~ir_sha =
   add "pub mod %s {\n    #![forbid(unsafe_code)]\n    #![allow(unused_parens, unused_variables)] // TEMPORARY: see rune weave rust-domain-v1 notes\n\n" d.module_name;
   add "    pub const DOMAIN_NAME: &str = %S;\n    pub const DOMAIN_MODULE: &str = %S;\n" d.dname d.module_name;
   add "    pub const TYPED_IR_SHA256: &str = \"sha256:%s\";\n    pub const GENERATOR: &str = %S;\n\n" ir_sha generator;
-  String.split_on_char '\n' preamble
+  String.split_on_char '\n' (preamble ^ collections_runtime)
   |> List.iter (fun line -> if line = "" then add "\n" else add "    %s\n" line);
   List.iter
     (function

@@ -14,7 +14,7 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
 (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe)
 
-cp "$fixtures/ledger.domain.rune" "$fixtures/kitchen.domain.rune" "$tmp/"
+cp "$fixtures/ledger.domain.rune" "$fixtures/kitchen.domain.rune" "$fixtures/bags.domain.rune" "$tmp/"
 
 # --- source route publishes exactly module and receipt, bound to the exact IR
 "$rune" weave --target rust --out-dir "$tmp/ledger" "$tmp/ledger.domain.rune" >"$tmp/o" 2>"$tmp/e"
@@ -123,6 +123,72 @@ fn main() {
 EOF
 (cd "$tmp" && rustc --edition 2021 -D warnings --extern gen=libgen_kitchen.rlib kitchen_main.rs -o kitchen_bin && ./kitchen_bin)
 
+# --- bags: bounded sequences, sets, maps, fold; capacity, ordering, and codec law
+"$rune" weave --target rust --out-dir "$tmp/bags" "$tmp/bags.domain.rune"
+(cd "$tmp" && rustc --edition 2021 --crate-type lib -D warnings --crate-name gen bags/bags.rs -o libgen_bags.rlib)
+cat >"$tmp/bags_main.rs" <<'EOF'
+use gen::bags::*;
+fn main() {
+    let c0 = empty_cart();
+    assert_eq!(line_count(c0.clone()), 0);
+    let c1 = add_line(c0, Line { sku: 7, qty: 2 }).unwrap();
+    let c2 = add_line(c1, Line { sku: 8, qty: 3 }).unwrap();
+    assert_eq!(line_count(c2.clone()), 2);
+    assert_eq!(total_qty(c2.clone()), 5);
+    let c3 = add_line(c2.clone(), Line { sku: 9, qty: 4 }).unwrap();
+    assert_eq!(add_line(c3, Line { sku: 10, qty: 1 }), None); // capacity 3
+
+    let t1 = tag(c2.clone(), 5).unwrap();
+    assert!(has_tag(t1.clone(), 5));
+    assert_eq!(tag(t1.clone(), 5).unwrap(), t1); // idempotent insert
+    let t2 = tag(t1.clone(), 6).unwrap();
+    assert_eq!(tag(t2.clone(), 7), None); // capacity 2
+    assert!(!has_tag(untag(t2, 5), 5));
+
+    let s1 = stock_set(t1, 9, Qty(4)).unwrap();
+    assert_eq!(stock_of(s1.clone(), 9), Some(Qty(4)));
+    assert!(stocked(s1.clone(), 9));
+    let s2 = stock_set(s1, 9, Qty(11)).unwrap(); // overwrite keeps one entry
+    assert_eq!(stock_of(s2.clone(), 9), Some(Qty(11)));
+    let s3 = stock_set(s2.clone(), 10, Qty(1)).unwrap();
+    assert_eq!(stock_set(s3, 12, Qty(1)), None); // capacity 2
+    assert_eq!(stock_of(stock_clear(s2, 9), 9), None);
+
+    // Canonical codec: u32 LE length, then items in insertion order.
+    let c = stock_set(tag(c2, 5).unwrap(), 9, Qty(4)).unwrap();
+    let mut buf = [0u8; 256];
+    let n = encode_cart(&c, &mut buf).unwrap();
+    let expected: Vec<u8> = [
+        &[2, 0, 0, 0][..], &[7, 0, 0, 0, 0, 0, 0, 0], &[2, 0, 0, 0, 0, 0, 0, 0],
+        &[8, 0, 0, 0, 0, 0, 0, 0], &[3, 0, 0, 0, 0, 0, 0, 0],
+        &[1, 0, 0, 0], &[5, 0, 0, 0, 0, 0, 0, 0],
+        &[1, 0, 0, 0], &[9, 0, 0, 0, 0, 0, 0, 0], &[4, 0, 0, 0, 0, 0, 0, 0],
+    ].concat();
+    assert_eq!(&buf[..n], &expected[..]);
+    assert_eq!(decode_cart(&buf[..n]), Ok(c.clone()));
+    assert_eq!(decode_cart(&buf[..n - 1]), Err(CodecError::Truncated));
+    let mut long = expected.clone();
+    long.push(0);
+    assert_eq!(decode_cart(&long), Err(CodecError::Trailing));
+    let mut over = expected.clone();
+    over[0] = 4; // sequence length above its bound of 3
+    assert_eq!(decode_cart(&over), Err(CodecError::InvalidTag));
+    // duplicate set element: tags [5, 5]
+    let dup: Vec<u8> = [
+        &[0, 0, 0, 0][..], &[2, 0, 0, 0], &[5, 0, 0, 0, 0, 0, 0, 0], &[5, 0, 0, 0, 0, 0, 0, 0], &[0, 0, 0, 0],
+    ].concat();
+    assert_eq!(decode_cart(&dup), Err(CodecError::InvalidTag));
+    // duplicate map key: stock [(1,1),(1,2)]
+    let dupk: Vec<u8> = [
+        &[0, 0, 0, 0][..], &[0, 0, 0, 0], &[2, 0, 0, 0],
+        &[1, 0, 0, 0, 0, 0, 0, 0], &[1, 0, 0, 0, 0, 0, 0, 0],
+        &[1, 0, 0, 0, 0, 0, 0, 0], &[2, 0, 0, 0, 0, 0, 0, 0],
+    ].concat();
+    assert_eq!(decode_cart(&dupk), Err(CodecError::InvalidTag));
+}
+EOF
+(cd "$tmp" && rustc --edition 2021 -D warnings --extern gen=libgen_bags.rlib bags_main.rs -o bags_bin && ./bags_bin)
+
 # --- refusals: closed taxonomy, exit 2, no output directory left behind
 mkdomain() {
   printf '(domain D\n  (version 1)\n  (module d)\n  (types %s)\n  (ports)\n  (functions %s)\n  (codecs))\n' "$2" "$3" >"$tmp/$1.domain.rune"
@@ -137,12 +203,18 @@ refuse() {
   echo "  ok refused $label ($code)"
 }
 F='(newtype C u64)'
-mkdomain unsup-type '(record R (field xs (bounded-seq u64 4)))' ''
-refuse unsupported-type UnsupportedConstruct unsup-type.domain.rune
+mkdomain bcm4 "$F" '(function f (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (literal (hex "00")))))'
+refuse byte-chunk-intrinsic UnsupportedConstruct bcm4.domain.rune
 mkdomain array64 '(record R (field xs (array u64 4)))' ''
 refuse non-u8-array UnsupportedConstruct array64.domain.rune
-mkdomain unsup-expr "$F" '(function f (args (arg x u64)) (returns u64) (body (len (arg x))))'
-refuse unsupported-expression UnsupportedConstruct unsup-expr.domain.rune
+mkdomain lenscalar "$F" '(function f (args (arg x u64)) (returns u64) (body (len (arg x))))'
+refuse len-of-scalar TypeMismatch lenscalar.domain.rune
+mkdomain pushwrong '(record R (field xs (bounded-seq u64 4)))' '(function f (args (arg r R)) (returns (option (bounded-seq u64 4))) (body (seq-push (get (arg r) xs) (bool true))))'
+refuse seq-push-item-type TypeMismatch pushwrong.domain.rune
+mkdomain emptyscalar "$F" '(function f (args) (returns u64) (body (empty)))'
+refuse empty-without-collection TypeMismatch emptyscalar.domain.rune
+mkdomain foldshadow '(record R (field xs (bounded-seq u64 4)))' '(function f (args (arg r R)) (returns u64) (body (fold (get (arg r) xs) (acc r (u64 0)) (item x) (arg r))))'
+refuse fold-shadowing TypeMismatch foldshadow.domain.rune
 mkdomain mismatch "$F" '(function f (args (arg x u64)) (returns bool) (body (arg x)))'
 refuse type-mismatch TypeMismatch mismatch.domain.rune
 mkdomain shadow "$F" '(function f (args (arg x u64)) (returns u64) (body (let (bind x (u64 1)) (arg x))))'
