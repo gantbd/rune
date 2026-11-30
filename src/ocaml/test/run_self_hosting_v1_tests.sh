@@ -51,7 +51,7 @@ def u16(n): return n.to_bytes(2, "big")
 
 def law(states, edges, rungs, outcomes, state, ans):
     """The Actor Profile v1 attempt law, written independently from the typed IR.
-    edges: (src, dst, event_index, has_pre, n_posts); returns the canonical reply bytes."""
+    edges: (src, dst, event_index, has_pre, n_posts, has_invoke); returns the canonical reply bytes."""
     if not 0 <= state < len(states): return bytes([2, 9])
     pos = 0; fault = None
     def evaluate():
@@ -66,16 +66,28 @@ def law(states, edges, rungs, outcomes, state, ans):
         if fault is not None: return 0
         if len(ans) - pos < 2: fault = 0; return 0
         v = (ans[pos] << 8) | ans[pos + 1]; pos += 2; return v
+    def settle():
+        nonlocal pos, fault
+        if fault is not None: return 2
+        if pos >= len(ans): fault = 0; return 2
+        b = ans[pos]; pos += 1
+        if b > 2: fault = 5; return 2
+        return b
     first = None; eligible = []
-    for i, (src, dst, ev, has_pre, n_posts) in enumerate(edges):
+    for i, (src, dst, ev, has_pre, n_posts, has_invoke) in enumerate(edges):
         if src != state: continue
         if has_pre:
             if not evaluate():
-                if first is None: first = i
+                if first is None: first = (1, i)
+                continue
+        if has_invoke:
+            verdict = settle()
+            if verdict != 0:
+                if first is None: first = (2 if verdict == 1 else 3, i)
                 continue
         eligible.append(i)
     if not eligible:
-        out = bytes([1, 0]) if first is None else bytes([1, 1]) + u16(first)
+        out = bytes([1, 0]) if first is None else bytes([1, first[0]]) + u16(first[1])
         selected = None
     elif len(eligible) == 1:
         selected = eligible[0]; out = None
@@ -87,7 +99,7 @@ def law(states, edges, rungs, outcomes, state, ans):
         elif c - 1 >= len(eligible): selected = None; out = bytes([1, 7]) + u16(c - 1) + u16(len(eligible))
         else: selected = eligible[c - 1]; out = None
     if selected is not None:
-        _, dst, ev, _, n_posts = edges[selected]
+        _, dst, ev, _, n_posts, _ = edges[selected]
         for p in range(n_posts):
             if not evaluate():
                 out = bytes([1, 4]) + u16(selected) + bytes([p]); break
@@ -109,8 +121,6 @@ for name in corpus:
         print(f"  skip {name}: scry refuses"); continue
     ir = parse(open(f"{d}/m.machine.rune.ir").read())
     if ir[0] != "actor": print(f"  skip {name}: not an actor"); continue
-    if any(isinstance(x, list) and x and x[0] == "transitions" and "(invoke" in repr(x) for x in ir):
-        print(f"  skip {name}: uses invoke"); continue
     machine = ir[1]
     states = head(ir, "states"); idx = {st: i for i, st in enumerate(states)}
     events = [e[1] for e in head(ir, "events")]
@@ -122,7 +132,8 @@ for name in corpus:
     for t in head(ir, "transitions"):
         dst = idx[head(t, "to")[0]]
         edges.append((idx[head(t, "from")[0]], dst, events.index(head(t, "on")[0]),
-                      head(t, "precondition") is not None, posts.get(dst, 0)))
+                      head(t, "precondition") is not None, posts.get(dst, 0),
+                      head(t, "invoke") is not None))
     w = subprocess.run([rune, "weave", "--profile", "machine-kernel-v1", "--entry", machine, f"{d}/m.machine.rune"], capture_output=True)
     if w.returncode != 0:
         print(f"  skip {name}: kernel refuses ({w.stderr[:40]!r})"); continue

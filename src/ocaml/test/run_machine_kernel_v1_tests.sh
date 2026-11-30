@@ -70,7 +70,6 @@ PY
 }
 st="(state a $r) (state b $r)"
 refuse_case entry "(machine m $r (initial a) $st (edge (from a) (to b) $r))" other 7
-refuse_case invoke "(machine m $r (initial a) $st (edge (from a) (to b) (invoke child) $r))" m 5
 refuse_case gate "(machine m $r (initial a) $st (gate g $r) (edge (from a) (to b) (gate g) $r))" m 5
 
 # weave --target is not this profile's route and stays refused here
@@ -98,6 +97,23 @@ expect 0 010100 2 0201 'transcript-refused SurplusExchange'
 expect 0 0201 2 0205 'transcript-refused MalformedCodec'
 expect 1 '' 1 0100 'refused NoEligibleTransition'
 expect 2 '' 2 0209 'transcript-refused LineageMismatch'
+# invoke: a one-level read-only settlement answer, consulted after the precondition
+mkdir "$tmp/k"
+printf '(machine kid %s (initial a) (state a %s) (state b %s) (edge (from a) (to b) (invoke child) %s))\n' "$r" "$r" "$r" "$r" >"$tmp/k/kid.machine.rune"
+weave kid "$tmp/k/kid.machine.rune" 2>/dev/null || fail "weave kid (invoke) refused"
+kobj="$tmp/k/kid.machine.rune.obj"
+kexpect() {
+  answers=$1 want_status=$2 want_hex=$3 want_text=$4
+  set +e; out=$("$rune" invoke machine-kernel-v1 "$kobj" --state 0 --answers "$answers" 2>/dev/null); status=$?; set -e
+  [ "$status" = "$want_status" ] || fail "kid '$answers': status $status, wanted $want_status"
+  [ "$(printf '%s\n' "$out" | sed -n 1p)" = "$want_hex" ] || fail "kid '$answers': reply $(printf '%s\n' "$out" | sed -n 1p), wanted $want_hex"
+  [ "$(printf '%s\n' "$out" | sed -n 2p)" = "$want_text" ] || fail "kid '$answers': text $(printf '%s\n' "$out" | sed -n 2p)"
+}
+kexpect 0001 0 00000000010000 'advanced edge=0 state=1 name=b signal=a__b'
+kexpect 01 1 01020000 'refused InvokedMachineRefused edge=0'
+kexpect 02 1 01030000 'refused InvokedMachineUnknown edge=0'
+kexpect 03 2 0205 'transcript-refused MalformedCodec'
+kexpect '' 2 0200 'transcript-refused MissingExchange'
 for bad in zz 0 ; do
   if "$rune" invoke machine-kernel-v1 "$obj" --state 0 --answers "$bad" >"$tmp/bad.out" 2>/dev/null; then fail "invoke accepted answers '$bad'"; fi
   [ ! -s "$tmp/bad.out" ] || fail "malformed answers wrote stdout"

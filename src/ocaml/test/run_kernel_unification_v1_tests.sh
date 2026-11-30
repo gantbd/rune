@@ -54,6 +54,20 @@ mutate "post answers not short-circuited" \
             (fun i digest ->" \
   "          (fun f l -> List.find_map Fun.id (List.mapi f l))
             (fun i digest ->"
+mutate "invoke consulted after a false precondition" \
+  "          if not ok then false
+          else
+            match e.invoke with" \
+  "          if false then false
+          else
+            match e.invoke with"
+mutate "an Unknown child is eligible" \
+  "                 | Settled_unknown ->
+                     if !first = None then first := Some (Child_unknown (index, digest));
+                     false" \
+  "                 | Settled_unknown ->
+                     if !first = None then first := Some (Child_unknown (index, digest));
+                     true"
 mutate "compelled rung ignored" \
   "| Compelled -> Refused (Compelled (List.length many))" \
   "| Compelled -> Advanced (List.hd many)"

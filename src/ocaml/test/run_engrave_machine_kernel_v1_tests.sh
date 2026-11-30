@@ -61,8 +61,15 @@ cat >"$tmp/h/pick.raw" <<'IR'
  (transitions (transition (from s) (to x) (on e1) (precondition "p1")) (transition (from s) (to x) (on e1) (precondition "p1b"))
   (transition (from s) (to y) (on e2)) (transition (from s) (to y) (on e2) (precondition "p2"))))
 IR
+cat >"$tmp/h/nest.raw" <<'IR'
+(actor nest (states s x y z) (initial s) (events (event a) (event b) (event c))
+ (rungs (rung s choose))
+ (postconditions (postcondition (state y) ("y1" "y2")) (postcondition (state z) ("z1")))
+ (transitions (transition (from s) (to x) (on a) (precondition "pa") (invoke ca)) (transition (from s) (to y) (on b) (invoke cb))
+  (transition (from s) (to z) (on c) (precondition "pc"))))
+IR
 vectors="$ocaml/_build/default/frontdoor/kernel_native_vectors.exe"
-for name in fan pick; do
+for name in fan pick nest; do
   "$vectors" --canonical "$tmp/h/$name.raw" "$tmp/h/$name.rune.ir" || fail "canonicalize $name"
   "$rune" weave --profile machine-kernel-v1 --entry "$name" "$tmp/h/$name.rune.ir" 2>/dev/null || fail "weave $name"
   "$rune" engrave --target $target "$tmp/h/$name.rune.obj" -o "$tmp/h/$name" 2>/dev/null || fail "engrave $name"
@@ -73,14 +80,14 @@ done
 # answer assignment the kernel can be asked in every state, plus truncated, surplus,
 # malformed, and invalid-state streams, the engraved reply bytes and exit class equal the
 # reference reply, which Invoke also returns
-for name in door gate ring fan pick; do
+for name in door gate ring fan pick nest; do
   "$vectors" "$tmp/m/$name.machine.rune.obj" >"$tmp/m/$name.vectors" || fail "vectors $name"
 done
 python3 - "$rune" "$tmp/m" <<'PY' || failures=$((failures + 1))
 import subprocess, sys
 rune, d = sys.argv[1], sys.argv[2]
 checked = 0
-for name in ("door", "gate", "ring", "fan", "pick"):
+for name in ("door", "gate", "ring", "fan", "pick", "nest"):
     obj = f"{d}/{name}.machine.rune.obj"
     for line in open(f"{d}/{name}.vectors").read().split("\n"):
         if not line:
@@ -166,7 +173,9 @@ PY
   image_mutant "compelled rung treated as choose" 'w (A.cmp_imm ~rn:13 ~imm:1); emit (A.Bcond (A.ne, "choose"));' 'w (A.cmp_imm ~rn:13 ~imm:9); emit (A.Bcond (A.ne, "choose"));'
   image_mutant "outcome loop off by one" 'w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hs, "advanced"));' 'w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hi, "advanced"));'
   image_mutant "surplus answers ignored" 'w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.eq, "send"));' 'w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.ne, "send"));'
-  image_mutant "first denied edge not recorded" 'w (A.mov ~rd:25 ~rm:10); emit (A.B "scan_next");' 'emit (A.B "scan_next");'
+  image_mutant "refused and unknown children swapped" 'imm ~rd:4 2; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 3;' 'imm ~rd:4 3; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 2;'
+  image_mutant "invoke ignored" 'w (A.lsr_w ~rd:14 ~rn:13 ~amount:1); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));' 'w (A.lsr_w ~rd:14 ~rn:13 ~amount:5); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));'
+  image_mutant "first denied edge not recorded" 'w (A.mov ~rd:25 ~rm:10); w (A.mov ~rd:27 ~rm:4); emit (A.B "scan_next");' 'emit (A.B "scan_next");'
   restore_image
   (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe)
 fi

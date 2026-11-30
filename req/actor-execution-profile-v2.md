@@ -21,7 +21,7 @@ Rune never judges whether an assertion is true, never performs an effect, and ne
 | `rungs` | semantic | Semantic, and now derivable: `compelled` when the outgoing eligible sets are pairwise disjoint over every truth vector, otherwise `choose`. The authored and the derived rung must agree. |
 | transition `effects`, `bears`, `effect_decls` | refused | **Declared outputs.** The result of a taken edge carries its ordered effect identities (`verb × domain`). Rune never performs, retries, or confirms an effect. |
 | `permits` | refused | **Static.** Checked at Weave: every effect borne by an edge is within the effective permits of its source. A violation refuses admission, never runtime. |
-| transition `invoke` | one-level verdict | One-level read-only verdict as in v1, plus a **static closure**: the invoke graph is acyclic, its depth and machine count are bounded, and the child's effect set is within the parent's permits. |
+| transition `invoke` | one-level verdict (implemented in the kernel) | One-level read-only verdict as in v1, already carried by the kernel, plus a **static closure**: the invoke graph is acyclic, its depth and machine count are bounded, and the child's effect set is within the parent's permits. |
 | `relations`, semantic `ambient` reader | refused | Still refused: their reach is not pre-known. |
 | `input`, `emits` (finite-input transitions) | refused | Still refused here. Byte and stream processing belongs to the finite-input profiles. |
 | recursion, waiting, retry, persistence, unknown fields | refused | Still refused. |

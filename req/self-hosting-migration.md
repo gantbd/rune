@@ -166,5 +166,11 @@ Three layers share that law and are compared:
 
 Known limit: Scry emits a `compelled` rung only for single-edge states, so compelled
 cardinality and multi-edge `choose` are exercised with hand-authored canonical IR.
-`invoke` is not in the kernel profile yet (the reference admits it), which is the next
-addition on top of this one kernel, together with guards, gates, effects, and permits.
+`invoke` is in the kernel profile: a one-level read-only settlement answer (Succeeded, Refused,
+Unknown) consulted after a true precondition, identified by v1's invocation descriptor digest
+and carried through the adapter, the answer stream (a one-byte Settle answer), Invoke, and the
+engraved image; a Refused or Unknown child makes its edge ineligible and, if first, is the
+reported denial. The kernel now admits everything Actor Profile v1 admits (119 machines, over
+50,000 transcripts compared). Guards, gates, effects, and permits are the remaining v2
+additions on this one kernel; the v2 static invoke closure (acyclic, bounded, effect-bounded)
+is a Weave-time check on top of the runtime settlement.

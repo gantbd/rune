@@ -24,7 +24,7 @@ type candidate = { edge : int; cfrom : string; cto : string; csignal : string; c
 
 type exchange =
   | Eval of { digest : string; answer : bool }
-  | Settle
+  | Settle of { digest : string; verdict : K.verdict }
   | Choose of { state : string; candidates : candidate list; set : string; choice : K.choice }
 
 type transcript = {
@@ -101,6 +101,15 @@ let execute (table : K.table) ~source_id ~ir_id tr =
             | Some (Eval { digest; answer }) when String.equal digest expected -> consume (); answer
             | Some (Eval { digest; _ }) -> set_fault (10, !cursor, Some expected, Some digest); false
             | Some _ -> set_fault (12, !cursor, None, None); false);
+      settle =
+        (fun ~edge:_ ~digest:expected ->
+          if !fault <> None then K.Settled_unknown
+          else
+            match next () with
+            | None -> K.Settled_unknown
+            | Some (Settle { digest; verdict }) when String.equal digest expected -> consume (); verdict
+            | Some (Settle { digest; _ }) -> set_fault (10, !cursor, Some expected, Some digest); K.Settled_unknown
+            | Some _ -> set_fault (12, !cursor, None, None); K.Settled_unknown);
       choose =
         (fun ~edges ->
           if !fault <> None then K.Declined
@@ -119,7 +128,7 @@ let execute (table : K.table) ~source_id ~ir_id tr =
   let outcome, counters =
     match state_index with
     | Some state -> K.attempt table ~state ~oracle
-    | None -> (K.Refused K.No_eligible, { K.inspected = 0; evaluated = 0; eligible = 0; chooser = 0 })
+    | None -> (K.Refused K.No_eligible, { K.inspected = 0; evaluated = 0; children = 0; eligible = 0; chooser = 0 })
   in
   let result =
     match !fault with
@@ -128,5 +137,5 @@ let execute (table : K.table) ~source_id ~ir_id tr =
     | None -> Outcome outcome
   in
   ( result,
-    { inspected = counters.K.inspected; evaluated = counters.K.evaluated; children = 0;
+    { inspected = counters.K.inspected; evaluated = counters.K.evaluated; children = counters.K.children;
       eligible = counters.K.eligible; chooser = counters.K.chooser; consumed = !consumed } )

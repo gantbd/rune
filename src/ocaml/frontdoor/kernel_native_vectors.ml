@@ -18,6 +18,11 @@ let explore table state ~limit =
       { K.evaluate =
           (fun ~edge:_ ~post:_ ~digest:_ ->
             let a = take 2 in Buffer.add_char bytes (Char.chr a); a = 1);
+        settle =
+          (fun ~edge:_ ~digest:_ ->
+            let v = take 3 in
+            Buffer.add_char bytes (Char.chr v);
+            (match v with 0 -> K.Settled_ok | 1 -> K.Settled_refused | _ -> K.Settled_unknown));
         choose =
           (fun ~edges ->
             let v = take (List.length edges + 2) in

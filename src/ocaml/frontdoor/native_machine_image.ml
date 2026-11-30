@@ -14,7 +14,7 @@ let target = "aarch64-apple-darwin-machine-kernel-v1"
 let identity = "rune.machine-kernel.v1"
 (* sha256 of fsm/rune-engrave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let fsm_digest_hex =
-  "1f6d52bb2f3937ccd7e9ddf25b0c783a9ce8fc8a03e5e15b791d105fb14bf628"
+  "0a8e8530c43295e931c3befd1b29716c2110c57c959854ca60287930588fc1d6"
 
 let text_offset = 784
 let page = 0x4000
@@ -25,7 +25,7 @@ let page = 0x4000
      x23 sticky fault (tag + 1, 0 none)   x24 eligible count   x25 first denied edge
      x26 eligible list    x27 selected edge   x28 reply buffer   x7 table
    The table (little endian) is u16 states, u16 edges, one 8 byte record per edge (u16
-   source, u16 destination, u16 event, u8 has precondition, u8 outcome count), then one
+   source, u16 destination, u16 event, u8 flags (bit 0 precondition, bit 1 invoke), u8 outcome count), then one
    rung byte per state (1 compelled, 2 choose). No instruction depends on host data. *)
 module A = Aarch64
 
@@ -72,10 +72,17 @@ let program_sites =
   w (A.cmp_reg ~rn:10 ~rm:9); emit (A.Bcond (A.hs, "scan_done"));
   w (A.add_imm ~rd:11 ~rn:7 ~imm:4); w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:10 ~amount:3);
   w (A.ldrh_off ~rt:12 ~rn:11 ~imm:0); w (A.cmp_reg ~rn:12 ~rm:22); emit (A.Bcond (A.ne, "scan_next"));
-  w (A.ldurb ~rt:13 ~rn:11 ~imm:6); emit (A.Cbz (13, "eligible"));
-  emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "eligible"));
+  w (A.ldurb ~rt:13 ~rn:11 ~imm:6);
+  w (A.and_one ~rd:14 ~rn:13); emit (A.Cbz (14, "no_pre"));
+  emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "no_pre"));
+  imm ~rd:4 1; emit (A.B "denied");
+  lbl "no_pre";
+  w (A.lsr_w ~rd:14 ~rn:13 ~amount:1); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));
+  emit (A.Bl "settle_answer"); emit (A.Cbz (0, "eligible"));
+  imm ~rd:4 2; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 3;
+  lbl "denied";
   imm ~rd:14 0xFFFF; w (A.cmp_reg ~rn:25 ~rm:14); emit (A.Bcond (A.ne, "scan_next"));
-  w (A.mov ~rd:25 ~rm:10); emit (A.B "scan_next");
+  w (A.mov ~rd:25 ~rm:10); w (A.mov ~rd:27 ~rm:4); emit (A.B "scan_next");
   lbl "eligible";
   w (A.add_reg_lsl ~rd:1 ~rn:26 ~rm:24 ~amount:1); w (A.strh_off ~rt:10 ~rn:1 ~imm:0);
   w (A.add_imm ~rd:24 ~rn:24 ~imm:1);
@@ -83,10 +90,10 @@ let program_sites =
   w (A.add_imm ~rd:10 ~rn:10 ~imm:1); emit (A.B "scan");
   lbl "scan_done";
   emit (A.Cbnz (24, "have_eligible"));
-  imm ~rd:14 0xFFFF; w (A.cmp_reg ~rn:25 ~rm:14); emit (A.Bcond (A.ne, "pre_denied"));
+  imm ~rd:14 0xFFFF; w (A.cmp_reg ~rn:25 ~rm:14); emit (A.Bcond (A.ne, "first_denied"));
   imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 0; put8 ~reg:4 ~off:1; finish_with ~len:2;
-  lbl "pre_denied";
-  imm ~rd:4 1; put8 ~reg:4 ~off:0; put8 ~reg:4 ~off:1; put16 ~reg:25 ~off:2; finish_with ~len:4;
+  lbl "first_denied";
+  imm ~rd:4 1; put8 ~reg:4 ~off:0; put8 ~reg:27 ~off:1; put16 ~reg:25 ~off:2; finish_with ~len:4;
   lbl "have_eligible";
   w (A.cmp_imm ~rn:24 ~imm:1); emit (A.Bcond (A.ne, "many"));
   w (A.ldrh_off ~rt:27 ~rn:26 ~imm:0); emit (A.B "selected");
@@ -147,6 +154,15 @@ let program_sites =
   lbl "ea_missing"; imm ~rd:23 1; imm ~rd:0 0; w A.ret;
   lbl "ea_malformed"; imm ~rd:23 6; imm ~rd:0 0; w A.ret;
   lbl "ea_false"; imm ~rd:0 0; w A.ret;
+  lbl "settle_answer";
+  emit (A.Cbnz (23, "sa_unknown"));
+  w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.hs, "sa_missing"));
+  w (A.ldurb ~rt:0 ~rn:20 ~imm:0); w (A.add_imm ~rd:20 ~rn:20 ~imm:1);
+  w (A.cmp_imm ~rn:0 ~imm:2); emit (A.Bcond (A.hi, "sa_malformed"));
+  w A.ret;
+  lbl "sa_missing"; imm ~rd:23 1; imm ~rd:0 2; w A.ret;
+  lbl "sa_malformed"; imm ~rd:23 6; imm ~rd:0 2; w A.ret;
+  lbl "sa_unknown"; imm ~rd:0 2; w A.ret;
   lbl "choose_answer";
   emit (A.Cbnz (23, "ch_zero"));
   w (A.sub_reg ~rd:1 ~rn:21 ~rm:20); w (A.cmp_imm ~rn:1 ~imm:2); emit (A.Bcond (A.lo, "ch_missing"));
@@ -218,7 +234,8 @@ let table_bytes (table : Machine_kernel.table) =
   Array.iter
     (fun (e : Machine_kernel.edge) ->
       u16 e.source; u16 e.destination; u16 e.event;
-      Buffer.add_char b (if e.pre = None then '\000' else '\001');
+      Buffer.add_char b
+        (Char.chr ((if e.pre = None then 0 else 1) lor (if e.invoke = None then 0 else 2)));
       Buffer.add_char b (Char.chr (List.length e.posts)))
     table.edges;
   Array.iter (fun r -> Buffer.add_char b (Char.chr (rung_code r))) table.rungs;

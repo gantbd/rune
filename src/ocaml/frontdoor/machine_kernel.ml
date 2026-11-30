@@ -48,6 +48,7 @@ type edge = {
   destination : int;
   event : int;
   pre : string option;
+  invoke : (string * string) option;   (* child machine, invocation identity *)
   posts : string list;
 }
 
@@ -71,14 +72,19 @@ type table = {
 
 type choice = Declined | Selected of int
 
+type verdict = Settled_ok | Settled_refused | Settled_unknown
+
 type oracle = {
   evaluate : edge:int -> post:bool -> digest:string -> bool;
+  settle : edge:int -> digest:string -> verdict;
   choose : edges:int list -> choice;
 }
 
 type refusal =
   | No_eligible
   | Pre_denied of int * string          (* edge, obligation identity *)
+  | Child_denied of int * string        (* edge, invocation identity *)
+  | Child_unknown of int * string
   | Post_denied of int * int * string   (* edge, outcome index, obligation identity *)
   | Compelled of int
   | Choice_declined
@@ -89,12 +95,13 @@ type outcome = Advanced of int | Refused of refusal
 type counters = {
   mutable inspected : int;
   mutable evaluated : int;
+  mutable children : int;
   mutable eligible : int;
   mutable chooser : int;
 }
 
 let attempt table ~state ~oracle =
-  let counters = { inspected = 0; evaluated = 0; eligible = 0; chooser = 0 } in
+  let counters = { inspected = 0; evaluated = 0; children = 0; eligible = 0; chooser = 0 } in
   let first = ref None in
   let eligible = ref [] in
   Array.iteri
@@ -109,6 +116,22 @@ let attempt table ~state ~oracle =
               let yes = oracle.evaluate ~edge:index ~post:false ~digest in
               if (not yes) && !first = None then first := Some (Pre_denied (index, digest));
               yes
+        in
+        let ok =
+          if not ok then false
+          else
+            match e.invoke with
+            | None -> true
+            | Some (_, digest) ->
+                counters.children <- counters.children + 1;
+                (match oracle.settle ~edge:index ~digest with
+                 | Settled_ok -> true
+                 | Settled_refused ->
+                     if !first = None then first := Some (Child_denied (index, digest));
+                     false
+                 | Settled_unknown ->
+                     if !first = None then first := Some (Child_unknown (index, digest));
+                     false)
         in
         if ok then begin
           counters.eligible <- counters.eligible + 1;
@@ -161,7 +184,7 @@ let legal_identifier text =
 
 let top_level = [ "states"; "initial"; "events"; "compass"; "narrative"; "rune-source";
                   "postconditions"; "rungs"; "transitions" ]
-let transition_clauses = [ "from"; "to"; "on"; "precondition" ]
+let transition_clauses = [ "from"; "to"; "on"; "precondition"; "invoke" ]
 
 let no_duplicates items =
   List.length (List.sort_uniq String.compare items) = List.length items
@@ -215,6 +238,13 @@ let obligation_digest ~machine ~from_state ~to_state ~signal ~post ~expression =
        (List.map frame
           [ machine; from_state; to_state; signal;
             (if post then "postcondition" else "precondition"); expression ]))
+
+(* The identity of an invocation exactly as Actor Profile v1 binds it in a SettleInvocation
+   exchange. *)
+let invocation_digest ~machine ~from_state ~to_state ~signal ~child =
+  digest
+    (String.concat ""
+       (List.map frame [ machine; from_state; to_state; signal; "invoke"; child ]))
 
 let phrase = function Sexp.Atom x -> x | x -> Sexp.to_string x
 
@@ -283,13 +313,21 @@ let admit ~entry ir =
                           ~expression:(phrase text))
               | Some _ -> refuse ord_ir
             in
+            let invoke =
+              match clause "invoke" parts with
+              | None -> None
+              | Some [ Sexp.Atom child ] ->
+                  if not (legal_identifier child) then refuse ord_identity;
+                  Some (child, invocation_digest ~machine:name ~from_state ~to_state ~signal ~child)
+              | Some _ -> refuse ord_ir
+            in
             let posts =
               List.map
                 (fun expression ->
                   obligation_digest ~machine:name ~from_state ~to_state ~signal ~post:true ~expression)
                 outcomes.(destination)
             in
-            { source; destination; event; pre; posts }
+            { source; destination; event; pre; invoke; posts }
         | _ -> refuse ord_ir)
       transition_items
   in
@@ -345,6 +383,9 @@ let encode_payload table =
       (match e.pre with
        | None -> Weave_core.add_u8 b 0
        | Some d -> Weave_core.add_u8 b 1; Buffer.add_string b d);
+      (match e.invoke with
+       | None -> Weave_core.add_u8 b 0
+       | Some (child, d) -> Weave_core.add_u8 b 1; Weave_core.add_identifier b child; Buffer.add_string b d);
       Weave_core.add_u8 b (List.length e.posts);
       List.iter (Buffer.add_string b) e.posts)
     table.edges;
@@ -412,8 +453,12 @@ let decode_payload ~name payload =
         if source >= state_count || destination >= state_count || event >= event_count then
           raise Malformed;
         let pre = flagged () in
+        let invoke = match u8 () with
+          | 0 -> None
+          | 1 -> let child = identifier () in Some (child, raw 32)
+          | _ -> raise Malformed in
         let count = u8 () in
-        { source; destination; event; pre; posts = List.init count (fun _ -> raw 32) })
+        { source; destination; event; pre; invoke; posts = List.init count (fun _ -> raw 32) })
   in
   if !pos <> length then raise Malformed;
   if not (no_duplicates (Array.to_list states) && no_duplicates (Array.to_list events))
@@ -480,7 +525,7 @@ let inspect_object ~profile_digest bytes =
 
 (* Digest of fsm/rune-weave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let profile_digest_hex =
-  "059d98b2bbc5a8911de7127c2b6245b6dfa97b152ec8b99edd2ede43db765d49"
+  "acefd543d06261ff20cf67fde731705875a23e0e8408bd9d49c750356728e6cf"
 
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 

@@ -33,6 +33,7 @@ let () =
       { Machine_kernel.evaluate =
           (fun ~edge:_ ~post:_ ~digest:_ ->
             match !remaining with a :: rest -> remaining := rest; a | [] -> failwith "unscripted answer");
+        settle = (fun ~edge:_ ~digest:_ -> failwith "unscripted settlement");
         choose = (fun ~edges:_ -> choose) }
     in
     let outcome, _ = Machine_kernel.attempt t ~state ~oracle in
@@ -127,6 +128,45 @@ let () =
          (match Machine_kernel.inspect_object ~profile_digest:digest obj with
           | Ok (decoded, _) -> decoded = t | Error _ -> false)
          "long names round trip");
+  (* invoke is a one-level read-only settlement consulted after the precondition *)
+  (match
+     admit
+       {|(actor gate (states a b c) (initial a) (events (event ab) (event ac)) (rungs (rung a choose)) (transitions (transition (from a) (to b) (on ab) (precondition "p") (invoke child)) (transition (from a) (to c) (on ac) (invoke other))))|}
+   with
+   | Error _ -> failwith "invoke refused"
+   | Ok t ->
+       let e0 = t.Machine_kernel.edges.(0) and e1 = t.Machine_kernel.edges.(1) in
+       require (match e0.Machine_kernel.invoke with Some ("child", d) -> String.length d = 32 | _ -> false) "invoke identity";
+       require (e0.Machine_kernel.invoke <> e1.Machine_kernel.invoke) "distinct invocation identities";
+       let run pre verdicts =
+         let pres = ref pre and vs = ref verdicts and consulted = ref [] in
+         let oracle =
+           { Machine_kernel.evaluate = (fun ~edge:_ ~post:_ ~digest:_ ->
+               match !pres with a :: r -> pres := r; consulted := "pre" :: !consulted; a | [] -> failwith "pre");
+             settle = (fun ~edge ~digest:_ ->
+               match !vs with v :: r -> vs := r; consulted := Printf.sprintf "settle%d" edge :: !consulted; v | [] -> failwith "settle");
+             choose = (fun ~edges:_ -> Machine_kernel.Selected 0) }
+         in
+         let outcome, c = Machine_kernel.attempt t ~state:0 ~oracle in
+         (outcome, List.rev !consulted, c.Machine_kernel.children)
+       in
+       let ok = Machine_kernel.Settled_ok and no = Machine_kernel.Settled_refused and un = Machine_kernel.Settled_unknown in
+       (* precondition false: the child is never asked *)
+       (match run [ false ] [ ok ] with
+        | Machine_kernel.Advanced 1, [ "pre"; "settle1" ], 1 -> ()
+        | _ -> failwith "settlement skipped after a false precondition");
+       (match run [ true ] [ no; ok ] with
+        | Machine_kernel.Advanced 1, [ "pre"; "settle0"; "settle1" ], 2 -> ()
+        | _ -> failwith "a refused child is not eligible but a sibling is");
+       (match run [ true ] [ no; no ] with
+        | Machine_kernel.Refused (Machine_kernel.Child_denied (0, _)), _, 2 -> ()
+        | _ -> failwith "first refusal is reported");
+       (match run [ true ] [ un; no ] with
+        | Machine_kernel.Refused (Machine_kernel.Child_unknown (0, _)), _, 2 -> ()
+        | _ -> failwith "Unknown is its own refusal");
+       (match run [ true ] [ ok; ok ] with
+        | Machine_kernel.Advanced 0, _, 2 -> ()
+        | _ -> failwith "two eligible, chooser selects the first"));
   (* closed admission: every populated semantic field is refused, never dropped *)
   let with_transition extra =
     {|(actor gate (states a b) (initial a) (events (event a__b)) (transitions (transition (from a) (to b) (on a__b) |}
@@ -135,7 +175,7 @@ let () =
   List.iter
     (fun extra ->
       refused Machine_kernel.ord_kind (with_transition extra) ("must refuse " ^ extra))
-    [ {|(guard g)|}; {|(when "x")|}; {|(invoke child)|}; {|(bears e)|}; {|(emits x)|};
+    [ {|(guard g)|}; {|(when "x")|}; {|(bears e)|}; {|(emits x)|};
       {|(effects e)|}; {|(input x)|} ];
   refused Machine_kernel.ord_ir (with_transition {|(precondition "a") (precondition "b")|})
     "duplicate precondition";

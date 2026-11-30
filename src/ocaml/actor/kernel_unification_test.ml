@@ -54,6 +54,8 @@ let render_kernel (table : K.table) (result, (c : T.counters)) =
         (match r with
          | K.No_eligible -> "refused no-eligible"
          | K.Pre_denied (_, d) -> "refused pre-denied " ^ hex d
+         | K.Child_denied (_, d) -> "refused child-denied " ^ hex d
+         | K.Child_unknown (_, d) -> "refused child-unknown " ^ hex d
          | K.Post_denied (_, _, d) -> "refused post-denied " ^ hex d
          | K.Compelled n -> Printf.sprintf "refused compelled %d" n
          | K.Choice_declined -> "refused declined"
@@ -72,7 +74,14 @@ let to_adapter (tr : A.transcript) =
       Array.map
         (function
           | A.Eval (_, o, answer) -> T.Eval { digest = o.A.odigest; answer }
-          | A.Settle _ -> T.Settle
+          | A.Settle (_, i, v) ->
+              T.Settle
+                { digest = i.A.idigest;
+                  verdict =
+                    (match v with
+                     | A.Succeeded -> K.Settled_ok
+                     | A.ChildRefused -> K.Settled_refused
+                     | A.Unknown -> K.Settled_unknown) }
           | A.Choose (_, state, cs, set, c) ->
               T.Choose
                 { state;
@@ -98,7 +107,10 @@ let renumber exchanges =
 
 exception Need of int
 
-type step = Eval_step of int * bool * string * bool | Choose_step of int list * K.choice
+type step =
+  | Eval_step of int * bool * string * bool
+  | Settle_step of int * string * K.verdict
+  | Choose_step of int list * K.choice
 
 let run_kernel table state decisions =
   let remaining = ref decisions and trace = ref [] in
@@ -108,6 +120,10 @@ let run_kernel table state decisions =
         (fun ~edge ~post ~digest ->
           let a = take 2 = 1 in
           trace := Eval_step (edge, post, digest, a) :: !trace; a);
+      settle =
+        (fun ~edge ~digest ->
+          let v = match take 3 with 0 -> K.Settled_ok | 1 -> K.Settled_refused | _ -> K.Settled_unknown in
+          trace := Settle_step (edge, digest, v) :: !trace; v);
       choose =
         (fun ~edges ->
           let x = take (List.length edges + 2) in
@@ -159,6 +175,18 @@ let reference_exchanges (actor : A.actor) ir_id state trace =
        (fun ordinal -> function
          | Eval_step (edge, _, digest, answer) ->
              A.Eval (ordinal, obligation_for actor (nth edge) digest, answer)
+         | Settle_step (edge, digest, verdict) ->
+             let t = nth edge in
+             let child = match t.A.invoke with Some c -> c | None -> failwith "settled an edge without invoke" in
+             let i0 = { A.imachine = actor.A.name; ifrom = t.A.from_s; ito = t.A.to_s; isignal = t.A.signal;
+                        child; idigest = "" } in
+             let i = { i0 with A.idigest = A.invocation_digest i0 } in
+             if not (String.equal i.A.idigest digest) then failwith "kernel invocation digest is not the reference's";
+             A.Settle (ordinal, i,
+                       (match verdict with
+                        | K.Settled_ok -> A.Succeeded
+                        | K.Settled_refused -> A.ChildRefused
+                        | K.Settled_unknown -> A.Unknown))
          | Choose_step (edges, choice) ->
              let cs = List.map (fun e -> candidate_of actor ir_id (nth e)) edges in
              let set = A.candidate_set_digest A.classifier_identity source_id ir_id state cs in
@@ -231,11 +259,6 @@ let machine_name ir =
   | Ok (Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "actor" :: Sexplib0.Sexp.Atom n :: _)) -> Some n
   | _ -> None
 
-let contains hay needle =
-  let n = String.length needle in
-  let rec go i = i + n <= String.length hay && (String.sub hay i n = needle || go (i + 1)) in
-  go 0
-
 let skipped = ref 0 and machines = ref 0
 
 let check_machine classifier label ir =
@@ -247,10 +270,7 @@ let check_machine classifier label ir =
       (match (reference, kernel) with
        | None, None -> incr skipped
        | None, Some _ -> fail "%s: kernel admits what the reference refuses" label
-       | Some _, None ->
-           (* the kernel is stricter only where it has not yet admitted a field *)
-           if not (contains ir "(invoke") then fail "%s: kernel refuses what the reference admits" label;
-           incr skipped
+       | Some _, None -> fail "%s: kernel refuses what the reference admits" label
        | Some actor, Some table ->
            incr machines;
            let ir_id = A.digest ir in
@@ -282,7 +302,10 @@ let handcrafted =
     actor "(states a b) (initial a) (events (event e)) (rungs (rung a choose)) (postconditions (postcondition (state b) (\"b1\" \"b2\"))) (transitions (transition (from a) (to b) (on e) (precondition \"first\")) (transition (from a) (to b) (on e) (precondition \"second\")) (transition (from a) (to a) (on e)))";
     actor "(states a b c) (initial a) (events (event ab) (event bc) (event ca)) (rungs (rung a compelled) (rung b compelled) (rung c compelled)) (postconditions (postcondition (state a) (\"back home\")) (postcondition (state b) (\"b1\" \"b2\"))) (transitions (transition (from a) (to b) (on ab) (precondition \"go\")) (transition (from b) (to c) (on bc)) (transition (from c) (to a) (on ca) (precondition \"return\")))";
     actor "(states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (postconditions (postcondition (state b) (\"caf\xc3\xa9 \xe2\x9c\x93\"))) (transitions (transition (from a) (to b) (on e) (precondition \"\xce\xbb\xe2\x86\x92\xcf\x80\")))";
-    actor "(states solo) (initial solo) (events) (rungs) (postconditions) (transitions)" ]
+    actor "(states solo) (initial solo) (events) (rungs) (postconditions) (transitions)";
+    actor "(states s x) (initial s) (events (event go)) (rungs (rung s compelled)) (postconditions (postcondition (state x) (\"x holds\"))) (transitions (transition (from s) (to x) (on go) (invoke child)))";
+    actor "(states s x y z) (initial s) (events (event a) (event b) (event c)) (rungs (rung s choose)) (postconditions (postcondition (state y) (\"y1\" \"y2\"))) (transitions (transition (from s) (to x) (on a) (precondition \"pa\") (invoke ca)) (transition (from s) (to y) (on b) (invoke cb)) (transition (from s) (to z) (on c) (precondition \"pc\")))";
+    actor "(states s x y) (initial s) (events (event a) (event b)) (rungs (rung s compelled)) (postconditions) (transitions (transition (from s) (to x) (on a) (invoke same)) (transition (from s) (to y) (on b) (invoke same)))" ]
 
 let () =
   let classifier = A.load_classifier () in
