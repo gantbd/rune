@@ -228,3 +228,70 @@ only verifies and runs it:
 Still open: the VM itself, the static invoke closure (a child's effects within its parent's
 permits is Scry's composition check today), and relation predicates, which are refused because
 their reach is not pre-known.
+
+## Self-hosting plan: Rune compiles and runs from its FSM source
+
+Goal (owner, 2026-11-30): Rune entirely self-hosts. The OCaml toolchain becomes a secondary
+oracle, and Rune compiles and runs from its own FSM source. This stays inside the non-Turing
+rail: Rune remains total, bounded, deterministic, and pre-known. Nothing here adds a general
+language.
+
+### Architecture
+
+- **Control is an engraved FSM.** The canonical lifecycle machine (Scry, Weave, Invoke, Engrave)
+  is engraved with the machine kernel and drives the toolchain. Each phase is a declared effect
+  of an edge; the host returns the phase's Boolean verdict as the next attempt's answers.
+- **Each phase is an engraved program.** Scry, Weave, and Engrave are total, bounded programs,
+  written as FSMs plus domain functions, engraved to native executables by the compiler that
+  already exists (`domain-native-v1`). Phases compose by process boundaries, as `rune` does
+  today, so no fusion is needed and each phase has its own certificate.
+- **Iteration is bounded `fold`.** The domain language's only iteration is `fold` over a bounded
+  collection. A tokenizer is a fold over bytes, and a parser is a fold over tokens whose
+  accumulator carries an explicit bounded stack (so nesting depth is a declared bound, not
+  recursion). Every function's cost is a closed form of its input bounds, sealed into its object
+  like the machine certificate, so the program is calculable and pre-known.
+- **The host stays thin.** It reads and writes files, starts processes, and reports verdicts.
+  It judges nothing, and it is the only code that is not Rune. In the end state it is one small
+  launcher (engraved from a Rune FSM where the platform allows it, otherwise the minimum OS shim).
+- **OCaml is the oracle.** Every ported phase is differentially tested against the OCaml phase
+  over the whole corpus (`fsm/`, fixtures, hand-authored and mutated inputs), exactly as
+  `domain-native-v1` is tested against the Rust projection today.
+
+### Milestones
+
+1. **Domain slice D2** (compiler): bytes (`u8`, `u32`), bit operations, bounded sequences, sets,
+   maps, `fold`, byte-array literals, with static cost certificates. Oracle: the Rust projection,
+   which already admits these. The first slice that unblocks every later milestone.
+2. **Canonical s-expressions** in Rune: parse and print exactly as `Sexplib0.Sexp.to_string_hum`
+   does (every IR digest in the repo depends on the byte form, so the printer is reproduced, not
+   redefined). Oracle: every `.rune.ir` in the repo and fuzzed inputs. This is also Weave's
+   canonical-IR gate.
+3. **SHA-256 and the framing/digest layer** in Rune (the object, receipt, and identity codecs).
+   Oracle: OCaml and the system `shasum` on known vectors and the corpus.
+4. **Weave in Rune**: machine-kernel admission, table build, object encode and inspect, plan and
+   certificate. Oracle: `Machine_kernel` and every existing object byte for byte.
+5. **Engrave in Rune**: the aarch64 encoder, Mach-O and signature builder, and the image program
+   generator. Oracle: the OCaml images, byte for byte, plus execution equality.
+6. **Scry in Rune** (about 3,900 lines of OCaml; the bulk of the work): lexical layer, closed
+   grammar, rosetta demand, structural closure, effect lattice, criteria DNF and rungs, IR
+   lowering, canonical output, taxonomy and custody refusals. Ported construct by construct, each
+   behind the differential oracle; Scry's own error taxonomy is part of the contract.
+7. **Bootstrap**: stage 0 is the OCaml toolchain compiling the Rune source of the toolchain to
+   stage-1 executables; stage 1 compiles the same source to stage 2. The fixed-point test is that
+   stage 1 and stage 2 produce byte-identical outputs on the whole corpus and equal the OCaml
+   outputs. Then OCaml is demoted to the oracle: it runs in tests, never in the build.
+
+### Risks recorded now
+
+- **The canonical printer.** `to_string_hum` is the exact byte form of every IR; reproducing its
+  layout algorithm is a bounded but fiddly port, and an inexact port silently breaks every
+  digest. It gets the strongest oracle (every repo IR plus fuzzing) before anything else relies
+  on it.
+- **Scry's size and subtlety.** Its taxonomy and the order of its first refusal are part of the
+  contract (L10: exact first refusal). The port is judged by refusal-for-refusal equality.
+- **Bounds become visible.** A bounded parser needs declared limits (depth, tokens, input size).
+  They are already the repo's limits (262144 input bytes); the port must not widen them.
+- **Platform.** Everything native is aarch64 macOS today. Self-hosting on another host needs
+  another Engrave target, which is itself a Rune program, not a new OCaml module.
+- **L14.** Self-hosting is Deferred in the Oracle and stays Deferred until stage-1 and stage-2
+  agree; each milestone lands as its own Implemented cell with its own oracle.
