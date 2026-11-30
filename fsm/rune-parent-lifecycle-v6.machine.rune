@@ -9,7 +9,7 @@
     (why "the target shape needs one agreed topology before any projection or Engrave capability is implemented")
     (how "preserve v1 through v5 laws; settle IR once; route Weave by explicit target; refuse Deferred and Held routes")
     (extent "topology and status only; no new child capability is admitted by this machine")
-    (examples "x.rune to x.rune.ir to x.rune.obj" "weave with a language target is held while Deferred" "engrave is held while Held"))
+    (examples "x.rune to x.rune.ir to x.rune.obj" "weave with a language target is held while Deferred" "engrave of the literal cell completes" "engrave of any other cell is held"))
   (initial authority-unbound)
 
   (state authority-unbound
@@ -26,7 +26,7 @@
       (what "bound status state") (when "authority validates") (where "entry")
       (why "status gates topology and direction is never capability")
       (how "closed status vocabulary Implemented Held Deferred") (extent "one authority")
-      (examples "Scry Implemented, projection Deferred, Engrave Held")))
+      (examples "Scry Implemented, literal Engrave cell Implemented, projection Deferred, other Engrave Held")))
 
   (state ir-branch
     (rosetta (intent "hold one settled canonical typed IR as the branch point") (values exact-identity one-kernel)
@@ -44,6 +44,14 @@
       (how "Weave once from exact IR with explicit profile and entry") (extent "one object")
       (examples "x.rune.obj")))
 
+  (state engraved
+    (rosetta (intent "settle one native executable from the literal cell") (values atomicity exact-identity)
+      (outcomes "one exact native Rune executable with its evidence") (who "Engrave custody")
+      (what "native success terminal") (when "the Implemented literal cell completes")
+      (where "Engrave boundary") (why "native output is a distinct terminal from the neutral prefix")
+      (how "ResidualPlan once then TargetCodec once then atomic custody") (extent "one executable")
+      (examples "x.rune.obj to a 33025-byte arm64 Mach-O")))
+
   (state operation-complete
     (rosetta (intent "settle one successful parent prefix") (values atomicity)
       (outcomes "durable IR or object checkpoint") (who "parent")
@@ -57,7 +65,7 @@
       (what "HOLD terminal") (when "authority, input, target, or capability does not admit the route")
       (where "current boundary") (why "no fallback")
       (how "typed refusal") (extent "one terminal")
-      (examples "language target while Deferred" "Engrave while Held")))
+      (examples "language target while Deferred" "Engrave outside the literal cell")))
 
   (edge (from authority-unbound) (to authority-bound)
     (rosetta (intent "bind v6 topology authority") (values exact-authority)
@@ -65,7 +73,7 @@
       (when "Oracle v7 and v5 predecessor validate") (where "entry")
       (why "topology must be exact before any child runs") (how "decode once")
       (extent "one operation") (examples "status table bound"))
-    (precondition "RuneParentLifecycleV5 and RUNECP01 through RUNECP05 remain immutable and are never decoded as v6. DEV status vocabulary is closed to Implemented Held and Deferred. The bound table is Scry Implemented, Weave neutral BCM4 Implemented, BCM4 ObjectInvoke Implemented, Weave language projection Deferred, Engrave to native executable Held. Oracle v7 L14 is the only capability statement; direction is never capability."))
+    (precondition "RuneParentLifecycleV5 and RUNECP01 through RUNECP05 remain immutable and are never decoded as v6. DEV status vocabulary is closed to Implemented Held and Deferred. The bound table is Scry Implemented, Weave neutral BCM4 Implemented, BCM4 ObjectInvoke Implemented, Engrave of a LiteralStatic BCM4 object to the native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 Implemented, Weave language projection Deferred, every other Engrave Held. Oracle v7 L14 is the only capability statement; direction is never capability."))
 
   (edge (from authority-bound) (to ir-branch)
     (rosetta (intent "settle canonical IR once") (values one-kernel exact-identity)
@@ -102,14 +110,23 @@
       (examples "rune weave --target rust --out-dir out/ x.rune.ir"))
     (precondition "While language projection is Deferred, any explicit language target refuses with the IR checkpoint retained. When a successor admits projection, the projection output form is an explicit output directory, the projected source identity and target are bound, and the language's native toolchain is DEV-unpinned and outside Rune proof. Smith projections remain non-canonical until that successor replaces them. No fallback to Smith, another evaluator, or host inference."))
 
+  (edge (from object-settled) (to engraved)
+    (rosetta (intent "engrave the Implemented literal cell") (values atomicity exact-identity honest-capability)
+      (outcomes "one native executable and exact evidence") (who "Engrave dispatcher")
+      (what "native Engrave completion") (when "a LiteralStatic BCM4 object and the exact literal target are requested")
+      (where "Engrave boundary") (why "the cell reproduces end to end and is therefore Implemented")
+      (how "ResidualPlan once then TargetCodec once then atomic custody") (extent "one executable")
+      (examples "rune engrave --target aarch64-apple-darwin-bcm4-literal-v1 x.rune.obj"))
+    (precondition "Only the exact target aarch64-apple-darwin-bcm4-literal-v1 with a LiteralStatic BCM4 object selects this edge. Engrave is the native-binary exit: from source or typed IR it first composes Scry and Weave once each with explicit profile and entry, and its final phase consumes only a self-bound .rune.obj. A language target is never selected at Engrave. The cell emits an exact 33025-byte arm64 Mach-O image with exact evidence; the parent v5 route, resource, and custody laws remain exact. Qualification remains an independent operation and never regenerates the artifact. In DEV the H4 evaluator family pin was recomputed from the OCaml-instantiated object and awaits confirmation by its author."))
+
   (edge (from object-settled) (to held)
-    (rosetta (intent "hold native Engrave while Held") (values fail-closed honest-capability)
+    (rosetta (intent "hold every Engrave outside the Implemented literal cell") (values fail-closed honest-capability)
       (outcomes "settled IR and object retained and zero final artifact") (who "Engrave dispatcher")
-      (what "Engrave HOLD") (when "Engrave of the object is requested")
-      (where "Engrave boundary") (why "Engrave is Held until its target cell reproduces")
-      (how "typed refusal MissingObjectEngraveImplementation") (extent "one request")
-      (examples "rune engrave x.rune.obj"))
-    (precondition "Engrave is the native-binary exit: from source or typed IR it first composes Scry and Weave once each with explicit profile and entry, and its final phase consumes only a self-bound .rune.obj to target a native Rune executable. A language target is never selected at Engrave; it is selected at Weave from .rune.ir, and a language toolchain is not Engrave. The v5 target cell aarch64-apple-darwin-bcm4-literal-v1 stays Held until it reproduces an artifact end to end at the branch head. No HOLD may fall back to Smith, another evaluator, another target, or host inference."))
+      (what "Engrave HOLD") (when "Engrave is requested without the exact literal target or for a non-literal object")
+      (where "Engrave boundary") (why "only the literal cell is Implemented")
+      (how "typed refusal MissingObjectEngraveImplementation or the frozen child refusal") (extent "one request")
+      (examples "rune engrave x.rune.obj" "ResourceDynamic object" "another target"))
+    (precondition "Engrave without a target refuses MissingObjectEngraveImplementation after intermediates settle. A ResourceDynamic object or any other target refuses by the frozen child order. A language target is never selected at Engrave. No HOLD may fall back to Smith, another evaluator, another target, or host inference."))
 
   (edge (from authority-unbound) (to held)
     (rosetta (intent "hold mismatched v6 authority") (values refusal)

@@ -43,7 +43,7 @@ the single branch point:
 
 ```text
 x.rune ─scry─► x.rune.ir ─weave─► x.rune.obj ─engrave─► native Rune executable
-                    │              (default, bytecode)    (Held)
+                    │              (default, bytecode)    (literal cell Implemented)
                     └─weave --target <lang> --out-dir D─► projected source ─► that
                                                           language's native toolchain
                                                           (Deferred)
@@ -67,28 +67,18 @@ Bare `rune` and `rune --help` return the same standard help response. Direct
 `scry`, `invoke`, `engrave`, and `smith` entrypoints remain compatibility
 and historical provenance surfaces.
 
-`rune weave` and source/IR `rune engrave` require an explicit `--profile` and
-`--entry`; neither is ever inferred.
+`rune weave` requires an explicit `--profile` and `--entry`, and `rune engrave`
+requires an exact `--target`; none is ever inferred. Absent `--target` Weave emits
+the neutral `.rune.obj`.
 
-Status uses the closed vocabulary Implemented, Held, and Deferred (Oracle L14):
-
-| Capability | Status |
-| --- | --- |
-| Scry: `.rune` → `.rune.ir` file custody | Implemented |
-| Weave neutral route, BCM4: `.rune.ir` → `.rune.obj` | Implemented |
-| BCM4 ObjectInvoke (plus finite-input-v1 and Actor Profile v1) | Implemented |
-| Engrave: `.rune.obj` → native executable | Held |
-| Weave language projection (`--target`, output directory) | Deferred |
-| General object Invoke, VM, backend breadth, release, self-hosting | Deferred |
-
-`rune weave` and source/IR `rune engrave` require an explicit `--profile` and
-`--entry`; a target is never inferred, and absent `--target` Weave emits the
-neutral `.rune.obj`. While Engrave is Held it refuses with
-`MissingObjectEngraveImplementation` and emits no final artifact. Parent
-lifecycle v5 designs one target cell (`aarch64-apple-darwin-bcm4-literal-v1`),
-but at the branch head a targeted run exits 2 with no artifact and
-`src/ocaml/test/run_bcm4_literal_native_v1_tests.sh` fails, so it stays Held
-until it reproduces. Language toolchains are outside Rune's proof and, in DEV,
+Engrave is Implemented for exactly one cell: `--target aarch64-apple-darwin-bcm4-literal-v1` on a
+LiteralStatic BCM4 object, which emits an exact 33025-byte arm64 Mach-O with
+evidence and is covered by `make test-lifecycle`. Everywhere else Engrave is Held:
+untargeted Engrave refuses `MissingObjectEngraveImplementation` after the
+intermediates settle, and a ResourceDynamic object or another target refuses by
+the frozen child order, all with no final artifact. In DEV the Rust H4 evaluator's
+family pin was recomputed from the OCaml-instantiated object and awaits its
+author's confirmation. Language toolchains are outside Rune's proof and, in DEV,
 unpinned (L13). Smith projections remain non-canonical until admitted as Weave
 targets.
 
