@@ -52,25 +52,41 @@ let load_classifier () =
   parse_classifier (read_bounded_file "profile classifier" path)
 
 let run_scry_captured executable source =
-  let input_read,input_write=Unix.pipe() and output_read,output_write=Unix.pipe() in
-  Unix.set_close_on_exec input_write;Unix.set_close_on_exec output_read;
-  let pid = try Unix.create_process executable [|executable;"-"|] input_read output_write Unix.stderr
-    with e -> Unix.close input_read;Unix.close input_write;Unix.close output_read;Unix.close output_write;raise e in
-  Unix.close input_read;Unix.close output_write;
-  let oc=Unix.out_channel_of_descr input_write in
-  (try output_string oc source;flush oc;close_out oc with e->close_out_noerr oc;Unix.close output_read;
-    (try Unix.kill pid Sys.sigkill with _->());ignore(Unix.waitpid [] pid);raise e);
-  let ic=Unix.in_channel_of_descr output_read and buffer=Buffer.create 4096 and chunk=Bytes.create 8192 in
-  let rec read total = match input ic chunk 0 (Bytes.length chunk) with
-    | 0 -> ()
-    | n -> if total+n>max_bytes then refuse "typed IR BoundExceeded";
-      Buffer.add_subbytes buffer chunk 0 n;read(total+n) in
-  (try read 0 with e->close_in_noerr ic;(try Unix.kill pid Sys.sigkill with _->());
-    ignore(Unix.waitpid [] pid);raise e);
-  close_in ic;
-  match snd(Unix.waitpid [] pid) with
-  | Unix.WEXITED 0 -> Buffer.contents buffer
-  | _ -> refuse "scry refused captured source"
+  (* Scry accepts regular files only. Hand it the exact captured bytes through a
+     private 0700 directory and an exclusively created 0600 file, then remove both. *)
+  Random.self_init ();
+  let dir = Filename.concat (Filename.get_temp_dir_name ())
+      (Printf.sprintf "rune-actor-%d-%08x" (Unix.getpid ()) (Random.bits ())) in
+  (try Unix.mkdir dir 0o700 with Unix.Unix_error _ -> refuse "scry captured source custody");
+  let path = Filename.concat dir "captured.rune" in
+  let cleanup () =
+    (try Sys.remove path with _ -> ());
+    (try Unix.rmdir dir with _ -> ()) in
+  Fun.protect ~finally:cleanup (fun () ->
+    (try
+       let fd = Unix.openfile path [Unix.O_WRONLY; Unix.O_CREAT; Unix.O_EXCL] 0o600 in
+       let oc = Unix.out_channel_of_descr fd in
+       set_binary_mode_out oc true;
+       (try output_string oc source; flush oc; close_out oc
+        with e -> close_out_noerr oc; raise e)
+     with Unix.Unix_error _ | Sys_error _ -> refuse "scry captured source custody");
+    let null = Unix.openfile "/dev/null" [Unix.O_RDONLY] 0 in
+    let output_read,output_write=Unix.pipe() in
+    Unix.set_close_on_exec output_read;
+    let pid = try Unix.create_process executable [|executable;path|] null output_write Unix.stderr
+      with e -> Unix.close null;Unix.close output_read;Unix.close output_write;raise e in
+    Unix.close null;Unix.close output_write;
+    let ic=Unix.in_channel_of_descr output_read and buffer=Buffer.create 4096 and chunk=Bytes.create 8192 in
+    let rec read total = match input ic chunk 0 (Bytes.length chunk) with
+      | 0 -> ()
+      | n -> if total+n>max_bytes then refuse "typed IR BoundExceeded";
+        Buffer.add_subbytes buffer chunk 0 n;read(total+n) in
+    (try read 0 with e->close_in_noerr ic;(try Unix.kill pid Sys.sigkill with _->());
+      ignore(Unix.waitpid [] pid);raise e);
+    close_in ic;
+    match snd(Unix.waitpid [] pid) with
+    | Unix.WEXITED 0 -> Buffer.contents buffer
+    | _ -> refuse "scry refused captured source")
 
 type transition = { ordinal:int; from_s:string; to_s:string; signal:string;
                     precondition:string option; invoke:string option;
