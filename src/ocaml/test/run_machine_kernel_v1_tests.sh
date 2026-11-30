@@ -113,6 +113,33 @@ kexpect 01 1 01020000 'refused InvokedMachineRefused edge=0'
 kexpect 02 1 01030000 'refused InvokedMachineUnknown edge=0'
 kexpect 03 2 0205 'transcript-refused MalformedCodec'
 kexpect '' 2 0200 'transcript-refused MissingExchange'
+# effects and the sealed plan: the reply names the edge, the edge's effects are pre-known, the plan is readable
+mkdir "$tmp/f"
+printf '(machine eff %s (initial a) (permits read write) (condition ready %s) (state a %s) (state b (permits read) %s) (state c %s) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (edge (from a) (to b) (reads notes) (writes log) %s) (edge (from b) (to c) (reads notes) %s) (edge (from a) (to c) (gate pick) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/f/eff.machine.rune"
+weave eff "$tmp/f/eff.machine.rune" 2>/dev/null || fail "weave effectful machine refused"
+fobj="$tmp/f/eff.machine.rune.obj"
+"$rune" invoke machine-kernel-v1 "$fobj" --plan >"$tmp/f/plan.txt" || fail "invoke --plan"
+"$rune" invoke machine-kernel-v1 "$fobj" --plan >"$tmp/f/plan2.txt"; cmp -s "$tmp/f/plan.txt" "$tmp/f/plan2.txt" || fail "the plan is not deterministic"
+grep -q '^bound exchanges=5 answer-bytes=6 work=10 out-edges=2 effects-per-step=2$' "$tmp/f/plan.txt" || fail "plan certificate bounds: $(sed -n 3p "$tmp/f/plan.txt")"
+grep -q '^  bears write-log$' "$tmp/f/plan.txt" || fail "plan does not name the effects of an edge"
+grep -q '^choose a among 0,2$' "$tmp/f/plan.txt" || fail "plan does not name the chooser set"
+out=$("$rune" invoke machine-kernel-v1 "$fobj" --state 0 --answers 000001 2>/dev/null) || fail "effectful attempt"
+[ "$(printf '%s\n' "$out" | sed -n 2p)" = 'advanced edge=0 state=1 name=b signal=a__b effects=read-notes,write-log' ] || fail "reply does not name the edge's effects: $out"
+# L16: the observation measures the answer bytes against the certificate's pre-known bound
+RUNE_OBSERVATIONS="$tmp/f/obs.jsonl" "$rune" invoke machine-kernel-v1 "$fobj" --state 0 --answers 000001 >/dev/null 2>&1
+python3 - "$tmp/f/obs.jsonl" <<'PY' || failures=$((failures + 1))
+import json, sys
+r = json.loads(open(sys.argv[1]).read())
+use = {u["name"]: u for u in r["use"]["resources"]}
+assert use["answer_bytes"]["used"] == 3 and use["answer_bytes"]["maximum"] == 6 and use["answer_bytes"]["utilization_permille"] == 500, use
+PY
+# a plan the object does not match refuses: flip a byte of the sealed plan at the end of the payload
+cp "$fobj" "$tmp/f/forged.rune.obj"; python3 - "$tmp/f/forged.rune.obj" <<'PY'
+import sys
+p = sys.argv[1]; d = bytearray(open(p, 'rb').read()); d[-1] ^= 1; open(p, 'wb').write(d)
+PY
+if "$rune" invoke machine-kernel-v1 "$tmp/f/forged.rune.obj" --plan >/dev/null 2>&1; then fail "a forged object was inspected"; fi
+
 # guards: a gate is Scry's proven DNF over literal answers, asked lazily and once each
 mkdir "$tmp/q"
 printf '(machine gated %s (initial a) (condition ready %s) (state a %s) (state b %s) (state c %s) (gate human-ok %s (criteria (all (human) (may approve)))) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (gate ask %s (criteria (all (claim x y) (approved)))) (edge (from a) (to b) (gate human-ok) %s) (edge (from a) (to c) (gate pick) %s) (edge (from b) (to c) (gate ask) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/q/gated.machine.rune"

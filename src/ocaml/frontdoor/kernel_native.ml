@@ -99,8 +99,12 @@ let describe (table : K.table) reply =
   let w i = (b i lsl 8) lor b (i + 1) in
   match b 0 with
   | 0 ->
-      Printf.sprintf "advanced edge=%d state=%d name=%s signal=%s" (w 1) (w 3)
+      (* the effects an edge bears are pre-known table data, never performed here *)
+      let bears = table.K.edges.(w 1).K.bears in
+      Printf.sprintf "advanced edge=%d state=%d name=%s signal=%s%s" (w 1) (w 3)
         table.K.states.(w 3) table.K.events.(w 5)
+        (if bears = [] then ""
+         else " effects=" ^ String.concat "," (List.map (fun k -> table.K.effects.(k).K.ename) bears))
   | 1 ->
       (match b 1 with
        | 0 -> "refused NoEligibleTransition"

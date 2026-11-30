@@ -594,6 +594,19 @@ let run_invoke_machine arguments =
     | Error _ -> error "invoke" "InvocationMalformed" "answers-are-lowercase-hex"
   in
   match arguments with
+  | [ "machine-kernel-v1"; object_path; "--plan" ] when classify object_path = Some Neutral_object ->
+      (* the sealed question plan and step certificate: everything the machine can ask,
+         request, and do, readable before any attempt *)
+      let bytes = read "invoke" ~maximum:Machine_kernel.max_object object_path in
+      let table, source_sha =
+        match
+          Machine_kernel.inspect_object ~profile_digest:Machine_kernel.profile_digest bytes
+        with
+        | Ok value -> value
+        | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-kernel-object"
+      in
+      Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+      { status = 0; stdout_bytes = Machine_kernel.plan_text table; stderr_bytes = "" }
   | [ "machine-kernel-v1"; object_path; "--state"; state; "--answers"; answers ]
     when classify object_path = Some Neutral_object ->
       let state = number state and answers = answers_of answers in
@@ -606,11 +619,14 @@ let run_invoke_machine arguments =
         | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-kernel-object"
       in
       Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+      (* USE against a pre-known bound: the answer bytes an attempt can ever consume *)
+      Observation.use ~name:"answer_bytes" ~used:(String.length answers)
+        ~maximum:(Machine_kernel.certificate table).Machine_kernel.c_max_answer_bytes;
       let reply = Kernel_native.run table ~state answers in
       { status = Char.code reply.[0];
         stdout_bytes = Kernel_native.hex reply ^ "\n" ^ Kernel_native.describe table reply ^ "\n";
         stderr_bytes = "" }
-  | _ -> error "invoke" "InvocationMalformed" "provide-object-state-and-answers"
+  | _ -> error "invoke" "InvocationMalformed" "provide-object-and-state-and-answers-or-plan"
 
 let run_invoke ~scry_path arguments =
   let argv_bytes = invoke_argv_bytes arguments in

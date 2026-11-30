@@ -20,6 +20,9 @@ let max_literals = 64
 let max_gates = 64
 let max_clauses = 8
 let max_clause_literals = 8
+let max_effects = 64
+let max_edge_effects = 8
+let effect_verbs = [ "reads"; "writes"; "creates"; "destroys" ]
 let max_object = 1_048_576
 let max_identifier = 256
 
@@ -66,12 +69,19 @@ type literal = {
    (literal number, negated). No clause is false; one empty clause is true. *)
 type gate = { gname : string; clauses : (int * bool) list list }
 
+(* A declared effect: a verb of the closed lattice on a domain. The kernel never performs
+   one; the edge that bears it names it, so the reply that names the edge names its effects,
+   and the whole set is known before any attempt. Permits are a Scry guarantee: the IR
+   exists only if every edge's effects were within the effective permits. *)
+type effect_decl = { ename : string; verb : string; domain : string; edigest : string }
+
 type edge = {
   source : int;
   destination : int;
   event : int;
   pre : string option;
   gate : (int * string) option;        (* gate number, edge-bound gate identity *)
+  bears : int list;                    (* effect numbers, in authored order *)
   invoke : (string * string) option;   (* child machine, invocation identity *)
   posts : string list;
 }
@@ -84,6 +94,7 @@ type table = {
   rungs : rung array;
   literals : literal array;
   gates : gate array;
+  effects : effect_decl array;
   edges : edge array;
 }
 
@@ -243,8 +254,8 @@ let vocabulary =
     ("claim", (2, Tier_maybe)); ("approved", (0, Tier_mu)) ]
 
 let top_level = [ "states"; "initial"; "events"; "compass"; "narrative"; "rune-source";
-                  "postconditions"; "rungs"; "transitions"; "guards"; "criteria"; "conditions" ]
-let transition_clauses = [ "from"; "to"; "on"; "precondition"; "invoke"; "when" ]
+                  "postconditions"; "rungs"; "transitions"; "guards"; "criteria"; "conditions"; "effects" ]
+let transition_clauses = [ "from"; "to"; "on"; "precondition"; "invoke"; "when"; "bears" ]
 
 let no_duplicates items =
   List.length (List.sort_uniq String.compare items) = List.length items
@@ -255,10 +266,10 @@ let head_of = function
 
 (* Every clause head must be admitted and must occur at most once: a repeated clause
    would otherwise hide a populated field behind the first. *)
-let check_closed ~allowed items =
+let check_closed ?(repeatable = []) ~allowed items =
   let heads = List.map head_of items in
   List.iter (fun head -> if not (List.mem head allowed) then refuse ord_kind) heads;
-  if not (no_duplicates heads) then refuse ord_ir
+  if not (no_duplicates (List.filter (fun h -> not (List.mem h repeatable)) heads)) then refuse ord_ir
 
 let clause name items =
   List.find_map
@@ -305,6 +316,9 @@ let invocation_digest ~machine ~from_state ~to_state ~signal ~child =
   digest
     (String.concat ""
        (List.map frame [ machine; from_state; to_state; signal; "invoke"; child ]))
+
+let effect_digest ~machine ~name ~verb ~domain =
+  digest (String.concat "" (List.map frame [ machine; "effect"; name; verb; domain ]))
 
 let tier_name = function Tier_bool -> "bool" | Tier_maybe -> "maybe" | Tier_mu -> "mu"
 let tier_code = function Tier_bool -> 0 | Tier_maybe -> 1 | Tier_mu -> 2
@@ -455,11 +469,34 @@ let admit ~entry ir =
       (fun g -> { gname = g; clauses = (match List.assoc_opt g criteria with Some cs -> cs | None -> [ [] ]) })
       guard_names
   in
+  let effects =
+    match clause "effects" items with
+    | None -> []
+    | Some entries ->
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom "effect"; Sexp.Atom ename; Sexp.List [ Sexp.Atom verb; Sexp.Atom domain ] ] ->
+                if not (legal_identifier ename) then refuse ord_identity;
+                if not (List.mem verb effect_verbs) then refuse ord_kind;
+                if domain = "" || String.length domain > max_identifier then refuse ord_ir;
+                { ename; verb; domain; edigest = effect_digest ~machine:name ~name:ename ~verb ~domain }
+            | _ -> refuse ord_ir)
+          entries
+  in
+  if List.length effects > max_effects then refuse ord_bound;
+  if not (no_duplicates (List.map (fun e -> e.ename) effects)) then refuse ord_ir;
+  let effect_index n =
+    let rec find i = function
+      | [] -> refuse ord_ir
+      | e :: rest -> if String.equal e.ename n then i else find (i + 1) rest
+    in
+    find 0 effects
+  in
   let edges =
     List.map
       (function
         | Sexp.List (Sexp.Atom "transition" :: parts) ->
-            check_closed ~allowed:transition_clauses parts;
+            check_closed ~repeatable:[ "bears" ] ~allowed:transition_clauses parts;
             let source = index_of state_ids (single_atom (required "from" parts)) in
             let destination = index_of state_ids (single_atom (required "to" parts)) in
             let event = index_of event_ids (single_atom (required "on" parts)) in
@@ -473,6 +510,17 @@ let admit ~entry ir =
                           ~expression:(phrase text))
               | Some _ -> refuse ord_ir
             in
+            (* check_closed refuses a repeated clause head, so bears is read as every occurrence *)
+            let bears =
+              List.filter_map
+                (function
+                  | Sexp.List [ Sexp.Atom "bears"; Sexp.Atom n ] -> Some (effect_index n)
+                  | Sexp.List (Sexp.Atom "bears" :: _) -> refuse ord_ir
+                  | _ -> None)
+                parts
+            in
+            if List.length bears > max_edge_effects then refuse ord_bound;
+            if not (no_duplicates (List.map string_of_int bears)) then refuse ord_ir;
             let gate =
               match clause "when" parts with
               | None -> None
@@ -496,7 +544,7 @@ let admit ~entry ir =
                   obligation_digest ~machine:name ~from_state ~to_state ~signal ~post:true ~expression)
                 outcomes.(destination)
             in
-            { source; destination; event; pre; gate; invoke; posts }
+            { source; destination; event; pre; gate; bears; invoke; posts }
         | _ -> refuse ord_ir)
       transition_items
   in
@@ -534,13 +582,120 @@ let admit ~entry ir =
          !literal_table)
   in
   { name; states = Array.of_list state_ids; initial; events = Array.of_list event_ids;
-    rungs; literals; gates = Array.of_list gates; edges = Array.of_list edges }
+    rungs; literals; gates = Array.of_list gates; effects = Array.of_list effects;
+    edges = Array.of_list edges }
 
 (* ---- encoding ------------------------------------------------------------ *)
 
 let rung_code = function No_rung -> 0 | Compelled -> 1 | Choose -> 2
 
-let encode_payload table =
+(* ---- the question plan and the step certificate -------------------------- *)
+
+let hex_of s = String.concat "" (List.init (String.length s) (fun i -> Printf.sprintf "%02x" (Char.code s.[i])))
+
+(* Everything below is a pure function of the table: what the machine can ask a port, what
+   it can request, and the most it can do in one attempt. It is computed by Weave, sealed
+   into the object by digest, and recomputed by every inspector, so an object that
+   misstates it is never a valid object. *)
+
+let out_edges table state =
+  let acc = ref [] in
+  Array.iteri (fun i e -> if e.source = state then acc := i :: !acc) table.edges;
+  List.rev !acc
+
+let gate_literals table g =
+  List.sort_uniq compare (List.concat_map (List.map fst) table.gates.(g).clauses)
+
+let gate_uses table g = List.fold_left (fun a c -> a + List.length c) 0 table.gates.(g).clauses
+
+(* the worst case of one attempt from [state], by the law's own consultation order *)
+let state_bounds table state =
+  let edges = out_edges table state in
+  let count f = List.fold_left (fun a i -> a + f table.edges.(i)) 0 edges in
+  let literals =
+    List.length
+      (List.sort_uniq compare
+         (List.concat_map (fun i -> match table.edges.(i).gate with Some (g, _) -> gate_literals table g | None -> []) edges))
+  in
+  let uses = count (fun e -> match e.gate with Some (g, _) -> gate_uses table g | None -> 0) in
+  let pres = count (fun e -> if e.pre = None then 0 else 1) in
+  let settles = count (fun e -> if e.invoke = None then 0 else 1) in
+  let chooser = if List.length edges >= 2 && table.rungs.(state) = Choose then 1 else 0 in
+  let posts = List.fold_left (fun a i -> max a (List.length table.edges.(i).posts)) 0 edges in
+  (* exchanges: one answer each; the chooser answer is two bytes on the compact stream *)
+  let evals = pres + literals + posts in
+  let exchanges = evals + settles + chooser in
+  let answer_bytes = evals + settles + (2 * chooser) in
+  let work = List.length edges + exchanges + uses in
+  (exchanges, answer_bytes, work, List.length edges)
+
+type certificate = {
+  c_states : int; c_edges : int; c_literals : int; c_gates : int; c_effects : int;
+  c_max_exchanges : int; c_max_answer_bytes : int; c_max_work : int; c_max_out_edges : int;
+  c_max_effects_per_step : int; c_children : string list;
+}
+
+let certificate table =
+  let bounds = List.init (Array.length table.states) (state_bounds table) in
+  let mx f = List.fold_left (fun a b -> max a (f b)) 0 bounds in
+  { c_states = Array.length table.states; c_edges = Array.length table.edges;
+    c_literals = Array.length table.literals; c_gates = Array.length table.gates;
+    c_effects = Array.length table.effects;
+    c_max_exchanges = mx (fun (e, _, _, _) -> e); c_max_answer_bytes = mx (fun (_, b, _, _) -> b);
+    c_max_work = mx (fun (_, _, w, _) -> w); c_max_out_edges = mx (fun (_, _, _, o) -> o);
+    c_max_effects_per_step = Array.fold_left (fun a e -> max a (List.length e.bears)) 0 table.edges;
+    c_children =
+      List.sort_uniq compare
+        (List.filter_map (fun e -> Option.map fst e.invoke) (Array.to_list table.edges)) }
+
+(* Canonical text: the certificate, the closed effect set, then, per edge in authored
+   order, the exact questions in the order the law can ask them, then the chooser sets. *)
+let plan_text table =
+  let b = Buffer.create 1024 in
+  let line fmt = Printf.ksprintf (fun s -> Buffer.add_string b s; Buffer.add_char b '\n') fmt in
+  let c = certificate table in
+  line "machine %s" table.name;
+  line "certificate states=%d edges=%d literals=%d gates=%d effects=%d" c.c_states c.c_edges c.c_literals c.c_gates c.c_effects;
+  line "bound exchanges=%d answer-bytes=%d work=%d out-edges=%d effects-per-step=%d"
+    c.c_max_exchanges c.c_max_answer_bytes c.c_max_work c.c_max_out_edges c.c_max_effects_per_step;
+  line "children %s" (String.concat "," c.c_children);
+  Array.iter (fun e -> line "effect %s %s %s %s" e.ename e.verb e.domain (hex_of e.edigest)) table.effects;
+  Array.iteri
+    (fun i e ->
+      line "edge %d %s -> %s on %s rung=%s" i table.states.(e.source) table.states.(e.destination)
+        table.events.(e.event)
+        (match table.rungs.(e.source) with No_rung -> "none" | Compelled -> "compelled" | Choose -> "choose");
+      (match e.pre with Some d -> line "  ask precondition %s" (hex_of d) | None -> ());
+      (match e.gate with
+       | Some (g, d) ->
+           line "  ask gate %s %s" table.gates.(g).gname (hex_of d);
+           List.iteri
+             (fun ci clause ->
+               line "    clause %d: %s" ci
+                 (String.concat " "
+                    (List.map
+                       (fun (id, neg) ->
+                         let l = table.literals.(id) in
+                         Printf.sprintf "%s%s(%s)[%s] %s" (if neg then "not " else "") l.predicate
+                           (String.concat "," l.args) (tier_name l.tier) (hex_of l.ldigest))
+                       clause)))
+             table.gates.(g).clauses
+       | None -> ());
+      (match e.invoke with Some (child, d) -> line "  ask settlement %s %s" child (hex_of d) | None -> ());
+      List.iteri (fun k d -> line "  ask outcome %d %s" k (hex_of d)) e.posts;
+      List.iter (fun k -> let x = table.effects.(k) in line "  bears %s" x.ename) e.bears)
+    table.edges;
+  Array.iteri
+    (fun s _ ->
+      let es = out_edges table s in
+      if List.length es >= 2 && table.rungs.(s) = Choose then
+        line "choose %s among %s" table.states.(s) (String.concat "," (List.map string_of_int es)))
+    table.states;
+  Buffer.contents b
+
+let plan_digest table = digest (plan_text table)
+
+let encode_payload ?seal table =
   let b = Buffer.create 1024 in
   Weave_core.add_u16 b (Array.length table.states);
   Weave_core.add_u16 b table.initial;
@@ -548,6 +703,7 @@ let encode_payload table =
   Weave_core.add_u16 b (Array.length table.edges);
   Weave_core.add_u16 b (Array.length table.literals);
   Weave_core.add_u16 b (Array.length table.gates);
+  Weave_core.add_u16 b (Array.length table.effects);
   Array.iteri
     (fun i state ->
       Weave_core.add_identifier b state;
@@ -562,6 +718,14 @@ let encode_payload table =
       List.iter (fun a -> Weave_core.add_u16 b (String.length a); Buffer.add_string b a) l.args;
       Buffer.add_string b l.ldigest)
     table.literals;
+  Array.iter
+    (fun x ->
+      Weave_core.add_identifier b x.ename;
+      Weave_core.add_u8 b (match x.verb with "reads" -> 0 | "writes" -> 1 | "creates" -> 2 | _ -> 3);
+      Weave_core.add_u16 b (String.length x.domain);
+      Buffer.add_string b x.domain;
+      Buffer.add_string b x.edigest)
+    table.effects;
   Array.iter
     (fun g ->
       Weave_core.add_identifier b g.gname;
@@ -583,16 +747,20 @@ let encode_payload table =
       (match e.gate with
        | None -> Weave_core.add_u16 b 0xFFFF
        | Some (g, d) -> Weave_core.add_u16 b g; Buffer.add_string b d);
+      Weave_core.add_u8 b (List.length e.bears);
+      List.iter (Weave_core.add_u8 b) e.bears;
       (match e.invoke with
        | None -> Weave_core.add_u8 b 0
        | Some (child, d) -> Weave_core.add_u8 b 1; Weave_core.add_identifier b child; Buffer.add_string b d);
       Weave_core.add_u8 b (List.length e.posts);
       List.iter (Buffer.add_string b) e.posts)
     table.edges;
+  (* the sealed plan: derived, so any inspector recomputes it and refuses a mismatch *)
+  Buffer.add_string b (match seal with Some d -> d | None -> plan_digest table);
   Buffer.contents b
 
-let encode_object ~profile_digest ~source_sha ~table =
-  let payload = encode_payload table in
+let encode_object ?seal ~profile_digest ~source_sha ~table () =
+  let payload = encode_payload ?seal table in
   let b = Buffer.create (256 + String.length payload) in
   Buffer.add_string b Weave_core.object_magic;
   Weave_core.add_u16 b 1;
@@ -635,7 +803,8 @@ let decode_payload ~name payload =
   let edge_count = u16 () in
   let literal_count = u16 () in
   let gate_count = u16 () in
-  if literal_count > max_literals || gate_count > max_gates then raise Malformed;
+  let effect_count = u16 () in
+  if literal_count > max_literals || gate_count > max_gates || effect_count > max_effects then raise Malformed;
   if state_count < 1 || state_count > max_states || edge_count > max_edges
      || event_count > max_edges || initial >= state_count
   then raise Malformed;
@@ -663,6 +832,17 @@ let decode_payload ~name payload =
         (* the identity is derivable from the fields, so it is enforced *)
         if not (String.equal ldigest (literal_digest ~machine:name ~tier ~predicate ~args)) then raise Malformed;
         { predicate; args; tier; ldigest })
+  in
+  let effects =
+    Array.init effect_count (fun _ ->
+        let ename = identifier () in
+        let verb = match u8 () with 0 -> "reads" | 1 -> "writes" | 2 -> "creates" | 3 -> "destroys" | _ -> raise Malformed in
+        let n = u16 () in
+        if n < 1 || n > max_identifier then raise Malformed;
+        let domain = raw n in
+        let edigest = raw 32 in
+        if not (String.equal edigest (effect_digest ~machine:name ~name:ename ~verb ~domain)) then raise Malformed;
+        { ename; verb; domain; edigest })
   in
   let gates =
     Array.init gate_count (fun _ ->
@@ -702,17 +882,22 @@ let decode_payload ~name payload =
             Some (gate_number, d)
           end
         in
+        let bear_count = u8 () in
+        if bear_count > max_edge_effects then raise Malformed;
+        let bears = List.init bear_count (fun _ -> let k = u8 () in if k >= effect_count then raise Malformed; k) in
         let invoke = match u8 () with
           | 0 -> None
           | 1 -> let child = identifier () in Some (child, raw 32)
           | _ -> raise Malformed in
         let count = u8 () in
-        { source; destination; event; pre; gate; invoke; posts = List.init count (fun _ -> raw 32) })
+        { source; destination; event; pre; gate; bears; invoke; posts = List.init count (fun _ -> raw 32) })
   in
+  let sealed = raw 32 in
   if !pos <> length then raise Malformed;
   if not (no_duplicates (Array.to_list states) && no_duplicates (Array.to_list events))
   then raise Malformed;
-  let table = { name; states; initial; events; rungs; literals; gates; edges } in
+  let table = { name; states; initial; events; rungs; literals; gates; effects; edges } in
+  if not (String.equal sealed (plan_digest table)) then raise Malformed;
   (* Canonical: the decoded table must re-encode to exactly these bytes. *)
   if not (String.equal (encode_payload table) payload) then raise Malformed;
   table
@@ -774,7 +959,7 @@ let inspect_object ~profile_digest bytes =
 
 (* Digest of fsm/rune-weave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let profile_digest_hex =
-  "8dde50755cb858317358f4e12909e08d58c4ced20d4add22911d281655cb978d"
+  "1c3cdc5a6755a59c27e14fb442f4a3868dbf14b4b47a9d9c51c323a1c33e25fa"
 
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 
@@ -818,7 +1003,7 @@ let execute arguments =
         let payload = encode_payload table in
         context := { !context with Weave_core.payload = digest payload };
         Observation.advance "table-built";
-        let object_bytes = encode_object ~profile_digest ~source_sha ~table in
+        let object_bytes = encode_object ~profile_digest ~source_sha ~table () in
         if String.length object_bytes > max_object then refuse ord_bound;
         (match inspect_object ~profile_digest object_bytes with
         | Ok _ -> ()

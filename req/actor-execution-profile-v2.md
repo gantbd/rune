@@ -19,8 +19,8 @@ Rune never judges whether an assertion is true, never performs an effect, and ne
 | transition `when`, declared `guards` | refused | **Semantic (implemented in the kernel).** A guard names a gate; the gate is Scry's proven DNF. |
 | `gates`, `criteria`, `conditions` | refused | **Semantic (implemented in the kernel).** Each literal of the closed criteria vocabulary or a declared condition is one `Evaluate` question, asked at most once per attempt; the DNF is **computed inside Rune** by clause and literal order, with bounded terms and literals. The literal's tier (Boolean fact, Maybe claim, Mu approval) is identity-bound. Relation predicates stay refused. |
 | `rungs` | semantic | Semantic, and now derivable: `compelled` when the outgoing eligible sets are pairwise disjoint over every truth vector, otherwise `choose`. The authored and the derived rung must agree. |
-| transition `effects`, `bears`, `effect_decls` | refused | **Declared outputs.** The result of a taken edge carries its ordered effect identities (`verb × domain`). Rune never performs, retries, or confirms an effect. |
-| `permits` | refused | **Static.** Checked at Weave: every effect borne by an edge is within the effective permits of its source. A violation refuses admission, never runtime. |
+| transition `bears`, declared `effects` | refused | **Declared outputs (implemented in the kernel).** The object holds a closed table of effects (`verb × domain`) and, per edge, the ordered effects it bears. A reply names the edge, so the edge's effects are pre-known data, never performed, retried, or confirmed by the kernel, a VM, or an image. |
+| `permits` | refused | **Discharged by Scry.** Scry refuses to emit an IR in which an edge bears an effect outside its effective permits and then erases `permits`, so it is not an IR field and a `permits` block in an IR is refused as unknown. Weave and every runner rely on that guarantee instead of re-deriving it. |
 | transition `invoke` | one-level verdict (implemented in the kernel) | One-level read-only verdict as in v1, already carried by the kernel, plus a **static closure**: the invoke graph is acyclic, its depth and machine count are bounded, and the child's effect set is within the parent's permits. |
 | `relations`, semantic `ambient` reader | refused | Still refused: their reach is not pre-known. |
 | `input`, `emits` (finite-input transitions) | refused | Still refused here. Byte and stream processing belongs to the finite-input profiles. |
@@ -53,7 +53,7 @@ The function is total, takes no other input, and performs no effect. Effects req
 
 ## Pre-known artifacts
 
-Weave computes these from the table and binds them into the object; Invoke and every Engrave target verify them, and none may exceed them.
+Implemented for the kernel profile. Weave computes these from the table and seals their digest into the object; every inspector (the reference VM, Invoke, and every Engrave target) recomputes them and refuses a mismatch, and none may exceed them. `rune invoke machine-kernel-v1 OBJECT --plan` prints them.
 
 **Step certificate**
 

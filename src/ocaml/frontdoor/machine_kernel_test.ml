@@ -67,8 +67,8 @@ let () =
   (* object round trip and determinism *)
   let digest = Weave_core.digest "profile" in
   let source_sha = Weave_core.digest "ir" in
-  let bytes = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table in
-  require (bytes = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table)
+  let bytes = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table () in
+  require (bytes = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table ())
     "deterministic";
   (match Machine_kernel.inspect_object ~profile_digest:digest bytes with
   | Ok (decoded, sha) -> require (decoded = table && sha = source_sha) "round trip"
@@ -112,7 +112,7 @@ let () =
    match Machine_kernel.admit ~entry:"RuneGate_V1" (canonical pascal) with
    | exception Machine_kernel.Refuse _ -> failwith "mixed-case machine refused"
    | t ->
-       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t in
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t () in
        require
          (match Machine_kernel.inspect_object ~profile_digest:digest obj with
           | Ok (decoded, _) -> decoded = t | Error _ -> false)
@@ -124,7 +124,7 @@ let () =
    match Machine_kernel.admit ~entry:long (canonical text) with
    | exception Machine_kernel.Refuse _ -> failwith "long names refused"
    | t ->
-       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t in
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t () in
        require
          (match Machine_kernel.inspect_object ~profile_digest:digest obj with
           | Ok (decoded, _) -> decoded = t | Error _ -> false)
@@ -177,7 +177,7 @@ let () =
   List.iter
     (fun extra ->
       refused Machine_kernel.ord_kind (with_transition extra) ("must refuse " ^ extra))
-    [ {|(guard g)|}; {|(bears e)|}; {|(emits x)|};
+    [ {|(guard g)|}; {|(emits x)|};
       {|(effects e)|}; {|(input x)|} ];
   refused Machine_kernel.ord_ir (with_transition {|(precondition "a") (precondition "b")|})
     "duplicate precondition";
@@ -186,7 +186,7 @@ let () =
   in
   List.iter
     (fun extra -> refused Machine_kernel.ord_kind (with_top extra) ("must refuse " ^ extra))
-    [ {|(effects (effect e))|}; {|(relations (relation r))|}; {|(input (symbol s))|};
+    [ {|(relations (relation r))|}; {|(input (symbol s))|};
       {|(unknown thing)|} ];
   refused Machine_kernel.ord_ir {|(actor gate (states a) (states a) (initial a) (events) (transitions))|}
     "duplicate top-level clause";
@@ -310,7 +310,7 @@ let () =
             require (fst (Machine_kernel.attempt t3 ~state:0 ~oracle) = Machine_kernel.Advanced 0)
               "an unconditioned guard is true and an empty gate is false");
        (* the gated object round trips and no single byte flip yields an equal object *)
-       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t in
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t () in
        require
          (match Machine_kernel.inspect_object ~profile_digest:digest obj with
           | Ok (d, _) -> d = t | Error _ -> false)
@@ -322,6 +322,70 @@ let () =
          | Error _ -> ()
          | Ok (d, sha) -> require (d <> t || sha <> source_sha) "gated mutation equal to original"
        done);
+  (* effects: a closed table, an ordered list per edge; declared outputs, never performed *)
+  let effectful =
+    {|(actor gate (states a b c) (initial a) (events (event a__b) (event b__c) (event a__c))
+ (rungs (rung a choose) (rung b compelled))
+ (effects (effect read-notes (reads notes)) (effect write-log (writes log)))
+ (transitions (transition (from a) (to b) (on a__b) (bears read-notes) (bears write-log))
+  (transition (from b) (to c) (on b__c) (bears read-notes))
+  (transition (from a) (to c) (on a__c))))|}
+  in
+  (match admit effectful with
+   | Error o -> failwith (Printf.sprintf "effectful machine refused %d" o)
+   | Ok t ->
+       let e = t.Machine_kernel.edges in
+       require (e.(0).Machine_kernel.bears = [ 0; 1 ] && e.(1).Machine_kernel.bears = [ 0 ] && e.(2).Machine_kernel.bears = [])
+         "effects per edge in authored order";
+       require (t.Machine_kernel.effects.(1).Machine_kernel.verb = "writes"
+                && t.Machine_kernel.effects.(0).Machine_kernel.edigest <> t.Machine_kernel.effects.(1).Machine_kernel.edigest)
+         "effect identities";
+       (* the plan is deterministic, names the effects, and is sealed into the object *)
+       let plan = Machine_kernel.plan_text t in
+       require (plan = Machine_kernel.plan_text t) "plan is deterministic";
+       let has needle =
+         let n = String.length needle in
+         let rec go i = i + n <= String.length plan && (String.sub plan i n = needle || go (i + 1)) in
+         go 0
+       in
+       require (has "bears read-notes" && has "bears write-log" && has "choose a among 0,2") "plan names effects and chooser sets";
+       require (has "effects-per-step=2") "certificate bounds effects per step";
+       let obj = Machine_kernel.encode_object ~profile_digest:digest ~source_sha ~table:t () in
+       require
+         (match Machine_kernel.inspect_object ~profile_digest:digest obj with Ok (d, _) -> d = t | Error _ -> false)
+         "effectful object round trip";
+       (* a plan seal that disagrees with the table is refused even when everything else is consistent *)
+       let forged = Machine_kernel.encode_object ~seal:(Weave_core.digest "other plan") ~profile_digest:digest ~source_sha ~table:t () in
+       require
+         (match Machine_kernel.inspect_object ~profile_digest:digest forged with Error _ -> true | Ok _ -> false)
+         "a forged plan seal is refused";
+       for offset = 0 to String.length obj - 1 do
+         let m = Bytes.of_string obj in
+         Bytes.set m offset (Char.chr (Char.code obj.[offset] lxor 0x01));
+         match Machine_kernel.inspect_object ~profile_digest:digest (Bytes.to_string m) with
+         | Error _ -> ()
+         | Ok (d, sha) -> require (d <> t || sha <> source_sha) "effectful mutation equal to original"
+       done);
+  refused Machine_kernel.ord_ir {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (transitions (transition (from a) (to b) (on e) (bears nope))))|} "bears an undeclared effect";
+  refused Machine_kernel.ord_kind {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (effects (effect x (frob d))) (transitions (transition (from a) (to b) (on e))))|} "verb outside the lattice";
+  refused Machine_kernel.ord_ir {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (effects (effect x (reads d)) (effect x (writes d))) (transitions (transition (from a) (to b) (on e))))|} "duplicate effect name";
+  refused Machine_kernel.ord_ir {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (effects (effect x (reads d))) (transitions (transition (from a) (to b) (on e) (bears x) (bears x))))|} "an effect borne twice by one edge";
+  refused Machine_kernel.ord_kind {|(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (permits read) (transitions (transition (from a) (to b) (on e))))|} "permits is not an IR field: Scry discharges it";
+  (let many n =
+     let names = List.init n (fun i -> Printf.sprintf "x%d" i) in
+     Printf.sprintf "(actor gate (states a b) (initial a) (events (event e)) (rungs (rung a compelled)) (effects %s) (transitions (transition (from a) (to b) (on e) %s)))"
+       (String.concat " " (List.map (fun n -> Printf.sprintf "(effect %s (reads d))" n) names))
+       (String.concat " " (List.map (fun n -> Printf.sprintf "(bears %s)" n) names))
+   in
+   refused Machine_kernel.ord_bound (many 9) "more than eight effects on one edge");
+  (* the certificate of the gated machine: worst case of one attempt, by the law's own order *)
+  (match admit ~entry:"g" gated with
+   | Error _ -> failwith "gated"
+   | Ok t ->
+       let c = Machine_kernel.certificate t in
+       require (c.Machine_kernel.c_max_exchanges = 6 && c.Machine_kernel.c_max_answer_bytes = 7
+                && c.Machine_kernel.c_max_work = 13 && c.Machine_kernel.c_max_out_edges = 2)
+         "certificate bounds of the gated machine");
   (* refused guard shapes: closed vocabulary, arity, declared tier, declared guard, bounds *)
   let guarded body crit =
     Printf.sprintf "(actor gate (states a b) (initial a) (events (event e)) (guards (guard g)) (criteria %s) (rungs (rung a compelled)) %s (transitions (transition (from a) (to b) (on e) (when g))))" crit body

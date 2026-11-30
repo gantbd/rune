@@ -14,7 +14,7 @@ let target = "aarch64-apple-darwin-machine-kernel-v1"
 let identity = "rune.machine-kernel.v1"
 (* sha256 of fsm/rune-engrave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let fsm_digest_hex =
-  "07d9fdf365dac3a042fb746965b4c654c38336246a3b7d9148a753720b0c71b9"
+  "619b2a4c8abaca47ce04d58224c157847b22cf692900b83aa0f45642a4a74343"
 
 let text_offset = 784
 let page = 0x4000

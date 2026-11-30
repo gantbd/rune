@@ -31,7 +31,8 @@ printf '(machine door %s (initial closed) (state closed %s) (state open %s) (edg
 printf '(machine gate %s (initial a) (state a %s) (state b %s) (edge (from a) (to b) %s (precondition "a is ready")))\n' "$r" "$r" "$r" "$r" >"$tmp/m/gate.machine.rune"
 printf '(machine ring %s (initial a) (state a %s) (state b %s) (state c %s) (edge (from a) (to b) %s (precondition "p1")) (edge (from b) (to c) %s) (edge (from c) (to a) %s (precondition "p3")) (edge (from a) (to c) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/m/ring.machine.rune"
 printf '(machine gated %s (initial a) (condition ready %s) (state a %s) (state b %s) (state c %s) (gate human-ok %s (criteria (all (human) (may approve)))) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (gate ask %s (criteria (all (claim x y) (approved)))) (edge (from a) (to b) (gate human-ok) %s) (edge (from a) (to c) (gate pick) %s) (edge (from b) (to c) (gate ask) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/m/gated.machine.rune"
-for name in door gate ring gated; do
+printf '(machine effectful %s (initial a) (permits read write) (condition ready %s) (state a %s) (state b (permits read) %s) (state c %s) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (edge (from a) (to b) (reads notes) (writes log) %s) (edge (from b) (to c) (reads notes) %s) (edge (from a) (to c) (gate pick) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/m/effectful.machine.rune"
+for name in door gate ring gated effectful; do
   "$rune" weave --profile machine-kernel-v1 --entry "$name" "$tmp/m/$name.machine.rune" 2>/dev/null || fail "weave $name"
   "$rune" engrave --target $target "$tmp/m/$name.machine.rune.obj" -o "$tmp/m/$name" 2>"$tmp/m/$name.err" \
     || fail "engrave $name: $(head -c 200 "$tmp/m/$name.err")"
@@ -98,14 +99,14 @@ done
 # answer assignment the kernel can be asked in every state, plus truncated, surplus,
 # malformed, and invalid-state streams, the engraved reply bytes and exit class equal the
 # reference reply, which Invoke also returns
-for name in door gate ring gated fan pick nest lock; do
+for name in door gate ring gated effectful fan pick nest lock; do
   "$vectors" "$tmp/m/$name.machine.rune.obj" >"$tmp/m/$name.vectors" || fail "vectors $name"
 done
 python3 - "$rune" "$tmp/m" <<'PY' || failures=$((failures + 1))
 import subprocess, sys
 rune, d = sys.argv[1], sys.argv[2]
 checked = 0
-for name in ("door", "gate", "ring", "gated", "fan", "pick", "nest", "lock"):
+for name in ("door", "gate", "ring", "gated", "effectful", "fan", "pick", "nest", "lock"):
     obj = f"{d}/{name}.machine.rune.obj"
     for line in open(f"{d}/{name}.vectors").read().split("\n"):
         if not line:
@@ -153,11 +154,11 @@ refuse wrongprofile engrave --target $target --profile byte-chunk-materialize-v4
 [ ! -e "$tmp/wp.exe" ] || fail "wrong profile produced an executable"
 refuse badtarget engrave --target aarch64-apple-darwin-other "$tmp/m/gate.machine.rune.obj" -o "$tmp/bt.exe"
 [ ! -e "$tmp/bt.exe" ] || fail "unknown target produced an executable"
-# a machine that bears an effect is refused at Weave, so Engrave never sees it
+# a machine whose reach is not pre-known (a relation predicate) is refused at Weave, so Engrave never sees it
 mkdir "$tmp/g"
-printf '(machine m %s (initial a) (permits read) (state a %s) (state b %s) (edge (from a) (to b) (reads notes) %s))\n' "$r" "$r" "$r" "$r" >"$tmp/g/m.machine.rune"
-refuse effectful engrave --target $target --profile machine-kernel-v1 --entry m "$tmp/g/m.machine.rune" -o "$tmp/g/m.exe"
-[ ! -e "$tmp/g/m.exe" ] || fail "an effectful machine produced an executable"
+printf '(machine m %s (initial a) (relation owner %s (walks parent) (bound well-founded)) (state a %s) (state b %s) (gate g %s (criteria (owner))) (edge (from a) (to b) (gate g) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/g/m.machine.rune"
+refuse relational engrave --target $target --profile machine-kernel-v1 --entry m "$tmp/g/m.machine.rune" -o "$tmp/g/m.exe"
+[ ! -e "$tmp/g/m.exe" ] || fail "a relational machine produced an executable"
 
 # L16: the engrave edges are observed
 RUNE_OBSERVATIONS="$tmp/obs.jsonl" "$rune" engrave --target $target "$tmp/m/door.machine.rune.obj" -o "$tmp/obs.exe" 2>/dev/null || fail "observed engrave"

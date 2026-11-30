@@ -148,6 +148,9 @@ extra = {
            f"(gate pick {R} (criteria (any (ready) (all (agent) (not (distinct)))))) "
            f"(gate ask {R} (criteria (all (claim x y) (approved)))) "
            f"(edge (from a) (to b) (gate human-ok) {R}) (edge (from a) (to c) (gate pick) {R}) (edge (from b) (to c) (gate ask) {R}))",
+  "effectful": f"(machine effectful {R} (initial a) (permits read write) (condition ready {R}) (state a {R}) (state b (permits read) {R}) (state c {R}) "
+               f"(gate pick {R} (criteria (any (ready) (all (agent) (not (distinct)))))) "
+               f"(edge (from a) (to b) (reads notes) (writes log) {R}) (edge (from b) (to c) (reads notes) {R}) (edge (from a) (to c) (gate pick) {R}))",
   "nested": f"(machine nested {R} (initial a) (condition ready {R}) (state a {R}) (state b {R}) (state c {R}) (state d {R}) "
             f"(gate g1 {R} (criteria (all (any (human) (agent)) (any (may a) (not (distinct)))))) "
             f"(gate g2 {R} (criteria (not (all (human) (ready))))) "
@@ -199,6 +202,32 @@ for name, source in corpus:
         print(f"  skip {name}: kernel refuses ({w.stderr[:40]!r})"); continue
     e = subprocess.run([rune, "engrave", "--target", target, f"{d}/m.machine.rune.obj", "-o", f"{d}/exe"], capture_output=True)
     assert e.returncode == 0, (name, "engrave", e.stderr[:200])
+    # the sealed plan and certificate equal an independent reading of the IR
+    plan = subprocess.check_output([rune, "invoke", "machine-kernel-v1", f"{d}/m.machine.rune.obj", "--plan"]).decode()
+    bound = next(l for l in plan.split("\n") if l.startswith("bound "))
+    exch = abytes = work = outdeg = 0
+    for st in range(len(states)):
+        out = [e for e in edges if e[0] == st]
+        lit_keys = {k for e in out if e[6] is not None for clause in gates[e[6]] for k, _ in clause}
+        uses = sum(len(clause) for e in out if e[6] is not None for clause in gates[e[6]])
+        pres = sum(1 for e in out if e[3]); settles = sum(1 for e in out if e[5])
+        chooser = 1 if len(out) >= 2 and rungs[st] == 2 else 0
+        npost = max([e[4] for e in out], default=0)
+        evals = pres + len(lit_keys) + npost
+        ex = evals + settles + chooser
+        exch = max(exch, ex); abytes = max(abytes, evals + settles + 2 * chooser)
+        work = max(work, len(out) + ex + uses); outdeg = max(outdeg, len(out))
+    bears = [[b[1] for b in t if isinstance(b, list) and b and b[0] == "bears"] for t in (head(ir, "transitions") or [])]
+    per_edge = max([len(b) for b in bears], default=0)
+    want = f"bound exchanges={exch} answer-bytes={abytes} work={work} out-edges={outdeg} effects-per-step={per_edge}"
+    assert bound == want, (name, bound, want)
+    # every effect an edge bears is exactly the plan's effects for that edge
+    plan_bears = []
+    for line in plan.split("\n"):
+        if line.startswith("edge "): plan_bears.append([])
+        elif line.startswith("  bears "): plan_bears[-1].append(line.split()[1])
+    assert plan_bears == bears, (name, plan_bears, bears)
+    bound_bytes = abytes
     # the DNF Scry proved means exactly what the authored criteria tree means
     trees = source_gates(ir)
     for gi, clauses in gates.items():
@@ -221,6 +250,8 @@ for name, source in corpus:
         assert law(states, edges, rungs, posts, gates, state, stream) == expected, (name, state, stream.hex(), expected.hex())
         r = subprocess.run([f"{d}/exe"], input=u16(state) + stream, capture_output=True)
         assert r.stdout == expected and r.returncode == expected[0], (name, state, stream.hex(), r.stdout.hex(), expected.hex())
+        # an attempt never consumes more than the certificate says (a transcript fault is not an attempt)
+        if expected[0] != 2: assert len(stream) <= bound_bytes, (name, state, stream.hex(), bound_bytes)
         count += 1
     machines += 1; checked += count; edge_total += len(edges)
     print(f"  {name}: {len(states)} states, {len(edges)} edges, {count} answer streams equal the IR law and the image")
@@ -255,6 +286,8 @@ PY
                     (fun clause ->" "                  List.for_all
                     (fun clause ->"
   gate_mutant "literals disjoined inside a clause" "                      List.for_all (fun (id, negated) -> if negated" "                      List.exists (fun (id, negated) -> if negated"
+  gate_mutant "chooser omitted from the certificate" "let chooser = if List.length edges >= 2 && table.rungs.(state) = Choose then 1 else 0 in" "let chooser = 0 in"
+  gate_mutant "an edge's effects reordered" "{ source; destination; event; pre; gate; bears; invoke; posts }" "{ source; destination; event; pre; gate; bears = List.rev bears; invoke; posts }"
   restore
   (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./frontdoor/kernel_native_vectors.exe)
 fi

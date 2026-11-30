@@ -171,7 +171,7 @@ Unknown) consulted after a true precondition, identified by v1's invocation desc
 and carried through the adapter, the answer stream (a one-byte Settle answer), Invoke, and the
 engraved image; a Refused or Unknown child makes its edge ineligible and, if first, is the
 reported denial. The kernel now admits everything Actor Profile v1 admits (119 machines, over
-50,000 transcripts compared). Effects and permits are the remaining v2 additions on this one kernel (guards and gates below); the v2 static invoke closure (acyclic, bounded, effect-bounded)
+50,000 transcripts compared). Effects, the sealed plan, and the certificate are in too (below); the v2 static invoke closure (acyclic, bounded, effect-bounded)
 is a Weave-time check on top of the runtime settlement.
 
 ### Guards and gates
@@ -199,3 +199,32 @@ faults (negation ignored, a literal asked twice, clauses conjoined, literals dis
 clause, and four in the native program) are each caught. Scry emits `compelled` only for a
 state with one edge or provably disjoint gates, so gated machines also exercise real
 compelled and choose rungs.
+
+### The object is the one program
+
+`rune weave` produces a `.rune.obj`; the object is the contract. A virtual machine (not yet
+built; `rune invoke` is its reference interpreter) and an Engrave target are two runners of the
+same object. Everything pre-known therefore lives in the object, not in a runner, and a runner
+only verifies and runs it:
+
+- **Effects.** A closed table of declared effects (`reads`, `writes`, `creates`, `destroys` on a
+  domain) and, per edge, the ordered effects it bears. A reply names the edge taken, so its
+  effects are known data; no runner performs, retries, or confirms them. The host that acts
+  on an effect reports its outcome only through a later attempt's answers.
+- **Permits.** Scry discharges them: it refuses to emit an IR in which an edge bears an effect
+  outside its effective permits, then erases `permits`. The IR has no permits field, so a
+  runner cannot re-derive the lattice and a `permits` block is refused as unknown.
+- **Sealed plan and certificate.** The canonical question plan (every question per edge in
+  authored order, the closed effect set, the chooser sets) and the bounds of one attempt (most
+  exchanges, answer bytes, work units, effects per step, derived from the law's own
+  consultation order) are sealed into the object by digest. Every inspector recomputes them and
+  refuses any mismatch. Invoke prints them (`--plan`) and measures each attempt's answer bytes
+  against the bound in its L16 USE record, so saturation is a ratio against a pre-known number.
+- **Qualification.** The plan and certificate are checked against an independent Python
+  reading of the IR on every corpus machine (bounds, per-edge effects), no valid answer stream
+  exceeds the bound, a forged seal is refused, and injected faults (a chooser left out of the
+  certificate, an edge's effects reordered) are caught.
+
+Still open: the VM itself, the static invoke closure (a child's effects within its parent's
+permits is Scry's composition check today), and relation predicates, which are refused because
+their reach is not pre-known.
