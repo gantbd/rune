@@ -268,7 +268,52 @@ let parse_weave = function
       (profile, entry, input, Some output)
   | _ -> error "weave" "InvocationMalformed" "provide-profile-entry-and-input"
 
-let run_weave ~scry_path arguments =
+let parse_project = function
+  | [ "--target"; target; "--out-dir"; directory; input ]
+    when target <> "" && directory <> "" -> (target, directory, input)
+  | _ -> error "weave" "InvocationMalformed" "provide-target-out-dir-and-input"
+
+let ensure_out_dir path =
+  match Unix.lstat path with
+  | { Unix.st_kind = Unix.S_DIR; _ } -> ()
+  | _ -> error "weave" "OutputConflict" "out-dir-must-be-a-directory"
+  | exception Unix.Unix_error (Unix.ENOENT, _, _) ->
+      (try Unix.mkdir path 0o755
+       with Unix.Unix_error _ -> error "weave" "CustodyFailure" "out-dir-creation-failed")
+  | exception Unix.Unix_error _ -> error "weave" "CustodyFailure" "out-dir-unavailable"
+
+(* Language projection leaves the lifecycle at canonical .rune.ir. The target
+   names a closed profile, so neither --profile nor --entry is accepted. *)
+let run_weave_project ~scry_path arguments =
+  let target, directory, input = parse_project arguments in
+  if target <> "rust" then error "weave" "UnsupportedTarget" "use-target-rust";
+  if directory = "-" || String.length directory > 4096 then
+    error "weave" "OutputSuffixMismatch" "use-output-directory";
+  let kind =
+    match classify input with
+    | Some (Source | Typed_ir as kind) -> kind
+    | _ -> error "weave" "InputSuffixMismatch" "use-rune-or-rune-dot-ir-input"
+  in
+  let ir_path = ensure_ir ~scry_path input kind in
+  let ir = read "weave" ~maximum:262_144 ir_path in
+  if Weave_core.canonical_typed_ir ir <> Ok () then
+    error "weave" "IrInvalid" "provide-canonical-actor-ir";
+  match Rust_machine_projection.project ~ir with
+  | Error reason ->
+      let code, orientation = Rust_machine_projection.refusal_code reason in
+      error "weave" code orientation
+  | Ok projection ->
+      ensure_out_dir directory;
+      publish_or_reuse "weave" ~maximum:Rust_machine_projection.max_module_bytes
+        (Filename.concat directory projection.Rust_machine_projection.module_file)
+        projection.Rust_machine_projection.module_bytes;
+      (* The receipt is published last: its presence marks a complete projection. *)
+      publish_or_reuse "weave" ~maximum:4096
+        (Filename.concat directory projection.Rust_machine_projection.receipt_file)
+        projection.Rust_machine_projection.receipt_bytes;
+      { status = 0; stdout_bytes = ""; stderr_bytes = "" }
+
+let run_weave_neutral ~scry_path arguments =
   let profile, entry, input, output = parse_weave arguments in
   let kind =
     match classify input with
@@ -281,6 +326,11 @@ let run_weave ~scry_path arguments =
     error "weave" "OutputSuffixMismatch" "use-dot-rune-dot-obj-output";
   let receipt = weave_to_path ~profile ~entry ir destination in
   { status = 0; stdout_bytes = ""; stderr_bytes = receipt }
+
+let run_weave ~scry_path arguments =
+  match arguments with
+  | "--target" :: _ -> run_weave_project ~scry_path arguments
+  | _ -> run_weave_neutral ~scry_path arguments
 
 let parse_engrave arguments =
   match arguments with

@@ -12,6 +12,7 @@ let usage =
       "  rune oracle --format rune";
       "  rune scry SOURCE [-o OUTPUT]";
       "  rune weave --profile PROFILE --entry ENTRY INPUT [-o OUTPUT]";
+      "  rune weave --target rust --out-dir DIR INPUT.rune|INPUT.rune.ir";
       "  rune invoke --profile byte-chunk-materialize-v4 --entry ENTRY INPUT [--binding-hex BI4]";
       "  rune invoke OBJECT.rune.obj [--binding-hex BI4]";
       "  rune invoke actor SOURCE --transcript RAET";
