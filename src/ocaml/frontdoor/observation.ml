@@ -64,7 +64,7 @@ let route_of phase arguments =
   | "scry" -> "file"
   | "invoke" ->
       (match arguments with
-       | ("actor" | "byte-chunk-materialize-v4" | "decode" | "run-word" | "step"
+       | ("actor" | "byte-chunk-materialize-v4" | "machine-kernel-v1" | "decode" | "run-word" | "step"
          | "decode-result-class" | "decode-phase" as name) :: _ -> name
        | _ -> "object")
   | _ -> "other"

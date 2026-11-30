@@ -383,7 +383,7 @@ let inspect_object ~profile_digest bytes =
 
 (* Digest of fsm/rune-weave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let profile_digest_hex =
-  "0f419158c0dc03c5c854ccf2fca1a08ce61fa751dced75f384c8369b4c1421d6"
+  "72330f661591307b6afe459cdd3ba3c5dc6d2c14b1d9fcf7a38dc207c98be94a"
 
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 

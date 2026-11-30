@@ -574,6 +574,45 @@ let evaluate_typed_ir ~object_sha ~entry typed_ir ~binding =
   let observation = encode_observation ~object_sha ~entry result in
   { request; result; observation; receipt = result.Byte_chunk_materialize_v4.receipt }
 
+(* Invoke over a machine-kernel-v1 table: one kernel step with explicit obligation
+   answers. The answers are inputs; Invoke never judges the prose. Refusals are typed
+   and leave the state unchanged. *)
+let run_invoke_machine arguments =
+  let number text =
+    if text <> "" && String.length text <= 5 && String.for_all (fun c -> c >= '0' && c <= '9') text
+    then int_of_string text
+    else error "invoke" "InvocationMalformed" "state-and-edge-are-decimal-numbers"
+  in
+  let boolean = function
+    | "true" -> true
+    | "false" -> false
+    | _ -> error "invoke" "InvocationMalformed" "obligation-answers-are-true-or-false"
+  in
+  match arguments with
+  | [ "machine-kernel-v1"; object_path; "--state"; state; "--edge"; edge; "--pre"; pre;
+      "--post"; post ]
+    when classify object_path = Some Neutral_object ->
+      let state = number state and edge = number edge in
+      let pre = boolean pre and post = boolean post in
+      let bytes = read "invoke" ~maximum:Machine_kernel.max_object object_path in
+      let table, source_sha =
+        match
+          Machine_kernel.inspect_object ~profile_digest:Machine_kernel.profile_digest bytes
+        with
+        | Ok value -> value
+        | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-kernel-object"
+      in
+      Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+      (match Machine_kernel.step table ~state ~edge ~pre ~post with
+       | Ok destination ->
+           { status = 0;
+             stdout_bytes =
+               Printf.sprintf "state %d %s\n" destination table.Machine_kernel.states.(destination);
+             stderr_bytes = "" }
+       | Error refusal ->
+           error "invoke" (Machine_kernel.step_refusal_name refusal) "state-is-unchanged")
+  | _ -> error "invoke" "InvocationMalformed" "provide-object-state-edge-pre-and-post"
+
 let run_invoke ~scry_path arguments =
   let argv_bytes = invoke_argv_bytes arguments in
   let executable =
@@ -857,5 +896,9 @@ let observed phase arguments action =
 
 let run_scry ~scry_path arguments = observed "scry" arguments (fun () -> run_scry ~scry_path arguments)
 let run_weave ~scry_path arguments = observed "weave" arguments (fun () -> run_weave ~scry_path arguments)
-let run_invoke ~scry_path arguments = observed "invoke" arguments (fun () -> run_invoke ~scry_path arguments)
+let run_invoke ~scry_path arguments =
+  observed "invoke" arguments (fun () ->
+      match arguments with
+      | "machine-kernel-v1" :: _ -> run_invoke_machine arguments
+      | _ -> run_invoke ~scry_path arguments)
 let run_engrave ~scry_path arguments = observed "engrave" arguments (fun () -> run_engrave ~scry_path arguments)

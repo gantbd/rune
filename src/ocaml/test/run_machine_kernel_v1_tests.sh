@@ -73,9 +73,35 @@ refuse_case gate "(machine m $r (initial a) $st (gate g $r) (edge (from a) (to b
 # weave --target is not this profile's route and stays refused here
 if "$rune" weave --profile machine-kernel-v1 --entry door --target rust "$tmp/a/door.machine.rune" 2>/dev/null; then fail "--target accepted with --profile"; fi
 
-# Invoke and Engrave over this object stay Held
-if "$rune" invoke "$tmp/b/door.machine.rune.obj" >/dev/null 2>&1; then fail "invoke accepted a kernel object"; fi
-if "$rune" engrave "$tmp/b/door.machine.rune.obj" >/dev/null 2>&1; then fail "engrave accepted a kernel object"; fi
+# Invoke over the table: obligations are explicit inputs and the decision order is fixed
+mkdir "$tmp/g"
+printf '(machine gate %s (initial a) (state a %s) (state b %s) (edge (from a) (to b) %s (precondition "a is ready")))\n' "$r" "$r" "$r" "$r" >"$tmp/g/gate.machine.rune"
+weave gate "$tmp/g/gate.machine.rune" 2>/dev/null || fail "weave gate refused"
+obj="$tmp/g/gate.machine.rune.obj"
+inv() { "$rune" invoke machine-kernel-v1 "$obj" --state "$1" --edge "$2" --pre "$3" --post "$4"; }
+expect() { # expect WANT_STATUS WANT_TEXT -- state edge pre post
+  want=$1 text=$2; shift 3
+  set +e; out=$(inv "$@" 2>"$tmp/inv.err"); status=$?; set -e
+  [ "$status" = "$want" ] || fail "invoke $*: status $status, wanted $want"
+  case "$want" in 0) [ "$out" = "$text" ] || fail "invoke $*: got '$out'" ;;
+    *) grep -q "$text" "$tmp/inv.err" || fail "invoke $*: stderr lacks $text: $(cat "$tmp/inv.err")" ;; esac
+}
+expect 0 'state 1 b' -- 0 0 true true
+expect 2 PreconditionFalse -- 0 0 false true
+expect 2 PostconditionFalse -- 0 0 true false
+expect 2 PreconditionFalse -- 0 0 false false
+expect 2 EdgeNotFromState -- 1 0 true true
+expect 2 InvalidEdge -- 0 1 true true
+expect 2 InvalidState -- 2 0 true true
+expect 2 InvocationMalformed -- 0 x true true
+expect 2 InvocationMalformed -- 0 0 maybe true
+[ -z "$(inv 0 0 false true 2>/dev/null || true)" ] || fail "a refusal wrote stdout"
+# BCM4 invoke and Engrave over a kernel object stay Held
+if "$rune" invoke "$obj" >/dev/null 2>&1; then fail "BCM4 invoke accepted a kernel object"; fi
+if "$rune" engrave "$obj" >/dev/null 2>&1; then fail "engrave accepted a kernel object"; fi
+# a corrupted object never steps
+cp "$obj" "$tmp/bad.rune.obj"; printf 'x' >>"$tmp/bad.rune.obj"
+if "$rune" invoke machine-kernel-v1 "$tmp/bad.rune.obj" --state 0 --edge 0 --pre true --post true >/dev/null 2>&1; then fail "corrupted object stepped"; fi
 
 # L16: the FSM edges are observed, a refusal ends at held, and the sink never changes the result
 mkdir "$tmp/o"; door >"$tmp/o/door.machine.rune"
