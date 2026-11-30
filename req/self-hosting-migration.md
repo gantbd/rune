@@ -11,7 +11,7 @@ with Rune.
 | --- | --- | --- | --- |
 | 1 | Language projection plumbing | `rune weave --target rust --out-dir D X.rune.ir`: native emitter, receipt binding source, IR, and target identities (Oracle L13) | **Done** (`rust-machine-v1`, `make test-projection`); machine IR only, enums plus a total `step` |
 | 2 | Richer FSM to Rust (what `codegen rust` added: signals, rungs, obligations, refusals; about 1.6k lines) | Extend the Weave `rust` target over `machine` IR | Re-home semantic-parity fixtures from `archive/rust/smith/test/` |
-| 3 | Domain artifacts (`domain-rust`, `domain-test-rust`, about 2.4k lines) | Weave `rust` target over `domain` and `domain-test` IR | Re-home the Aegis fixtures and hostile `reject-*` fixtures; restores the CODE/TEST qualification |
+| 3 | Domain artifacts (`domain-rust`, `domain-test-rust`, about 2.4k lines) | Weave `rust` target over `domain` and `domain-test` IR | **Slice 1a done** (OCaml translation, `rust-domain-v1`: types, ports, functions, codecs). Next: 1b bounded collections, `empty`, `seq-push`, `map-*`, `fold` (needed by Aegis); 1c byte-chunk intrinsics; 1d `domain-test` projection. Then re-home the Aegis fixtures and hostile `reject-*` fixtures |
 | 4 | Other language targets (Erlang, Gleam, Elixir, TypeScript, NIF, Go) | One Weave target each, on demand | Not all need to survive |
 | 5 | Presentation projections and roundtrip | Decide per format; `flow_export` already covers flow graphs | Candidates to drop |
 | 6 | Actor Profile native equivalence | Re-establish against the native Rust target | Restores the asserted equivalence |
@@ -25,3 +25,13 @@ from Deferred to Implemented, and a v6 FSM edge, in that order of evidence.
 Self-hosting is Deferred in Oracle L14. It needs steps 1 to 3 (a native Rust projection
 of Rune's own machine and domain artifacts) before Rune's tools can be generated from
 Rune sources.
+
+## Temporary allowances (must be removed)
+
+Lint allowances exist only while the emitters are built out; none may become permanent.
+
+| Allowance | Where | Why it exists | Removal condition |
+| --- | --- | --- | --- |
+| `#![allow(unused_parens, unused_variables)]` | emitted by `rust-domain-v1` | Expressions are fully parenthesized and unused arguments are emitted as written | Precedence-aware rendering and a policy for unused arguments, then assert `rustc -D warnings` clean with no module-level allowances |
+
+The tests carry no `allow(dead_code)`: harnesses link each generated module as a library crate.

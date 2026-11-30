@@ -12,7 +12,7 @@ Run `make self-assess` from the Rune root. It builds Rune and checks:
 | Scry custody is bounded, exact, and file-to-file | regular-file Scry fixtures covering the closed refusal taxonomy, exact reuse, conflict, and refusal of non-regular transport such as stdin | File-custody coverage is not general parser correctness. |
 | Accepted language dialects enforce their closed grammar | isolated config, citation, fold, grounding-surface, semantic-effect, and loader fixtures | Fixture conformance does not assess a live knowledge corpus. |
 | Typed flow graphs project deterministically | `flow_export` fixtures for Mermaid, PlantUML, RDF, and SHACL | String-level checks do not qualify external renderers or domain truth. |
-| Domain artifact syntax is validated by Scry | `domain` and `domain-test` Scry fixtures | CODE/TEST projection and its hostile suite are retired to `archive/` and not asserted (see `archive/README.md`). |
+| Domain artifacts validate in Scry and project natively to Rust (slice 1a) | `domain` and `domain-test` Scry fixtures; `make test-projection` projects the ledger and kitchen domains, checks canonical codec bytes, compiles under `rustc -D warnings`, and exercises typed refusals | Collections, fold, intrinsics, and `domain-test` projection are Deferred; the archived Aegis hostile suite is not yet re-qualified. |
 
 The finite-input P0/P1/P2 qualification suites are stronger, separately invoked
 release evidence for the current bounded interpreter and table projection. They

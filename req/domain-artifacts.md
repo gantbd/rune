@@ -1,9 +1,13 @@
 # Closed domain artifacts
 
-Status: **Scry validation is current. The Smith-based `domain-rust` projection and its
-suite are retired to `archive/` and not run by `make self-assess`; a native Weave
-replacement is planned (`req/self-hosting-migration.md` step 3). Component runtime
-admission remains separate**.
+Status: **Scry validation is current. The Smith-based `domain-rust` rail is retired to
+`archive/`; its native Weave replacement (`rune weave --target rust`, `rust-domain-v1`)
+implements slice 1a: types, constants, ports as request enums, functions and methods over
+the core expression vocabulary, and canonical codecs, qualified by
+`make test-projection`. Bounded collections, fold, byte-chunk intrinsics, and the
+`domain-test` projection are Deferred (`req/self-hosting-migration.md` step 3), so the
+Aegis acceptance corpus is not yet re-qualified. Component runtime admission remains
+separate**.
 
 ## Boundary
 
