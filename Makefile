@@ -1,4 +1,4 @@
-.PHONY: help build rust ocaml link self-assess test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-actor-profile-v1-mutations test-actor-profile-v1-release test-native-aot-spike clean clean-links
+.PHONY: help build rust ocaml link self-assess test-oracle test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1 test-actor-profile-v1-mutations test-actor-profile-v1-release test-native-aot-spike clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -17,6 +17,7 @@ help:
 	@echo "  make clean       clean both build trees and remove bin symlinks"
 	@echo "Qualification:"
 	@echo "  make test-tool-entrypoints  verify rune scry/invoke/engrave routing parity"
+	@echo "  make test-oracle            verify the exact Rune Oracle v7 authority and receipts"
 	@echo "  make test-scry-stdin        verify exact validation over non-seekable stdin"
 	@echo "  make test-flow-export       qualify the closed flow projection fixtures"
 	@echo "  make test-language-grammar  qualify isolated accepted-dialect fixtures"
@@ -32,7 +33,10 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-tool-entrypoints test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1
+	$(MAKE) test-tool-entrypoints test-oracle test-scry-stdin test-flow-export test-language-grammar test-smith-roundtrip test-domain-artifact test-actor-profile-v1
+
+test-oracle:
+	sh $(OCAML_DIR)/test/run_oracle_core_v7_tests.sh
 
 test-tool-entrypoints:
 	sh $(OCAML_DIR)/test/run_tool_entrypoint_compatibility_tests.sh

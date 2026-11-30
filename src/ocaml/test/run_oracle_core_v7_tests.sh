@@ -1,5 +1,5 @@
 #!/bin/sh
-# Qualify the minimal host bootstrap against the exact Rune Oracle v6 authority.
+# Qualify the minimal host bootstrap against the exact Rune Oracle v7 authority.
 
 set -eu
 
@@ -8,11 +8,11 @@ root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
 scry="$ocaml/_build/default/scry.exe"
-authority="$root/fsm/rune-oracle-core-v6.grounding.rune"
+authority="$root/fsm/rune-oracle-core-v7.grounding.rune"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-authority_sha=c66f1b69282b0676b6d34d7fee9dcfc7c0c1d6f81acde2b9f3c76882de4f72a8
+authority_sha=5475e053a9368006484c444484f16a586e89a82994c11e3652e85406a5f5c63c
 tool_authority=b3a6d5b63a762f545a5b70731b14f26b0b8df7ec
 scry_source_sha=cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19
 
@@ -28,7 +28,7 @@ test "$(shasum -a 256 "$tmp/rune.out" | awk '{print $1}')" = "$authority_sha"
 rune_length=$(wc -c <"$tmp/rune.out" | tr -d ' ')
 rune_work=$((15 + rune_length + rune_length + 16))
 rune_memory=$((15 + rune_length + rune_length + 4096))
-printf 'rune-oracle-receipt-v6|6|%s|%s|%s|12|rune|%s|%s|%s|success\n' \
+printf 'rune-oracle-receipt-v7|7|%s|%s|%s|14|rune|%s|%s|%s|success\n' \
   "$authority_sha" "$tool_authority" "$scry_source_sha" \
   "$rune_length" "$rune_work" "$rune_memory" >"$tmp/rune.expected.err"
 cmp "$tmp/rune.err" "$tmp/rune.expected.err"
@@ -36,19 +36,21 @@ cmp "$tmp/rune.err" "$tmp/rune.expected.err"
 "$rune" oracle >"$tmp/human.out" 2>"$tmp/human.err"
 "$rune" oracle core >"$tmp/human-core.out" 2>"$tmp/human-core.err"
 cmp "$tmp/human.out" "$tmp/human-core.out"
-grep -q '^Rune Oracle Core v6$' "$tmp/human.out"
+grep -q '^Rune Oracle Core v7$' "$tmp/human.out"
 grep -q "^Authority source sha256: $authority_sha$" "$tmp/human.out"
-test "$(grep -c '^L[0-9][0-9] ' "$tmp/human.out")" -eq 12
-grep -q '^L03 Scry alone parses validates types' "$tmp/human.out"
-grep -q '^L04 Weave alone validates canonical typed IR' "$tmp/human.out"
-grep -q '^L07 canonical rune engrave requires explicit profile and entry' "$tmp/human.out"
-grep -q '^L08 general object Invoke is not operational' "$tmp/human.out"
+test "$(grep -c '^L[0-9][0-9] ' "$tmp/human.out")" -eq 14
+grep -q '^L04 Scry alone parses validates types' "$tmp/human.out"
+grep -q '^L05 Weave alone consumes canonical typed IR' "$tmp/human.out"
+grep -q '^L08 canonical rune engrave consumes a neutral object' "$tmp/human.out"
+grep -q '^L09 object Invoke interprets a .rune.obj only for admitted slices' "$tmp/human.out"
 grep -q 'MissingObjectEngraveImplementation' "$tmp/human.out"
+grep -q '^L02 direction is not capability' "$tmp/human.out"
+grep -q '^L14 current DEV status uses Implemented Held and Deferred' "$tmp/human.out"
 
 human_length=$(wc -c <"$tmp/human.out" | tr -d ' ')
 human_work=$((1 + human_length + rune_length + 16))
 human_memory=$((1 + human_length + rune_length + 4096))
-printf 'rune-oracle-receipt-v6|6|%s|%s|%s|12|human|%s|%s|%s|success\n' \
+printf 'rune-oracle-receipt-v7|7|%s|%s|%s|14|human|%s|%s|%s|success\n' \
   "$authority_sha" "$tool_authority" "$scry_source_sha" \
   "$human_length" "$human_work" "$human_memory" >"$tmp/human.expected.err"
 cmp "$tmp/human.err" "$tmp/human.expected.err"
@@ -56,7 +58,7 @@ cmp "$tmp/human.err" "$tmp/human.expected.err"
 "$scry" "$authority" >"$tmp/oracle.ir" 2>"$tmp/oracle.scry.err"
 test ! -s "$tmp/oracle.scry.err"
 test "$(shasum -a 256 "$tmp/oracle.ir" | awk '{print $1}')" = \
-  7d1ce775a72deb1c1e5c196e96f460333cb77e9c33156feeee6b22dd786ae702
+  87f97a535ef32af017c63b2960a725de630f0431db6ec037916f26defe8f93fb
 
 set +e
 "$rune" oracle --format json >"$tmp/unsupported.out" 2>"$tmp/unsupported.err"
@@ -90,4 +92,4 @@ grep -q '^core is the only admitted selector' "$tmp/oracle-help.out"
 grep -q '^Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.$' \
   "$tmp/oracle-help.out"
 
-echo 'PASS Rune Oracle Core v6 exact authority, views, receipts, refusals, and discovery'
+echo 'PASS Rune Oracle Core v7 exact authority, views, receipts, refusals, and discovery'

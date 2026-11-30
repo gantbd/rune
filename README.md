@@ -31,18 +31,61 @@ machines remain alongside them because they bind the current Boolean rail.
 ## Canonical interface
 
 ```text
-rune scry …       # validate and examine an exact Rune
+rune scry …       # validate exact Rune source; write canonical .rune.ir
+rune weave …      # create or reuse canonical .rune.ir; emit .rune.obj (explicit --profile and --entry)
 rune invoke …     # execute the admitted bounded reference semantics
 rune engrave …    # produce a target artifact
+rune oracle       # print the operational Rune oracle
 ```
+
+The lifecycle is Scry → Weave → Invoke / Engrave, with canonical `.rune.ir` as
+the single branch point:
+
+```text
+x.rune ─scry─► x.rune.ir ─weave─► x.rune.obj ─engrave─► native Rune executable
+                    │              (default, bytecode)    (Held)
+                    └─weave --target <lang> --out-dir D─► projected source ─► that
+                                                          language's native toolchain
+                                                          (Deferred)
+```
+
+Its canonical parent machine is
+[`fsm/rune-parent-lifecycle-v6.machine.rune`](fsm/rune-parent-lifecycle-v6.machine.rune)
+(v1–v5 are immutable predecessors); it delegates to child machines such as
+[`rune-weave-lifecycle-v1`](fsm/rune-weave-lifecycle-v1.machine.rune), which owns
+the neutral object and strict phase semantics. The laws are served by
+`rune oracle` (Oracle Core v7,
+[`fsm/rune-oracle-core-v7.grounding.rune`](fsm/rune-oracle-core-v7.grounding.rune)).
+Law L02 separates direction from capability; only L14 states what is available.
 
 Bare `rune` and `rune --help` return the same standard help response. Direct
 `scry`, `invoke`, `engrave`, and `smith` entrypoints remain compatibility
 and historical provenance surfaces.
 
-`rune invoke` currently supports only the qualified finite-input-v1 semantic
-slice. It is total, bounded, explicit-input-only, and effect-free; it is not a
-claim of general Rune interpretation.
+`rune weave` and source/IR `rune engrave` require an explicit `--profile` and
+`--entry`; neither is ever inferred.
+
+Status uses the closed vocabulary Implemented, Held, and Deferred (Oracle L14):
+
+| Capability | Status |
+| --- | --- |
+| Scry: `.rune` → `.rune.ir` file custody | Implemented |
+| Weave neutral route, BCM4: `.rune.ir` → `.rune.obj` | Implemented |
+| BCM4 ObjectInvoke (plus finite-input-v1 and Actor Profile v1) | Implemented |
+| Engrave: `.rune.obj` → native executable | Held |
+| Weave language projection (`--target`, output directory) | Deferred |
+| General object Invoke, VM, backend breadth, release, self-hosting | Deferred |
+
+`rune weave` and source/IR `rune engrave` require an explicit `--profile` and
+`--entry`; a target is never inferred, and absent `--target` Weave emits the
+neutral `.rune.obj`. While Engrave is Held it refuses with
+`MissingObjectEngraveImplementation` and emits no final artifact. Parent
+lifecycle v5 designs one target cell (`aarch64-apple-darwin-bcm4-literal-v1`),
+but at the branch head a targeted run exits 2 with no artifact and
+`src/ocaml/test/run_bcm4_literal_native_v1_tests.sh` fails, so it stays Held
+until it reproduces. Language toolchains are outside Rune's proof and, in DEV,
+unpinned (L13). Smith projections remain non-canonical until admitted as Weave
+targets.
 
 ## Language authority
 
