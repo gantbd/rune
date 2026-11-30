@@ -13,13 +13,19 @@ type refusal =
   | Unsupported_ir_head
   | Name_invalid
   | Name_collision
+  | Unsupported_construct
+  | Type_mismatch
+  | Recursive_call
 
 let refusal_code = function
-  | Ir_invalid -> ("IrInvalid", "provide-canonical-actor-ir")
+  | Ir_invalid -> ("IrInvalid", "provide-canonical-actor-or-domain-ir")
   | Bound_exceeded -> ("BoundExceeded", "reduce-machine-size")
   | Unsupported_ir_head -> ("UnsupportedIrHead", "rust-target-projects-machines-only")
   | Name_invalid -> ("NameInvalid", "use-legal-state-event-and-machine-names")
-  | Name_collision -> ("NameCollision", "use-distinct-state-and-event-names")
+  | Name_collision -> ("NameCollision", "use-distinct-names")
+  | Unsupported_construct -> ("UnsupportedConstruct", "slice-excludes-collections-fold-and-intrinsics")
+  | Type_mismatch -> ("TypeMismatch", "fix-the-body-type")
+  | Recursive_call -> ("RecursiveCall", "remove-recursive-calls")
 
 type projection = {
   module_name : string;
@@ -41,6 +47,23 @@ exception Refuse of refusal
 
 let refuse reason = raise (Refuse reason)
 let sha256_hex bytes = Finite_input_sha256.hex (Finite_input_sha256.digest bytes)
+
+(* The head atom of a typed IR S-expression, used to select the projection. *)
+let head_of ir =
+  match Parsexp.Single.parse_string ir with
+  | Ok (Sexp.List (Sexp.Atom head :: _)) -> Some head
+  | _ -> None
+
+(* Shared by every rust projection: bind target, exact IR, and exact output. *)
+let build ~target ~ir_sha ~module_name ~module_bytes =
+  let module_file = module_name ^ ".rs" in
+  let receipt_bytes =
+    String.concat "\n"
+      [ receipt_magic; "target " ^ target; "source-ir-sha256 " ^ ir_sha;
+        "output " ^ module_file; "output-sha256 " ^ sha256_hex module_bytes; "" ]
+  in
+  { module_name; module_file; receipt_file = module_name ^ ".projection.receipt";
+    module_bytes; receipt_bytes }
 
 let is_letter c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 let is_digit c = c >= '0' && c <= '9'
@@ -181,12 +204,5 @@ let project ~ir =
       render ~ir_sha ~module_name ~states ~events ~initial ~transitions
     in
     if String.length module_bytes > max_module_bytes then refuse Bound_exceeded;
-    let module_file = module_name ^ ".rs" in
-    let receipt_bytes =
-      String.concat "\n"
-        [ receipt_magic; "target " ^ target_id; "source-ir-sha256 " ^ ir_sha;
-          "output " ^ module_file; "output-sha256 " ^ sha256_hex module_bytes; "" ]
-    in
-    Ok { module_name; module_file; receipt_file = module_name ^ ".projection.receipt";
-         module_bytes; receipt_bytes }
+    Ok (build ~target:target_id ~ir_sha ~module_name ~module_bytes)
   with Refuse reason -> Error reason

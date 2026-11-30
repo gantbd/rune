@@ -298,7 +298,12 @@ let run_weave_project ~scry_path arguments =
   let ir = read "weave" ~maximum:262_144 ir_path in
   if Weave_core.canonical_typed_ir ir <> Ok () then
     error "weave" "IrInvalid" "provide-canonical-actor-ir";
-  match Rust_machine_projection.project ~ir with
+  let projected =
+    match Rust_machine_projection.head_of ir with
+    | Some "domain" -> Rust_domain_projection.project ~ir
+    | _ -> Rust_machine_projection.project ~ir
+  in
+  match projected with
   | Error reason ->
       let code, orientation = Rust_machine_projection.refusal_code reason in
       error "weave" code orientation

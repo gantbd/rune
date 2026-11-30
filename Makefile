@@ -17,7 +17,7 @@ help:
 	@echo "Qualification:"
 	@echo "  make test-tool-entrypoints  verify rune scry/invoke/engrave routing parity"
 	@echo "  make test-lifecycle         verify Weave composition, BCM4 Invoke, and literal native Engrave"
-	@echo "  make test-projection        verify weave --target rust (rust-machine-v1): projection, custody, refusals, rustc"
+	@echo "  make test-projection        verify weave --target rust over machine and domain IR: projection, codecs, custody, refusals, rustc"
 	@echo "  make test-oracle            verify the exact Rune Oracle v7 authority and receipts"
 	@echo "  make test-scry-file-profile        verify bounded regular-file Scry custody, reuse, conflict, and refusals"
 	@echo "  make test-flow-export       qualify the closed flow projection fixtures"
@@ -38,6 +38,7 @@ test-lifecycle:
 
 test-projection:
 	sh $(OCAML_DIR)/test/run_weave_project_rust_v1_tests.sh
+	sh $(OCAML_DIR)/test/run_weave_project_rust_domain_v1_tests.sh
 
 test-oracle:
 	sh $(OCAML_DIR)/test/run_oracle_core_v7_tests.sh

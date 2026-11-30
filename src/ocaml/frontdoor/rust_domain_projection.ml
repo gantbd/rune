@@ -1,0 +1,822 @@
+(* TEMPORARY: the generated module carries #![allow(unused_parens, unused_variables)]
+   only while the emitter is built out. It over-parenthesizes expressions and does not
+   rename unused parameters. Remove both allowances once rendering is precedence-aware
+   and unused arguments are handled; tracked in req/self-hosting-migration.md.
+
+   rust-domain-v1: pure projection of one domain IR to one Rust module.
+
+   An OCaml translation of the retired Smith domain-rust rail (slice 1a): the same
+   closed algebra, the same resolver, call-graph check, and bidirectional type
+   checker, and the same canonical codec law. No I/O or external generator; the same
+   IR bytes always yield the same module bytes. Constructs outside the slice refuse
+   Unsupported_construct and are never dropped. *)
+
+module Sexp = Sexplib0.Sexp
+module P = Rust_machine_projection
+
+let refuse = P.refuse
+let target_id = "rust-domain-v1"
+let generator = "rune weave rust-domain-v1"
+let max_declarations = 1024
+let max_functions = 256
+let max_ports = 64
+let max_fields = 256
+let max_variants = 1024
+
+(* ---------- AST ---------- *)
+
+type ty =
+  | U8 | U16 | U32 | U64 | Bool | Unit
+  | Named of string
+  | Option of ty
+  | Result of ty * ty
+  | Array of ty * int
+  | Pair of ty * ty
+  | Effect of string
+
+type field = { name : string; ty : ty }
+type cvalue = CU64 of string | CBytes of string
+type decl =
+  | Newtype of string * ty
+  | Fixed of string * int
+  | Record of string * field list
+  | Enum of string * (string * ty option) list
+  | Constant of string * ty * cvalue
+type pmethod = { mname : string; margs : field list }
+type port = { pname : string; methods : pmethod list }
+
+type expr =
+  | Arg of string | Bool_ of bool | U64_ of string
+  | Construct of string * (string * expr) list
+  | Get of expr * string
+  | Variant of string * string * expr option
+  | Newtype_ of string * expr
+  | Constant_ of string
+  | Pair_ of expr * expr | First of expr | Second of expr
+  | Eq of expr * expr | And of expr list | Or of expr list | Not of expr
+  | Checked of string * expr * expr          (* checked_add | checked_sub *)
+  | Order of string * expr * expr            (* < <= > >= *)
+  | If of expr * expr * expr
+  | Let of string * expr * expr
+  | Match of expr * (string * string option * expr) list
+  | Call of string * expr list
+  | Call_method of string * string * expr list
+  | Request of string * string * expr list
+  | Some_ of expr | None_ | Ok_ of expr | Err_ of expr
+
+type func = { owner : string option; fname : string; args : field list; returns : ty; body : expr }
+type codec = { cty : ty; encode : string; decode : string }
+type domain = {
+  dname : string; module_name : string; decls : decl list; ports : port list;
+  funcs : func list; codecs : codec list;
+}
+
+(* ---------- identifiers ---------- *)
+
+let is_letter c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+let is_digit c = c >= '0' && c <= '9'
+
+let ident text =
+  let n = String.length text in
+  if n < 1 || n > 64 || not (is_letter text.[0])
+     || not (String.for_all (fun c -> is_letter c || is_digit c || c = '_') text)
+     || List.mem text P.rust_keywords || text = "Self"
+  then refuse P.Name_invalid;
+  text
+
+let atom = function Sexp.Atom a -> a | Sexp.List _ -> refuse P.Ir_invalid
+
+(* ---------- parsing ---------- *)
+
+let digits_u64 text =
+  let n = String.length text in
+  if n = 0 || n > 20 || not (String.for_all is_digit text) then refuse P.Ir_invalid;
+  if n = 20 && String.compare text "18446744073709551615" > 0 then refuse P.Ir_invalid;
+  text
+
+let positive_bound text limit =
+  match int_of_string_opt text with
+  | Some n when n > 0 && n <= limit -> n
+  | _ -> refuse P.Ir_invalid
+
+let rec parse_ty = function
+  | Sexp.Atom "u8" -> U8 | Sexp.Atom "u16" -> U16 | Sexp.Atom "u32" -> U32
+  | Sexp.Atom "u64" -> U64 | Sexp.Atom "bool" -> Bool | Sexp.Atom "unit" -> Unit
+  | Sexp.Atom name -> Named (ident name)
+  | Sexp.List [ Sexp.Atom "option"; inner ] -> Option (parse_ty inner)
+  | Sexp.List [ Sexp.Atom "result"; ok; err ] -> Result (parse_ty ok, parse_ty err)
+  | Sexp.List [ Sexp.Atom "pair"; a; b ] -> Pair (parse_ty a, parse_ty b)
+  | Sexp.List [ Sexp.Atom "effect-request"; Sexp.Atom port ] -> Effect (ident port)
+  | Sexp.List [ Sexp.Atom "array"; inner; Sexp.Atom bound ] ->
+      (match parse_ty inner with
+       | U8 -> Array (U8, positive_bound bound 1_048_576)
+       | _ -> refuse P.Unsupported_construct)
+  | Sexp.List (Sexp.Atom ("bounded-seq" | "bounded-set" | "bounded-map") :: _) ->
+      refuse P.Unsupported_construct
+  | Sexp.List _ -> refuse P.Ir_invalid
+
+let parse_field head = function
+  | Sexp.List [ Sexp.Atom h; Sexp.Atom name; ty ] when String.equal h head ->
+      { name = ident name; ty = parse_ty ty }
+  | _ -> refuse P.Ir_invalid
+
+let rec parse_expr = function
+  | Sexp.List [ Sexp.Atom "arg"; Sexp.Atom n ] -> Arg (ident n)
+  | Sexp.List [ Sexp.Atom "bool"; Sexp.Atom "true" ] -> Bool_ true
+  | Sexp.List [ Sexp.Atom "bool"; Sexp.Atom "false" ] -> Bool_ false
+  | Sexp.List [ Sexp.Atom "u64"; Sexp.Atom v ] -> U64_ (digits_u64 v)
+  | Sexp.List (Sexp.Atom "construct" :: Sexp.Atom name :: fields) when fields <> [] ->
+      Construct (ident name,
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom "field"; Sexp.Atom n; e ] -> (ident n, parse_expr e)
+            | _ -> refuse P.Ir_invalid)
+          fields)
+  | Sexp.List [ Sexp.Atom "get"; e; Sexp.Atom f ] -> Get (parse_expr e, ident f)
+  | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom t; Sexp.Atom v ] -> Variant (ident t, ident v, None)
+  | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom t; Sexp.Atom v; e ] ->
+      Variant (ident t, ident v, Some (parse_expr e))
+  | Sexp.List [ Sexp.Atom "newtype"; Sexp.Atom t; e ] -> Newtype_ (ident t, parse_expr e)
+  | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom n ] -> Constant_ (ident n)
+  | Sexp.List [ Sexp.Atom "pair"; a; b ] -> Pair_ (parse_expr a, parse_expr b)
+  | Sexp.List [ Sexp.Atom "first"; e ] -> First (parse_expr e)
+  | Sexp.List [ Sexp.Atom "second"; e ] -> Second (parse_expr e)
+  | Sexp.List [ Sexp.Atom "eq"; a; b ] -> Eq (parse_expr a, parse_expr b)
+  | Sexp.List (Sexp.Atom "and" :: es) when es <> [] -> And (List.map parse_expr es)
+  | Sexp.List (Sexp.Atom "or" :: es) when es <> [] -> Or (List.map parse_expr es)
+  | Sexp.List [ Sexp.Atom "not"; e ] -> Not (parse_expr e)
+  | Sexp.List [ Sexp.Atom "checked-add"; a; b ] -> Checked ("checked_add", parse_expr a, parse_expr b)
+  | Sexp.List [ Sexp.Atom "checked-sub"; a; b ] -> Checked ("checked_sub", parse_expr a, parse_expr b)
+  | Sexp.List [ Sexp.Atom ("lt" | "le" | "gt" | "ge" as op); a; b ] ->
+      let sym = match op with "lt" -> "<" | "le" -> "<=" | "gt" -> ">" | _ -> ">=" in
+      Order (sym, parse_expr a, parse_expr b)
+  | Sexp.List [ Sexp.Atom "if"; c; y; n ] -> If (parse_expr c, parse_expr y, parse_expr n)
+  | Sexp.List [ Sexp.Atom "let"; Sexp.List [ Sexp.Atom "bind"; Sexp.Atom n; v ]; body ] ->
+      Let (ident n, parse_expr v, parse_expr body)
+  | Sexp.List (Sexp.Atom "match" :: scrutinee :: cases) when cases <> [] ->
+      Match (parse_expr scrutinee,
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom "case"; Sexp.Atom tag; body ] -> (tag, None, parse_expr body)
+            | Sexp.List [ Sexp.Atom "case"; Sexp.Atom tag; Sexp.List [ Sexp.Atom "bind"; Sexp.Atom b ]; body ] ->
+                (tag, Some (ident b), parse_expr body)
+            | _ -> refuse P.Ir_invalid)
+          cases)
+  | Sexp.List (Sexp.Atom "call" :: Sexp.Atom n :: args) -> Call (ident n, List.map parse_expr args)
+  | Sexp.List (Sexp.Atom "call-method" :: Sexp.Atom o :: Sexp.Atom n :: args) ->
+      Call_method (ident o, ident n, List.map parse_expr args)
+  | Sexp.List (Sexp.Atom "request" :: Sexp.Atom p :: Sexp.Atom m :: args) ->
+      Request (ident p, ident m, List.map parse_expr args)
+  | Sexp.List [ Sexp.Atom "some"; e ] -> Some_ (parse_expr e)
+  | Sexp.List [ Sexp.Atom "none" ] -> None_
+  | Sexp.List [ Sexp.Atom "ok"; e ] -> Ok_ (parse_expr e)
+  | Sexp.List [ Sexp.Atom "err"; e ] -> Err_ (parse_expr e)
+  | Sexp.List
+      (Sexp.Atom
+         ( "empty" | "seq-push" | "set-insert" | "set-remove" | "map-insert" | "map-get"
+         | "map-remove" | "contains" | "len" | "fold" | "byte-chunk-materialize-v4" )
+       :: _) -> refuse P.Unsupported_construct
+  | _ -> refuse P.Ir_invalid
+
+let clause name items =
+  List.find_map
+    (function Sexp.List (Sexp.Atom h :: rest) when String.equal h name -> Some rest | _ -> None)
+    items
+
+let parse_decl = function
+  | Sexp.List [ Sexp.Atom "newtype"; Sexp.Atom n; t ] -> Newtype (ident n, parse_ty t)
+  | Sexp.List [ Sexp.Atom "fixed-bytes"; Sexp.Atom n; Sexp.Atom w ] ->
+      Fixed (ident n, positive_bound w 1_048_576)
+  | Sexp.List (Sexp.Atom "record" :: Sexp.Atom n :: fields) when fields <> [] ->
+      if List.length fields > max_fields then refuse P.Bound_exceeded;
+      Record (ident n, List.map (parse_field "field") fields)
+  | Sexp.List (Sexp.Atom "enum" :: Sexp.Atom n :: variants) when variants <> [] ->
+      if List.length variants > max_variants then refuse P.Bound_exceeded;
+      Enum (ident n,
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom v ] -> (ident v, None)
+            | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom v; t ] -> (ident v, Some (parse_ty t))
+            | _ -> refuse P.Ir_invalid)
+          variants)
+  | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom n; t; Sexp.List [ Sexp.Atom "u64"; Sexp.Atom v ] ] ->
+      Constant (ident n, parse_ty t, CU64 (digits_u64 v))
+  | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom n; t; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom v ] ] ->
+      Constant (ident n, parse_ty t, CBytes v)
+  | _ -> refuse P.Ir_invalid
+
+let parse_port = function
+  | Sexp.List (Sexp.Atom "port" :: Sexp.Atom n :: methods) when methods <> [] ->
+      { pname = ident n;
+        methods =
+          List.map
+            (function
+              | Sexp.List
+                  [ Sexp.Atom "method"; Sexp.Atom m; Sexp.List (Sexp.Atom "args" :: args);
+                    Sexp.List [ Sexp.Atom "returns"; _ ] ] ->
+                  { mname = ident m; margs = List.map (parse_field "arg") args }
+              | _ -> refuse P.Ir_invalid)
+            methods }
+  | _ -> refuse P.Ir_invalid
+
+let parse_function = function
+  | Sexp.List
+      [ Sexp.Atom "function"; Sexp.Atom n; Sexp.List (Sexp.Atom "args" :: args);
+        Sexp.List [ Sexp.Atom "returns"; r ]; Sexp.List [ Sexp.Atom "body"; body ] ] ->
+      { owner = None; fname = ident n; args = List.map (parse_field "arg") args;
+        returns = parse_ty r; body = parse_expr body }
+  | Sexp.List
+      [ Sexp.Atom "method"; Sexp.Atom o; Sexp.Atom n; Sexp.List (Sexp.Atom "args" :: args);
+        Sexp.List [ Sexp.Atom "returns"; r ]; Sexp.List [ Sexp.Atom "body"; body ] ] ->
+      { owner = Some (ident o); fname = ident n; args = List.map (parse_field "arg") args;
+        returns = parse_ty r; body = parse_expr body }
+  | _ -> refuse P.Ir_invalid
+
+let parse_codec = function
+  | Sexp.List
+      [ Sexp.Atom "codec"; t; Sexp.List [ Sexp.Atom "encode"; Sexp.Atom e ];
+        Sexp.List [ Sexp.Atom "decode"; Sexp.Atom d ] ] ->
+      { cty = parse_ty t; encode = ident e; decode = ident d }
+  | _ -> refuse P.Ir_invalid
+
+let parse = function
+  | Sexp.List (Sexp.Atom "domain" :: Sexp.Atom name :: items) ->
+      let module_name =
+        match clause "module" items with
+        | Some [ Sexp.Atom m ] -> m
+        | _ -> refuse P.Ir_invalid
+      in
+      if module_name <> String.lowercase_ascii module_name then refuse P.Name_invalid;
+      let section n f = match clause n items with Some xs -> List.map f xs | None -> [] in
+      { dname = ident name; module_name = ident module_name;
+        decls = section "types" parse_decl; ports = section "ports" parse_port;
+        funcs = section "functions" parse_function; codecs = section "codecs" parse_codec }
+  | _ -> refuse P.Ir_invalid
+
+(* ---------- resolution ---------- *)
+
+let decl_name = function
+  | Newtype (n, _) | Fixed (n, _) | Record (n, _) | Enum (n, _) | Constant (n, _, _) -> n
+
+let unique what items =
+  if List.length (List.sort_uniq String.compare items) <> List.length items then
+    refuse (if what = `Name then P.Name_collision else P.Ir_invalid)
+
+let rec type_refs names ports = function
+  | Named n -> if not (List.mem n names) then refuse P.Ir_invalid
+  | Option t -> type_refs names ports t
+  | Result (a, b) | Pair (a, b) -> type_refs names ports a; type_refs names ports b
+  | Array (t, _) -> type_refs names ports t
+  | Effect p -> if not (List.mem p ports) then refuse P.Ir_invalid
+  | U8 | U16 | U32 | U64 | Bool | Unit -> ()
+
+let function_key f = match f.owner with None -> f.fname | Some o -> o ^ "::" ^ f.fname
+
+let validate d =
+  if List.length d.decls > max_declarations then refuse P.Bound_exceeded;
+  if List.length d.funcs > max_functions || List.length d.ports > max_ports then
+    refuse P.Bound_exceeded;
+  let type_names =
+    List.filter_map (function Constant _ -> None | x -> Some (decl_name x)) d.decls in
+  let port_names = List.map (fun p -> p.pname) d.ports in
+  unique `Name
+    (List.map decl_name d.decls @ port_names
+     @ List.filter_map (fun f -> if f.owner = None then Some f.fname else None) d.funcs
+     @ List.concat_map (fun c -> [ c.encode; c.decode ]) d.codecs);
+  unique `Name (List.map function_key d.funcs);
+  let refs = type_refs type_names port_names in
+  List.iter
+    (function
+      | Newtype (_, t) -> refs t
+      | Fixed _ -> ()
+      | Record (_, fs) ->
+          unique `Ir (List.map (fun f -> f.name) fs); List.iter (fun f -> refs f.ty) fs
+      | Enum (_, vs) ->
+          unique `Ir (List.map fst vs); List.iter (fun (_, t) -> Option.iter refs t) vs
+      | Constant (_, t, v) ->
+          refs t;
+          (match (t, v) with
+           | U64, CU64 _ -> ()
+           | Array (U8, n), CBytes b when String.length b = n -> ()
+           | _ -> refuse P.Ir_invalid))
+    d.decls;
+  List.iter
+    (fun p ->
+      unique `Name (List.map (fun m -> P.variant_name m.mname) p.methods);
+      List.iter
+        (fun m ->
+          unique `Ir (List.map (fun f -> f.name) m.margs);
+          List.iter (fun f -> refs f.ty) m.margs)
+        p.methods)
+    d.ports;
+  List.iter
+    (fun f ->
+      Option.iter (fun o -> if not (List.mem o type_names) then refuse P.Ir_invalid) f.owner;
+      unique `Ir (List.map (fun a -> a.name) f.args);
+      List.iter (fun a -> refs a.ty) f.args;
+      refs f.returns)
+    d.funcs;
+  List.iter (fun c -> refs c.cty) d.codecs
+
+(* Pure functions may not recurse, directly or through other functions. *)
+let check_call_graph d =
+  let rec calls acc = function
+    | Call (n, args) -> List.fold_left calls (n :: acc) args
+    | Call_method (o, n, args) -> List.fold_left calls ((o ^ "::" ^ n) :: acc) args
+    | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ -> acc
+    | Construct (_, fs) -> List.fold_left (fun a (_, e) -> calls a e) acc fs
+    | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e ->
+        calls acc e
+    | Variant (_, _, e) -> (match e with Some e -> calls acc e | None -> acc)
+    | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b) ->
+        calls (calls acc a) b
+    | And es | Or es -> List.fold_left calls acc es
+    | If (c, y, n) -> calls (calls (calls acc c) y) n
+    | Match (s, cases) -> List.fold_left (fun a (_, _, b) -> calls a b) (calls acc s) cases
+    | Request (_, _, args) -> List.fold_left calls acc args
+  in
+  let graph = List.map (fun f -> (function_key f, calls [] f.body)) d.funcs in
+  let rec visit stack key =
+    if List.mem key stack then refuse P.Recursive_call;
+    match List.assoc_opt key graph with
+    | None -> ()
+    | Some targets -> List.iter (visit (key :: stack)) targets
+  in
+  List.iter (fun (key, _) -> visit [] key) graph
+
+(* ---------- type checking (bidirectional, translated from Smith) ---------- *)
+
+let find_record d name =
+  List.find_map (function Record (n, fs) when n = name -> Some fs | _ -> None) d.decls
+let find_enum d name =
+  List.find_map (function Enum (n, vs) when n = name -> Some vs | _ -> None) d.decls
+let find_newtype d name =
+  List.find_map (function Newtype (n, t) when n = name -> Some t | _ -> None) d.decls
+let find_constant d name =
+  List.find_map (function Constant (n, t, _) when n = name -> Some t | _ -> None) d.decls
+let find_function d owner name =
+  List.find_opt (fun f -> f.owner = owner && f.fname = name) d.funcs
+
+let bind env name t =
+  if List.mem_assoc name env then refuse P.Type_mismatch; (name, t) :: env
+
+let rec check d env expected e =
+  let actual =
+    match e with
+    | Some_ x ->
+        (match expected with Option inner -> check d env inner x; expected | _ -> refuse P.Type_mismatch)
+    | None_ -> (match expected with Option _ -> expected | _ -> refuse P.Type_mismatch)
+    | Ok_ x ->
+        (match expected with Result (ok, _) -> check d env ok x; expected | _ -> refuse P.Type_mismatch)
+    | Err_ x ->
+        (match expected with Result (_, err) -> check d env err x; expected | _ -> refuse P.Type_mismatch)
+    | If (c, y, n) -> check d env Bool c; check d env expected y; check d env expected n; expected
+    | Let (name, v, body) ->
+        let vt = infer d env v in
+        check d (bind env name vt) expected body; expected
+    | Match (scrutinee, cases) ->
+        let st = infer d env scrutinee in
+        let expected_cases =
+          match st with
+          | Option inner -> [ ("None", None); ("Some", Some inner) ]
+          | Result (ok, err) -> [ ("Ok", Some ok); ("Err", Some err) ]
+          | _ -> refuse P.Unsupported_construct
+        in
+        let tags = List.map (fun (t, _, _) -> t) cases in
+        if List.length (List.sort_uniq String.compare tags) <> List.length tags
+           || List.sort String.compare tags
+              <> List.sort String.compare (List.map fst expected_cases)
+        then refuse P.Type_mismatch;
+        List.iter
+          (fun (tag, binder, body) ->
+            let payload = List.assoc tag expected_cases in
+            (match (payload, binder) with
+             | Some _, Some _ | None, None -> ()
+             | _ -> refuse P.Type_mismatch);
+            let env' = match (binder, payload) with Some n, Some t -> bind env n t | _ -> env in
+            check d env' expected body)
+          cases;
+        expected
+    | Construct (name, fields) ->
+        let declared = match find_record d name with Some fs -> fs | None -> refuse P.Ir_invalid in
+        List.iter
+          (fun (f : field) ->
+            match List.assoc_opt f.name fields with
+            | Some value -> check d env f.ty value
+            | None -> refuse P.Ir_invalid)
+          declared;
+        if List.length fields <> List.length declared then refuse P.Ir_invalid;
+        Named name
+    | Variant (name, variant, payload) ->
+        let vs = match find_enum d name with Some vs -> vs | None -> refuse P.Ir_invalid in
+        let pt = match List.assoc_opt variant vs with Some t -> t | None -> refuse P.Ir_invalid in
+        (match (pt, payload) with
+         | Some t, Some e -> check d env t e
+         | None, None -> ()
+         | _ -> refuse P.Type_mismatch);
+        Named name
+    | Newtype_ (name, v) ->
+        let inner = match find_newtype d name with Some t -> t | None -> refuse P.Ir_invalid in
+        check d env inner v; Named name
+    | _ -> infer d env e
+  in
+  if actual <> expected then refuse P.Type_mismatch
+
+and infer d env e =
+  match e with
+  | Arg n -> (match List.assoc_opt n env with Some t -> t | None -> refuse P.Ir_invalid)
+  | Bool_ _ -> Bool
+  | U64_ _ -> U64
+  | Construct (n, _) | Variant (n, _, _) | Newtype_ (n, _) -> check d env (Named n) e; Named n
+  | Constant_ n -> (match find_constant d n with Some t -> t | None -> refuse P.Ir_invalid)
+  | Pair_ (a, b) -> Pair (infer d env a, infer d env b)
+  | First p -> (match infer d env p with Pair (a, _) -> a | _ -> refuse P.Type_mismatch)
+  | Second p -> (match infer d env p with Pair (_, b) -> b | _ -> refuse P.Type_mismatch)
+  | Eq (a, b) -> check d env (infer d env a) b; Bool
+  | And es | Or es -> List.iter (check d env Bool) es; Bool
+  | Not x -> check d env Bool x; Bool
+  | Checked (_, a, b) -> check d env U64 a; check d env U64 b; Option U64
+  | Order (_, a, b) -> check d env U64 a; check d env U64 b; Bool
+  | Get (base, f) ->
+      (match infer d env base with
+       | Named n ->
+           (match find_record d n with
+            | Some fs ->
+                (match List.find_opt (fun (x : field) -> x.name = f) fs with
+                 | Some x -> x.ty
+                 | None -> refuse P.Ir_invalid)
+            | None -> refuse P.Type_mismatch)
+       | _ -> refuse P.Type_mismatch)
+  | Some_ x -> Option (infer d env x)
+  | If (c, y, n) -> check d env Bool c; let t = infer d env y in check d env t n; t
+  | Let (name, v, body) -> let vt = infer d env v in infer d (bind env name vt) body
+  | Match (_, (_, _, first) :: _) ->
+      (* Smith infers from the first case body (extended with its binder), then checks all. *)
+      let t = infer_case d env e first in check d env t e; t
+  | Call (name, args) -> call_type d env (find_function d None name) args
+  | Call_method (o, name, args) -> call_type d env (find_function d (Some o) name) args
+  | Request (port, meth, args) ->
+      let m =
+        match List.find_opt (fun p -> p.pname = port) d.ports with
+        | Some p -> (match List.find_opt (fun m -> m.mname = meth) p.methods with
+                     | Some m -> m | None -> refuse P.Ir_invalid)
+        | None -> refuse P.Ir_invalid
+      in
+      if List.length m.margs <> List.length args then refuse P.Ir_invalid;
+      List.iter2 (fun (p : field) a -> check d env p.ty a) m.margs args;
+      Effect port
+  | None_ | Ok_ _ | Err_ _ | Match (_, []) -> refuse P.Type_mismatch
+
+and infer_case d env whole first =
+  (* Bind the first case's payload so its body can be inferred. *)
+  match whole with
+  | Match (scrutinee, cases) ->
+      let st = infer d env scrutinee in
+      let tag, binder, _ = List.hd cases in
+      let payload =
+        match (st, tag) with
+        | Option inner, "Some" -> Some inner
+        | Result (ok, _), "Ok" -> Some ok
+        | Result (_, err), "Err" -> Some err
+        | _ -> None
+      in
+      let env' = match (binder, payload) with Some n, Some t -> bind env n t | _ -> env in
+      infer d env' first
+  | _ -> refuse P.Type_mismatch
+
+and call_type d env target args =
+  match target with
+  | None -> refuse P.Ir_invalid
+  | Some f ->
+      if List.length f.args <> List.length args then refuse P.Ir_invalid;
+      List.iter2 (fun (p : field) a -> check d env p.ty a) f.args args;
+      f.returns
+
+let type_check d =
+  List.iter
+    (fun f ->
+      let env = List.map (fun (a : field) -> (a.name, a.ty)) f.args in
+      check d env f.returns f.body)
+    d.funcs
+
+(* ---------- rendering ---------- *)
+
+let rec rust_ty = function
+  | U8 -> "u8" | U16 -> "u16" | U32 -> "u32" | U64 -> "u64" | Bool -> "bool" | Unit -> "()"
+  | Named n -> n
+  | Option t -> Printf.sprintf "Option<%s>" (rust_ty t)
+  | Result (a, b) -> Printf.sprintf "Result<%s, %s>" (rust_ty a) (rust_ty b)
+  | Array (t, n) -> Printf.sprintf "[%s; %d]" (rust_ty t) n
+  | Pair (a, b) -> Printf.sprintf "(%s, %s)" (rust_ty a) (rust_ty b)
+  | Effect p -> p ^ "Request"
+
+let rec rust_expr = function
+  | Arg n -> n ^ ".clone()"
+  | Bool_ b -> string_of_bool b
+  | U64_ v -> v ^ "u64"
+  | Construct (n, fs) ->
+      Printf.sprintf "%s { %s }" n
+        (String.concat ", " (List.map (fun (f, e) -> f ^ ": " ^ rust_expr e) fs))
+  | Get (e, f) -> Printf.sprintf "(%s).%s.clone()" (rust_expr e) f
+  | Variant (t, v, None) -> Printf.sprintf "%s::%s" t v
+  | Variant (t, v, Some e) -> Printf.sprintf "%s::%s(%s)" t v (rust_expr e)
+  | Newtype_ (t, e) -> Printf.sprintf "%s(%s)" t (rust_expr e)
+  | Constant_ n -> n
+  | Pair_ (a, b) -> Printf.sprintf "(%s, %s)" (rust_expr a) (rust_expr b)
+  | First e -> Printf.sprintf "(%s).0" (rust_expr e)
+  | Second e -> Printf.sprintf "(%s).1" (rust_expr e)
+  | Eq (a, b) -> Printf.sprintf "((%s) == (%s))" (rust_expr a) (rust_expr b)
+  | And es -> "(" ^ String.concat " && " (List.map (fun e -> "(" ^ rust_expr e ^ ")") es) ^ ")"
+  | Or es -> "(" ^ String.concat " || " (List.map (fun e -> "(" ^ rust_expr e ^ ")") es) ^ ")"
+  | Not e -> Printf.sprintf "!(%s)" (rust_expr e)
+  | Checked (op, a, b) -> Printf.sprintf "(%s).%s(%s)" (rust_expr a) op (rust_expr b)
+  | Order (op, a, b) -> Printf.sprintf "((%s) %s (%s))" (rust_expr a) op (rust_expr b)
+  | If (c, y, n) -> Printf.sprintf "(if %s { %s } else { %s })" (rust_expr c) (rust_expr y) (rust_expr n)
+  | Let (n, v, b) -> Printf.sprintf "{ let %s = %s; %s }" n (rust_expr v) (rust_expr b)
+  | Match (s, cases) ->
+      Printf.sprintf "(match %s { %s })" (rust_expr s)
+        (String.concat " "
+           (List.map
+              (fun (tag, binder, body) ->
+                match binder with
+                | Some b -> Printf.sprintf "%s(%s) => %s," tag b (rust_expr body)
+                | None -> Printf.sprintf "%s => %s," tag (rust_expr body))
+              cases))
+  | Call (n, args) -> Printf.sprintf "%s(%s)" n (String.concat ", " (List.map rust_expr args))
+  | Call_method (o, n, args) ->
+      Printf.sprintf "%s::%s(%s)" o n (String.concat ", " (List.map rust_expr args))
+  | Request (p, m, args) ->
+      Printf.sprintf "%sRequest::%s { %s }" p (P.variant_name m)
+        (String.concat ", " (List.mapi (fun i a -> Printf.sprintf "arg%d: %s" i (rust_expr a)) args))
+  | Some_ e -> Printf.sprintf "Some(%s)" (rust_expr e)
+  | None_ -> "None"
+  | Ok_ e -> Printf.sprintf "Ok(%s)" (rust_expr e)
+  | Err_ e -> Printf.sprintf "Err(%s)" (rust_expr e)
+
+let max_len t = Printf.sprintf "<%s as DomainCodec>::MAX_ENCODED_LEN" (rust_ty t)
+
+let rec max_of = function
+  | [] -> "0usize"
+  | [ x ] -> x
+  | x :: rest -> let r = max_of rest in Printf.sprintf "if %s > %s { %s } else { %s }" x r x r
+
+let preamble =
+  {|#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CodecError {
+    Truncated,
+    Trailing,
+    InvalidTag,
+}
+
+pub trait DomainCodec: Sized {
+    const MAX_ENCODED_LEN: usize;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError>;
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError>;
+    fn encode(&self, o: &mut [u8]) -> Result<usize, CodecError> {
+        let mut a = 0;
+        self.encode_into(o, &mut a)?;
+        Ok(a)
+    }
+    fn decode(i: &[u8]) -> Result<Self, CodecError> {
+        let mut a = 0;
+        let v = Self::decode_from(i, &mut a)?;
+        if a != i.len() {
+            return Err(CodecError::Trailing);
+        }
+        Ok(v)
+    }
+}
+
+macro_rules! fixed {
+    ($t:ty, $n:expr) => {
+        impl DomainCodec for $t {
+            const MAX_ENCODED_LEN: usize = $n;
+            fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+                let e = a.checked_add($n).ok_or(CodecError::Truncated)?;
+                if e > o.len() {
+                    return Err(CodecError::Truncated);
+                }
+                o[*a..e].copy_from_slice(&self.to_le_bytes());
+                *a = e;
+                Ok(())
+            }
+            fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+                let e = a.checked_add($n).ok_or(CodecError::Truncated)?;
+                let s = i.get(*a..e).ok_or(CodecError::Truncated)?;
+                let mut b = [0u8; $n];
+                b.copy_from_slice(s);
+                *a = e;
+                Ok(<$t>::from_le_bytes(b))
+            }
+        }
+    };
+}
+fixed!(u8, 1);
+fixed!(u16, 2);
+fixed!(u32, 4);
+fixed!(u64, 8);
+
+impl DomainCodec for bool {
+    const MAX_ENCODED_LEN: usize = 1;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        (*self as u8).encode_into(o, a)
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        match u8::decode_from(i, a)? {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err(CodecError::InvalidTag),
+        }
+    }
+}
+
+impl DomainCodec for () {
+    const MAX_ENCODED_LEN: usize = 0;
+    fn encode_into(&self, _: &mut [u8], _: &mut usize) -> Result<(), CodecError> {
+        Ok(())
+    }
+    fn decode_from(_: &[u8], _: &mut usize) -> Result<Self, CodecError> {
+        Ok(())
+    }
+}
+
+impl<T: DomainCodec> DomainCodec for Option<T> {
+    const MAX_ENCODED_LEN: usize = 1 + T::MAX_ENCODED_LEN;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        match self {
+            None => 0u8.encode_into(o, a),
+            Some(v) => {
+                1u8.encode_into(o, a)?;
+                v.encode_into(o, a)
+            }
+        }
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        match u8::decode_from(i, a)? {
+            0 => Ok(None),
+            1 => Ok(Some(T::decode_from(i, a)?)),
+            _ => Err(CodecError::InvalidTag),
+        }
+    }
+}
+
+impl<T: DomainCodec, E: DomainCodec> DomainCodec for Result<T, E> {
+    const MAX_ENCODED_LEN: usize =
+        1 + if T::MAX_ENCODED_LEN > E::MAX_ENCODED_LEN { T::MAX_ENCODED_LEN } else { E::MAX_ENCODED_LEN };
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        match self {
+            Ok(v) => {
+                0u8.encode_into(o, a)?;
+                v.encode_into(o, a)
+            }
+            Err(e) => {
+                1u8.encode_into(o, a)?;
+                e.encode_into(o, a)
+            }
+        }
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        match u8::decode_from(i, a)? {
+            0 => Ok(Ok(T::decode_from(i, a)?)),
+            1 => Ok(Err(E::decode_from(i, a)?)),
+            _ => Err(CodecError::InvalidTag),
+        }
+    }
+}
+
+impl<A: DomainCodec, B: DomainCodec> DomainCodec for (A, B) {
+    const MAX_ENCODED_LEN: usize = A::MAX_ENCODED_LEN + B::MAX_ENCODED_LEN;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        self.0.encode_into(o, a)?;
+        self.1.encode_into(o, a)
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        Ok((A::decode_from(i, a)?, B::decode_from(i, a)?))
+    }
+}
+
+impl<const N: usize> DomainCodec for [u8; N] {
+    const MAX_ENCODED_LEN: usize = N;
+    fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {
+        let e = a.checked_add(N).ok_or(CodecError::Truncated)?;
+        if e > o.len() {
+            return Err(CodecError::Truncated);
+        }
+        o[*a..e].copy_from_slice(self);
+        *a = e;
+        Ok(())
+    }
+    fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {
+        let e = a.checked_add(N).ok_or(CodecError::Truncated)?;
+        let mut b = [0u8; N];
+        b.copy_from_slice(i.get(*a..e).ok_or(CodecError::Truncated)?);
+        *a = e;
+        Ok(b)
+    }
+}
+|}
+
+let render d ~ir_sha =
+  let b = Buffer.create 8192 in
+  let add fmt = Printf.ksprintf (Buffer.add_string b) fmt in
+  let derive = "#[derive(Clone, Debug, PartialEq, Eq)]" in
+  add "// @generated by %s; no target text was accepted.\n" generator;
+  add "// source-ir-sha256: %s\n" ir_sha;
+  add "pub mod %s {\n    #![forbid(unsafe_code)]\n    #![allow(unused_parens, unused_variables)] // TEMPORARY: see rune weave rust-domain-v1 notes\n\n" d.module_name;
+  add "    pub const DOMAIN_NAME: &str = %S;\n    pub const DOMAIN_MODULE: &str = %S;\n" d.dname d.module_name;
+  add "    pub const TYPED_IR_SHA256: &str = \"sha256:%s\";\n    pub const GENERATOR: &str = %S;\n\n" ir_sha generator;
+  String.split_on_char '\n' preamble
+  |> List.iter (fun line -> if line = "" then add "\n" else add "    %s\n" line);
+  List.iter
+    (function
+      | Newtype (n, t) ->
+          add "\n    %s\n    pub struct %s(pub %s);\n\n" derive n (rust_ty t);
+          add "    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = %s;\n" n (max_len t);
+          add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n            self.0.encode_into(o, a)\n        }\n";
+          add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            Ok(Self(<%s as DomainCodec>::decode_from(i, a)?))\n        }\n    }\n" (rust_ty t)
+      | Fixed (n, w) ->
+          add "\n    %s\n    pub struct %s(pub [u8; %d]);\n\n" derive n w;
+          add "    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = %d;\n" n w;
+          add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n            self.0.encode_into(o, a)\n        }\n";
+          add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            Ok(Self(<[u8; %d] as DomainCodec>::decode_from(i, a)?))\n        }\n    }\n" w
+      | Record (n, fs) ->
+          add "\n    %s\n    pub struct %s {\n" derive n;
+          List.iter (fun (f : field) -> add "        pub %s: %s,\n" f.name (rust_ty f.ty)) fs;
+          add "    }\n\n    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = %s;\n" n
+            (String.concat " + " (List.map (fun (f : field) -> max_len f.ty) fs));
+          add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n";
+          List.iter (fun (f : field) -> add "            self.%s.encode_into(o, a)?;\n" f.name) fs;
+          add "            Ok(())\n        }\n";
+          add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            Ok(Self {\n";
+          List.iter (fun (f : field) -> add "                %s: <%s as DomainCodec>::decode_from(i, a)?,\n" f.name (rust_ty f.ty)) fs;
+          add "            })\n        }\n    }\n"
+      | Enum (n, vs) ->
+          add "\n    %s\n    pub enum %s {\n" derive n;
+          List.iter (fun (v, t) -> match t with
+            | Some t -> add "        %s(%s),\n" v (rust_ty t)
+            | None -> add "        %s,\n" v) vs;
+          let payloads = List.filter_map snd vs in
+          add "    }\n\n    impl DomainCodec for %s {\n        const MAX_ENCODED_LEN: usize = 2 + (%s);\n" n
+            (max_of (List.map max_len payloads));
+          add "        fn encode_into(&self, o: &mut [u8], a: &mut usize) -> Result<(), CodecError> {\n            match self {\n";
+          List.iteri (fun i (v, t) -> match t with
+            | Some _ -> add "                Self::%s(x) => {\n                    (%du16).encode_into(o, a)?;\n                    x.encode_into(o, a)?\n                }\n" v i
+            | None -> add "                Self::%s => (%du16).encode_into(o, a)?,\n" v i) vs;
+          add "            }\n            Ok(())\n        }\n";
+          add "        fn decode_from(i: &[u8], a: &mut usize) -> Result<Self, CodecError> {\n            match u16::decode_from(i, a)? {\n";
+          List.iteri (fun idx (v, t) -> match t with
+            | Some t -> add "                %d => Ok(Self::%s(<%s as DomainCodec>::decode_from(i, a)?)),\n" idx v (rust_ty t)
+            | None -> add "                %d => Ok(Self::%s),\n" idx v) vs;
+          add "                _ => Err(CodecError::InvalidTag),\n            }\n        }\n    }\n"
+      | Constant (n, t, CU64 v) -> add "\n    pub const %s: %s = %s;\n" n (rust_ty t) v
+      | Constant (n, t, CBytes bytes) ->
+          add "\n    pub const %s: %s = [%s];\n" n (rust_ty t)
+            (String.concat ", " (List.init (String.length bytes) (fun i -> string_of_int (Char.code bytes.[i])))))
+    d.decls;
+  List.iter
+    (fun p ->
+      add "\n    %s\n    pub enum %sRequest {\n" derive p.pname;
+      List.iter
+        (fun m ->
+          add "        %s {%s},\n" (P.variant_name m.mname)
+            (if m.margs = [] then ""
+             else " " ^ String.concat ", " (List.mapi (fun i (a : field) -> Printf.sprintf "arg%d: %s" i (rust_ty a.ty)) m.margs) ^ " "))
+        p.methods;
+      add "    }\n")
+    d.ports;
+  let signature f =
+    Printf.sprintf "pub fn %s(%s) -> %s" f.fname
+      (String.concat ", " (List.map (fun (a : field) -> a.name ^ ": " ^ rust_ty a.ty) f.args))
+      (rust_ty f.returns)
+  in
+  List.iter (fun f -> if f.owner = None then add "\n    %s {\n        %s\n    }\n" (signature f) (rust_expr f.body)) d.funcs;
+  let owners = List.sort_uniq String.compare (List.filter_map (fun f -> f.owner) d.funcs) in
+  List.iter
+    (fun owner ->
+      add "\n    impl %s {\n" owner;
+      List.iter (fun f -> if f.owner = Some owner then add "        %s {\n            %s\n        }\n" (signature f) (rust_expr f.body)) d.funcs;
+      add "    }\n")
+    owners;
+  List.iter
+    (fun c ->
+      let t = rust_ty c.cty in
+      add "\n    pub fn %s(value: &%s, out: &mut [u8]) -> Result<usize, CodecError> {\n        value.encode(out)\n    }\n" c.encode t;
+      add "\n    pub fn %s(input: &[u8]) -> Result<%s, CodecError> {\n        <%s as DomainCodec>::decode(input)\n    }\n" c.decode t t)
+    d.codecs;
+  add "}\n";
+  Buffer.contents b
+
+let project ~ir =
+  try
+    let sexp =
+      match Parsexp.Single.parse_string ir with Ok v -> v | Error _ -> refuse P.Ir_invalid
+    in
+    let d = parse sexp in
+    validate d;
+    check_call_graph d;
+    type_check d;
+    let ir_sha = P.sha256_hex ir in
+    let module_bytes = render d ~ir_sha in
+    if String.length module_bytes > P.max_module_bytes then refuse P.Bound_exceeded;
+    Ok (P.build ~target:target_id ~ir_sha ~module_name:d.module_name ~module_bytes)
+  with P.Refuse reason -> Error reason
