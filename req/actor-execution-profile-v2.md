@@ -1,0 +1,88 @@
+# Actor Execution Profile v2
+
+Status: **design-only candidate. No implementation, Oracle admission, or release until the canonical v2 Profile and TEST Runes pass independent review.** It is a delta against `actor-execution-profile-v1.md`; everything not changed here is v1.
+
+## Boundary
+
+Runes are the Boolean, deterministic rail for an agent's Maybe and a human's Mu. A machine under this profile must remain **calculable, predictable, and pre-known**:
+
+- **Calculable.** Every step is a total function with a cost bounded by the table alone. There is no data-dependent loop, recursion, or unbounded structure.
+- **Predictable.** The same machine, state, and transcript yield the same result bytes in Invoke and in every admitted Engrave target. Observation never decides an outcome.
+- **Pre-known.** Before any attempt, Weave computes and binds a **step certificate** and a **question plan** into the object. A reviewer can read, ahead of execution, every question the machine may put to a Maybe port, every effect it may request, and the most work it may do. Nothing outside the certificate can happen.
+
+Rune never judges whether an assertion is true, never performs an effect, and never chooses among options a Maybe port was asked to choose. It constrains, orders, and records those answers as Booleans. Anything that is a judgment stays a port; Rune computes only what is decidable from the table.
+
+## Field disposition (changes from v1)
+
+| Actor IR field | v1 | v2 |
+| --- | --- | --- |
+| transition `guard` / `when`, declared `guards` | refused | **Semantic.** Each guard is a declared condition answered by an `Evaluate` exchange of kind `Condition`. |
+| `gates`, `criteria`, `conditions` | refused | **Semantic.** The truth vector of the declared conditions is the only input; the criteria's DNF is **computed inside Rune** (bounded terms and literals) and decides gate eligibility. |
+| `rungs` | semantic | Semantic, and now derivable: `compelled` when the outgoing eligible sets are pairwise disjoint over every truth vector, otherwise `choose`. The authored and the derived rung must agree. |
+| transition `effects`, `bears`, `effect_decls` | refused | **Declared outputs.** The result of a taken edge carries its ordered effect identities (`verb × domain`). Rune never performs, retries, or confirms an effect. |
+| `permits` | refused | **Static.** Checked at Weave: every effect borne by an edge is within the effective permits of its source. A violation refuses admission, never runtime. |
+| transition `invoke` | one-level verdict | One-level read-only verdict as in v1, plus a **static closure**: the invoke graph is acyclic, its depth and machine count are bounded, and the child's effect set is within the parent's permits. |
+| `relations`, semantic `ambient` reader | refused | Still refused: their reach is not pre-known. |
+| `input`, `emits` (finite-input transitions) | refused | Still refused here. Byte and stream processing belongs to the finite-input profiles. |
+| recursion, waiting, retry, persistence, unknown fields | refused | Still refused. |
+
+## Port transcript
+
+v1's exchanges are kept and one is added:
+
+```text
+Evaluate(Obligation)            -> true | false      (precondition, postcondition)
+Evaluate(Condition)             -> true | false      (guard / criteria condition)
+SettleInvocation(Invocation)    -> Succeeded | Refused | Unknown
+Choose(CurrentState, Eligible)  -> Index | Declined
+```
+
+The descriptor of each exchange binds profile, source and typed-IR identities, state, authored edge identity, obligation or condition identity, and the candidate or child identity. Missing, surplus, reordered, stale, or descriptor-mismatched exchanges are `TranscriptRefused` with no advancement. A Declined or Unknown answer is a valid response, never an error.
+
+## Total execution law
+
+The decision order is fixed. For one attempt from state `s`:
+
+1. `s` must be a declared state; otherwise `InvalidState`.
+2. Scan the outgoing edges in authored order. For each, consume in this order: its precondition, then its guard conditions, then the DNF of its gate, then its invoke verdict. An edge is eligible only when every present answer is the required Boolean. A `false` guard or an unsatisfied DNF makes the edge ineligible; a `false` precondition makes it `PreconditionDenied`; a child `Refused` or `Unknown` maps to `InvokedMachineRefused` or `InvokedMachineUnknown`.
+3. Apply the rung to the frozen eligible set: `compelled` with zero eligible refuses `NoEligibleTransition`, with more than one refuses `AmbiguousCompelled`; `choose` with more than one consumes exactly one `Choose` exchange, and a singleton never calls the chooser.
+4. Check the destination's postconditions in authored order. A `false` refuses `PostconditionFalse`.
+5. Commit one result: destination, emitted signal, and the **ordered effect requests of the taken edge**. Every refusal leaves the state unchanged and requests no effect.
+
+The function is total, takes no other input, and performs no effect. Effects requested in one attempt never change eligibility in the same attempt; a later attempt may learn their outcome only through a new complete transcript.
+
+## Pre-known artifacts
+
+Weave computes these from the table and binds them into the object; Invoke and every Engrave target verify them, and none may exceed them.
+
+**Step certificate**
+
+- states, edges, conditions, criteria terms and literals, effects per edge;
+- the maximum number of port exchanges in one attempt;
+- the maximum work units of one step, as a closed-form function of the table;
+- the closed set of effect identities the machine can ever request;
+- the invoke closure: machines, depth, and the union of child effects.
+
+**Question plan**
+
+- for each edge, in authored order, the exact ordered list of exchange descriptors the machine can put to a Maybe port (precondition, conditions, DNF literals, invoke, postcondition), plus the chooser candidate sets that are statically possible.
+
+Both are identity-bound by digest in the result lineage. A certificate or plan that disagrees with the table refuses admission.
+
+## Bounds (proposed)
+
+4095 states and edges; 64 conditions; criteria of at most 8 terms of 8 literals; at most 8 effects per edge; invoke depth at most 8 and at most 64 machines in a closure; one transcript of at most the maximum exchanges the certificate names.
+
+## Equivalence law
+
+For every machine and every complete transcript, Invoke, each Engrave target, and the machine kernel return the same result bytes, and the observed work never exceeds the certificate. Qualification is exhaustive over condition vectors and answers for small machines and bounded-random for large ones, compared with an independent reference implementation of this document.
+
+## Non-goals
+
+No evaluation of truth, no performing effects, no waiting or retry or persistence, no ambient reads, no recursion, no computation that could be a Maybe judgment. Total, bounded, decidable functions over typed input may later be offered as a separately admitted profile; until then any condition that could be a judgment stays an `Evaluate` port.
+
+## Decisions for the human (Mu)
+
+1. Whether the question plan and certificate are part of the Oracle's capability statement or stay per-object.
+2. Whether `relations` may later be admitted with a pre-known reach bound, or remain outside the Boolean rail.
+3. Whether a derived rung that differs from an authored rung refuses at Weave (recommended) or the authored rung wins.
