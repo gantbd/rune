@@ -259,7 +259,8 @@ language.
 
 ### Milestones
 
-1. **Domain slice D2** (compiler): bytes (`u8`, `u32`), bit operations, bounded sequences, sets,
+1. **Domain slice D2** (compiler), PAUSED (see "Language growth rule" below; the first two
+   sub-slices were built and rolled back): bytes (`u8`, `u32`), bit operations, bounded sequences, sets,
    maps, `fold`, byte-array literals, with static cost certificates. Oracle: the Rust projection,
    which already admits these. The first slice that unblocks every later milestone.
 2. **Canonical s-expressions** in Rune: parse and print exactly as `Sexplib0.Sexp.to_string_hum`
@@ -304,7 +305,9 @@ break when a box opens beyond the maximum indent). `self/sexp/hum_reference.py` 
 exactly the parts it uses, taken from the stdlib `format.ml` on disk, and it equals the real printer
 on all 118 repo IRs and on thousands of fuzzed s-expressions (nested lists, atoms that need
 escaping, multi-line atoms), checked by `run_sexp_hum_reference_tests.sh`. Design findings for the
-Rune port, recorded because they decide what the language needs:
+Rune port, recorded as open questions, not as commitments: whether the language will ever grow to
+carry this (see "Language growth rule"), or whether the printer is better kept as a specified
+external program until the stateful-FSM question is settled:
 
 - A closed-form "size of the next chunk" is not equivalent to Format: whether a break whose
   remaining text ends exactly at the margin is taken depends on whether the boundary token was
@@ -316,3 +319,32 @@ Rune port, recorded because they decide what the language needs:
 - The advance loop becomes a single bounded fold over a tick sequence in which each tick either
   formats the head token (if ready) or enqueues the next event, which is the same interleaving as
   Format's eager `advance_left` and keeps the whole pass linear.
+
+### Language growth rule, and the rollback of D2a and D2b
+
+D2a (sized integers, wrapping arithmetic, bitwise operations, constant shifts and rotates, casts)
+and D2b (`seq-get`, native bounded sequences and `fold`, an `mmap` arena, moved-or-cloned ownership)
+were implemented, qualified against the Rust projection, and then rolled back by revert
+(`af395c6d`, `2f75b8d0`). Reason: they were justified by the self-hosting plan, not by an FSM that
+needs them; they changed `rust-domain-v1` (Implemented in Oracle L14) in place; and the arena
+introduced runtime refusals (exit 65 and 66, and a host-dependent `mmap` failure) that are not
+pre-known. The language surface is back to what `domain-native-v1` compiled: total scalar, record,
+enum, pair, option, and result functions, with the Rust projection as oracle. The native compiler's
+support for records, enums, pairs, options, and results was kept because it compiles constructs the
+language already had.
+
+A construct is admitted to the domain language only if all of these hold, recorded before the code:
+
+1. **A named need** in an existing FSM or machine that cannot be expressed without it.
+2. **Totality and a static bound**, with its cost certificate sealed into the object, so no
+   runtime refusal is outside the pre-known rail (no host-dependent failure, no exhaustion).
+3. **A profile version.** An Implemented profile is never widened in place; a successor profile
+   carries the addition, with its own Oracle L14 statement.
+4. **One oracle** that can fail: a differential against an independent implementation, plus
+   injected faults that it catches.
+
+The self-hosting milestones are paused behind this rule. The printer specification
+(`self/sexp/`) stays: it is an external oracle, not a language construct. Open decision for the
+owner: whether stateful programs belong inside the FSM model (a machine that carries typed data
+and calls total functions from its transitions) or as domain programs, since that decides which
+constructs, if any, are ever needed.
