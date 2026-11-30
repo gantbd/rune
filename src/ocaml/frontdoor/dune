@@ -35,3 +35,8 @@
  (name sexp_hum)
  (modules sexp_hum)
  (libraries parsexp sexplib0))
+
+(executable
+ (name lifecycle_host)
+ (modules lifecycle_host)
+ (libraries rune_frontdoor_core unix parsexp sexplib0))
