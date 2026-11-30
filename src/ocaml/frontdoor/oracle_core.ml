@@ -10,7 +10,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (when "before Scry Weave Invoke or Engrave")
     (where "canonical rune oracle grounding boundary")
     (why "a convenient facade must preserve phase laws and state current capability honestly")
-    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836 and parent lifecycle rune-parent-lifecycle-v6 source e52a50f059c1c2ee765791b30f99002fc1d77548c04d08ca402ae927c5ee4f49")
+    (how "bind rune-composition-facade-v1 source f2053d5a80826dc51cb42792de5ff95963147d0707cb4120166d9d104a0fd5ed and IR beb7bbc456a652dd922f0311f74ede8425719658baae4aa486099a47ccf4bf2a plus v2 source 4ed8f04e6e9392ab73259484965b9d2a1e4186f527c478ccc4bb27ed0721d5ef and IR 9feefca05a81510b49939addac43e6006fa67d66e3349431243e5d65851b0836 and parent lifecycle rune-parent-lifecycle-v6 source bb7907a189f45e27d57ce707733f9c2b2baf3567724379fdbbed679072d94589")
     (extent "DEV file composition doctrine only; no object Invoke backend native production or self-hosting claim")
     (examples "rune scry program.rune" "rune weave --target rust --out-dir out/ program.rune.ir" "rune weave --profile byte-chunk-materialize-v4 --entry literal_one program.rune" "rune engrave --target aarch64-apple-darwin-bcm4-literal-v1 program.rune.obj"))
   (surface activated
@@ -27,7 +27,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
     (entry epistemic guidance "L11 Maybe may investigate and propose but cannot choose a Boolean decode; Mu is explicit human authorization and cannot change bytes bounds or capability facts; Holofractal preservation means finite obligations survive each admitted phase and does not claim unbounded recursion")
     (entry safe-use guidance "L12 bind this Oracle identity then supply exact profile and entry and any target for every Weave route and the exact target for every Engrave; retain durable checkpoints inspect exact diagnostics and stop on suffix conflict identity mismatch bound refusal or missing capability; a Deferred or Held route must be expected to refuse")
     (entry trust guidance "L13 a language projection hands source to that language native toolchain which is outside Rune proof and in DEV is unpinned and untrusted; Rune binds only the projected source identity and target; Smith is retired and no route may call it; language targets are native Weave outputs once a parent lifecycle successor admits them")
-    (entry maturity guidance "L14 current DEV status uses Implemented Held and Deferred: Implemented is Scry file custody .rune to .rune.ir and neutral Weave for BCM4 source-or-IR to .rune.obj and BCM4 Invoke and Engrave of a LiteralStatic BCM4 object to a native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 which reproduces end to end and Weave target rust over machine IR (rust-machine-v1) and over domain IR slice 1a (rust-domain-v1: types constants ports functions methods and codecs) to a Rust module and receipt in an output directory whose emitted Rust compiles; Held is every other Engrave target and untargeted Engrave; Deferred is every other Weave language target and domain IR collections fold byte-chunk intrinsics and domain-test projection and general Invoke VM backend breadth production release and self-hosting; none may be simulated"))
+    (entry maturity guidance "L14 current DEV status uses Implemented Held and Deferred: Implemented is Scry file custody .rune to .rune.ir and neutral Weave for BCM4 source-or-IR to .rune.obj and BCM4 Invoke and Engrave of a LiteralStatic BCM4 object to a native arm64 executable for target aarch64-apple-darwin-bcm4-literal-v1 which reproduces end to end and Weave target rust over machine IR (rust-machine-v1) and over domain IR slices 1a and 1b (rust-domain-v1: types constants ports functions methods bounded collections fold and codecs) to a Rust module and receipt in an output directory whose emitted Rust compiles; Held is every other Engrave target and untargeted Engrave; Deferred is every other Weave language target and domain IR byte-chunk intrinsics and domain-test projection and general Invoke VM backend breadth production release and self-hosting; none may be simulated"))
   (concern rune-safe-use)
   (foundations
     (citation "rune-composition-facade-v1" (rationale "owns public grammar filenames reuse atomicity and terminal refusal"))
@@ -39,7 +39,7 @@ let authority_source = {|(grounding rune-oracle-core-v7
 |}
 
 let authority_digest =
-  "34576c7534cff0512ff3ab8b77e4697066c3a9dd5215003afe62589ecca08623"
+  "55f300f7d99af109422ed03779c63597b958785bae523e711d212903df615d47"
 
 let tool_authority = "b3a6d5b63a762f545a5b70731b14f26b0b8df7ec"
 
