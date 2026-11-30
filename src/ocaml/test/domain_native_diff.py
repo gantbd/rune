@@ -83,21 +83,10 @@ for f in section('functions'):
 
 M = 2**64 - 1
 POOL = [0, 1, 2, 7, 2**63, M - 1, M]
-INTS = {'u8': 8, 'u16': 16, 'u32': 32, 'u64': 64}
-
-
-def is_int(t):
-    return isinstance(t, str) and t in INTS
-
-
-def int_pool(bits):
-    top = 2**bits - 1
-    half = 2**(bits - 1)
-    return sorted({0, 1, 2, 3, 7, half - 1, half, half + 1, top - 1, top, 0x5A & top, 0xA5 & top, 0x1234567 & top})
 
 
 def ty_words(t):
-    if is_int(t) or t == 'bool':
+    if t in ('u64', 'bool'):
         return 1
     if isinstance(t, str):
         if t in newtypes:
@@ -116,9 +105,8 @@ def ty_words(t):
 
 def samples(t, k=0):
     """A small, boundary-covering sample of values of type t. k rotates the choice."""
-    if is_int(t):
-        pool = int_pool(INTS[t])
-        return [pool[(k * 3 + i * 5) % len(pool)] for i in range(4)] + [0, 2**INTS[t] - 1]
+    if t == 'u64':
+        return [POOL[(k + i) % len(POOL)] for i in range(3)] + [0, M]
     if t == 'bool':
         return [0, 1]
     if isinstance(t, str):
@@ -149,7 +137,9 @@ def samples(t, k=0):
 
 
 def flatten(t, v):
-    if is_int(t) or t == 'bool':
+    if t == 'u64':
+        return [v]
+    if t == 'bool':
         return [v]
     if isinstance(t, str):
         if t in newtypes:
@@ -173,8 +163,8 @@ def flatten(t, v):
 
 
 def rust_ty(t):
-    if is_int(t):
-        return t
+    if t == 'u64':
+        return 'u64'
     if t == 'bool':
         return 'bool'
     if isinstance(t, str):
@@ -187,8 +177,8 @@ def rust_ty(t):
 
 
 def lit(t, v):
-    if is_int(t):
-        return f'{v}{t}'
+    if t == 'u64':
+        return f'{v}u64'
     if t == 'bool':
         return 'true' if v else 'false'
     if isinstance(t, str):
@@ -212,8 +202,8 @@ counter = itertools.count()
 def push_words(expr, t, indent):
     """Rust statements pushing the canonical words of `expr` (an owned value) to `out`."""
     pad = ' ' * indent
-    if is_int(t):
-        return f'{pad}out.push({expr} as u64);\n'
+    if t == 'u64':
+        return f'{pad}out.push({expr});\n'
     if t == 'bool':
         return f'{pad}out.push({expr} as u64);\n'
     if isinstance(t, str):
@@ -328,10 +318,6 @@ for fi, (name, args, ret) in enumerate(funcs):
         if t == 'bool':
             w = list(flat); w[pos] = 2
             refuse(request(w), f'{name} bool 2'); bad += 1
-        if is_int(t) and INTS[t] < 64:
-            # a narrow integer argument must be canonical: one past its maximum is refused
-            w = list(flat); w[pos] = 2 ** INTS[t]
-            refuse(request(w), f'{name} {t} out of range'); bad += 1
         if is_sum(t):
             w = list(flat); w[pos] = 9
             refuse(request(w), f'{name} tag out of range'); bad += 1

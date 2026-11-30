@@ -63,7 +63,7 @@ if "$rune" engrave --target $target "$tmp/s/scalars.domain.rune.obj" -o "$tmp/s/
 [ "$(cat "$tmp/s/other")" = x ] || fail "differing file modified"
 
 # 3. differential: native executable versus the compiled Rust projection, per fixture
-for pair in scalars:Scalars shapes:Shapes ints:Ints; do
+for pair in scalars:Scalars shapes:Shapes; do
   fixture=${pair%%:*} entry=${pair#*:}
   python3 "$here/domain_native_diff.py" "$rune" "$fixtures/$fixture.domain.rune" "$entry" "$tmp/diff-$fixture" \
     || fail "differential $fixture"
@@ -115,44 +115,6 @@ assert [x["edge"] for x in e["edges"]] == ["request-received__object-verified", 
     "image-built__image-settled"], e["edges"]
 assert w["route"] == "profile-domain-native-v1" and e["route"] == "target-aarch64-apple-darwin-domain-native-v1"
 PY
-
-# the differential must be able to fail: faults injected into the native integer operations
-if [ -z "${MUTANT_RUN:-}" ] && [ "$failures" -eq 0 ]; then
-  src="$ocaml/frontdoor/domain_native.ml"
-  cp "$src" "$tmp/domain_native.ml.orig"
-  restore_src() { cp "$tmp/domain_native.ml.orig" "$src"; }
-  trap 'restore_src; (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe >/dev/null 2>&1) || true; rm -rf "$tmp"' EXIT HUP INT TERM
-  int_mutant() {
-    label=$1 from=$2 to=$3
-    restore_src
-    python3 - "$src" "$from" "$to" <<'PY'
-import sys
-p, a, b = sys.argv[1:4]
-s = open(p).read()
-assert s.count(a) == 1, a
-open(p, 'w').write(s.replace(a, b))
-PY
-    (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe >/dev/null 2>&1) || { echo "  FAIL mutant does not build: $label" >&2; failures=$((failures + 1)); return; }
-    if python3 "$here/domain_native_diff.py" "$rune" "$fixtures/ints.domain.rune" Ints "$tmp/mut-$$" >/dev/null 2>&1; then
-      echo "  FAIL integer mutant survived: $label" >&2; failures=$((failures + 1))
-    else echo "  caught integer fault: $label"; fi
-    rm -rf "$tmp/mut-$$"
-  }
-  int_mutant "wrapping result not masked to its width" "      mask g t; push_x0 g
-  | R.Bitop" "      push_x0 g
-  | R.Bitop"
-  int_mutant "rotate direction swapped" 'let r = if String.equal op "rotr" then n else (bits - n) mod bits in' 'let r = if String.equal op "rotl" then n else (bits - n) mod bits in'
-  int_mutant "narrowing cast not masked" "      word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0); mask g t;
-      word g (A.str_off ~rt:0 ~rn:31 ~imm:0)
-  | R.Order" "      word g (A.ldr_off ~rt:0 ~rn:31 ~imm:0); ignore t;
-      word g (A.str_off ~rt:0 ~rn:31 ~imm:0)
-  | R.Order"
-  int_mutant "multiplication computed as addition" "| _ -> word g (A.mul ~rd:0 ~rn:0 ~rm:2));" "| _ -> word g (A.adds ~rd:0 ~rn:0 ~rm:2));"
-  int_mutant "narrow request range off by one" 'load_imm g 1 maximum; word g (A.cmp_reg ~rn:0 ~rm:1); emit g (A.Bcond (A.hi, "bad"))' 'load_imm g 1 maximum; word g (A.cmp_reg ~rn:0 ~rm:1); emit g (A.Bcond (A.hs, "bad"))'
-  int_mutant "bit-not not masked" "word g (A.mvn ~rd:0 ~rm:0); mask g t;" "word g (A.mvn ~rd:0 ~rm:0);"
-  restore_src
-  (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe)
-fi
 
 if [ "$failures" -ne 0 ]; then echo "FAIL domain-native-v1: $failures failure(s)" >&2; exit 1; fi
 echo 'PASS domain-native-v1: domain slice compiled natively, encodings equal the assembler, results equal compiled Rust'

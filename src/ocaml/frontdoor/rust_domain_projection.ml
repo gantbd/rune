@@ -45,12 +45,6 @@ type port = { pname : string; methods : pmethod list }
 
 type expr =
   | Arg of string | Bool_ of bool | U64_ of string
-  | Int_ of ty * string                      (* u8 | u16 | u32 literal *)
-  | Arith of string * expr * expr            (* wrapping_add | wrapping_sub | wrapping_mul *)
-  | Bitop of string * expr * expr            (* & | | ^ *)
-  | Bitnot of expr
-  | Shift of string * expr * int             (* shl | shr | rotl | rotr by a constant *)
-  | Cast of ty * expr                        (* integer to integer, as in Rust `as` *)
   | Construct of string * (string * expr) list
   | Get of expr * string
   | Variant of string * string * expr option
@@ -144,23 +138,6 @@ let rec parse_expr = function
   | Sexp.List [ Sexp.Atom "bool"; Sexp.Atom "true" ] -> Bool_ true
   | Sexp.List [ Sexp.Atom "bool"; Sexp.Atom "false" ] -> Bool_ false
   | Sexp.List [ Sexp.Atom "u64"; Sexp.Atom v ] -> U64_ (digits_u64 v)
-  | Sexp.List [ Sexp.Atom ("u8" | "u16" | "u32" as t); Sexp.Atom v ] ->
-      let ty, bits = (match t with "u8" -> (U8, 8) | "u16" -> (U16, 16) | _ -> (U32, 32)) in
-      let text = digits_u64 v in
-      if String.length text > 10
-         || Int64.compare (Int64.of_string ("0u" ^ text)) (Int64.sub (Int64.shift_left 1L bits) 1L) > 0
-      then refuse P.Ir_invalid;
-      Int_ (ty, text)
-  | Sexp.List [ Sexp.Atom ("wrap-add" | "wrap-sub" | "wrap-mul" as op); a; b ] ->
-      Arith ((match op with "wrap-add" -> "wrapping_add" | "wrap-sub" -> "wrapping_sub" | _ -> "wrapping_mul"),
-             parse_expr a, parse_expr b)
-  | Sexp.List [ Sexp.Atom ("bit-and" | "bit-or" | "bit-xor" as op); a; b ] ->
-      Bitop ((match op with "bit-and" -> "&" | "bit-or" -> "|" | _ -> "^"), parse_expr a, parse_expr b)
-  | Sexp.List [ Sexp.Atom "bit-not"; a ] -> Bitnot (parse_expr a)
-  | Sexp.List [ Sexp.Atom ("shl" | "shr" | "rotl" | "rotr" as op); a; Sexp.Atom n ] ->
-      if n = "" || String.length n > 2 || not (String.for_all is_digit n) then refuse P.Ir_invalid;
-      Shift (op, parse_expr a, int_of_string n)
-  | Sexp.List [ Sexp.Atom "cast"; t; a ] -> Cast (parse_ty t, parse_expr a)
   | Sexp.List (Sexp.Atom "construct" :: Sexp.Atom name :: fields) when fields <> [] ->
       Construct (ident name,
         List.map
@@ -323,12 +300,11 @@ let function_key f = match f.owner with None -> f.fname | Some o -> o ^ "::" ^ f
 
 (* Direct children of an expression. *)
 let children = function
-  | Arg _ | Bool_ _ | U64_ _ | Int_ _ | Constant_ _ | None_ | Empty -> []
+  | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty -> []
   | Construct (_, fs) -> List.map snd fs
-  | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e
-  | Bitnot e | Shift (_, e, _) | Cast (_, e) -> [ e ]
+  | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e -> [ e ]
   | Variant (_, _, e) -> Option.to_list e
-  | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b) | Arith (_, a, b) | Bitop (_, a, b)
+  | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b)
   | Seq_push (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
   | Map_remove (a, b) | Contains (a, b) -> [ a; b ]
   | Map_insert (a, b, c) | If (a, b, c) -> [ a; b; c ]
@@ -389,12 +365,12 @@ let check_call_graph d =
   let rec calls acc = function
     | Call (n, args) -> List.fold_left calls (n :: acc) args
     | Call_method (o, n, args) -> List.fold_left calls ((o ^ "::" ^ n) :: acc) args
-    | Arg _ | Bool_ _ | U64_ _ | Int_ _ | Constant_ _ | None_ | Empty -> acc
+    | Arg _ | Bool_ _ | U64_ _ | Constant_ _ | None_ | Empty -> acc
     | Construct (_, fs) -> List.fold_left (fun a (_, e) -> calls a e) acc fs
-    | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e
-    | Bitnot e | Shift (_, e, _) | Cast (_, e) -> calls acc e
+    | Get (e, _) | Newtype_ (_, e) | First e | Second e | Not e | Some_ e | Ok_ e | Err_ e | Len e ->
+        calls acc e
     | Variant (_, _, e) -> (match e with Some e -> calls acc e | None -> acc)
-    | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b) | Arith (_, a, b) | Bitop (_, a, b)
+    | Pair_ (a, b) | Eq (a, b) | Checked (_, a, b) | Order (_, a, b) | Let (_, a, b)
     | Seq_push (a, b) | Set_insert (a, b) | Set_remove (a, b) | Map_get (a, b)
     | Map_remove (a, b) | Contains (a, b) -> calls (calls acc a) b
     | Map_insert (a, b, c) -> calls (calls (calls acc a) b) c
@@ -425,9 +401,6 @@ let find_constant d name =
   List.find_map (function Constant (n, t, _) when n = name -> Some t | _ -> None) d.decls
 let find_function d owner name =
   List.find_opt (fun f -> f.owner = owner && f.fname = name) d.funcs
-
-let is_int = function U8 | U16 | U32 | U64 -> true | _ -> false
-let int_bits = function U8 -> 8 | U16 -> 16 | U32 -> 32 | _ -> 64
 
 let bind env name t =
   if List.mem_assoc name env then refuse P.Type_mismatch; (name, t) :: env
@@ -501,19 +474,6 @@ and infer d env e =
   | Arg n -> (match List.assoc_opt n env with Some t -> t | None -> refuse P.Ir_invalid)
   | Bool_ _ -> Bool
   | U64_ _ -> U64
-  | Int_ (t, _) -> t
-  | Arith (_, a, b) | Bitop (_, a, b) ->
-      let t = infer d env a in
-      if not (is_int t) then refuse P.Type_mismatch;
-      check d env t b; t
-  | Bitnot a -> let t = infer d env a in if not (is_int t) then refuse P.Type_mismatch; t
-  | Shift (_, a, n) ->
-      let t = infer d env a in
-      if not (is_int t) || n >= int_bits t then refuse P.Type_mismatch;
-      t
-  | Cast (t, a) ->
-      if not (is_int t) || not (is_int (infer d env a)) then refuse P.Type_mismatch;
-      t
   | Construct (n, _) | Variant (n, _, _) | Newtype_ (n, _) -> check d env (Named n) e; Named n
   | Constant_ n -> (match find_constant d n with Some t -> t | None -> refuse P.Ir_invalid)
   | Pair_ (a, b) -> Pair (infer d env a, infer d env b)
@@ -523,10 +483,7 @@ and infer d env e =
   | And es | Or es -> List.iter (check d env Bool) es; Bool
   | Not x -> check d env Bool x; Bool
   | Checked (_, a, b) -> check d env U64 a; check d env U64 b; Option U64
-  | Order (_, a, b) ->
-      let t = infer d env a in
-      if not (is_int t) then refuse P.Type_mismatch;
-      check d env t b; Bool
+  | Order (_, a, b) -> check d env U64 a; check d env U64 b; Bool
   | Get (base, f) ->
       (match infer d env base with
        | Named n ->
@@ -748,15 +705,6 @@ and rx d env e : string * int =
   | Arg _ | Constant_ _ | Get _ | First _ | Second _ -> (value d env e, 10)
   | Bool_ b -> (string_of_bool b, 10)
   | U64_ v -> (v ^ "u64", 10)
-  | Int_ (t, v) -> (v ^ rust_ty t, 10)
-  | Arith (op, a, b) -> (Printf.sprintf "%s.%s(%s)" (recv d env a) op (str d env b), 10)
-  | Bitop (op, a, b) -> (Printf.sprintf "%s %s %s" (rp (rx d env a) 10) op (rp (rx d env b) 10), 0)
-  | Bitnot a -> ("!" ^ rp (rx d env a) 10, 8)
-  | Shift ("shl", a, n) -> (Printf.sprintf "%s << %d" (rp (rx d env a) 10) n, 0)
-  | Shift ("shr", a, n) -> (Printf.sprintf "%s >> %d" (rp (rx d env a) 10) n, 0)
-  | Shift ("rotl", a, n) -> (Printf.sprintf "%s.rotate_left(%d)" (recv d env a) n, 10)
-  | Shift (_, a, n) -> (Printf.sprintf "%s.rotate_right(%d)" (recv d env a) n, 10)
-  | Cast (t, a) -> (Printf.sprintf "%s as %s" (rp (rx d env a) 8) (rust_ty t), 9)
   | Construct (n, fs) ->
       let field (f, x) =
         let v = str d env x in

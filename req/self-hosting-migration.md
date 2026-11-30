@@ -296,24 +296,6 @@ language.
 - **L14.** Self-hosting is Deferred in the Oracle and stays Deferred until stage-1 and stage-2
   agree; each milestone lands as its own Implemented cell with its own oracle.
 
-### Progress: milestone 1 (domain slice D2)
-
-- **D2a, sized integers and bit operations: done.** The shared domain grammar and checker
-  (Scry's validator, `rust_domain_projection`) and both backends admit `u8`, `u16`, `u32` literals,
-  `wrap-add`, `wrap-sub`, `wrap-mul`, `bit-and`, `bit-or`, `bit-xor`, `bit-not`, constant `shl`,
-  `shr`, `rotl`, `rotr` (amount below the width, so every operation is total), and `cast` between
-  integer types; ordering now works on every integer type. The native compiler holds a narrow
-  integer zero extended in a word, masks every result to its width, and refuses a request word
-  outside its type's range. Qualification: 74 instruction forms equal the system assembler, 1,484
-  calls over 51 functions (including the SHA-256 round functions `ch`, `maj`, both sigmas, and a
-  full `T1` round) equal the compiled Rust projection, and six injected integer faults are each
-  caught.
-- **D2b to D2e, remaining:** bounded sequences, sets, and maps; `fold`; byte arrays and
-  literals; and cost certificates. Open design point for D2b: a bounded collection of N items
-  cannot live on the machine stack by value (N can be the full input size), so collections
-  need an arena with affine (use-once) values, which the checker must enforce itself instead of
-  relying on Rust's borrow checker; this is decided when D2b starts.
-
 ### Progress: milestone 2 (canonical s-expressions), step 1: the executable specification
 
 `Sexplib0.Sexp.to_string_hum` is OCaml's `Format` pretty-printer (structural boxes, break hints, a
