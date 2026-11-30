@@ -14,7 +14,7 @@ let target = "aarch64-apple-darwin-machine-kernel-v1"
 let identity = "rune.machine-kernel.v1"
 (* sha256 of fsm/rune-engrave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let fsm_digest_hex =
-  "619b2a4c8abaca47ce04d58224c157847b22cf692900b83aa0f45642a4a74343"
+  "a0169b08ea912c32572fc3ed1f085f78fed1272f75dcbee53324f9828349e08c"
 
 let text_offset = 784
 let page = 0x4000
@@ -47,6 +47,20 @@ let program_sites =
   let put8 ~reg ~off = w (A.sturb ~rt:reg ~rn:28 ~imm:off) in
   let imm ~rd v = w (A.movz ~rd ~imm:v ~shift:0) in
   let finish_with ~len = imm ~rd:3 len; emit (A.B "finish") in
+  (* The question about to be asked, kept in the reply buffer while no fault is set, so a
+     MissingExchange reply can name it: kind, a u16 id, and a u8 index (x31 for zero). x0
+     is dead at every call site, so it is the scratch register. *)
+  let skips = ref 0 in
+  let ctx ~kind ~id ~extra =
+    incr skips;
+    let skip = Printf.sprintf "ctx%d" !skips in
+    emit (A.Cbnz (23, skip));
+    imm ~rd:0 kind; w (A.sturb ~rt:0 ~rn:28 ~imm:8);
+    w (A.lsr_w ~rd:0 ~rn:id ~amount:8); w (A.sturb ~rt:0 ~rn:28 ~imm:9);
+    w (A.sturb ~rt:id ~rn:28 ~imm:10);
+    w (A.sturb ~rt:extra ~rn:28 ~imm:11);
+    emit (A.Label skip)
+  in
   (* main *)
   w A.stp_fp_lr_push; w A.mov_fp_sp;
   for _ = 1 to 5 do w (A.sub_sp ~imm:4080) done;
@@ -77,6 +91,7 @@ let program_sites =
   w (A.ldrh_off ~rt:12 ~rn:11 ~imm:0); w (A.cmp_reg ~rn:12 ~rm:22); emit (A.Bcond (A.ne, "scan_next"));
   w (A.ldurb ~rt:13 ~rn:11 ~imm:6);
   w (A.and_one ~rd:14 ~rn:13); emit (A.Cbz (14, "no_pre"));
+  ctx ~kind:1 ~id:10 ~extra:31;
   emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "no_pre"));
   imm ~rd:4 1; emit (A.B "denied");
   lbl "no_pre";
@@ -86,6 +101,7 @@ let program_sites =
   imm ~rd:4 9; emit (A.B "denied");
   lbl "no_gate";
   w (A.lsr_w ~rd:14 ~rn:13 ~amount:1); w (A.and_one ~rd:14 ~rn:14); emit (A.Cbz (14, "eligible"));
+  ctx ~kind:3 ~id:10 ~extra:31;
   emit (A.Bl "settle_answer"); emit (A.Cbz (0, "eligible"));
   imm ~rd:4 2; w (A.cmp_imm ~rn:0 ~imm:1); emit (A.Bcond (A.eq, "denied")); imm ~rd:4 3;
   lbl "denied";
@@ -111,6 +127,7 @@ let program_sites =
   w (A.cmp_imm ~rn:13 ~imm:1); emit (A.Bcond (A.ne, "choose"));
   imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 5; put8 ~reg:4 ~off:1; put16 ~reg:24 ~off:2; finish_with ~len:4;
   lbl "choose";
+  ctx ~kind:5 ~id:24 ~extra:31;
   emit (A.Bl "choose_answer");
   emit (A.Cbnz (0, "chosen"));
   imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 6; put8 ~reg:4 ~off:1; finish_with ~len:2;
@@ -126,6 +143,7 @@ let program_sites =
   w (A.ldurb ~rt:15 ~rn:11 ~imm:7); imm ~rd:14 0;
   lbl "posts";
   w (A.cmp_reg ~rn:14 ~rm:15); emit (A.Bcond (A.hs, "advanced"));
+  ctx ~kind:4 ~id:27 ~extra:14;
   emit (A.Bl "eval_answer"); emit (A.Cbnz (0, "post_ok"));
   imm ~rd:4 1; put8 ~reg:4 ~off:0; imm ~rd:4 4; put8 ~reg:4 ~off:1;
   put16 ~reg:27 ~off:2; put8 ~reg:14 ~off:4; finish_with ~len:5;
@@ -141,7 +159,13 @@ let program_sites =
   lbl "finish";
   emit (A.Cbz (23, "check_surplus"));
   imm ~rd:4 2; put8 ~reg:4 ~off:0; w (A.sub_imm ~rd:4 ~rn:23 ~imm:1); put8 ~reg:4 ~off:1;
-  imm ~rd:3 2; emit (A.B "send");
+  imm ~rd:3 2;
+  w (A.cmp_imm ~rn:23 ~imm:1); emit (A.Bcond (A.ne, "send"));
+  (* a missing answer names its question: kind, id, index *)
+  for k = 0 to 3 do
+    w (A.ldurb ~rt:5 ~rn:28 ~imm:(8 + k)); w (A.sturb ~rt:5 ~rn:28 ~imm:(2 + k))
+  done;
+  imm ~rd:3 6; emit (A.B "send");
   lbl "check_surplus";
   w (A.cmp_reg ~rn:20 ~rm:21); emit (A.Bcond (A.eq, "send"));
   imm ~rd:4 2; put8 ~reg:4 ~off:0; imm ~rd:4 1; put8 ~reg:4 ~off:1; imm ~rd:3 2;
@@ -186,6 +210,7 @@ let program_sites =
   w (A.lsr_w ~rd:14 ~rn:4 ~amount:7); w (A.and_7f ~rd:4 ~rn:4);
   w (A.add_imm ~rd:1 ~rn:28 ~imm:16); w (A.add_reg_lsl ~rd:1 ~rn:1 ~rm:4 ~amount:0);
   w (A.ldurb ~rt:0 ~rn:1 ~imm:0); emit (A.Cbnz (0, "ge_known"));
+  ctx ~kind:2 ~id:4 ~extra:31;
   emit (A.Bl "eval_answer");
   w (A.add_imm ~rd:0 ~rn:0 ~imm:1); w (A.sturb ~rt:0 ~rn:1 ~imm:0);
   lbl "ge_known";

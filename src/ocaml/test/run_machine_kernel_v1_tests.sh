@@ -91,7 +91,7 @@ expect() {
 expect 0 0101 0 00000000010000 'advanced edge=0 state=1 name=b signal=a__b'
 expect 0 00 1 01010000 'refused PreconditionDenied edge=0'
 expect 0 0100 1 0104000000 'refused PostconditionDenied edge=0 outcome=0'
-expect 0 01 2 0200 'transcript-refused MissingExchange'
+expect 0 01 2 020004000000 'transcript-refused MissingExchange needs=outcome id=0 index=0'
 expect 0 010100 2 0201 'transcript-refused SurplusExchange'
 expect 0 0201 2 0205 'transcript-refused MalformedCodec'
 expect 1 '' 1 0100 'refused NoEligibleTransition'
@@ -112,7 +112,7 @@ kexpect 0001 0 00000000010000 'advanced edge=0 state=1 name=b signal=a__b'
 kexpect 01 1 01020000 'refused InvokedMachineRefused edge=0'
 kexpect 02 1 01030000 'refused InvokedMachineUnknown edge=0'
 kexpect 03 2 0205 'transcript-refused MalformedCodec'
-kexpect '' 2 0200 'transcript-refused MissingExchange'
+kexpect '' 2 020003000000 'transcript-refused MissingExchange needs=settlement id=0 index=0'
 # effects and the sealed plan: the reply names the edge, the edge's effects are pre-known, the plan is readable
 mkdir "$tmp/f"
 printf '(machine eff %s (initial a) (permits read write) (condition ready %s) (state a %s) (state b (permits read) %s) (state c %s) (gate pick %s (criteria (any (ready) (all (agent) (not (distinct)))))) (edge (from a) (to b) (reads notes) (writes log) %s) (edge (from b) (to c) (reads notes) %s) (edge (from a) (to c) (gate pick) %s))\n' "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" "$r" >"$tmp/f/eff.machine.rune"
@@ -160,7 +160,7 @@ qexpect 0 '000000' 1 01090000 'refused GateDenied edge=0'
 qexpect 0 '000101' 0 00000100020001 'advanced edge=1 state=2 name=c signal=a__c'
 # Maybe and Mu literals are asked like any other
 qexpect 1 '010101' 0 00000200020002 'advanced edge=2 state=2 name=c signal=b__c'
-qexpect 0 '01' 2 0200 'transcript-refused MissingExchange'
+qexpect 0 '01' 2 020002000100 'transcript-refused MissingExchange needs=gate-literal id=1 index=0'
 for bad in zz 0 ; do
   if "$rune" invoke machine-kernel-v1 "$obj" --state 0 --answers "$bad" >"$tmp/bad.out" 2>/dev/null; then fail "invoke accepted answers '$bad'"; fi
   [ ! -s "$tmp/bad.out" ] || fail "malformed answers wrote stdout"

@@ -198,6 +198,9 @@ PY
   image_mutant "literal asked again instead of remembered" 'w (A.ldurb ~rt:0 ~rn:1 ~imm:0); emit (A.Cbnz (0, "ge_known"));' 'w (A.ldurb ~rt:0 ~rn:1 ~imm:0); imm ~rd:0 0; emit (A.Cbnz (0, "ge_known"));'
   image_mutant "gate denial reported as precondition denial" 'imm ~rd:4 9; emit (A.B "denied");' 'imm ~rd:4 1; emit (A.B "denied");'
   image_mutant "first false literal does not end the clause" 'emit (A.Cbz (0, "ge_next_clause"));' 'emit (A.Cbz (31, "ge_next_clause"));'
+  image_mutant "a missing literal is reported as a precondition" 'ctx ~kind:2 ~id:4 ~extra:31;' 'ctx ~kind:1 ~id:4 ~extra:31;'
+  image_mutant "the missing outcome index is not recorded" 'ctx ~kind:4 ~id:27 ~extra:14;' 'ctx ~kind:4 ~id:27 ~extra:31;'
+  image_mutant "the question is recorded after a fault" 'emit (A.Cbnz (23, skip));' 'emit (A.Cbnz (31, skip));'
   image_mutant "first denied edge not recorded" 'w (A.mov ~rd:25 ~rm:10); w (A.mov ~rd:27 ~rm:4); emit (A.B "scan_next");' 'emit (A.B "scan_next");'
   restore_image
   (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe)

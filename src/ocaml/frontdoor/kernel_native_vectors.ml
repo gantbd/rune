@@ -71,7 +71,7 @@ let () =
           List.iteri
             (fun k stream ->
               line state stream;
-              if k < 8 then begin
+              if k < 40 then begin
                 let l = String.length stream in
                 if l > 0 then line state (String.sub stream 0 (l - 1));
                 if l > 1 then line state (String.sub stream 0 (l - 2));

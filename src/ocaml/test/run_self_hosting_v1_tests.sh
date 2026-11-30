@@ -49,12 +49,15 @@ def head(items, name):
 
 def u16(n): return n.to_bytes(2, "big")
 
-def law(states, edges, rungs, outcomes, gates, state, ans):
+def law(states, edges, rungs, outcomes, gates, literal_ids, state, ans):
     """The Actor Profile v1 attempt law, written independently from the typed IR.
     edges: (src, dst, event_index, has_pre, n_posts, has_invoke, gate); gates: gate -> list of clauses,
     each a list of (literal key, negated); returns the canonical reply bytes."""
     if not 0 <= state < len(states): return bytes([2, 9])
-    pos = 0; fault = None
+    pos = 0; fault = None; missing = (0, 0, 0)
+    def ask(kind, ident, extra):
+        nonlocal missing
+        if fault is None: missing = (kind, ident, extra)
     def evaluate():
         nonlocal pos, fault
         if fault is not None: return False
@@ -77,11 +80,13 @@ def law(states, edges, rungs, outcomes, gates, state, ans):
     first = None; eligible = []
     memo = {}
     def literal(key):
-        if key not in memo: memo[key] = evaluate()
+        if key not in memo:
+            ask(2, literal_ids[key], 0); memo[key] = evaluate()
         return memo[key]
     for i, (src, dst, ev, has_pre, n_posts, has_invoke, gate) in enumerate(edges):
         if src != state: continue
         if has_pre:
+            ask(1, i, 0)
             if not evaluate():
                 if first is None: first = (1, i)
                 continue
@@ -91,6 +96,7 @@ def law(states, edges, rungs, outcomes, gates, state, ans):
                 if first is None: first = (9, i)
                 continue
         if has_invoke:
+            ask(3, i, 0)
             verdict = settle()
             if verdict != 0:
                 if first is None: first = (2 if verdict == 1 else 3, i)
@@ -104,6 +110,7 @@ def law(states, edges, rungs, outcomes, gates, state, ans):
     elif rungs[state] == 1:
         selected = None; out = bytes([1, 5]) + u16(len(eligible))
     else:
+        ask(5, len(eligible), 0)
         c = choose()
         if c == 0: selected = None; out = bytes([1, 6])
         elif c - 1 >= len(eligible): selected = None; out = bytes([1, 7]) + u16(c - 1) + u16(len(eligible))
@@ -111,10 +118,12 @@ def law(states, edges, rungs, outcomes, gates, state, ans):
     if selected is not None:
         _, dst, ev, _, n_posts, _, _ = edges[selected]
         for p in range(n_posts):
+            ask(4, selected, p)
             if not evaluate():
                 out = bytes([1, 4]) + u16(selected) + bytes([p]); break
         else:
             out = bytes([0]) + u16(selected) + u16(dst) + u16(ev)
+    if fault == 0: return bytes([2, 0, missing[0]]) + u16(missing[1]) + bytes([missing[2]])
     if fault is not None: return bytes([2, fault])
     if pos != len(ans): return bytes([2, 1])
     return out
@@ -188,8 +197,12 @@ for name, source in corpus:
         if x[0] == "not": return (tuple(x[1][1:]), True)
         return (tuple(x[1:]), False)
     for i, g in enumerate(guards): gates[i] = [[]]   # a guard with no criteria is always true
+    literal_ids = {}
     for gate in (head(ir, "criteria") or []):
         gates[guards.index(gate[1])] = [[lit(l) for l in clause[2:]] for clause in gate[2:]]
+        for clause in gate[2:]:
+            for l in clause[2:]:
+                literal_ids.setdefault(lit(l)[0], len(literal_ids))
     edges = []
     for t in head(ir, "transitions"):
         dst = idx[head(t, "to")[0]]
@@ -247,7 +260,7 @@ for name, source in corpus:
         state = int(parts[0]); stream = bytes.fromhex(parts[1]) if len(parts) == 3 else b""
         expected = bytes.fromhex(parts[-1])
         # three implementations of one law: the kernel, an independent reading of the IR, the image
-        assert law(states, edges, rungs, posts, gates, state, stream) == expected, (name, state, stream.hex(), expected.hex())
+        assert law(states, edges, rungs, posts, gates, literal_ids, state, stream) == expected, (name, state, stream.hex(), expected.hex())
         r = subprocess.run([f"{d}/exe"], input=u16(state) + stream, capture_output=True)
         assert r.stdout == expected and r.returncode == expected[0], (name, state, stream.hex(), r.stdout.hex(), expected.hex())
         # an attempt never consumes more than the certificate says (a transcript fault is not an attempt)
