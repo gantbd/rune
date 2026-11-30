@@ -8,7 +8,7 @@
     (where "the Weave boundary at .rune.ir")
     (why "domain artifacts are Rune's data and pure-function rail and must project natively before self-hosting and before Smith's qualification can be restored")
     (how "admit a canonical domain IR; resolve declarations; forbid recursion; type check every body bidirectionally; emit deterministic text; bind a receipt; publish module then receipt")
-    (extent "slices 1a to 1c: newtype fixed-bytes record enum constant; bounded sequences sets and maps; ports as closed request enums; functions and methods over the core and collection expression vocabulary including fold and the byte-chunk intrinsic as a whole body; named codecs. Domain-test projection is Deferred")
+    (extent "slices 1a to 1c: newtype fixed-bytes record enum constant; bounded sequences sets and maps; ports as closed request enums; functions and methods over the core and collection expression vocabulary including fold and the byte-chunk intrinsic as a whole body; named codecs. The domain-test projection is specified separately by rune-weave-project-rust-domain-test-v1")
     (examples "weave --target rust --out-dir out/ ledger.domain.rune.ir writes out/ledger.rs and out/ledger.projection.receipt" "a record field of the byte-chunk result type refuses UnsupportedConstruct"))
   (initial request-received)
 
@@ -59,7 +59,7 @@
     (rosetta (intent "resolve the target and select by head") (values closed-table) (outcomes "profile")
       (who "Weave dispatcher") (what "target lookup") (when "target is rust") (where "front door")
       (why "target is explicit") (how "closed table then head dispatch") (extent "one lookup") (examples "--target rust"))
-    (precondition "Form and path rules are those of rune-weave-project-rust-v1: --target rust --out-dir D INPUT with no --profile or --entry. The IR head selects the profile: actor selects rust-machine-v1 and domain selects rust-domain-v1; domain-test is Deferred and refuses UnsupportedIrHead."))
+    (precondition "Form and path rules are those of rune-weave-project-rust-v1: --target rust --out-dir D INPUT with no --profile or --entry. The IR head selects the profile: actor selects rust-machine-v1 and domain selects rust-domain-v1; domain-test selects rust-domain-test-v1 as specified by rune-weave-project-rust-domain-test-v1."))
 
   (edge (from target-resolved) (to domain-admitted)
     (rosetta (intent "parse resolve and bound the domain") (values exact-identity boundedness) (outcomes "resolved declarations")

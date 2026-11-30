@@ -6,9 +6,10 @@ implements slices 1a to 1c: types, constants, ports as request enums, bounded
 sequences, sets and maps, functions and methods over the expression vocabulary
 including `fold`, the byte-chunk intrinsic (with Smith's BCM4 result and receipt
 runtime lifted verbatim), and canonical codecs, qualified by `make test-projection`.
-The `domain-test` projection is Deferred (`req/self-hosting-migration.md` step 3), so the
-broader generic acceptance corpus is not yet re-qualified. Component runtime admission
-remains separate**.
+The `domain-test` projection (`rust-domain-test-v1`) locates the bound subject beside the
+test, refuses a stale digest, and emits one Rust file holding the subject and its
+cases, qualified by the same suite. The broader generic acceptance corpus is not yet
+re-qualified. Component runtime admission remains separate**.
 
 ## Boundary
 
