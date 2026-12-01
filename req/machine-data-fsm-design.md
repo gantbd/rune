@@ -20,9 +20,10 @@ This is the step versus run distinction of profile section 4. A machine that is 
 | `rune-scry-expansion-v1` (`RuneScryExpansionV1`) | body | Scry expansion: generators and schemas expand into ordinary canonical IR | the Scry phase, `source -> IR` | `ir-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-refinement-check-v1` (`RuneRefinementCheckV1`) | body | the check of one refinement: well-founded, ranked, exit-exact, read only, sealed | the edge `product-bound -> refinements-checked` of the profile FSM | `refinement-sealed`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-engrave-machine-data-v1` (`RuneEngraveMachineDataV1`) | body | **Engrave to a Mach-O target**: verify the object, bind lowerings, fix the stateless request and reply layout and the zero-filled working region, build the image with the Rune encoder, assemble and sign the Mach-O, settle equal to Invoke | the Engrave phase, target `aarch64-apple-darwin-machine-data-v1` | `image-settled`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-bootstrap-v1` (`RuneBootstrapV1`) | body | the toolchain bootstrap, on the custody shape of `byte-chunk-materialize-v2` (bound exception, independent authorship, differential qualification, stage-two fixed point, retirement): from the OCaml authority to a self-hosted toolchain, with a human retirement authorization | the whole-toolchain lifecycle | `ocaml-retired`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-instance-lifecycle-v1` (`RuneInstanceLifecycleV1`) | **daemon** | one instance of a woven object in the BEAM-like VM: inspect, create, attempt, park, resume, settle, checkpoint | the VM host, under the Invoke contract | none (`held` on fault) | Scry, Weave, engraved, walked through park, resume, advance, refuse, fault |
 
-`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other four. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
+`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other five. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
 
 ## 3. The refinement hierarchy (as designed)
 
@@ -37,6 +38,8 @@ Rune lifecycle (parent v6)
  |     +-- RuneEngraveMachineDataV1            (body: the Mach-O exit)
  +-- Invoke phase, hosted in the VM
  |     +-- RuneInstanceLifecycleV1             (daemon: one instance)
+ +-- Bootstrap
+ |     +-- RuneBootstrapV1                     (body: OCaml authority -> self-hosted, custody shape of byte-chunk-materialize-v2)
  +-- Qualification
        +-- RuneMachineDataV1Tests              (body: the oracles)
 ```
@@ -49,11 +52,10 @@ The profile's evidence phase (AXIOM, DERIVED, OBSERVABLE, DESIGNED, QUANTUM) mus
 
 ## 5. FSMs still to design (in this order)
 
-1. **`RuneBootstrapV1`**: stage one compiles the toolchain source to stage two, stage two to stage three, and equality is the exit (a body; the fixed point is artifact equality).
-2. **`RuneSexpParserV1`**: the s-expression reader as a pushdown with a **bounded stack node** (depth D, a typed refusal beyond it). The first FSM that needs Level 3 (`bounded-seq`).
-3. **`RuneSha256V1`**: SHA-256 as a node graph (the first data component): the block fold over a bounded list, 64 rounds, whose loop is an ordered chain.
-4. **`RuneWeaveV1`, `RuneEngraveV1`, `RuneScryV1`** as refinements of their phases (each a body whose exits are the phase's terminal states).
-5. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
+1. **`RuneSexpParserV1`**: the s-expression reader as a pushdown with a **bounded stack node** (depth D, a typed refusal beyond it). The first FSM that needs Level 3 (`bounded-seq`).
+2. **`RuneSha256V1`**: SHA-256 as a node graph (the first data component): the block fold over a bounded list, 64 rounds, whose loop is an ordered chain.
+3. **`RuneWeaveV1`, `RuneEngraveV1`, `RuneScryV1`** as refinements of their phases (each a body whose exits are the phase's terminal states).
+4. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
 
 ## 5b. The goal is unchanged: `rune invoke` and `rune engrave` with a Mach-O target
 
