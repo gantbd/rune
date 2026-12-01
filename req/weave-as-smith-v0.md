@@ -16,8 +16,9 @@ What Weave is therefore **not**, and Smith's matching verbs are dropped:
 | Smith verb | Disposition |
 | --- | --- |
 | `build`, `compile` (to a binary), `native-candidate` | downstream build; not Weave. A consumer runs its own compiler on Weave's text. `rune engrave` is the only path to an executable. |
-| `fmt` | downstream formatting; the target language's formatter owns it. |
-| `roundtrip`, `put`, `lsp`, `language` | editing and editor tooling; not Weave. A consumer that edits text edits the target text or the `.rune` source. |
+| `fmt` | not Weave. It keeps its value as its own verb, `rune scribe` (`req/scribe-and-augur-v0.md`). The target language's own formatter formats Weave's target text. |
+| `lsp` | not Weave. Its own verb, `rune augur` (`req/scribe-and-augur-v0.md`). |
+| `roundtrip`, `put`, `language` | editing tooling; not Weave. A consumer that edits text edits the target text or the `.rune` source. |
 | `compatibility` | not a verb. Its one valid use is inside the guarantee: if T cannot express an authored semantic, Weave refuses with a typed reason and emits nothing; it never emits code that silently drops meaning (L15). |
 | `parse` | already `rune scry` (consumer contract section 3). |
 | `codegen` | the one job that stays: `weave --target T`. |
