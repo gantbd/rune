@@ -1,0 +1,28 @@
+# Reviewed exceptions to the standalone gate. Each file below may name a sibling product.
+# Reason classes: frozen historical FSM version; consumer-contract or boundary prose; frozen evidence copy; recorded qualification.
+# Rune's code, build and tests must not depend on any of them. New entries need review; stale entries fail the gate.
+COMPONENT_ARCHITECTURE.md
+CONSOLIDATION.md
+fsm/actor-execution-profile-v1-tests.machine.rune
+fsm/rune-oracle-core-v1.machine.rune
+fsm/rune-oracle-core-v2.machine.rune
+fsm/rune-oracle-core-v3.machine.rune
+fsm/rune-oracle-core-v4.machine.rune
+fsm/rune-parent-lifecycle-v1.machine.rune
+README.md
+req/citation-structuring.md
+req/codegen-semantic-baseline.md
+req/codegen-semantic-preservation.md
+req/config.md
+req/domain-artifact-qualification-2026-11-24.json
+req/finite-input-code-v1.md
+req/folding.md
+req/mcp-wrapper.md
+req/pies-machine-reconciliation.md
+req/runes-corpus-separation.md
+req/self-assessment.md
+req/sme-surfaces.md
+req/smith-rust-semantic-parity-threat-model.md
+req/theory-domain-canvas.md
+req/toolchain-hardening-roadmap.md
+src/ocaml/test/fixtures/finite-input-p1-inputs/finite-input-code-v1.md

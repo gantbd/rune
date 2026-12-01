@@ -3,7 +3,7 @@
     (intent "turn one reviewed, versioned Rosetta and explicit machine topology into a legal Rune candidate, validate it with Scry, and prepare a semantics-preserving Smith projection without inventing missing law or publishing workspace changes")
     (values semantic-preservation typed-uncertainty closed-grammar compilation-as-proof least-authority human-review)
     (outcomes "missing intent, ownership, authority, outcome, scope, example, dialect, or topology becomes a typed question rather than guessed syntax" "the candidate contains only clauses admitted by the selected Rune dialect and retains an exact mapping from reviewed intent to concrete syntax and typed IR" "Scry rejection and Smith incompatibility preserve the reviewed obligations, emit zero admitted artifact bytes, and name the revision required" "a successful run prepares exact source, typed IR, validation, compatibility, compiler, and projection identities for human review without publishing or authorizing the candidate")
-    (who "an accountable human design authority, a Dendrite-grounded stakeholder-SME ensemble, the Rune authoring service, Scry, Smith, and a separate Vellum publication owner")
+    (who "an accountable human design authority, a grounded stakeholder-SME ensemble, the Rune authoring service, Scry, Smith, and a separate publication owner")
     (what "one bounded authoring transaction from reviewed structured intent to a privately prepared Rune and Rust projection candidate")
     (when "after task prose has been interpreted into a reviewable Rosetta and explicit holes, and before any canonical source or generated artifact is published")
     (where "a closed Rune-authoring component that may call Scry and a qualified Smith projection but has no ambient shell, filesystem mutation, task mutation, approval, or rollout authority")
@@ -106,7 +106,7 @@
       (where "private buffers and the human review surface")
       (why "generation must remain separate from publication and human authority")
       (how "run compatibility first, render and target-verify in memory, retain RED, USE, and golden-signal evidence, then expose exact bytes and lineage for review")
-      (extent "preparation only; Vellum publication and all downstream acceptance remain separate")
+      (extent "preparation only; publication and all downstream acceptance remain separate")
       (examples "a Rust controller compiles privately and awaits review with all lineage digests")))
 
   (state refused

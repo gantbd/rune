@@ -5,8 +5,8 @@
 # valid-multi-rule.fold.rune, already scry-verified by the fold-grammar
 # suite) and dedicated, isolated role stubs under fixtures/fold-grammar/
 # roles/ — not the real rune/sme corpus, so this suite doesn't break if
-# that corpus changes (the same reasoning dendrite's own
-# test/fixtures/lattice/ already documents for the identical choice).
+# that corpus changes (the same reasoning a consumer's own
+# lattice fixtures already document for the identical choice).
 #
 # Exit 0 on all-pass; exit 1 on any-fail.
 #

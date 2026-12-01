@@ -2673,7 +2673,7 @@ let validate_citations ~ctx ~clause_name name (entries : Sexp.t list) : error li
 
 (* Layered SME surfaces (rune/req/sme-surfaces.md) remain authored corpus
    content. Consumers choose a depth; Rune validates the closed, portable
-   representation that Dendrite can later project without scraping prose. *)
+   representation that a consumer can later project without scraping prose. *)
 let validate_grounding_surfaces name (body : Sexp.t list) : error list =
   let errs = ref [] in
   let add e = errs := e :: !errs in

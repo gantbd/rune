@@ -9,7 +9,7 @@
     (where "isolated compiler fixtures and private target directories")
     (why "compiler self-description is not independent evidence")
     (how "freeze fixtures run positive cases mutate one invariant at a time inspect zero output and restore the exact candidate")
-    (extent "generic compiler capability only; no live Aegis or provider effects")
+    (extent "generic compiler capability only; no live external system or provider effects")
     (examples "wrong artifact kind stale type duplicate tag template text ambient effect and partial multifile output"))
   (epistemic-tier bool)
   (initial fixtures-frozen)

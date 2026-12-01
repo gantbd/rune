@@ -31,11 +31,11 @@
    own real convention exactly, not a bespoke second one. Originally this
    took a single `--roles-dir DIR` and bare role names, refusing outright
    whenever an ensemble's roles spanned more than one configured
-   namespace — a real, disclosed limitation (dendrite/req/REQUIREMENTS.md's
-   own Known Gaps), not a design accident: `--roles-dir` was the smallest
+   namespace — a real, disclosed limitation (a consumer's own
+   Known Gaps), not a design accident: `--roles-dir` was the smallest
    thing axon actually needed at the time. Closed once a real cross-
    namespace case existed to close it against, not built ahead of one —
-   dendrite's own `query_orthogonality` already had to name and refuse
+   a consumer's own `query_orthogonality` already had to name and refuse
    this exact case (`{:mixed_namespaces, _}`), which is what made it a
    real, not speculative, gap. *)
 
