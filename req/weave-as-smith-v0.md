@@ -1,52 +1,54 @@
-# Weave takes over Smith's role (design, v0)
+# Weave's role after Smith (design, v0)
 
-Status: **design-only.** Owner direction: `rune weave` is what Smith was. Smith is retired and archived (`archive/rust/smith`); this note says which of its jobs `weave` takes, which go elsewhere, and in what order, under the growth rule (a named need, totality and a sealed bound, a profile version, an oracle that can fail).
+Status: **design-only.** Owner direction: Weave targets the output language and replicates none of the downstream toolchain. **The only guarantee is that `rune weave` produces valid target code, or the neutral object.** Smith is retired and archived (`archive/rust/smith`).
 
-## 1. What Smith was
+## 1. The guarantee, and what it excludes
 
-One tool with eleven verbs and thirteen output targets, projecting typed IR (Scry's output) into other forms.
+`rune weave` has two outputs and no third:
 
-| Smith verb | What it did | Home in Rune |
+1. **The neutral object** (`.rune.obj`), for a profile: `rune weave --profile P --entry E INPUT`. Unchanged.
+2. **Valid target code**, for a target language: `rune weave --target T INPUT`. Exactly one output: the source text of language T for the typed IR.
+
+"Valid" means the language's own front end accepts the text: it parses (and, where the language has a checker that needs no project, type-checks). It does **not** mean the program builds in someone's project, is formatted to anyone's taste, passes their tests, or runs. Weave never runs the target's compiler; a target language's own tools are test oracles only, as the assembler is for the encoders.
+
+What Weave is therefore **not**, and Smith's matching verbs are dropped:
+
+| Smith verb | Disposition |
+| --- | --- |
+| `build`, `compile` (to a binary), `native-candidate` | downstream build; not Weave. A consumer runs its own compiler on Weave's text. `rune engrave` is the only path to an executable. |
+| `fmt` | downstream formatting; the target language's formatter owns it. |
+| `roundtrip`, `put`, `lsp`, `language` | editing and editor tooling; not Weave. A consumer that edits text edits the target text or the `.rune` source. |
+| `compatibility` | not a verb. Its one valid use is inside the guarantee: if T cannot express an authored semantic, Weave refuses with a typed reason and emits nothing; it never emits code that silently drops meaning (L15). |
+| `parse` | already `rune scry` (consumer contract section 3). |
+| `codegen` | the one job that stays: `weave --target T`. |
+
+## 2. Targets: a closed table
+
+`rune weave --list-targets` prints the closed list of target languages, one row each (`LANGUAGE`, `implemented|designed`, the validity oracle's name), like Engrave's list. A language outside the list refuses `UnknownWeaveTarget`; a `designed` one refuses `MissingTargetImplementation`; nothing falls back.
+
+| Language | Today | Need |
 | --- | --- | --- |
-| `compile TARGET` | scry then codegen, end to end | `rune weave --target T SOURCE` (Weave runs Scry as it already does for profiles) |
-| `codegen TARGET` | typed IR to target text | `rune weave --target T INPUT.rune.ir` |
-| `build` | several targets at once | repeat `weave --target`; no new verb |
-| `compatibility TARGET` | read-only: which authored semantics the target preserves or cannot enforce | `rune weave --target T --check`: prints the verdict, writes nothing (this is also the L15 rule: a target that cannot be faithful refuses) |
-| `roundtrip --target markdown` | project to Markdown, edit, put back | a pair: `weave --target markdown` and `weave --put` (see section 3) |
-| `put` | apply an edited projection back to source | `weave --put` |
-| `parse` | canonical comment-free s-expression of a source | already `rune scry` (consumer contract section 3) |
-| `fmt` | canonical source text | decision needed (section 4) |
-| `language`, `lsp` | editor support | not Weave; decision needed (section 4) |
-| `native-candidate` | arm64 native object | superseded by `rune engrave` |
+| `rust` | implemented (`weave --target rust`, machine and domain forms) | live: a consumer compiles the Rust text itself |
+| `markdown` | designed | live: a consumer asks for Markdown; as a one-way projection only (no `put`) |
+| `typescript`, `elixir`, `gleam`, `erlang`, `nif`, `mermaid`, `plantuml`, `d2`, `nl` | designed | none found; stay `designed` until a consumer names one |
 
-## 2. Targets: a closed table, as Engrave has
+Rust remains a Weave target only (and a test oracle), per the standing decision.
 
-Weave gets a closed list of projection targets, `rune weave --list-targets`, each row with a readiness (`implemented` or `designed`), exactly like the Engrave table. A target outside the list refuses; a `designed` target refuses `MissingTargetImplementation`; nothing falls back.
+## 3. The oracle that can fail
 
-| Target | Kind | Today | Live need found |
-| --- | --- | --- | --- |
-| `rust` | executable codegen | implemented (`--target rust`) | yes (a legacy consumer compiles to it) |
-| `markdown` | documentation projection, invertible | designed | yes: the main consumer use is `roundtrip --target markdown` |
-| `mermaid`, `plantuml`, `d2` | diagram projections, one way | designed | none found |
-| `nl` | natural-language projection, one way | designed | none found |
-| `typescript`, `elixir`, `gleam`, `erlang`, `nif` | executable codegen | designed | none found |
-| `domain-rust`, `domain-test-rust` | domain artifacts | implemented as `weave --profile` / `--target rust` domain forms | yes |
+For each implemented language:
 
-Rust stays a Weave target only (and a test oracle), per the standing decision. The rows with no found need stay `designed` and are not built until a consumer names one.
+- **Validity.** The emitted text for a corpus of machines is accepted by the language's own front end (for Rust, a parse or `--emit=metadata` check) in a test; mutants of the emitter that produce invalid text are caught.
+- **Determinism.** Same IR, same bytes.
+- **Fidelity or refusal.** Every authored semantic is either present in the text or the target refuses; a differential against Invoke on the machine's behaviour where the language can run it.
+- **Hermetic.** Weave reads only its input and writes only its output; no network, no host tool.
 
-## 3. The invertible pair (`markdown`)
+## 4. Order
 
-`markdown` is the one projection a consumer edits and gives back, so it carries a law the others do not: for every source `S`, `put(project(S), S) = S` and `project(put(P, S)) = P` for every edited projection `P` the put accepts (the lens laws; the existing `ir.rs` tests `lens_getput` and `lens_putget` state them). `put` refuses what the lens cannot place; it never guesses. The oracle is the two laws over a corpus plus mutants, in the style of the other tests here.
+1. `weave --list-targets` and the closed table, with the refusals above (no new language).
+2. Bring `rust` under the table with the validity oracle.
+3. A further language only when a consumer names it.
 
-## 4. Decisions for the owner
+## 5. For the owner
 
-1. **Which targets to build first.** Recommended: `markdown` with `put` (the largest live use), then `rust` conformance through the new table; leave the rest `designed`.
-2. **`fmt`.** Canonical source text is not a projection of IR (it keeps the author's form). Options: a `rune scry --fmt` mode, or drop it. Recommended: `scry --fmt`, since Scry already parses and canonicalizes.
-3. **`language` and `lsp`.** Editor support is a separate surface; recommended: out of scope for the toolchain core until a named editor need.
-4. **Oracle for executable targets.** `compatibility` is the semantic-preservation check; recommended: carry it over as `--check` and require it to pass before any executable target becomes `implemented`.
-
-## 5. Order
-
-1. This table and `--list-targets` (data and a refusal path; no new target).
-2. `weave --target markdown` and `--put` with the lens laws as the oracle.
-3. `--check` for `rust`, then any further target a consumer names.
+- Is Markdown a Weave target at all (one-way text), or is it a consumer's own concern? Recommended: leave it `designed` and build it only if a consumer asks for the text itself.

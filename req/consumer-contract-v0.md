@@ -59,9 +59,8 @@ Each prints its usage line and exits 2 when run with no arguments.
 | --- | --- |
 | `rune/bin/scry FILE` | `rune scry FILE -o FILE.rune.ir` |
 | `rune/bin/smith parse FILE` | `rune scry FILE -o FILE.rune.ir`, then read the IR (section 3) |
-| `rune/bin/smith compile` and `codegen` | `rune weave --target T` (planned; see `req/weave-as-smith-v0.md`; only `rust` exists today) |
-| `rune/bin/smith roundtrip` and `put` | `rune weave --target markdown` and `--put` (planned) |
-| `rune/bin/smith fmt`, `language`, `lsp` | undecided; see `req/weave-as-smith-v0.md` section 4 |
+| `rune/bin/smith codegen` and `compile` (text output) | `rune weave --target T` (planned; only `rust` exists today; see `req/weave-as-smith-v0.md`) |
+| `rune/bin/smith build`, `fmt`, `roundtrip`, `put`, `lsp`, `language`, `compatibility` | none: Rune does not replicate the downstream toolchain. Weave's only guarantee is valid target code or the neutral object. |
 
 ## 6. What is not promised
 
