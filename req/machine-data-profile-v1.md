@@ -1,118 +1,154 @@
-# Machine Data Profile v1 (revision 3: data is nodes, coupling is observation)
+# Machine Data Profile v1 (revision 4: data is nodes, refinement is a Reader fold)
 
-Status: **design-only candidate. No implementation, Scry grammar change, Oracle admission, or release until its canonical Profile and TEST Runes pass independent review.** Owner decision of record (2026-11-30): a Rune FSM must describe and compile itself without OCaml or Rust.
+Status: **design-only candidate. No implementation, Scry grammar change, Oracle admission, or release until its canonical Profile and TEST Runes pass independent review.** Owner decision of record (2026-11-30): a Rune FSM must describe and compile itself without OCaml or Rust in the build or run path; Rune is **not** Turing complete and halting must be calculable on the Boolean rail that Maybe and Mu depend on.
 
-History: revision 1 added registers, `set`, `emit`, and computed guards as new kinds of thing and failed the Holofractal law (L10, L12, L15). Revision 2 made data nodes. Revision 3 adds the owner's four principles (below) and replaces joint stepping with **read-only observation through a lossy facade functor**, which changes the coupling model, the guard algebra, the evidence levels, and the lifecycle driver.
+Revision history: r1 added registers, `set`, `emit`, and computed guards and failed the Holofractal law (L10, L12, L15). r2 made data nodes. r3 modelled facades as peer observation. **r4 follows the owner's clarifications and the prior-art archaeology** (Pies ADR-0186, ADR-0264, ADR-0275, ADR-0397; Engram axioms AX-1, 2, 6, 7, 8, 12, 19, 32; Axon PRINCIPLES): a facade is a **refinement**, a higher-level edge standing for a path through a lower graph; there is no peer coupling, no lockstep, and no new kind of thing.
 
-## Governing principles (owner)
+Citation discipline (Engram): a design conclusion may not wear a theorem's clothes. Every claim below is marked **[theorem]** (an external result), **[designed]** (a choice), or **[observed]** (to be measured by an oracle that can fail). Where a result is only analogy, it says so.
 
-1. **Homoiconic, one constructor.** Source, typed IR, object table, and a machine's own state are the same kind of thing: nodes. Data is code is node is graph. Macros are a consequence (a machine from graph to graph), not a primitive.
-2. **Finite categorical completeness.** Every construct has its finite universal construction within the bound: products (records, arrays), sums (enums, options, results), the terminal node (one state) and initial node (none), equalizers (postconditions). **No function spaces and no fixpoints**: a cartesian closed structure with recursion is a lambda calculus, which would make Rune Turing complete. *This reading of "completeness" is a proposal for the owner to confirm.*
-3. **Bounded lattices.** Effects, tiers, gates, evidence levels, and certificates are bounded lattices with a top and a bottom. Meet and join are exact and pre-known.
-4. **Facade.** A node may be a lossy facade (a functor onto a quotient) of an underlying FSM that informs it and is never mutated by it.
+## 1. Governing principles (owner)
 
-Oracle C08 and L11 disclaim a proof of full lattice or categorical completeness. Read as *honest maturity*: the principles above are design constraints; the Oracle claims only what is qualified at stated scales. Whether to amend that text (which re-pins the digest chain) is a decision for the owner as Mu.
+1. **Homoiconic, one constructor.** Source, typed IR, object table, and a machine's own state are nodes. The carrier is inductive (`μ`), never coinductive (`ν`). [theorem: initial-algebra semantics, Goguen et al. 1977; Pies ADR-0186 §1]
+2. **Not Turing complete; halting calculable.** Every run of a Boolean-rail machine halts within a bound known before execution, for every answer the ports could give. [designed, grounded in 3]
+3. **Finite categorical completeness without function spaces and without fixpoints.** Products (records, arrays), sums (enums, options, results), terminal (one state) and initial (none) nodes, equalizers (postconditions). A cartesian closed structure with recursion is a lambda calculus; it is refused. [designed; the exclusion follows from 2]
+4. **Bounded lattices.** Safety folds by **meet**, capability by **join**, and a child never widens its parent. [theorem: Denning 1976; Engram AX-1; Axon PRINCIPLES "bounded lattices"]
+5. **Facade = read-only refinement.** A node may stand for a lower graph that informs it and is never mutated by it.
 
-## The one idea
+Oracle C08 and L11 disclaim a proof of full lattice or categorical completeness. Read as honest maturity: 1 to 5 are design constraints; the Oracle claims only what is qualified at stated scales. Amending that text is the owner's decision as Mu (open point 5).
 
-**A value is the state of a node. A function is a node. A program is a graph of nodes. A bounded array is a product of nodes. A view is a facade of a node.**
+## 2. The one idea
 
-- `bool`, `u8`, … are nodes (2, 256, … states). A record or array is their product; an enum or option is their sum.
-- A total function (add, xor, rotate, compare) is a node whose edges are its table. Wide operations derive by composition: `add32` is a ripple of `add8` nodes and a carry node.
-- The canonical form of any machine with memory is an ordinary `machine-kernel-v1` table over the product state. Scry, Weave, Invoke, and Engrave learn nothing new about storage.
+**A value is the state of a node. A function is a node. A program is a graph of nodes. A bounded array is a product of nodes. A view is a refinement of a node.**
 
-## Coupling: observation, never mutation
+- `bool`, `u8`, ... are nodes (2, 256, ... states). A record or array is their product; an enum or option is their sum.
+- A total function (add, xor, rotate, compare) is a node whose edges are its table. Wide operations derive by composition: `add32` is a ripple of narrower adds and a carry node.
+- The canonical form of a machine with memory is an ordinary `machine-kernel-v1` table over the product state. Scry, Weave, Invoke, and Engrave learn nothing new about storage.
 
-A node `n` of machine A may be a **facade** `F(B)` of an underlying machine B (reached through the object's **direct access table**, so B is a table index, not a pointer). While A is in `n`:
+## 3. Refinement (the facade)
 
-- B is **present and informs**: A's gates may use predicates over `F(B's state)`.
-- B is **never mutated by A**. A reads; it does not write, call, or advance B.
-- A **leaves `n`** when its transition conditions hold, and those conditions are *external*: they read B's observed state (e.g. B reached a terminal state). This is the statechart composite state, with the substate machine read only to its parent.
-- B steps on **its own** edges, whose guards are in turn external conditions (observations of others). **Nothing mutates anything else.** Mutation is always self-transition conditioned on what is observed. A "store" into a cell is the cell's own edge, guarded by the writer's observed output, so the deterministic rail never performs an effect on another machine, and effects stay declared outputs.
+A node `A` of a machine may be **refined**: `A = A0 > A1 > ... > B`, a lower FSM with an entry `A0` and a set of declared **exits**. The higher edge `A -> B` is a **big-step** edge, whose meaning is a complete run of the lower FSM from `A0` to an exit. The lower inner steps are silent from above (weak and branching bisimulation treat them as silent steps; Milner).
 
-**The facade is a lossy functor.** `F` maps B's states onto a quotient (the view), and it is a *simulation*: every concrete B transition maps to a view transition or to a stutter. It is a categorical coalgebra morphism for the Moore or Mealy functor, and the view is declared with a digest. Soundness (the simulation obligation) is a finite check on B's table.
+- **Free and Kleisli structure.** The paths of a graph form the free category; a functor out of a free category is determined by its values on generators. A coarse edge is a Kleisli arrow `A -> T(B)` of the (bounded) path monad; composition by bind is path concatenation. [theorem: universal property of free categories; Mac Lane] This is the owner's "monadic fold of the higher state".
+- **Reader reading.** The refinement body is **parametric in the folded higher context**, a read-only environment injected from above (a Reader arrow): one definition, many contexts. [designed; Pies ADR-0186 §6 and §7] The body never writes the context. Context guard rails fold down by **meet**.
+- **Present and informs, not mutated.** The view is a catamorphism, a unique lossy fold out of an initial algebra. [theorem: Meijer, Fokkinga, Paterson 1991; Engram AX-2] A lossy `get` makes `put` partial, so there is **no write through a facade**: any attempt to propagate a coarse change into the lower graph is **refused**. [theorem: view-update problem, Bancilhon and Spyratos 1981; Foster et al. 2007; Engram AX-12]
+- **Mutation is always self-transition.** A cell is written by its own edge, conditioned on state it is handed. Nothing mutates anything else. Effects stay declared outputs and are never performed by Rune.
+- **Well-founded.** No node re-opens an ancestor (Pies T5). A refinement may not contain the node it refines. The refinement relation is a DAG, so the direct access table gives constant-time movement in any direction (down to the body, up by the parent index, across to a sibling) with no pointer chasing.
+- **Soundness, decided and exact.** For finite machines the following are **decided**, never inferred or sampled (Rice applies only to non-trivial semantic properties of programs, and these are finite-state properties; Engram AX-6, Clarke-Emerson-Sifakis):
+  1. every path from `A0` reaches a declared exit (halting, below);
+  2. every exit maps to a declared coarse edge (coverage);
+  3. every coarse edge has at least one realizing path (no vacuous edge);
+  4. the view's quotient digest is bound.
+  The check is partition refinement (Paige and Tarjan), polynomial in the table. A refinement must be **exit-exact** (2 and 3 both); a one-sided simulation would let the coarse graph claim edges the body cannot realize, a weaker authoritative projection (L12).
+- **Effects.** A coarse edge's pre-known effect set is the **join** over its paths. The receipt records the exact path taken.
+- **Bounds.** A coarse edge's work bound is the longest path in its body; sequence adds, choice takes the maximum. Ceilings (budgets) fold down by meet.
 
-**Fold and direction.** A facade of a facade is functor composition `F∘G`. The fold of the higher state through the chain computes the view in one read; the chain must be acyclic as a *definition* and is bounded in depth, sealed in the certificate. Direction is free: observer to underlying (down), a node observing the machine that contains it (up), a peer (sideways). All are the same table lookup through the same transducer, `attempt`. Across ticks a cycle is fine (A observes B, B observes A).
+## 4. Halting, calculably
 
-**Semantics: lockstep.** Every machine computes its next state from the **previous tick's snapshot** of the states it observes. Within a tick there is no ordering and no feedback, so a cycle of observation is well defined, total, and deterministic, with no scheduler to bless. The canonical meaning of a set of coupled machines is the synchronous product table with these snapshot reads; the facade structure is its compact, inspectable form.
+- **Variant.** Halting is totality plus a strictly decreasing variant in a well-founded order. A cyclic graph has no variant; a monotone fuel is the only fix. [theorem: Floyd 1967; Dijkstra 1976; Engram AX-7]
+- **Rank.** Every refinement body carries a **rank**, a monotone map from its states into a finite chain, and every edge must strictly increase it. Weave checks this edge by edge. A bounded loop is the same machine **unrolled over a counter node**, so the rank is the counter.
+- **Recursion.** The body's coalgebra must be recursive (well-founded). On a finite graph that means acyclic over the product state. [theorem: Capretta, Uustalu, Vene 2006; Pies ADR-0186 T1 and T5]
+- **Step and run.** A single attempt always halts. A *run* is only guaranteed to halt for refinement bodies. Machines that cycle across attempts are unchanged.
+- **Quantifier.** The bound holds for **every** answer sequence from the ports. The longest path does not depend on the answers.
+- **Only recursion admitted.** Least-fixed-point iteration on finite-height bounded lattices (reachable exits, DNF, effect closure), which terminates in at most the lattice height. [theorem: Knaster-Tarski with Kleene iteration] Its iteration count is in the certificate.
+- **Fuel.** The sealed step certificate is the static fuel. Under admission, exhaustion cannot occur. If a host exceeds the certificate, it is a refusal recorded as USE saturation (Oracle L16), the analogue of Engram's `budget_exhausted -> mu`.
 
-**The monad and the comonad.** Reading context (extract the state, extend a view over a chain) is comonadic; wrapping a read in `Succeeded | Refused | Unknown` and folding it into the observer's step is the monadic part the owner names. Which presentation the canonical document should use is left to the owner; the obligations below hold in both.
+## 5. Self-hosting, in three claims
 
-## Two kinds of functor (reconciling facade with L12)
+The diagonal argument forbids a universal evaluator of a subrecursive class from lying inside that class. The honest consequence is a split.
 
-The Holofractal law forbids a weaker authoritative projection. A facade is lossy on purpose, so the two must stay distinct and named:
+| Claim | Status | Basis |
+| --- | --- | --- |
+| **Describe**: a Rune FSM represents its own toolchain | admitted | self-representation is possible (homoiconic data) |
+| **Compile**: Rune FSMs translate source bytes to object bytes | admitted | translation is a total transducer bounded by input size |
+| **Evaluate**: a universal evaluator of the same stratum | **not claimed** | an evaluator of bound-B machines is a machine of bound B' > B |
 
-| Kind | Direction | Loss | Authority | Obligation |
-| --- | --- | --- | --- | --- |
-| **Lowering** (compact image of a cell or function) | canonical nodes → registers or instructions | none | authoritative | identity and composition preserved; equal to the expanded graph at stated scale |
-| **Facade** (view) | underlying machine → quotient for the observer | declared | **informing only**, never authoritative | sound simulation; view digest bound; the observer's decisions depend only on the declared view |
+- **Bound fixed point.** The compiler's own table must fit the bounds the compiler enforces (states, edges, product width, expansion size). The 4095 limits are therefore a chosen constant to be raised until the compiler fits; this is a finite, checkable condition.
+- **Evaluators.** The primary evaluator is the **engraved native image**. An independent reference evaluator stays as a **test oracle**, never in the build or run path.
+- **Bootstrap.** Stage one (built by the OCaml toolchain) compiles the Rune source of the toolchain to stage two; stage two compiles it again; byte-identical; OCaml then leaves the build and remains an oracle. The fixed point is artifact equality across generations, not a node containing itself.
+- **A citation to verify.** Engram AX-6 cites Brown and Palsberg for "no total self-evaluator". As recalled, that paper shows a typed self-interpreter for System F-omega is possible, the opposite direction. The classical statement used here is the diagonal for subrecursive classes. This is marked **[to verify]** and is not relied upon.
 
-A facade never replaces its underlying machine, never appears in an artifact as if it were the underlying behavior, and always carries the digest of its quotient. That is why it does not violate "no weaker authoritative projection."
+## 6. Stepping and partial application
 
-## Protocol: observations are answers
+- **Contract at attempt level.** An attempt is a pure function of `(state, answer stream)`. The `MissingExchange` reply names the next question and is the **residual** of a partial application; the state and the answers so far are its continuation. The contract is **prefix-closed**.
+- **Futamura and s-m-n.** Engrave is the s-m-n specialization of Invoke (the universal machine) on one object. [theorem: Kleene's s-m-n, 1943; Futamura] Universality gives representability and composition, not totality (Engram AX-32).
+- **Chunked-replay law (the s-m-n correctness statement).** For every object, state, and complete answer stream, replaying the stream in any chunking, through any number of suspensions, gives the same result as replaying it whole; every intermediate residual names exactly the question the whole run would ask next. **[observed]** Oracle: the existing 1,007 and 1,749 stream corpora, split at every offset and at random multiple offsets, in the reference VM and in the engraved image, with injected faults (dropped chunk, reordered chunk, duplicated chunk, stale residual) that must be refused as a transcript fault.
+- **Four hosts, one law.** Engraved AOT, whole-stream Invoke, resumable Invoke, and a BEAM-like supervisor are the same attempt law. A BEAM host would run a process per machine (the answer stream is the mailbox), preempt by reduction count mapped to the sealed step bound, restart crash-only, and treat effects as declared messages to port processes. Descriptors bind position, so arrival order across senders cannot change a result.
+- **Boundary.** Reuse Pies's external-process boundary (ADR-0397 Path A: fork and exec, bounded timeout, closed-world refusal set). A NIF or port waits until its recorded earn-condition fires. **No VM is built now** (earned-only declaration, ADR-0264).
+- **No lockstep, no peer coupling.** Composition is by refinement and by product only. Lockstep stays a possible future profile.
 
-An observation is an answer in the existing transcript, one more kind beside Evaluate, Settle, and Choose: `Observe(machine index, view digest, tick) → view state`. The descriptor binds the observed machine, the view, and the tick, so a stale or substituted snapshot is refused as `TranscriptRefused` exactly like any mismatched exchange. The question plan lists, before any run, every observation a machine may request: which machine, which view, how deep.
+## 7. Schema as Reader instantiation
 
-This replaces my earlier "named host conditions". In the lifecycle driver, `scry-ok`, `weave-ok`, `oracle-ok` become **views of the phase machines' terminal states** (Oracle L16: every phase settles at one FSM terminal), collapsing refusal categories (lossy by design), instead of facts the host invents. The host stays a Maybe-port clock and runner; Rune decides.
+A schema is not a new evaluator and not a macro construct beyond the Reader fold. A node parametric in an injected finite context is **instantiated at each element of a closed finite range** (`(range 0 255)`, a prior node's states), with the range index as the rank. Instantiation is a Scry-phase machine from graph to graph, structurally recursive over a finite graph. The canonical IR is the expanded graph; the schema identity digest is provenance. Expansion size is computed before expansion and refused above the admitted bound. Surface syntax is left open until the idea is approved. Precedent: Lustre V6's statically expanded bounded iterators.
 
-## Schema and macros
+## 8. Lowering, and the evidence fold
 
-A schema is not a new evaluator. It is a **Scry-phase machine** from graph to graph: parameters range over closed finite sets, expansion is structural over a finite graph, and the expansion size is computed and bounded before expansion (proposed 4095 states and edges). The canonical IR is the expanded graph; the schema digest is provenance. Surface syntax is left open until the idea is approved.
+Compact registers and instructions in an image are **lowerings**: faithful, authoritative functors from the canonical node form, in contrast to a refinement, which is lossy, informing, and never authoritative.
 
-## Lowering catalogue and the evidence lattice
+- A lowering is a named, versioned entry in a closed catalogue `(lowering NAME schema-digest target)`. An unlisted lowering is refused.
+- **Evidence is a computed phase, not a stamped level.** Each lowering, refinement, and bound carries `grounds-in` edges, and its phase is the **meet** over them (Engram §1.1). Dominance: a DESIGNED choice taints DERIVED; an ungrounded support makes the whole QUANTUM. Phases:
 
-A lowering is a named, versioned entry in a closed catalogue: `(lowering NAME schema-digest target)`. An unlisted lowering refuses. The **evidence level** of an entry is an element of a bounded lattice:
+| Phase | Grounds in | Example |
+| --- | --- | --- |
+| AXIOM | an external theorem | initial algebra uniqueness; universal property of the free category |
+| DERIVED | entailment from axioms | `add32` equals the ripple of `add16` stages, by composition |
+| OBSERVABLE | an oracle receipt | exhaustive `add16`-with-carry run (2^33 cases) |
+| DESIGNED | a choice | the width catalogue; the 4095 bound |
+| QUANTUM | nothing yet | a lowering whose oracle is not yet written |
 
-```text
-exhaustive  (top)
-compositional    exhaustive on every generator + structural preservation of a bounded composition
-corroborated     deterministic corpus and boundary values, not a proof
-unqualified (bottom, refused)
-```
+  The certificate lists, per lowering, its edges and the **computed** phase. A QUANTUM entry is held: the image refuses a kind whose phase is QUANTUM (Oracle L14 "Held").
+- **Specifics.** `u1`, `u2`, `u8`, `add8`/`sub8` with carry: exhaustive (OBSERVABLE). `add16` with carry: exhaustive, 2^33 cases, feasible natively. `add32` and `add64`: DERIVED by composition from the `add16` stage. Bitwise operations are products of `u1` nodes (naturality over the product gives every width). Rotates and shifts are coordinate permutations (a 32 entry index check). **No multiplication** is needed for SHA-256 (add, rotate, shift, xor, and, not).
+- **Trust base, stated.** "Native add equals mathematical add" rests on the ISA and on the existing encoder-versus-clang comparison; this is OBSERVABLE, not AXIOM.
+- **Orders, named.** Three orders appear and are never conflated: the **truth order** (false below true), the **information order** (Belnap bilattice; quantum is Both, mu is Neither and is absorbing at the top; Engram AX-19), and the **groundedness order** (QUANTUM below DESIGNED below OBSERVABLE below DERIVED below AXIOM). Evidence meets live in the groundedness order. Effects join in the capability lattice. Quantum is a design-state coordinate, not a fourth rail tier; the Boolean rail never holds a superposition at run time, it refuses.
 
-A composite's level is the **meet** of its parts' levels and its composition's level, computed and sealed in the certificate. `u1`, `u2`, `u8`, and `add8` with carry are exhaustive (2^17 cases). `add32` as four stages is compositional (the stage lemma exhaustive, the composition a bounded structure). A corpus never raises a level, it only corroborates.
+## 9. Guards and rungs
 
-## Guards: exact, not conservative
+A guard is a node predicate. Predicates over a node's states form a finite powerset Boolean algebra; comparisons on a wide integer form an interval algebra closed under meet. **Disjointness is exact: meet equals bottom**, decided from the DNF Scry already computes. Pies ADR-0186 holds that determinism need not require proved disjointness (branching defines the rung; choice is the ascent), and that stands: a machine that is not provably compelled is an **ascent point** and is not admitted to the Boolean data rail. A data transducer on the rail must derive as compelled.
 
-Predicates over a node's states form a finite powerset Boolean algebra; comparisons on a wide integer form an interval algebra closed under meet. Two guards of a compelled state are **disjoint exactly when their meet is bottom**, decidable by the DNF Scry already computes. Revision 1's "conservative prover that refuses what it cannot prove" is withdrawn.
+## 10. Step law, certificate, versioning
 
-## Step law, bounds, certificate
+The step law is `machine-kernel-v1` / Actor Profile v2, unchanged: one kernel (L10). The certificate adds: product width in bytes; cell and function kinds used; schema expansion sizes; lowering entries with computed phase; refinement depth, rank maxima, and exit partitions with their quotient digests; fixed-point iteration counts; steps per input symbol. All are recomputed by every runner, and the question plan and certificate are **cofree presentations**: computed, never authored. Their comonad laws (counit, coassociativity) are tested over the shipped operations. The adjunction between the Reader monad and the environment comonad is **not claimed**: Engram records that half as QUANTUM because its only test checks itself.
 
-The step law is `machine-kernel-v1` / Actor Profile v2, one kernel, unchanged. The certificate adds: product width in bytes, cell kinds and function kinds used, schema expansion sizes, lowering entries and their evidence level, facade chain depth and view digests, snapshot width, and steps per input symbol. All are recomputed by every runner. Refusals stay the pre-known set.
+`machine-kernel-v1` stays frozen. `machine-data-v1` is a successor with its own object kind and its own Oracle L14 entry, added only after review. The domain language is unchanged; D2a and D2b stay rolled back.
 
-## Versioning
+## 11. Input and output
 
-`machine-kernel-v1` is frozen. `machine-data-v1` is a successor with its own object kind and its own Oracle L14 entry, added only after review. The domain language is unchanged; D2a and D2b stay rolled back.
+The input is a **bounded list node** (the initial algebra truncated at capacity). Consuming it is the rank, so halting follows by structural recursion on the input. `Read(symbol)` is an existing-style transcript answer that is the cons destructor, bound by descriptor. The output is a bounded append-only node; `emit` is a declared effect that carries the value, never performed.
 
-## Qualification (oracles that can fail)
+## 12. Qualification (oracles that can fail)
 
-1. **Schema expansion**: independent expander (Python), same expanded graph and digest, faults injected (off-by-one range, dropped or reordered edge).
-2. **Lowerings**: exhaustive equality on generators; compositional check on wide kinds; faults injected in the compact side (wrong carry, rotate amount, signedness) that the oracle must catch; product lowerings checked by the universal property (each projection is a morphism).
-3. **Facades**: the simulation obligation checked on B's table; a lying view (claims a transition B cannot make, or drops a refusal category it declared) must be refused.
-4. **Lockstep**: coupled machines equal the synchronous product table on every state vector and every snapshot, in the reference VM and in the engraved image.
-5. **SHA-256 as a node graph**, equal to `shasum`, `Finite_input_sha256`, and published vectors (every length across 55, 56, 63, 64, 65; random inputs).
-6. **Then** the s-expression printer, Weave, Engrave, Scry, each byte-equal to its OCaml counterpart on the corpus, and the **bootstrap**: stage one compiles the toolchain's Rune source to stage two; stage two compiles it again; byte-identical; OCaml then leaves the build and remains an oracle. A node observing its own containing machine is well defined under lockstep, which is the shape of the fixed point.
+1. **Schema expansion**: independent expander (Python); same expanded graph and digest; faults injected (off-by-one range, dropped or reordered edge).
+2. **Refinement soundness**: an independent partition-refinement and reachability checker over the table (and TLA+ refinement mapping as a second oracle); a lying view (vacuous edge, unreachable exit, undeclared exit, a cycle without a rank) must be refused.
+3. **Lowerings**: exhaustive generator checks; composition checks; projection checks on products (each projection is a morphism); faults in the compact side (wrong carry, rotate amount, signedness) that the oracle must catch.
+4. **Chunked replay** (section 6), including fault injection.
+5. **Halting**: Weave's rank check against an independent Python checker; a body with a cycle must be refused.
+6. **SHA-256 as a node graph**, equal to `shasum`, `Finite_input_sha256`, and published vectors across every length around 55, 56, 63, 64, 65, and random inputs, in the reference VM and the image.
+7. **Then** the s-expression printer (`self/sexp/hum_reference.py`), Weave, Engrave, Scry, each byte-equal to its OCaml counterpart on the corpus, then the **bootstrap**.
 
-## Admission gates
+## 13. Admission gates
 
 | Gate | How this revision meets it |
 | --- | --- |
-| Named need | Self-compilation. |
-| Total, bounded, certified | Static product width, schema bound, facade depth bound, lockstep; functions are loop-free tables. |
+| Named need | Self-compilation (owner decision, 2026-11-30). |
+| Total, bounded, certified | Product width, schema bound, refinement rank and depth, sealed certificate. |
 | Profile version | New `machine-data-v1`; nothing Implemented widened. |
-| Oracle that can fail | Expander, lowering, simulation, lockstep, SHA-256, and bootstrap oracles with injected faults. |
+| Oracle that can fail | Section 12, each with injected faults. |
 | L10 one kernel | No evaluator beside `attempt`. |
-| L12 Holofractal | Canonical form is nodes; lowerings are faithful and catalogued; facades are declared, sound, and never authoritative. |
-| L15 | Every new field is a node construct or an enforced observation answer; none is ignored. |
-| L16 | Each phase machine settles at a terminal state; views of them are the facts. |
-| Non-Turing | No function spaces, no fixpoints, depth and expansion bounded. |
+| L12 Holofractal | Canonical form is nodes; lowerings are faithful and catalogued; refinements are exit-exact and never authoritative over the lower graph. |
+| L15 | Every new field is a node construct or an enforced answer; none is ignored. |
+| L16 | Each phase settles at a terminal state; refinement exits are the facts. |
+| Non-Turing | No function spaces, no fixpoints beyond finite lattices, rank-bounded bodies. |
+| Earned-only (ADR-0264) | Nothing is built before review; QUANTUM entries refuse. |
 
-## Open points for the owner
+## 14. Effect on the lifecycle driver
 
-1. **Confirm "finite completeness without function spaces."**
-2. **Lockstep (snapshot) versus interleaved stepping.** Recommended: lockstep.
-3. **Is a facade node a state of A that *contains* B (statechart superstate), or a separate literal that observes B?** The text above is written the first way; the plan and kernel differ little.
-4. **Evidence for wide integers**: compositional (recommended), or composed of `u8` nodes in the image.
-5. **Oracle C08 and L11 text**: amend, or keep the principle in the design and the disclaimer in the claim.
-6. **Monad or comonad presentation.**
-7. **Schema surface syntax**, deliberately open.
+`scry-ok`, `weave-ok`, `oracle-ok` become **exit partitions** of the Scry, Weave and Oracle phase refinements (L16: each phase settles at one terminal), collapsing refusal categories on purpose, rather than facts the host invents. The driver is not changed until the profile is approved.
+
+## 15. Open points for the owner
+
+1. Confirm "finite completeness without function spaces and without fixpoints" (section 1.3).
+2. Confirm refinement as a Reader-parametric, exit-exact, read-only body, with schema as its finite instantiation (sections 3 and 7).
+3. Confirm the three-claim split of self-hosting and that the bound must be raised until the compiler fits (section 5).
+4. Confirm the evidence fold of section 8 (phase computed from `grounds-in` edges) in place of a fixed chain, and the width plan (`add16` exhaustive, wider by composition).
+5. Decide whether to amend Oracle C08 and L11 now or via a successor grounding after review (recommended: after review).
+6. Verify the Brown and Palsberg citation (section 5) before any document relies on it.
+7. Schema surface syntax, deliberately open.
