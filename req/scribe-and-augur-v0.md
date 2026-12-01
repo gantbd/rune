@@ -6,23 +6,40 @@ Both verbs are **derived from Scry and may never disagree with it**: neither jud
 
 ## 1. `rune scribe`
 
+Precedent, taken from both: **gofmt** has no options, one canonical style that is nobody's favourite and everybody's agreement, and `-l` to list what differs. **rustfmt** rewrites in place by default, takes many files, and has `--check` for CI. Rune takes the union and refuses the knobs: no configuration file, no style options.
+
 ```text
-rune scribe FILE.rune [-o OUT.rune]     write the canonical layout
-rune scribe --check FILE.rune           exit 0 if already canonical, exit 2 if not; writes nothing
-rune scribe --in-place FILE.rune        replace the source atomically (explicit; never the default)
+rune scribe FILE|DIR...           rewrite each file in place, atomically (a DIR means every *.rune under it, in sorted order)
+rune scribe --check FILE|DIR...   write nothing; list on stdout each file that is not canonical; exit 2 if any is
+rune scribe -o OUT FILE           write one file's canonical form to OUT without touching FILE (never replaces; reuses OUT only on exact byte equality)
 ```
 
-**Layout (from the reference).** One canonical, width-based layout: a form that fits in 96 columns stays inline; one that does not breaks with its head on the first line and each remaining clause on its own line, indented two. A `(rosetta ...)` always breaks one clause per line. A machine's children are placed headline-first (rosetta, permits, refs, initial, states, edges, gates, signals, then anything else) by a *stable* sort that reorders sections and never the order inside a section.
+**All or nothing.** Every named file is first read and passed through Scry; if any is refused, nothing is written, the refusal names the file and Scry's reason, and the exit is 2. A run that writes writes only after all inputs are valid. Exit 0 means every file is now (or already was) canonical.
+
+**Layout.** Width-based, one canonical layout: a form that fits in 96 columns stays inline; one that does not breaks with its head on the first line and each remaining clause on its own line, indented two. A `(rosetta ...)` always breaks one clause per line.
+
+**Section order is the disclosure order.** Agents read `.rune` files, so the canonical order lets a reader stop at any depth and still hold a true, complete picture of what it has read so far:
+
+| Depth | Sections | A reader who stops here knows |
+| --- | --- | --- |
+| 0. what and why | `rosetta` | the purpose, the outcomes, the authority |
+| 1. the bounds | `permits`, `ref`, `condition` | what the machine may touch and depend on |
+| 2. the space | `initial`, `state` | where it starts and every place it can be |
+| 3. the dynamics | `edge` | every way it moves, in authored order |
+| 4. the detail | `gate`, `signal`, then any other section | why an edge fires and what it emits |
+
+The sort is *stable* and reorders sections only. The order **inside** a section is never changed, because it can be meaning: states are ranked by authored order (the halting rank of a body), and edges are scanned in authored order by the step law. A source with a form scribe does not recognise keeps it, after depth 4, in its authored place relative to other unknown forms.
 
 **Laws (each is a test that can fail).**
 
 1. **Idempotent.** `scribe(scribe(x)) = scribe(x)`.
-2. **Meaning-preserving.** `scry(scribe(x))` is byte-identical to `scry(x)`. This is the defining oracle; it also proves the section reorder is harmless.
-3. **Scry first.** Input must pass Scry. A source Scry refuses, including any source with a comment (comments are forbidden in a rune and are Scry's error, never silently erased), is refused with Scry's reason, exit 2, nothing written.
-4. **Total and bounded.** Pure function of the bytes; output at most a fixed multiple of the input; no host reads other than the input file.
-5. **No replacement.** `-o` follows Weave's publication rule: written without replacing, or reused only on exact byte equality; `--in-place` is the one explicit exception and is atomic (write a sibling, then rename).
+2. **Meaning-preserving.** `scry(scribe(x))` is byte-identical to `scry(x)`. This is the defining oracle; it proves the reorder never moves meaning, and a mutant that reorders states or edges is caught by it.
+3. **Scry first.** Input must pass Scry. A source Scry refuses, including any with a comment (comments are forbidden in a rune and are Scry's error, never silently erased), is refused with Scry's reason, exit 2, nothing written.
+4. **Disclosure order.** In the output, every depth-0 form precedes every depth-1 form, and so on; checked on the corpus.
+5. **Total and bounded.** A pure function of the bytes; output at most a fixed multiple of the input; no host reads other than the named files.
+6. **Atomic.** Replacement writes a sibling file and renames it; a crash leaves the original or the new file, never a mixture.
 
-**Oracle.** The corpus of every `.rune` in the repository: laws 1 and 2 over all of them; mutants of the printer (wrong indent, reordered clause within a section, dropped form, changed width) each caught; a differential against the archived Rust `fmt` on the corpus where its output is defined, with every difference either fixed or recorded as an owner decision.
+**Oracle.** Laws 1, 2 and 4 over every `.rune` in the repository; mutants of the printer (wrong indent, a section moved a depth, two edges swapped, two states swapped, a form dropped, the width changed, a comment erased) each caught; a differential against the archived Rust formatter on the corpus where its output is defined, every difference fixed or recorded as an owner decision; and a test that a refused file in a multi-file run leaves every file unchanged.
 
 ## 2. `rune augur`
 
@@ -52,7 +69,8 @@ rune augur            serve the Language Server Protocol over stdin and stdout
 
 Each verb enters under the standing rule: a named need (a consumer or an editor), totality with a bound, a version, and an oracle that can fail. Both are Scry-bound and add no language construct. The Oracle (`rune oracle`) must teach both verbs when they land.
 
-## 5. Open for the owner
+## 5. Decided, and what is still open
 
-- `--in-place` (replace the source atomically) is the Go-style convenience; if replacement of an authored file is not wanted from a tool, drop it and keep only `-o` and `--check`.
-- Whether the section reorder (headline-first) is wanted as the canonical layout, since it is a reorder and not only whitespace; the oracle proves it harmless, not that it is desired.
+Decided by the owner (2026-12-01): `scribe` follows gofmt and rustfmt (in place, `--check`, no knobs); the section order is a progressive-disclosure order for agent readers.
+
+Open, recommended no for now: **the typed IR (`.rune.ir`) has its own fixed top-level order** (`states, initial, events, compass, narrative, rune-source, rungs, postconditions, transitions`) and is also read by agents. That order is Scry's output; every object, digest and pin is bound to it, so reordering it is a new IR version that re-pins everything, not something `scribe` does. If the IR should also disclose progressively (for example narrative and compass before the mechanical lists), that is a Scry decision to take on its own, with the cost of the re-pin counted.
