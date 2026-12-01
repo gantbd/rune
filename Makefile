@@ -1,4 +1,4 @@
-.PHONY: test-standalone help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
+.PHONY: test-standalone help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-target-table test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -36,7 +36,7 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-standalone test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
+	$(MAKE) test-standalone test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-target-table test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
 
 test-lifecycle:
 	sh $(OCAML_DIR)/test/run_composition_facade_v1_tests.sh
@@ -62,6 +62,9 @@ test-machine-data-design:
 
 test-standalone:
 	@sh src/ocaml/test/run_standalone_gate.sh .
+
+test-target-table:
+	@sh src/ocaml/test/run_target_table_v1_tests.sh
 
 test-lifecycle-driver:
 	sh $(OCAML_DIR)/test/run_lifecycle_driver_v1_tests.sh

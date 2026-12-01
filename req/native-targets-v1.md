@@ -1,0 +1,54 @@
+# Native targets v1 (design)
+
+Status: **design-only.** Nothing here changes Weave, Invoke or Engrave. Data: `fsm/rune-target-table-v1.config.rune`. Checks: `src/ocaml/test/run_target_table_v1_tests.sh`.
+
+## 1. The object is neutral
+
+A `.rune.obj` (RUNEFAB1) is a self-bound, target-free machine: tables, the sealed step certificate and question plan, and the initial state. It carries no instruction bytes and no container format. Two consumers read it:
+
+- **Invoke / the reference VM** interpret it directly, through the single step law `Machine_kernel.attempt`.
+- **Engrave** wraps an *image* around it for one target.
+
+**Neutral law.** A target may add an image and nothing else. For every object, instance, answer stream and chunking, the reply bytes of the image equal the reply bytes of Invoke and of the reference VM. A target that cannot meet this refuses; it is never approximated or emulated by another.
+
+## 2. A target is three independent choices
+
+`target = isa × container × abi` (plus a signing rule that the container fixes).
+
+| Layer | Job | Reads |
+| --- | --- | --- |
+| isa | turn the sealed step law into instructions | the table, only to lay out data |
+| container | wrap code and data bytes in a loadable file (ELF, Mach-O, PE) | the bytes it is given |
+| abi | read the request on fd 0, write the reply on fd 1, exit | nothing of the machine |
+
+Neither layer reads the machine's tables for meaning. Meaning lives only in the step law, so a new target cannot change what a machine does.
+
+## 3. The table
+
+Engrave names a target `<triple>-<profile>`. The triple is the key of the closed table; an unknown triple refuses `UnknownEngraveTarget`, and a row whose readiness is `designed` refuses `MissingTargetImplementation`. Readiness is `implemented` only with a differential receipt named in `grounds-in`.
+
+| Triple | isa | container | abi | readiness |
+| --- | --- | --- | --- | --- |
+| aarch64-apple-darwin | a64 | mach-o | darwin-svc | implemented |
+| x86-64-unknown-linux | x86-64 | elf | linux-syscall | designed, **first** |
+| aarch64-unknown-linux | a64 | elf | linux-syscall | designed |
+| x86-64-apple-darwin | x86-64 | mach-o | darwin-svc | designed |
+| x86-64-pc-windows | x86-64 | pe | win32-import | designed, deferred (import table) |
+
+## 4. Why x86-64 Linux first
+
+No signing, a stable syscall ABI, runs in any container and in CI, and it adds both a new isa layer and a new container layer at once. aarch64 Linux then needs only a new container+abi pair, and x86-64 Darwin only a new isa pair, each reusing a proven layer.
+
+## 5. Oracle that can fail
+
+1. **Differential.** Reference VM and each engraved image on the same instances, answer streams and chunkings; compare reply bytes. A target is `implemented` only with this receipt.
+2. **Layer mutants.** One per layer: a wrong instruction encoding, a wrong container header field, a wrong syscall number, each must fail the differential.
+3. **Table mutants.** The 13 in `run_target_table_v1_tests.sh` (unknown isa/container/abi, receipt rules, signing rules, ordering, order.first).
+4. **Execution.** Foreign-architecture images run under a container or emulator; if none is available the test reports an explicit skip with its reason and the target stays `designed`.
+
+## 6. Not decided here
+
+- The isa/container/abi decomposition of the *existing* Mach-O encoder (a refactor, designed in its own FSM first).
+- Instruction selection for x86-64 (the catalogue's lowerings gain an `x86-64` entry per atom; fidelity phases are computed as before).
+- PE and the Windows import table.
+- Reading the table from Engrave (a profile bump, per the growth rule).
