@@ -84,7 +84,7 @@ A schema is not a new evaluator and not a macro construct beyond the Reader fold
 
 ## 8. Lowering, and the evidence fold
 
-Compact registers and instructions in an image are **lowerings**: faithful, authoritative functors from the canonical node form, in contrast to a refinement, which is lossy, informing, and never authoritative.
+Compact registers and instructions in an image are **lowerings** (an engraved image is stateless per execution, so the product state travels in the instance, request and reply; the image holds only a static zero-filled working region sized by the certificate; see `machine-data-fsm-design.md` and `RuneEngraveMachineDataV1`): faithful, authoritative functors from the canonical node form, in contrast to a refinement, which is lossy, informing, and never authoritative.
 
 - A lowering is a named, versioned entry in a closed catalogue `(lowering NAME schema-digest target)`. An unlisted lowering is refused.
 - **Evidence is a computed phase, not a stamped level.** Each lowering, refinement, and bound carries `grounds-in` edges, and its phase is the **meet** over them (Engram §1.1). Dominance: a DESIGNED choice taints DERIVED; an ungrounded support makes the whole QUANTUM. Phases:

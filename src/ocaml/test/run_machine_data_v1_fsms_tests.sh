@@ -1,7 +1,7 @@
 #!/bin/sh
 # The FSM design of machine-data-v1 (req/machine-data-fsm-design.md): three more Runes, each
 # confirmed by Scry, built by Weave, engraved, and checked mechanically against the design rules.
-#   - RuneScryExpansionV1 and RuneRefinementCheckV1 are refinement BODIES: acyclic, ranked by the
+#   - RuneScryExpansionV1, RuneRefinementCheckV1 and RuneEngraveMachineDataV1 are refinement BODIES: acyclic, ranked by the
 #     authored state order, with exactly their declared terminal states as exits, each walked end
 #     to end and held at every state;
 #   - RuneInstanceLifecycleV1 is a DAEMON: it cycles across attempts and across park and resume,
@@ -64,6 +64,7 @@ PY
 
 body rune-scry-expansion-v1 RuneScryExpansionV1 ir-published held
 body rune-refinement-check-v1 RuneRefinementCheckV1 refinement-sealed held
+body rune-engrave-machine-data-v1 RuneEngraveMachineDataV1 image-settled held
 
 # the daemon
 base=rune-instance-lifecycle-v1

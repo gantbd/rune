@@ -106,7 +106,7 @@ What the rhyme says:
 Design points this exposes (decisions are in section 10):
 
 - **Effects on the node or on the edge.** Pies puts effects on the node. The kernel carries them on the edge (`bears`), which is implemented and keeps the per-step certificate simple. Recommendation: keep edge-scoped effects, and treat an edge as a cell of the same shape (identity, scope, no value, body = from, to, gate, rosetta, effects).
-- **State is in the cell, as the initial value.** The slot holds the initial state in the object; the current state travels in the instance (request and reply). For a product, the registers lowered into an image are the instance value, held in a fixed zero-filled region of the image (profile section 8), never written into the object.
+- **State is in the cell, as the initial value.** The slot holds the initial state in the object; the current state travels in the instance (request and reply). For a product, the registers are part of the **instance value**: an engraved image is stateless per execution (request in, reply out), so the request carries the state and the product state bytes (the width the certificate names) and the reply carries the next product state. The image's own memory is only a static zero-filled working region sized by the certificate. Nothing is written into the object or kept between executions.
 - **Header tag.** A Lisp symbol also has a type tag in its header. The cell has six slots plus a tag (kind or polarity: state, edge, gate; and tier). The claim is six slots plus a tag.
 - **Scope is new.** Today a machine is flat. `refine` introduces a parent index, so the object table gains one field per cell and the certificate gains a depth bound.
 

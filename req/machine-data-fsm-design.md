@@ -19,9 +19,10 @@ This is the step versus run distinction of profile section 4. A machine that is 
 | `rune-machine-data-v1-tests` (`RuneMachineDataV1Tests`) | body | the TEST Rune: the oracles that can fail, in order | qualification of the profile | `qualified`, `held` | Scry, Weave, engraved, walked |
 | `rune-scry-expansion-v1` (`RuneScryExpansionV1`) | body | Scry expansion: generators and schemas expand into ordinary canonical IR | the Scry phase, `source -> IR` | `ir-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-refinement-check-v1` (`RuneRefinementCheckV1`) | body | the check of one refinement: well-founded, ranked, exit-exact, read only, sealed | the edge `product-bound -> refinements-checked` of the profile FSM | `refinement-sealed`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-engrave-machine-data-v1` (`RuneEngraveMachineDataV1`) | body | **Engrave to a Mach-O target**: verify the object, bind lowerings, fix the stateless request and reply layout and the zero-filled working region, build the image with the Rune encoder, assemble and sign the Mach-O, settle equal to Invoke | the Engrave phase, target `aarch64-apple-darwin-machine-data-v1` | `image-settled`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-instance-lifecycle-v1` (`RuneInstanceLifecycleV1`) | **daemon** | one instance of a woven object in the BEAM-like VM: inspect, create, attempt, park, resume, settle, checkpoint | the VM host, under the Invoke contract | none (`held` on fault) | Scry, Weave, engraved, walked through park, resume, advance, refuse, fault |
 
-`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other three. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
+`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other four. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
 
 ## 3. The refinement hierarchy (as designed)
 
@@ -32,6 +33,8 @@ Rune lifecycle (parent v6)
  +-- Weave phase, profile machine-data-v1
  |     +-- RuneWeaveMachineDataV1              (body: admission lifecycle)
  |           +-- RuneRefinementCheckV1         (body: refines product-bound -> refinements-checked)
+ +-- Engrave phase, target aarch64-apple-darwin-machine-data-v1
+ |     +-- RuneEngraveMachineDataV1            (body: the Mach-O exit)
  +-- Invoke phase, hosted in the VM
  |     +-- RuneInstanceLifecycleV1             (daemon: one instance)
  +-- Qualification
@@ -51,6 +54,15 @@ The profile's evidence phase (AXIOM, DERIVED, OBSERVABLE, DESIGNED, QUANTUM) mus
 3. **`RuneSha256V1`**: SHA-256 as a node graph (the first data component): the block fold over a bounded list, 64 rounds, whose loop is an ordered chain.
 4. **`RuneWeaveV1`, `RuneEngraveV1`, `RuneScryV1`** as refinements of their phases (each a body whose exits are the phase's terminal states).
 5. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
+
+## 5b. The goal is unchanged: `rune invoke` and `rune engrave` with a Mach-O target
+
+The end state is the same two commands for machine-data-v1 that machine-kernel-v1 already has: `rune invoke` runs a woven object (in the reference Invoke or the BEAM-like VM) and `rune engrave --target aarch64-apple-darwin-machine-data-v1` produces a signed Mach-O compiled by Rune alone. Today's Implemented cells are the BCM4 literal, machine-kernel-v1 and domain-native-v1 targets (Oracle L08); machine-data-v1 stays Held until a successor admits it. Findings from designing the Engrave FSM:
+
+- **The image is stateless per execution**, as the existing machine-kernel images are: stdin request, stdout reply, exit status as the class. For data machines the request therefore carries the instance (state and the product state bytes of the certificate width) with the answers, and the reply carries the next product state. The earlier text that placed registers inside the image was wrong and is corrected.
+- **Equality is the exit.** The final edge settles only if the executable's reply equals Invoke for every instance, answer stream, and chunking, so the VM and the Mach-O image share one law.
+- **No host toolchain.** The image program comes from the Rune aarch64 encoder (verified word for word against the system assembler as a test oracle only) and the Mach-O and ad hoc signature are built by Rune, as for domain-native-v1.
+- **The catalogue serves both exits.** A lowering exists per target; the same atom has a VM built-in and an aarch64 lowering, qualified by one exhaustive oracle.
 
 ## 6. What this settles and what it does not
 
