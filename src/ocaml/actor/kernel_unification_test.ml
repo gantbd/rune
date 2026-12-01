@@ -261,7 +261,18 @@ let machine_name ir =
   | Ok (Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "actor" :: Sexplib0.Sexp.Atom n :: _)) -> Some n
   | _ -> None
 
-let skipped = ref 0 and machines = ref 0
+let skipped = ref 0 and machines = ref 0 and v2_only = ref 0
+
+(* Actor Profile v2 admits what v1 refuses (gates, effects). The kernel may admit more than the
+   v1 reference only for a machine that populates one of those v2 fields; any other machine the
+   reference refuses, the kernel must refuse too. *)
+let uses_v2_field ir =
+  let contains needle =
+    let n = String.length needle and m = String.length ir in
+    let rec at i = i + n <= m && (String.sub ir i n = needle || at (i + 1)) in
+    at 0
+  in
+  contains "(criteria" || contains "(bears"
 
 let check_machine classifier label ir =
   match machine_name ir with
@@ -271,6 +282,7 @@ let check_machine classifier label ir =
       let kernel = try Some (K.admit ~entry:name ir) with K.Refuse _ -> None in
       (match (reference, kernel) with
        | None, None -> incr skipped
+       | None, Some _ when uses_v2_field ir -> incr v2_only
        | None, Some _ -> fail "%s: kernel admits what the reference refuses" label
        | Some _, None -> fail "%s: kernel refuses what the reference admits" label
        | Some actor, Some table ->
@@ -330,5 +342,5 @@ let () =
   if T.classifier_identity <> A.classifier_identity then fail "classifier identity differs";
   if !failures > 0 then (Printf.eprintf "FAIL kernel unification: %d disagreement(s)\n" !failures; exit 1);
   if handcrafted_machines < List.length handcrafted - 1 then (prerr_endline "FAIL handcrafted corpus not admitted"; exit 1);
-  Printf.printf "PASS kernel unification: %d machines (%d skipped), %d transcripts agree with Actor Profile v1\n"
-    !machines !skipped !comparisons
+  Printf.printf "PASS kernel unification: %d machines (%d skipped, %d use v2 fields the v1 reference refuses), %d transcripts agree with Actor Profile v1\n"
+    !machines !skipped !v2_only !comparisons

@@ -85,6 +85,16 @@ print(f'  {base}: forward path {len(trace)-1} edges to {final}; {sum(1 for x in 
 PY
 }
 
+# honest maturity: the profile is Deferred, so Weave refuses it and writes nothing, and the Oracle says so
+mkdir "$tmp/deferred"; cp "$root/fsm/rune-weave-machine-data-v1.machine.rune" "$tmp/deferred/x.machine.rune"
+"$rune" scry "$tmp/deferred/x.machine.rune" >/dev/null 2>&1 || fail "deferred probe: Scry refused"
+if "$rune" weave --profile machine-data-v1 --entry RuneWeaveMachineDataV1 "$tmp/deferred/x.machine.rune.ir" >/dev/null 2>&1; then fail "Weave accepted the Deferred profile machine-data-v1"; fi
+[ ! -e "$tmp/deferred/x.machine.rune.obj" ] || fail "Weave wrote an object for the Deferred profile"
+"$rune" oracle >"$tmp/oracle.txt" 2>&1
+grep -q 'machine-data-v1 (machines that carry bounded typed data' "$tmp/oracle.txt" || fail "the Oracle does not teach machine-data-v1"
+grep -q 'DESIGN-ONLY' "$tmp/oracle.txt" || fail "the Oracle does not say machine-data-v1 is design-only"
+grep -q 'Rune is not Turing complete and its halting is calculable' "$tmp/oracle.txt" || fail "the Oracle does not state calculable halting"
+
 check rune-weave-machine-data-v1 RuneWeaveMachineDataV1 10 16 object-published
 check rune-machine-data-v1-tests RuneMachineDataV1Tests 11 18 qualified
 
