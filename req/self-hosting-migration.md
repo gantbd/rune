@@ -348,3 +348,8 @@ The self-hosting milestones are paused behind this rule. The printer specificati
 owner: whether stateful programs belong inside the FSM model (a machine that carries typed data
 and calls total functions from its transitions) or as domain programs, since that decides which
 constructs, if any, are ever needed.
+
+
+## Owner decision 2026-11-30: machines carry typed data
+
+Self-compilation is to be done by machines that carry bounded typed data, not by domain programs. The design candidate is `req/machine-data-profile-v1.md` (profile `machine-data-v1`, design-only until reviewed). It supersedes the paused domain-program milestones. First slice: SHA-256 as a machine, compared with `shasum` and `Finite_input_sha256`.
