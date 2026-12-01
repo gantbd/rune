@@ -85,7 +85,17 @@ The container builder is shared by the cells that can share it. Decisions (owner
 
 **Execution (closed for the container).** `run_elf_execution_v1_tests.sh` runs the reference-built and the OCaml-built images in real Linux containers (docker, `linux/amd64` and `linux/arm64`): an exit-status program and a stdin-to-stdout echo program each behave exactly, and an image whose entry is the ELF header dies (SIGSEGV on x86-64, SIGILL on aarch64). A host with no reachable docker daemon reports SKIP with its reason. This proves the container, not a machine: the Linux target rows stay `designed` until a step-law image for them exists and equals Invoke (section 5, differential).
 
-## 8. Not decided here
+## 8. Target selection, the Go way (implemented for the host)
+
+Modelled on `GOOS` and `GOARCH`: a target is an `(os, arch)` pair; the default is the host the toolchain was built for (`darwin/arm64` here, taken from the compiler's own configuration at build time, never from the environment); the supported pairs are a closed list; a pair outside it refuses.
+
+- `rune engrave OBJECT.rune.obj [-o OUT]` resolves the host pair and the object's own profile to a native image. `--os` and `--arch` select another pair. `--list-targets` prints the closed list with readiness.
+- Refusals are typed and publish nothing: `UnknownEngraveTarget` (pair not in the list), `MissingTargetImplementation` (the row is `designed`), `UnsupportedProfileOrEntry` (explicit pair, profile without a native image). With no flags, an object whose profile has no native image keeps its previous behaviour.
+- Cross-engraving needs no external toolchain (the encoders are pure), as with Go; only running a foreign image needs a container.
+- The BCM4 literal target stays explicit-only (`--target`), because that cell is frozen.
+- `run_engrave_targets_v1_tests.sh` checks that plain, host and explicit engraves equal the pinned golden hashes, that the list equals the target table, that refusals are typed and empty, and catches 6 resolver mutants.
+
+## 9. Not decided here
 
 - The isa/container/abi decomposition of the *existing* Mach-O encoder (a refactor, designed in its own FSM first).
 - Instruction selection for x86-64 (the catalogue's lowerings gain an `x86-64` entry per atom; fidelity phases are computed as before).

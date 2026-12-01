@@ -166,9 +166,11 @@ for bad in zz 0 ; do
   [ ! -s "$tmp/bad.out" ] || fail "malformed answers wrote stdout"
 done
 if "$rune" invoke machine-kernel-v1 "$obj" --state x --answers 00 >/dev/null 2>&1; then fail "invoke accepted a non-numeric state"; fi
-# BCM4 invoke and Engrave over a kernel object stay Held
+# BCM4 invoke over a kernel object stays Held; Engrave of a kernel object resolves to a native image only for an
+# implemented (os, arch) pair, so a designed pair refuses and publishes nothing (run_engrave_targets_v1_tests.sh)
 if "$rune" invoke "$obj" >/dev/null 2>&1; then fail "BCM4 invoke accepted a kernel object"; fi
-if "$rune" engrave "$obj" >/dev/null 2>&1; then fail "engrave accepted a kernel object"; fi
+if "$rune" engrave --os linux --arch amd64 "$obj" -o "$tmp/designed-pair" >/dev/null 2>&1; then fail "engrave accepted a designed target pair"; fi
+[ ! -e "$tmp/designed-pair" ] || fail "a designed target pair published a file"
 # a corrupted object never steps
 cp "$obj" "$tmp/bad.rune.obj"; printf 'x' >>"$tmp/bad.rune.obj"
 if "$rune" invoke machine-kernel-v1 "$tmp/bad.rune.obj" --state 0 --edge 0 --pre true --post true >/dev/null 2>&1; then fail "corrupted object stepped"; fi

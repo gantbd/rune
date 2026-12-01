@@ -26,6 +26,8 @@ let usage =
       "    --stage0-law LAW [--ir CANONICAL_IR] < request.json";
       "  rune engrave --profile PROFILE --entry ENTRY SOURCE_OR_IR [-o OUTPUT]";
       "  rune engrave OBJECT [-o OUTPUT]";
+      "  rune engrave [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUTPUT]";
+      "  rune engrave --list-targets";
       "  rune engrave --target aarch64-apple-darwin-machine-kernel-v1 OBJECT.rune.obj [-o OUTPUT]";
       "";
       "Scry validates .rune source and writes canonical .rune.ir.";

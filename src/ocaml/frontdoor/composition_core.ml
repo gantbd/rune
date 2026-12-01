@@ -993,10 +993,52 @@ let run_native_engrave ~scry_path arguments =
   | Rust_h4_evaluator.Infrastructure_unavailable ->
       stop ~stderr_bytes:(pre_stderr ^ plan_receipt ^ program_resource_receipt) 2
 
+(* [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUTPUT]: the target is an (os, arch) pair, the host by
+   default, and the object's own profile selects the native image (Engrave_target). *)
+let parse_host_engrave arguments =
+  let rec flags os arch = function
+    | "--os" :: value :: rest when os = None && value <> "" -> flags (Some value) arch rest
+    | "--arch" :: value :: rest when arch = None && value <> "" -> flags os (Some value) rest
+    | [ input ] when Filename.check_suffix input ".rune.obj" -> Some (os, arch, input, None)
+    | [ input; "-o"; output ] when Filename.check_suffix input ".rune.obj" && output <> "" ->
+        Some (os, arch, input, Some output)
+    | _ -> None
+  in
+  flags None None arguments
+
+let run_host_engrave ~scry_path ~legacy (os, arch, input, output) =
+  let explicit = os <> None || arch <> None in
+  let host_os, host_arch = Engrave_target.host () in
+  let os = Option.value os ~default:host_os and arch = Option.value arch ~default:host_arch in
+  let bytes = read "engrave" ~maximum:Weave_core.max_object input in
+  let target_arguments name =
+    "--target" :: name :: input :: (match output with None -> [] | Some path -> [ "-o"; path ])
+  in
+  match Engrave_target.object_profile bytes with
+  | None when not explicit -> legacy ()
+  | None -> error "engrave" "NeutralObjectRefused" "not-a-self-bound-object"
+  | Some profile -> (
+      match Engrave_target.resolve ~os ~arch ~profile with
+      | Ok name -> run_native_engrave ~scry_path (target_arguments name)
+      | Error Engrave_target.Unknown_target ->
+          error "engrave" "UnknownEngraveTarget" "use-rune-engrave---list-targets"
+      | Error Engrave_target.Missing_implementation ->
+          error "engrave" "MissingTargetImplementation" "target-is-designed-not-implemented"
+      | Error Engrave_target.Unsupported_profile ->
+          if explicit then error "engrave" "UnsupportedProfileOrEntry" "profile-has-no-native-image-for-target"
+          else legacy ())
+
 let run_engrave ~scry_path arguments =
   match arguments with
   | "--target" :: _ -> run_native_engrave ~scry_path arguments
-  | _ -> run_engrave_legacy ~scry_path arguments
+  | [ "--list-targets" ] ->
+      { status = 0; stdout_bytes = Engrave_target.list_targets (); stderr_bytes = "" }
+  | _ -> (
+      let legacy () = run_engrave_legacy ~scry_path arguments in
+      match parse_host_engrave arguments with
+      | Some parsed when Sys.file_exists (let _, _, input, _ = parsed in input) ->
+          run_host_engrave ~scry_path ~legacy parsed
+      | _ -> legacy ())
 
 let render result =
   output_string stdout result.stdout_bytes;
