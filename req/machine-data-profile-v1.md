@@ -65,7 +65,7 @@ The diagonal argument forbids a universal evaluator of a subrecursive class from
 - **Bound fixed point.** The compiler's own table must fit the bounds the compiler enforces (states, edges, product width, expansion size). The 4095 limits are therefore a chosen constant to be raised until the compiler fits; this is a finite, checkable condition.
 - **Evaluators.** The primary evaluator is the **engraved native image**. An independent reference evaluator stays as a **test oracle**, never in the build or run path.
 - **Bootstrap.** Stage one (built by the OCaml toolchain) compiles the Rune source of the toolchain to stage two; stage two compiles it again; byte-identical; OCaml then leaves the build and remains an oracle. The fixed point is artifact equality across generations, not a node containing itself.
-- **A citation to verify.** Engram AX-6 cites Brown and Palsberg for "no total self-evaluator". As recalled, that paper shows a typed self-interpreter for System F-omega is possible, the opposite direction. The classical statement used here is the diagonal for subrecursive classes. This is marked **[to verify]** and is not relied upon.
+- **Citation checked (2026-11-30).** Brown and Palsberg, *Breaking Through the Normalization Barrier: A Self-Interpreter for F-omega* (POPL 2016), show a self-interpreter for the strongly normalizing System F-omega **is possible**, because static typing excludes the diagonalization gadget. Engram AX-6 cites it for the opposite direction and should be corrected. The 2024 follow-up *The Normalization Barrier Revisited* shows the barrier still holds when the type checker is built into the interpreter and reports errors on ill-typed input. The classical result for a subrecursive class (no primitive recursive universal function, by the diagonal) is unchanged; a dissenting arXiv preprint (2103.02489) is a minority position and is not relied upon. **Consequence for Rune:** Invoke and Weave inspection include admission (a checker), which is the case where the barrier holds, so the three-claim split stands; a self-interpreter of the typed-representation kind is not needed and not claimed.
 
 ## 6. Stepping and partial application
 
@@ -150,5 +150,5 @@ The input is a **bounded list node** (the initial algebra truncated at capacity)
 3. Confirm the three-claim split of self-hosting and that the bound must be raised until the compiler fits (section 5).
 4. Confirm the evidence fold of section 8 (phase computed from `grounds-in` edges) in place of a fixed chain, and the width plan (`add16` exhaustive, wider by composition).
 5. Decide whether to amend Oracle C08 and L11 now or via a successor grounding after review (recommended: after review).
-6. Verify the Brown and Palsberg citation (section 5) before any document relies on it.
+6. Brown and Palsberg citation: researched and corrected (section 5). Remaining action: correct Engram AX-6's citation in that repository (owner's call).
 7. Schema surface syntax, deliberately open.
