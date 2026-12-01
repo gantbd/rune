@@ -29,10 +29,10 @@ Engrave names a target `<triple>-<profile>`. The triple is the key of the closed
 
 | Triple | isa | container | abi | readiness |
 | --- | --- | --- | --- | --- |
-| aarch64-apple-darwin | a64 | mach-o | darwin-svc | implemented |
+| aarch64-apple-darwin | a64 | mach-o | darwin-libsystem | implemented |
 | x86-64-unknown-linux | x86-64 | elf | linux-syscall | designed, **first** |
 | aarch64-unknown-linux | a64 | elf | linux-syscall | designed |
-| x86-64-apple-darwin | x86-64 | mach-o | darwin-svc | designed |
+| x86-64-apple-darwin | x86-64 | mach-o | darwin-libsystem | designed |
 | x86-64-pc-windows | x86-64 | pe | win32-import | designed, deferred (import table) |
 
 ## 4. Why x86-64 Linux first
@@ -46,7 +46,22 @@ No signing, a stable syscall ABI, runs in any container and in CI, and it adds b
 3. **Table mutants.** The 13 in `run_target_table_v1_tests.sh` (unknown isa/container/abi, receipt rules, signing rules, ordering, order.first).
 4. **Execution.** Foreign-architecture images run under a container or emulator; if none is available the test reports an explicit skip with its reason and the target stays `designed`.
 
-## 6. Not decided here
+## 6. The layering FSM and the seams that exist today
+
+`fsm/rune-engrave-target-layers-v1.machine.rune` (a body: acyclic, exits `image-published` and `held`; Scry, Weave, Engrave and walk checked in `run_machine_data_v1_fsms_tests.sh`) orders the work: resolve the row, build the neutral plan, lower with the isa, bind the abi, lay out the container, satisfy signing, recheck the lineage, publish.
+
+The aarch64 Mach-O encoder (`native_machine_image.ml`) already has these seams, so the refactor is a rename-and-move and not a rewrite:
+
+| Layer | Today |
+| --- | --- |
+| neutral plan | `table_bytes`, the request and reply protocol, `lineage`, `max_image` |
+| isa | the `Aarch64` module and `program_sites` |
+| abi | the `_read`, `_write`, `_exit` imports bound through the GOT (`got_adrps`, `bind_stream`); Darwin has no stable raw syscall ABI, so its abi is `darwin-libsystem`, unlike Linux |
+| container and signing | `build` (Mach-O header, load commands, ad hoc signature) |
+
+Two facts follow. The isa and abi layers are not independent in the program text (`got_adrps` couples them), so the design makes the abi bind call sites the isa leaves as declared holes. And the neutral plan is the one place a byte-for-byte cross-target check is free: two rows given one object must produce identical plan bytes.
+
+## 7. Not decided here
 
 - The isa/container/abi decomposition of the *existing* Mach-O encoder (a refactor, designed in its own FSM first).
 - Instruction selection for x86-64 (the catalogue's lowerings gain an `x86-64` entry per atom; fidelity phases are computed as before).

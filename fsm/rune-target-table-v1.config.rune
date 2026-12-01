@@ -20,15 +20,15 @@
     (container pe
       (what "PE32+ executable; needs an import table because there is no stable syscall ABI")))
   (abis
-    (abi darwin-svc
-      (what "Darwin syscalls through the svc or syscall instruction with the BSD number space; read on fd 0 and write on fd 1 and exit"))
+    (abi darwin-libsystem
+      (what "Darwin has no stable raw syscall ABI; the image imports read write and exit from libSystem through the dynamic loader bind stream and reads the request on fd 0 and writes the reply on fd 1"))
     (abi linux-syscall
       (what "Linux syscalls with a stable number space per isa; read on fd 0 and write on fd 1 and exit_group"))
     (abi win32-import
       (what "kernel32 ReadFile WriteFile and ExitProcess reached through an import table")))
   (targets
     (target aarch64-apple-darwin
-      (isa a64) (container mach-o) (abi darwin-svc) (signing ad-hoc-required)
+      (isa a64) (container mach-o) (abi darwin-libsystem) (signing ad-hoc-required)
       (readiness implemented)
       (profiles machine-kernel-v1 bcm4-literal-v1 domain-native-v1)
       (grounds-in (receipt test-engrave-machine-kernel)))
@@ -38,7 +38,7 @@
       (profiles machine-kernel-v1)
       (grounds-in))
     (target x86-64-apple-darwin
-      (isa x86-64) (container mach-o) (abi darwin-svc) (signing ad-hoc-required)
+      (isa x86-64) (container mach-o) (abi darwin-libsystem) (signing ad-hoc-required)
       (readiness designed)
       (profiles machine-kernel-v1)
       (grounds-in))

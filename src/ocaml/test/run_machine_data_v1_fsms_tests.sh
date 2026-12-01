@@ -73,6 +73,7 @@ body rune-sha256-compress-v1 RuneSha256CompressV1 hash-folded held
 body rune-scry-phase-v1 RuneScryPhaseV1 ir-sealed held
 body rune-weave-phase-v1 RuneWeavePhaseV1 output-published held
 body rune-engrave-phase-v1 RuneEngravePhaseV1 image-published held
+body rune-engrave-target-layers-v1 RuneEngraveTargetLayersV1 image-published held
 
 # the daemon
 base=rune-instance-lifecycle-v1
