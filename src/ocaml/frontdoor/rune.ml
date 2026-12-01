@@ -28,6 +28,9 @@ let usage =
       "  rune engrave OBJECT [-o OUTPUT]";
       "  rune engrave [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUTPUT]";
       "  rune engrave --list-targets";
+      "  rune scribe FILE|DIR...";
+      "  rune scribe --check FILE|DIR...";
+      "  rune scribe -o OUTPUT FILE";
       "  rune engrave --target aarch64-apple-darwin-machine-kernel-v1 OBJECT.rune.obj [-o OUTPUT]";
       "";
       "Scry validates .rune source and writes canonical .rune.ir.";
@@ -116,6 +119,10 @@ let () =
           exit
             (Composition_core.run_invoke
                ~scry_path:(Filename.concat build_root "scry.exe") arguments))
+  | "scribe" ->
+      exit
+        (Composition_core.run_scribe
+           ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | "engrave" ->
       exit
         (Composition_core.run_engrave

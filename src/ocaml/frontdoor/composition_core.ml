@@ -1028,6 +1028,129 @@ let run_host_engrave ~scry_path ~legacy (os, arch, input, output) =
           if explicit then error "engrave" "UnsupportedProfileOrEntry" "profile-has-no-native-image-for-target"
           else legacy ())
 
+(* rune scribe: the canonical layout of .rune source (req/scribe-and-augur-v0.md). Every file is read and
+   proven first; nothing is written unless every file passed. *)
+let scribe_refuse file reason =
+  stop ~stderr_bytes:(Printf.sprintf "rune: scribe: SourceRefused: %s: %s\n" file reason) 2
+
+let scribe_collect paths =
+  let rec walk path acc =
+    match (Unix.lstat path).Unix.st_kind with
+    | Unix.S_DIR ->
+        let entries = Array.to_list (Sys.readdir path) in
+        List.fold_left (fun acc entry -> walk (Filename.concat path entry) acc) acc (List.sort compare entries)
+    | Unix.S_REG -> if ends_with path ".rune" then path :: acc else acc
+    | _ -> acc
+    | exception Unix.Unix_error _ -> error "scribe" "InputUnavailableOrBound" "provide-readable-input"
+  in
+  List.concat_map
+    (fun path ->
+      if (try (Unix.lstat path).Unix.st_kind = Unix.S_DIR with _ -> false) then List.rev (walk path [])
+      else if classify path = Some Source then (require_regular "scribe" path; [ path ])
+      else error "scribe" "InputSuffixMismatch" "use-dot-rune-source-or-directory")
+    paths
+
+(* Scry's IR of a machine embeds the parsed source (rune-source). Reordering sections reorders only that;
+   everything else in the IR must be identical, and the embedded sections must be the same forms in
+   disclosure order. Any other IR must be identical. *)
+let scribe_ir_agree old_ir new_ir =
+  let module Sexp = Sexplib0.Sexp in
+  let parse text = match Parsexp.Single.parse_string text with Ok s -> Some s | Error _ -> None in
+  match (parse old_ir, parse new_ir) with
+  | Some (Sexp.List (Sexp.Atom "actor" :: name :: old_items)), Some (Sexp.List (Sexp.Atom "actor" :: name' :: new_items)) ->
+      let split items =
+        List.partition (function Sexp.List (Sexp.Atom "rune-source" :: _) -> true | _ -> false) items
+      in
+      let old_src, old_rest = split old_items and new_src, new_rest = split new_items in
+      let head = function Sexp.List (Sexp.Atom h :: _) -> Scribe.rank_of_head h | _ -> Scribe.rank_of_head "" in
+      let sections = function
+        | [ Sexp.List [ Sexp.Atom "rune-source"; Sexp.List (Sexp.Atom "machine" :: n :: children) ] ] -> Some (n, children)
+        | _ -> None
+      in
+      Sexp.equal name name' && List.equal Sexp.equal old_rest new_rest
+      && (match (sections old_src, sections new_src) with
+          | Some (n, old_children), Some (n', new_children) ->
+              Sexp.equal n n' && List.equal Sexp.equal (List.stable_sort (fun a b -> compare (head a) (head b)) old_children) new_children
+          | None, None -> old_src = [] && new_src = []
+          | _ -> false)
+  | Some old, Some new_ -> Sexp.equal old new_
+  | _ -> false
+
+let scribe_prepare ~scry_path file =
+  let original = read "scribe" ~maximum:(1024 * 1024) file in
+  let formatted =
+    match Scribe.format_source original with
+    | Ok text -> text
+    | Error reason -> scribe_refuse file reason
+  in
+  let dir = Filename.temp_file ".rune-scribe-" "" in
+  Sys.remove dir;
+  Unix.mkdir dir 0o700;
+  let cleanup () = try Array.iter (fun f -> Sys.remove (Filename.concat dir f)) (Sys.readdir dir); Unix.rmdir dir with _ -> () in
+  Fun.protect ~finally:cleanup (fun () ->
+      let prove name text =
+        let source = Filename.concat dir name in
+        let out = open_out_bin source in
+        output_string out text;
+        close_out out;
+        try scry_to_path ~scry_path ~form:Explicit_output source (source ^ ".ir")
+        with Stop r -> scribe_refuse file (String.trim r.stderr_bytes)
+      in
+      let base = Filename.basename file in
+      let old_ir = prove ("a-" ^ base) original in
+      let new_ir = prove ("b-" ^ base) formatted in
+      if not (scribe_ir_agree old_ir new_ir) then
+        scribe_refuse file "formatted-source-changes-the-typed-ir";
+      (* the layout must be a fixed point *)
+      (match Scribe.format_source formatted with
+       | Ok again when String.equal again formatted -> ()
+       | _ -> scribe_refuse file "layout-is-not-idempotent");
+      (original, formatted))
+
+let replace_atomically path bytes =
+  let dir = Filename.dirname path in
+  let temp = Filename.temp_file ~temp_dir:dir ".rune-scribe-" ".tmp" in
+  (try
+     let mode = (Unix.stat path).Unix.st_perm in
+     let out = open_out_bin temp in
+     output_string out bytes;
+     close_out out;
+     Unix.chmod temp mode;
+     Unix.rename temp path
+   with e -> (try Sys.remove temp with _ -> ()); raise e)
+
+let run_scribe ~scry_path arguments =
+  let check, output, paths =
+    match arguments with
+    | "--check" :: rest when rest <> [] -> (true, None, rest)
+    | [ "-o"; out; file ] when out <> "" -> (false, Some out, [ file ])
+    | [] -> error "scribe" "InvocationMalformed" "provide-files-or-directories"
+    | rest when not (List.exists (fun a -> a <> "" && a.[0] = '-') rest) -> (false, None, rest)
+    | _ -> error "scribe" "InvocationMalformed" "use-scribe-check-or-o-out-file"
+  in
+  let files = scribe_collect paths in
+  let proven =
+    List.map
+      (fun file ->
+        try (file, scribe_prepare ~scry_path file)
+        with Stop r when r.stderr_bytes = "" || not (starts_with r.stderr_bytes "rune: scribe:") ->
+          raise (Stop { r with stderr_bytes = Printf.sprintf "rune: scribe: %s: %s" file r.stderr_bytes }))
+      files
+  in
+  let differing = List.filter (fun (_, (o, f)) -> not (String.equal o f)) proven in
+  match (check, output) with
+  | true, _ ->
+      let listing = String.concat "" (List.map (fun (file, _) -> file ^ "\n") differing) in
+      { status = (if differing = [] then 0 else 2); stdout_bytes = listing; stderr_bytes = "" }
+  | false, Some out ->
+      (match proven with
+       | [ (_, (_, formatted)) ] -> publish_or_reuse "scribe" ~maximum:(4 * 1024 * 1024) out formatted
+       | _ -> error "scribe" "InvocationMalformed" "use-scribe-check-or-o-out-file");
+      { status = 0; stdout_bytes = ""; stderr_bytes = "" }
+  | false, None ->
+      List.iter (fun (file, (_, formatted)) -> replace_atomically file formatted) differing;
+      { status = 0; stdout_bytes = ""; stderr_bytes = "" }
+
 let run_engrave ~scry_path arguments =
   match arguments with
   | "--target" :: _ -> run_native_engrave ~scry_path arguments
@@ -1066,3 +1189,4 @@ let run_invoke ~scry_path arguments =
       | "machine-kernel-v1" :: _ -> run_invoke_machine arguments
       | _ -> run_invoke ~scry_path arguments)
 let run_engrave ~scry_path arguments = observed "engrave" arguments (fun () -> run_engrave ~scry_path arguments)
+let run_scribe ~scry_path arguments = observed "scribe" arguments (fun () -> run_scribe ~scry_path arguments)

@@ -24,6 +24,9 @@ There is no `bin/scry` and no `bin/smith`. Use `rune scry`.
 | `rune invoke ...` | interpret an admitted object (see `rune` usage) |
 | `rune engrave [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUT]` | native executable for the host pair, or the named pair |
 | `rune engrave --list-targets` | the closed list, one row per line |
+| `rune scribe FILE\|DIR...` | rewrite `.rune` source to its canonical layout in place, atomically; all files are proven first and a refusal changes none |
+| `rune scribe --check FILE\|DIR...` | write nothing; list on stdout each file that is not canonical; exit 2 if any is |
+| `rune scribe -o OUT FILE` | write one file's canonical form to OUT; never replaces a different file |
 
 **Exit codes (v0).** `0` success. `2` every refusal and every malformed invocation; an unknown subcommand prints usage and exits 2. No other code is used by these verbs.
 
@@ -60,7 +63,7 @@ Each prints its usage line and exits 2 when run with no arguments.
 | `rune/bin/scry FILE` | `rune scry FILE -o FILE.rune.ir` |
 | `rune/bin/smith parse FILE` | `rune scry FILE -o FILE.rune.ir`, then read the IR (section 3) |
 | `rune/bin/smith codegen` and `compile` (text output) | `rune weave --target T` (planned; only `rust` exists today; see `req/weave-as-smith-v0.md`) |
-| `rune/bin/smith fmt` | `rune scribe` (planned; `req/scribe-and-augur-v0.md`) |
+| `rune/bin/smith fmt` | `rune scribe` (`req/scribe-and-augur-v0.md`) |
 | `rune/bin/smith lsp` | `rune augur` (planned; `req/scribe-and-augur-v0.md`) |
 | `rune/bin/smith build`, `roundtrip`, `put`, `language`, `compatibility` | none: Rune does not replicate the downstream toolchain. Weave's only guarantee is valid target code or the neutral object. |
 

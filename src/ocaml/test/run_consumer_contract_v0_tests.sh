@@ -49,6 +49,12 @@ printf 'not an object' >"$tmp/x.rune.obj"
 grep -q '^rune: engrave: [A-Za-z]*: ' "$tmp/err" || fail "typed engrave refusal line: $(head -c 120 "$tmp/err")"
 [ ! -e "$tmp/x.out" ] || fail "engrave refusal published an output"
 
+# 4b. scribe: a canonical file passes --check, a non-canonical one is listed and exits 2, a refused one exits 2
+cp "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$tmp/s.machine.rune"
+[ "$(rc "$R" scribe --check "$tmp/s.machine.rune")" = 2 ] && grep -qF "$tmp/s.machine.rune" "$tmp/out" || fail "scribe --check must list a non-canonical file and exit 2"
+[ "$(rc "$R" scribe "$tmp/s.machine.rune")" = 0 ] && [ "$(rc "$R" scribe --check "$tmp/s.machine.rune")" = 0 ] || fail "scribe in place then --check must be clean"
+[ "$(rc "$R" scribe --check "$tmp/bad.machine.rune")" = 2 ] || fail "scribe of a refused source must exit 2"
+
 # 5. helpers print their frozen usage and exit 2 with no arguments
 for pair in "rune_loader:usage: rune_loader ENTRY.rune --namespace NS=DIR" "ref_resolve:usage: ref_resolve NAMESPACE:barename --namespace NS=DIR" \
             "fold_check:usage: fold_check FOLD.rune TAG [TAG ...] [--roles-dir DIR]" "lattice_check:usage: lattice_check LATTICE.rune NS:ROLE NS:ROLE [NS:ROLE ...] --namespace NS=DIR"; do
