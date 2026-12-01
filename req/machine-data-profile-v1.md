@@ -2,6 +2,8 @@
 
 Status: **design-only candidate. No implementation, Scry grammar change, Oracle admission, or release until its canonical Profile and TEST Runes pass independent review.** Owner decision of record (2026-11-30): a Rune FSM must describe and compile itself without OCaml or Rust in the build or run path; Rune is **not** Turing complete and halting must be calculable on the Boolean rail that Maybe and Mu depend on.
 
+Encoded as Runes (design qualification only, dogfooded through Scry, Weave and Engrave): the canonical Profile Rune is `fsm/rune-weave-machine-data-v1.machine.rune` and its TEST Rune is `fsm/rune-machine-data-v1-tests.machine.rune`; `make test-machine-data-design` confirms both and walks their engraved images end to end. The Oracle grounding stays at v7; a successor is deferred until review (open point 5).
+
 Revision history: r1 added registers, `set`, `emit`, and computed guards and failed the Holofractal law (L10, L12, L15). r2 made data nodes. r3 modelled facades as peer observation. **r4 follows the owner's clarifications and the prior-art archaeology** (Pies ADR-0186, ADR-0264, ADR-0275, ADR-0397; Engram axioms AX-1, 2, 6, 7, 8, 12, 19, 32; Axon PRINCIPLES): a facade is a **refinement**, a higher-level edge standing for a path through a lower graph; there is no peer coupling, no lockstep, and no new kind of thing.
 
 Citation discipline (Engram): a design conclusion may not wear a theorem's clothes. Every claim below is marked **[theorem]** (an external result), **[designed]** (a choice), or **[observed]** (to be measured by an oracle that can fail). Where a result is only analogy, it says so.
