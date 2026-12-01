@@ -101,7 +101,7 @@ What the rhyme says:
 - **Rosetta is the plist, with the one change that matters to the Boolean rail:** a closed, required property set, so nothing is open-ended and no field is ignored. Lisp's plist is an open association list; ours is a fixed record.
 - **Effects are the sixth cell Lisp does not have.** Lisp allows side effects anywhere. The node carries the declared effect set so that capability is a join and safety a meet (Engram AX-1), and Rune never performs it.
 - **Interning is hash-consing is content addressing.** A symbol is interned so that `eq` is identity; our digest is the same idea, and it also forbids cycles.
-- **Fixed width is an advantage.** The engraved image already stores 16 byte edge records. A canonical cell with six fixed slots makes the heap uniform at every scale (Holofractal): a state, an edge, a gate, and a refinement body are all this one cell with a polarity.
+- **Defined at the woven object, not at Engrave.** The cell is a property of the neutral `.rune.obj`, which a VM loads and decodes into cell arrays by index (the object is a content-addressed container, with a header naming profile, payload kind, source, and payload digest). Fixed-width native records are an **Engrave** lowering concern (Mach-O or ELF layouts, 16 byte edge records) and are deferred until Engrave; they do not constrain the object or the cell.
 
 Design points this exposes (decisions are in section 10):
 
@@ -112,13 +112,13 @@ Design points this exposes (decisions are in section 10):
 
 ## 6c. Precedent and falsifiers for the cell
 
-Precedent (recalled, not re-verified): the ELF symbol record (`Elf64_Sym`: name, info, other, section index, value, size: six fields, where the size is a static bound and the section index is the scope); Mach-O `nlist_64` (five fields in 16 bytes; Engrave already emits Mach-O); the Lisp symbol (five cells plus a header); a BEAM process (id, code, state, mailbox, links, dictionary); the Moore machine (a state plus a transition-and-output structure); Pies ADR-0186 (rosetta, effects, body, plus the folded Reader context).
+Precedent (recalled, not re-verified): the Lisp symbol (five cells plus a header); a BEAM process (id, code, state, mailbox, links, dictionary) and the BEAM file (a chunked container loaded and decoded into shared immutable tables); the Moore machine (a state plus a transition-and-output structure); Pies ADR-0186 (rosetta, effects, body, plus the folded Reader context). Object-format symbol records (the ELF and Mach-O symbol tables) are an **Engrave-time** precedent only, and are not used to justify the cell.
 
 The six-slot cell is a hypothesis. It is falsified by any of:
 
 1. **Coverage.** Map every IR head in the corpus (121 machines) to exactly one slot of exactly one cell kind; any leftover field forces a seventh slot or shows that `body` is itself a record.
 2. **Round trip.** Rebuild the current `RUNEFAB1` object bytes and plan digest from cells, byte for byte; any information outside a slot breaks it.
-3. **Fixed width.** A state, an edge, a gate, an atom, and a refinement each fit one record width, with variable parts only through indices.
+3. **Uniform indexed cells.** A state, an edge, a gate, an atom, and a refinement each decode to one cell shape addressed by index, with variable parts only through indices. (Fixed byte width is an Engrave concern.)
 4. **Same shape at every scale.** A refinement's `exits` and `rank` are expressible as body index ranges; if they need extra slots, the Holofractal claim fails.
 5. **Purity.** The object digest never changes across any run, and replay equals the whole run (the chunked-replay law).
 6. **Acyclicity.** A content-addressed cycle cannot be constructed.
@@ -126,6 +126,20 @@ The six-slot cell is a hypothesis. It is falsified by any of:
 8. **A seventh slot.** A system in which a seventh slot is essential (for example a type slot in Smalltalk-style objects) is a counterexample unless the header tag covers it.
 
 Tests 1 and 2 are executable against the existing corpus and are the first to build.
+
+## 6d. The woven object runs in a BEAM-like VM
+
+The woven `.rune.obj` is the portable program. It is loaded by a VM the way BEAM loads a module: decoded once into shared, immutable cell tables; each machine instance is a small value `(object digest, state)`; a step is the attempt law over the instance and an answer stream. Engrave is a separate, later lowering of the same object to a target.
+
+- **The VM is a hosted Invoke.** Its contract is the Invoke contract: attempt level, prefix-closed, and the chunked-replay law. A `MissingExchange` reply is a blocked `receive`: the instance parks until the answer arrives as a message, then resumes.
+- **BEAM parallels.** Objects are shared and immutable like loaded modules and literals; an instance is the process state (cheap to checkpoint, migrate, or restart crash-only); reductions map to the sealed step bound; isolation holds because nothing mutates anything else.
+- **Catalogue atoms are the VM's built-in functions.** The VM supplies each catalogue atom (`add`, `rotr`, ...) natively, as BEAM supplies BIFs, and Engrave later lowers the same atom to a target instruction. **One catalogue, two lowerings**, each qualified by the same exhaustive oracle against the schema that defines the atom. The VM's built-ins are therefore part of the trusted base and carry computed evidence phases like any other lowering.
+- **Hot code change.** BEAM keeps current and old module versions and migrates state with `code_change`. For Rune, moving an instance from one object digest to another would be an **explicit morphism** between the two objects (an exit-exact refinement or a bisimulation proof), never an implicit migration. Left as a future point.
+- **One kernel (L10).** A VM that implements the attempt law is another implementation of the one specification. It is lawful only under the equivalence law: equal results to the reference Invoke and to every Engrave target on the whole stream corpora, and the replay law. Three implementation paths, in order:
+  1. **Path A, external process** (Pies ADR-0397): the VM calls the reference Invoke or an engraved image per attempt, with a timeout and a closed refusal set. No second implementation.
+  2. **Native interpreter** in the VM host language, qualified by equivalence and replay oracles. A real second implementation, so it needs its own qualification receipts.
+  3. **A NIF**, only when Pies's recorded earn-condition fires.
+- **Nothing is built now.** This section only fixes where the cell lives and which contract the VM must meet.
 
 ## 7. Refinement surface
 
@@ -166,5 +180,6 @@ Levels 0 and 1 change **only Scry's grammar** (Oracle L04 and L14 for Scry) and 
 3. **`name` and `text` builders.** Acceptable as the only string operations? They cannot introduce a loop.
 4. **Atoms as Pies Atoms.** Accept `(atom KIND ARG ...)` for irreducible primitives whose canonical schema lives in a catalogue Rune and is checked offline.
 5. **Wide products.** Accept that their canonical form is (components, product constructor) and the expanded table is only a denotation (section 6).
+8. **VM path** (section 6d): start at Path A (external process) and add a native interpreter only when it earns its qualification; confirm the catalogue as the single source for both VM built-ins and Engrave instructions.
 7. **Canonical node cell** (sections 6b and 6c): adopt the six-slot cell plus tag (identity, scope, state, body, rosetta, effects), with the initial state in the object, instances as (object digest, state), and effects edge-scoped (agreed); add the scope slot when `refine` lands.
 6. **Bound.** Raise the expansion bound and the product width bound now, or leave 4095 until the first component (SHA-256) shows what it needs.
