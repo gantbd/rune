@@ -541,7 +541,7 @@ let lineage ~object_sha ~fsm_digest = "RUNEDN01" ^ object_sha ^ fsm_digest
 let image ~domain ~object_sha ~fsm_digest =
   let program, sites = compile domain in
   let adrps = List.sort compare (List.map fst sites) in
-  Native_machine_image.build ~identity ~program ~got_adrps:adrps ~table_patch:None
+  Macho_container.build ~identity ~program ~got_adrps:adrps ~table_patch:None
     ~const:(lineage ~object_sha ~fsm_digest)
 
 (* ---- the Weave route: a neutral object holding the admitted canonical IR ---- *)
