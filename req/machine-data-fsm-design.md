@@ -20,13 +20,17 @@ This is the step versus run distinction of profile section 4. A machine that is 
 | `rune-scry-expansion-v1` (`RuneScryExpansionV1`) | body | Scry expansion: generators and schemas expand into ordinary canonical IR | the Scry phase, `source -> IR` | `ir-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-refinement-check-v1` (`RuneRefinementCheckV1`) | body | the check of one refinement: well-founded, ranked, exit-exact, read only, sealed | the edge `product-bound -> refinements-checked` of the profile FSM | `refinement-sealed`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-engrave-machine-data-v1` (`RuneEngraveMachineDataV1`) | body | **Engrave to a Mach-O target**: verify the object, bind lowerings, fix the stateless request and reply layout and the zero-filled working region, build the image with the Rune encoder, assemble and sign the Mach-O, settle equal to Invoke | the Engrave phase, target `aarch64-apple-darwin-machine-data-v1` | `image-settled`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
-| `rune-bootstrap-v1` (`RuneBootstrapV1`) | body | the toolchain bootstrap, on the custody shape of `byte-chunk-materialize-v2` (bound exception, independent authorship, differential qualification, stage-two fixed point, retirement): from the OCaml authority to a self-hosted toolchain, with a human retirement authorization | the whole-toolchain lifecycle | `ocaml-retired`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-bootstrap-v1` (`RuneBootstrapV1`) | body | the toolchain bootstrap, on the custody shape of `byte-chunk-materialize-v2` (bound exception, independent authorship, differential qualification, stage-two fixed point, retirement): from the OCaml authority to a self-hosted toolchain, with a human retirement authorization | the whole-toolchain lifecycle | `toolchain-self-hosted`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-sexp-read-v1` (`RuneSexpReadV1`) | body | the s-expression reader as a pushdown with a **bounded stack node** (depth D) and a bounded tree arena (M nodes); recursion becomes iteration, an over-deep nesting is a typed refusal known before the run; the OCaml reader is the differential oracle | the Scry phase, `bytes -> tree` | `tree-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-sha256-v1` (`RuneSha256V1`) | body | SHA-256 at the message level: bound, pad, initial hash, fold the compression over the bounded block list, emit the digest | the identity layer used by every phase | `digest-emitted`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-sha256-compress-v1` (`RuneSha256CompressV1`) | body | SHA-256 block compression: 16 words, schedule to 64, 64 ordered rounds, fold into the hash; uses only add, rotate, shift, xor, and, not | the edge `hash-initialized -> blocks-folded` of `RuneSha256V1` | `hash-folded`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-scry-phase-v1` (`RuneScryPhaseV1`) | body | the Scry phase as a composition of bodies (read tree, expand, check structure, print canonical IR, seal identity), with every step charging the resource profile | `semantic-running` of `rune-scry-semantic-resource-profile-v2` | `ir-sealed`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-weave-phase-v1` (`RuneWeavePhaseV1`) | body | the Weave dispatcher: a lookup in the closed profile table, the profile body does the work, encode, bind lineage, publish atomically | the Weave phase | `output-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-engrave-phase-v1` (`RuneEngravePhaseV1`) | body | the Engrave dispatcher: a lookup in the closed target table, the target body does the work, publish atomically | the Engrave phase | `image-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-oracle-parity-v1` (`RuneOracleParityV1`) | **daemon** | the **eternal oracle**: on every change to either side, both toolchains run the corpus, outputs and refusals must be equal, and every injected fault must still be caught; a disagreement or a blind oracle is held until the human decides | the qualification boundary between Rune and OCaml | none (`held` is the broken-parity state) | Scry, Weave, engraved, walked |
 | `rune-instance-lifecycle-v1` (`RuneInstanceLifecycleV1`) | **daemon** | one instance of a woven object in the BEAM-like VM: inspect, create, attempt, park, resume, settle, checkpoint | the VM host, under the Invoke contract | none (`held` on fault) | Scry, Weave, engraved, walked through park, resume, advance, refuse, fault |
 
-`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other eight. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
+`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other twelve. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
 
 ## 3. The refinement hierarchy (as designed)
 
@@ -45,7 +49,9 @@ Rune lifecycle (parent v6)
  +-- Identity layer
  |     +-- RuneSha256V1                        (body: message level)
  |           +-- RuneSha256CompressV1          (body: refines hash-initialized -> blocks-folded)
- +-- Bootstrap
+ +-- Scry phase body, Weave phase body, Engrave phase body   (RuneScryPhaseV1, RuneWeavePhaseV1, RuneEngravePhaseV1)
+ +-- Bootstrap (OCaml: build authority, then eternal oracle)
+ |     +-- RuneOracleParityV1                  (daemon: the standing parity loop)
  |     +-- RuneBootstrapV1                     (body: OCaml authority -> self-hosted, custody shape of byte-chunk-materialize-v2)
  +-- Qualification
        +-- RuneMachineDataV1Tests              (body: the oracles)
@@ -59,8 +65,8 @@ The profile's evidence phase (AXIOM, DERIVED, OBSERVABLE, DESIGNED, QUANTUM) mus
 
 ## 5. FSMs still to design (in this order)
 
-1. **`RuneWeaveV1`, `RuneEngraveV1`, `RuneScryV1`** as refinements of their phases (each a body whose exits are the phase's terminal states).
-2. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
+1. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
+2. The per-profile and per-target bodies the dispatchers refine into, as they are admitted (for example the machine-data-v1 Weave profile and Engrave target already exist as design FSMs; the machine-kernel-v1 and domain-native-v1 ones already exist in `fsm/`).
 
 ## 5b. The goal is unchanged: `rune invoke` and `rune engrave` with a Mach-O target
 
@@ -70,6 +76,15 @@ The end state is the same two commands for machine-data-v1 that machine-kernel-v
 - **Equality is the exit.** The final edge settles only if the executable's reply equals Invoke for every instance, answer stream, and chunking, so the VM and the Mach-O image share one law.
 - **No host toolchain.** The image program comes from the Rune aarch64 encoder (verified word for word against the system assembler as a test oracle only) and the Mach-O and ad hoc signature are built by Rune, as for domain-native-v1.
 - **The catalogue serves both exits.** A lowering exists per target; the same atom has a VM built-in and an aarch64 lowering, qualified by one exhaustive oracle.
+
+## 5c. OCaml is an eternal oracle
+
+The goal is self-hosting with **OCaml as an eternal oracle**, not a retired bootstrap. Two roles, one of them permanent:
+
+- **Build authority** is temporary. `RuneBootstrapV1` ends when executable two equals executable three, and the human authorizes demoting OCaml from build authority; after that nothing in the build or run path calls OCaml or Rust.
+- **Differential oracle** is permanent. `RuneOracleParityV1` is a daemon: on every change to the Rune source, the OCaml oracle, the corpus, or a bound, both sides run the whole corpus and must agree byte for byte and refusal for refusal, and every injected fault must still be caught (an oracle that can no longer fail has gone blind and holds the release). A disagreement holds; neither side is trusted automatically (Maybe investigates, the human decides which side is wrong).
+
+This differs from the byte-chunk custody precedent, which ends in permanent retirement and quarantine of the bootstrap code. Here the OCaml code stays buildable, maintained and checked forever, which is why parity is a standing loop and not a one-time gate.
 
 ## 6. What this settles and what it does not
 

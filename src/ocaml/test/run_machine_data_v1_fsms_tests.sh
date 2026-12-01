@@ -65,10 +65,13 @@ PY
 body rune-scry-expansion-v1 RuneScryExpansionV1 ir-published held
 body rune-refinement-check-v1 RuneRefinementCheckV1 refinement-sealed held
 body rune-engrave-machine-data-v1 RuneEngraveMachineDataV1 image-settled held
-body rune-bootstrap-v1 RuneBootstrapV1 ocaml-retired held
+body rune-bootstrap-v1 RuneBootstrapV1 toolchain-self-hosted held
 body rune-sexp-read-v1 RuneSexpReadV1 tree-published held
 body rune-sha256-v1 RuneSha256V1 digest-emitted held
 body rune-sha256-compress-v1 RuneSha256CompressV1 hash-folded held
+body rune-scry-phase-v1 RuneScryPhaseV1 ir-sealed held
+body rune-weave-phase-v1 RuneWeavePhaseV1 output-published held
+body rune-engrave-phase-v1 RuneEngravePhaseV1 image-published held
 
 # the daemon
 base=rune-instance-lifecycle-v1
@@ -91,6 +94,26 @@ assert m.walk(image, states, edges, start + ['held'])[-1] == 'held'
 # an object that cannot be inspected holds at once
 assert m.walk(image, states, edges, ['held'])[-1] == 'held'
 print(f'  {sys.argv[0] if False else "rune-instance-lifecycle-v1"}: cycles across attempts; park, resume, advance, refuse, and fault all walk')
+PY
+fi
+
+# the eternal-oracle parity loop is a daemon too: it cycles across changes, and a broken parity is held
+base=rune-oracle-parity-v1
+if build $base RuneOracleParityV1; then
+  d="$tmp/$base"
+  py "$d/image" "$d/$base.machine.rune.ir" <<'PY' || failures=$((failures + 1))
+import sys, machine_walk as m
+image, ir = sys.argv[1:]
+states, edges = m.parse_ir(ir)
+assert m.has_cycle(states, edges), 'the parity loop must cycle across changes (a daemon)'
+ok = ['change-detected', 'sides-bound', 'both-run', 'outputs-compared', 'oracle-checked', 'parity-recorded', 'parity-idle']
+assert m.walk(image, states, edges, ok)[-1] == 'parity-idle'
+# a disagreement holds, and only the human decision releases it back to idle
+assert m.walk(image, states, edges, ['change-detected', 'sides-bound', 'both-run', 'held', 'parity-idle'])[-1] == 'parity-idle'
+assert m.walk(image, states, edges, ['change-detected', 'sides-bound', 'both-run', 'outputs-compared', 'held'])[-1] == 'held'
+# a blind oracle (an injected fault no longer caught) holds
+assert m.walk(image, states, edges, ['change-detected', 'sides-bound', 'both-run', 'outputs-compared', 'oracle-checked', 'held'])[-1] == 'held'
+print('  rune-oracle-parity-v1: cycles across changes; parity, disagreement, and a blind oracle each walk')
 PY
 fi
 
