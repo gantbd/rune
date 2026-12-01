@@ -82,6 +82,33 @@ The 32 byte symbol literals form an authored `set`; the only place two finite se
 - **A function above the bound is an atom.** `add8` has 65,536 input states and would exceed the bound. It is `(atom add 8)`: an irreducible **Atom** in the sense of Pies ADR-0186 (a `mu` terminal that halts and grounds well-foundedness). Its canonical meaning is the schema in the catalogue Rune; the oracle expands that schema *offline* and compares it exhaustively with the image's instruction. Weave never expands it.
 - **A wide product is never enumerated.** A 64 byte block is 2^512 states. Its **canonical form is the pair (component nodes, product constructor)**, and the expanded table is its denotation only. A product edge is a **tuple of component edges** (a synchronous move): `(joint (edge-of a E1) (edge-of b E2))`, the product in the category of transition systems (Winskel; Arnold and Nivat). This corrects profile revision 4, which spoke as if the canonical form were always the expanded table; it is for enumerable parts only. The width bound is separate from the expansion bound.
 
+## 6b. The canonical node cell (the Lisp symbol rhyme)
+
+A Lisp heap is an array of fixed-width cells; a cons cell has two fields and a traditional symbol has five (name, package, value, function, property list; recalled from memory, implementations vary). The owner observed that the symbol cell rhymes with the FSM and its rosetta. It does, and it fixes the shape of the canonical node, so the direct access table is literally a cell array and moving up, down, or across a refinement is one indexed read.
+
+| # | Lisp symbol cell | Rune node field | Where it lives today |
+| --- | --- | --- | --- |
+| 1 | name | **identity** (name and digest) | state and event names in the table; digests bind lineage |
+| 2 | package | **scope** (parent index; the folded ancestor context) | not yet; needed for `refine` (Reader context, Pies ADR-0186 section 6) |
+| 3 | value cell | **state**: the current value of the node | **outside the object**, held by the caller (the request's state index); this is the Lisp-2 split |
+| 4 | function cell | **body**: edges, a refinement, or an atom | the edge table; `refine` and `atom` extend it |
+| 5 | property list | **rosetta** (closed, required, journalistic) | every state, edge, gate carries one; open in Lisp, closed here (L15) |
+| 6 | *(none in Lisp)* | **effects**: the declared capability set (join) | carried by the edge that bears it (`bears`), never performed |
+
+What the rhyme says:
+
+- **Lisp-2 is already our design.** The object holds code (function cells); values live with the caller (the state index in the answer-stream request). A facade reads a value and never writes a body. No write-through is the same discipline as keeping the value and function cells apart.
+- **Rosetta is the plist, with the one change that matters to the Boolean rail:** a closed, required property set, so nothing is open-ended and no field is ignored. Lisp's plist is an open association list; ours is a fixed record.
+- **Effects are the sixth cell Lisp does not have.** Lisp allows side effects anywhere. The node carries the declared effect set so that capability is a join and safety a meet (Engram AX-1), and Rune never performs it.
+- **Interning is hash-consing is content addressing.** A symbol is interned so that `eq` is identity; our digest is the same idea, and it also forbids cycles.
+- **Fixed width is an advantage.** The engraved image already stores 16 byte edge records. A canonical cell with six fixed slots makes the heap uniform at every scale (Holofractal): a state, an edge, a gate, and a refinement body are all this one cell with a polarity.
+
+Design points this exposes (decisions are in section 10):
+
+- **Effects on the node or on the edge.** Pies puts effects on the node. The kernel carries them on the edge (`bears`), which is implemented and keeps the per-step certificate simple. Recommendation: keep edge-scoped effects, and treat an edge as a cell of the same shape (identity, scope, no value, body = from, to, gate, rosetta, effects).
+- **State is not in the object.** The value slot is empty in the object and filled by the caller. For a product, the registers lowered into an image are the caller's value, so the image carries them in a fixed zero-filled region (profile section 8), not the object.
+- **Scope is new.** Today a machine is flat. `refine` introduces a parent index, so the object table gains one field per cell and the certificate gains a depth bound.
+
 ## 7. Refinement surface
 
 ```text
@@ -121,4 +148,5 @@ Levels 0 and 1 change **only Scry's grammar** (Oracle L04 and L14 for Scry) and 
 3. **`name` and `text` builders.** Acceptable as the only string operations? They cannot introduce a loop.
 4. **Atoms as Pies Atoms.** Accept `(atom KIND ARG ...)` for irreducible primitives whose canonical schema lives in a catalogue Rune and is checked offline.
 5. **Wide products.** Accept that their canonical form is (components, product constructor) and the expanded table is only a denotation (section 6).
+7. **Canonical node cell** (section 6b): adopt the six-field cell (identity, scope, state, body, rosetta, effects) with state held by the caller and effects edge-scoped; add the scope field when `refine` lands.
 6. **Bound.** Raise the expansion bound and the product width bound now, or leave 4095 until the first component (SHA-256) shows what it needs.
