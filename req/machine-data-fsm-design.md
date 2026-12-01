@@ -1,0 +1,57 @@
+# Machine Data FSM Design (inventory, hierarchy, rules)
+
+Status: **design-only.** The FSMs are the design: each is a Rune source confirmed by Scry, built by Weave as a `machine-kernel-v1` object, engraved to a native image, and checked mechanically. They are written before any implementation, per the owner's order ("we need to get FSMs designed first"). Companion to `machine-data-profile-v1.md` (revision 4) and `machine-data-surface-v1.md`. The Oracle stays at v7; machine-data-v1 is Deferred there.
+
+## 1. Two kinds of machine, one rule each
+
+| Kind | Cycles | Rule | Halting claim |
+| --- | --- | --- | --- |
+| **Body** (a refinement body, run to completion as one coarse edge) | none | acyclic; the **authored state order is its strict rank**; every edge goes to a later state; its exits are exactly its terminal states; every state reaches an exit | every run halts within the longest path, for every answer |
+| **Daemon** (lives across attempts, e.g. an instance) | across attempts only | must cycle (else it is a body); **every attempt** halts within the sealed certificate; the park and resume loop within one attempt is bounded by the exchange count | every attempt halts; a run is not claimed to halt |
+
+This is the step versus run distinction of profile section 4. A machine that is not provably one of the two is refused by design.
+
+## 2. Inventory
+
+| FSM (Rune file) | Kind | Role | Refines or runs under | Exits | Status |
+| --- | --- | --- | --- | --- | --- |
+| `rune-weave-machine-data-v1` (`RuneWeaveMachineDataV1`) | body | the profile: admission lifecycle of machine-data-v1 | the Weave phase of the parent lifecycle | `object-published`, `held` | Scry, Weave, engraved, walked |
+| `rune-machine-data-v1-tests` (`RuneMachineDataV1Tests`) | body | the TEST Rune: the oracles that can fail, in order | qualification of the profile | `qualified`, `held` | Scry, Weave, engraved, walked |
+| `rune-scry-expansion-v1` (`RuneScryExpansionV1`) | body | Scry expansion: generators and schemas expand into ordinary canonical IR | the Scry phase, `source -> IR` | `ir-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-refinement-check-v1` (`RuneRefinementCheckV1`) | body | the check of one refinement: well-founded, ranked, exit-exact, read only, sealed | the edge `product-bound -> refinements-checked` of the profile FSM | `refinement-sealed`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
+| `rune-instance-lifecycle-v1` (`RuneInstanceLifecycleV1`) | **daemon** | one instance of a woven object in the BEAM-like VM: inspect, create, attempt, park, resume, settle, checkpoint | the VM host, under the Invoke contract | none (`held` on fault) | Scry, Weave, engraved, walked through park, resume, advance, refuse, fault |
+
+`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other three. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
+
+## 3. The refinement hierarchy (as designed)
+
+```text
+Rune lifecycle (parent v6)
+ +-- Scry phase
+ |     +-- RuneScryExpansionV1                 (body: source -> IR, Levels 0 and 1)
+ +-- Weave phase, profile machine-data-v1
+ |     +-- RuneWeaveMachineDataV1              (body: admission lifecycle)
+ |           +-- RuneRefinementCheckV1         (body: refines product-bound -> refinements-checked)
+ +-- Invoke phase, hosted in the VM
+ |     +-- RuneInstanceLifecycleV1             (daemon: one instance)
+ +-- Qualification
+       +-- RuneMachineDataV1Tests              (body: the oracles)
+```
+
+Each arrow is a read-only, exit-exact refinement in the sense of profile section 3 once `refine` exists in the surface. Until then the relation is recorded here and in each FSM's rosetta, and the mechanical checks apply the rank and exit rules directly.
+
+## 4. A design finding about evidence phases
+
+The profile's evidence phase (AXIOM, DERIVED, OBSERVABLE, DESIGNED, QUANTUM) must **not** be an FSM lifecycle. Engram's rule is that a phase is **computed** from grounds-in edges and never stamped, so a lifecycle machine that moves a claim from QUANTUM toward AXIOM would contradict it. The phase is a **fold** (a meet) that Weave computes; the only machine involved is the profile FSM's `lowerings-resolved` step, which refuses a QUANTUM result.
+
+## 5. FSMs still to design (in this order)
+
+1. **`RuneBootstrapV1`**: stage one compiles the toolchain source to stage two, stage two to stage three, and equality is the exit (a body; the fixed point is artifact equality).
+2. **`RuneSexpParserV1`**: the s-expression reader as a pushdown with a **bounded stack node** (depth D, a typed refusal beyond it). The first FSM that needs Level 3 (`bounded-seq`).
+3. **`RuneSha256V1`**: SHA-256 as a node graph (the first data component): the block fold over a bounded list, 64 rounds, whose loop is an ordered chain.
+4. **`RuneWeaveV1`, `RuneEngraveV1`, `RuneScryV1`** as refinements of their phases (each a body whose exits are the phase's terminal states).
+5. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
+
+## 6. What this settles and what it does not
+
+Settled by the mechanical checks: the body and daemon rules are implementable and can fail; the three new FSMs are well-formed machines the existing kernel runs today. **Not** settled: that these are the right states (they encode my reading of the design and need your review as the owner), the `refine` and `schema` surface syntax (still unbuilt), and any behavior of machine-data-v1 itself (the profile is Deferred and refuses).
