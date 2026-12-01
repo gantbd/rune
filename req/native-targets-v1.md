@@ -65,7 +65,14 @@ Two facts follow. The isa and abi layers are not independent in the program text
 
 Done, byte-identical: `machine_plan.ml` (table bytes, lineage) and `macho_container.ml` (Mach-O and ad hoc signature builder) are carved out of `native_machine_image.ml`, and `domain_native.ml` uses the container directly. `run_native_image_golden_v1.sh` pins six engraved images (five machine-kernel-v1, one domain-native-v1) by sha256; the split changed no byte.
 
-Found: the container builder is not yet shared by every cell. `native_literal_core.ml`, `native_transducer_object.ml` and `program_resource_constructor.ml` each carry their own copy of `set_segment` and the Mach-O header code. Folding them into `macho_container.ml` is the next byte-identical step, and the golden set must first cover their images.
+The container builder is shared by the cells that can share it. Decisions (owner, 2026-12-01):
+
+| Cell | Status |
+| --- | --- |
+| `native_machine_image.ml`, `domain_native.ml` | on `Macho_container` (byte-identical, golden pinned) |
+| `program_resource_constructor.ml` | its byte setters and segment and section writers now come from `Macho_container`; its fixed layout and authority pins are unchanged, and `program_resource_constructor_test` (receipts, row encoder) passes before and after |
+| `native_literal_core.ml` (BCM4) | **frozen.** An FSM states its exact length and SHA as a custody precondition and 12 mutants anchor on its text; it stays untouched until that review closes. |
+| `native_transducer_object.ml` | dormant: deliberately not compiled (a test asserts `dune` never names it), so there is nothing to fold or verify |
 
 ## 7. Not decided here
 

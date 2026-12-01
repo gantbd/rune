@@ -86,37 +86,19 @@ let digest_hex value =
   | Ok bytes when String.length bytes = 32 -> bytes
   | _ -> invalid_arg "ProgramResourceConstructorV1 authority"
 
-let set_u8 bytes offset value = Bytes.set bytes offset (Char.chr (value land 0xff))
-let set_u32le bytes offset value =
-  for index = 0 to 3 do
-    set_u8 bytes (offset + index)
-      (Int32.to_int (Int32.logand (Int32.shift_right_logical value (index * 8)) 0xffl))
-  done
-let set_u64le bytes offset value =
-  for index = 0 to 7 do
-    set_u8 bytes (offset + index)
-      (Int64.to_int (Int64.logand (Int64.shift_right_logical value (index * 8)) 0xffL))
-  done
-let set_string bytes offset value = Bytes.blit_string value 0 bytes offset (String.length value)
-let set_name16 bytes offset value = set_string bytes offset value
+(* The Mach-O byte setters and the segment and section writers are the shared container
+   layer (Macho_container); this cell keeps only its fixed layout and its authority pins. *)
+let set_u8 = Macho_container.set_u8
+let set_u32le = Macho_container.set_u32le
+let set_u64le = Macho_container.set_u64le
+let set_string = Macho_container.set_string
+let set_section = Macho_container.set_section
 
 let set_segment bytes offset ~name ~vmaddr ~vmsize ~fileoff ~filesize ~maxprot
     ~initprot ~nsects ~flags ~cmdsize =
-  set_u32le bytes offset 0x19l; set_u32le bytes (offset + 4) (Int32.of_int cmdsize);
-  set_name16 bytes (offset + 8) name; set_u64le bytes (offset + 24) vmaddr;
-  set_u64le bytes (offset + 32) vmsize; set_u64le bytes (offset + 40) fileoff;
-  set_u64le bytes (offset + 48) filesize;
-  set_u32le bytes (offset + 56) (Int32.of_int maxprot);
-  set_u32le bytes (offset + 60) (Int32.of_int initprot);
-  set_u32le bytes (offset + 64) (Int32.of_int nsects);
-  set_u32le bytes (offset + 68) (Int32.of_int flags)
-
-let set_section bytes offset ~sect ~seg ~addr ~size ~fileoff ~align ~flags =
-  set_name16 bytes offset sect; set_name16 bytes (offset + 16) seg;
-  set_u64le bytes (offset + 32) addr; set_u64le bytes (offset + 40) size;
-  set_u32le bytes (offset + 48) (Int32.of_int fileoff);
-  set_u32le bytes (offset + 52) (Int32.of_int align);
-  set_u32le bytes (offset + 64) flags
+  if maxprot <> initprot then invalid_arg "segment protections differ";
+  Macho_container.set_segment bytes offset ~name ~vmaddr ~vmsize ~fileoff ~filesize
+    ~prot:maxprot ~nsects ~flags ~cmdsize
 
 let fixed_prefix () =
   let bytes = Bytes.make 944 '\000' in
