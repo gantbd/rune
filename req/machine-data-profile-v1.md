@@ -80,7 +80,7 @@ The diagonal argument forbids a universal evaluator of a subrecursive class from
 
 ## 7. Schema as Reader instantiation
 
-A schema is not a new evaluator and not a macro construct beyond the Reader fold. A node parametric in an injected finite context is **instantiated at each element of a closed finite range** (`(range 0 255)`, a prior node's states), with the range index as the rank. Instantiation is a Scry-phase machine from graph to graph, structurally recursive over a finite graph. The canonical IR is the expanded graph; the schema identity digest is provenance. Expansion size is computed before expansion and refused above the admitted bound. Surface syntax is left open until the idea is approved. Precedent: Lustre V6's statically expanded bounded iterators.
+A schema is not a new evaluator and not a macro construct beyond the Reader fold. A node parametric in an injected finite context is **instantiated at each element of a closed finite range** (`(range 0 255)`, a prior node's states), with the range index as the rank. Instantiation is a Scry-phase machine from graph to graph, structurally recursive over a finite graph. The canonical IR is the expanded graph; the schema identity digest is provenance. Expansion size is computed before expansion and refused above the admitted bound. The author-facing surface is specified in `req/machine-data-surface-v1.md`; it supersedes two statements here: no schema digest is recorded in the IR (the source identity already binds provenance), and the canonical form of a wide product is its components plus a product constructor, with the expanded table only as its denotation. Precedent: Lustre V6's statically expanded bounded iterators.
 
 ## 8. Lowering, and the evidence fold
 

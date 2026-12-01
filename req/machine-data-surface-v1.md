@@ -1,0 +1,124 @@
+# Machine Data Surface v1 (schema and refinement syntax)
+
+Status: **design-only candidate.** It specifies the author-facing surface for `req/machine-data-profile-v1.md` (revision 4). **No Scry grammar change is made until the owner approves this document**, and the Oracle stays at v7 (machine-data-v1 is Deferred there). Nothing here widens an Implemented profile.
+
+## 1. What the surface must do
+
+The profile says a value is the state of a node and a view is a read-only refinement. Authors cannot write 256 states or 65,536 edges by hand, and the Lisp lesson is that the answer is the same one constructor, not a second language. So the surface adds only:
+
+1. a **finite generator** (so a node family is one definition),
+2. a **Reader arrow** (one definition, many contexts),
+3. a **refinement declaration** (the owner's facade), with a rank,
+4. a **catalogue atom** reference (an irreducible primitive, so no table above the bound is ever expanded).
+
+Everything is an s-expression. Everything either expands (Scry-phase, before any other phase sees it) into ordinary nodes the existing phases already handle, or is a profile construct the machine-data-v1 Weave must enforce or refuse (L15).
+
+## 2. Findings from the code that shape the design
+
+- **The expansion target already exists.** `fsm/rune-finite-input-advanced-test.machine.rune` is a hand-expanded chain `q0 ... q11` with `(on-symbol evidence-symbol LITERAL)` and `(on-end)` edges plus `(input-symbol)`, `(input-stream (vector N SYM))`, `(input-cost ...)`. A `for` over `(range 0 10)` is precisely what generates it. No new IR is needed for Level 0.
+- **Exclusive guards come from the input alphabet.** Distinct `on-symbol` literals on one state are exclusive by construction (one symbol per step). A cell write must therefore be guarded by the symbol read, not by independent declared conditions: independent literals (`write-0`, `write-1`) are not provably exclusive, so Scry would derive a `choose` rung, an ascent point that the data rail refuses. This resolves the open `Read(symbol)` question: the symbol is the exclusivity source.
+- **The v2 table still says input and emits belong to finite-input profiles** (`req/actor-execution-profile-v2.md`). machine-data-v1 therefore *admits* `input-symbol`, `input-stream`, `on-symbol`, `on-end`, `emit` in the machine-data-v1 profile; the machine-kernel-v1 profile keeps refusing them.
+
+## 3. Options for the expansion mechanism
+
+| Option | Precedents | Pros | Cons |
+| --- | --- | --- | --- |
+| **A. `for` generator** over a closed range, spliced into the machine body | Verilog `generate` with `genvar`; Lustre V6 `map`/`fill`/`red`; Dhall's structural folds | smallest; every use is statically finite; total; matches the existing q-chain | no reuse across machines on its own |
+| **B. `schema` with parameters + `use`** (Reader arrow) | Pies ADR-0186 Reader fold ("one definition, many contexts"); Dhall functions (total) | reuse; matches the owner's Reader reading; well-founded if a schema may only `use` earlier schemas | needs a parameter-substitution rule |
+| **C. External generator emitting `.rune`** | build-system codegen | no language growth | generator is outside the rail; breaks self-description |
+| **D. Quasiquote macros with `eval`** | Lisp, C++ templates | maximal | needs recursion and eval, Turing complete: **refused** |
+
+**Recommendation: A, then B built on A.** They are one mechanism (a schema is a named `for` body with parameters), staged so each level is independently useful and testable.
+
+## 4. The forms
+
+```text
+(range LO HI)                    closed inclusive integer interval; LO and HI are literals; size <= expansion bound
+(set A B ...)                    closed enumerated set of atoms or literals
+(for VAR RANGE-OR-SET FORM ...)  splice FORMs once per element; VAR is visible in FORMs only; depth <= 3
+(zip SEQ SEQ)                    pair two closed sequences of EQUAL size, else refused: (for (i x) (zip ...) FORM ...)
+(add X K) (sub X K)              index arithmetic: X is a VAR or literal, K a literal; result must stay in the declared range
+(name PART ...)                  build an identifier from atoms and integers: (name q i) -> q7
+(text PART ...)                  build a string from strings and integers (rosetta and precondition text)
+(schema NAME (PARAM ...) FORM ...)   a Reader arrow over a finite context; PARAM is a literal, an atom, a RANGE, or a SET
+(use NAME ARG ...)               instantiate; a schema may `use` only schemas defined EARLIER in the file
+(atom KIND ARG ...)              a reference to a closed catalogue primitive (add, rotr, xor, ...); never expanded
+(refine NODE (body MACHINE) (entry STATE)
+        (exits (EXIT -> COARSE-EDGE) ...) (rank (order STATE ...)))
+```
+
+Rules that keep it non-Turing and its halting calculable:
+
+- **Total and static.** Every expression is over closed finite sets with literal offsets. An index leaving its range, an open range, a name collision, a duplicate edge, or a bound exceeded is a **Scry refusal at expansion**, with the first refusal as its typed record.
+- **No recursion.** `use` is ordered, so the schema graph is a DAG (T5). A schema cannot use itself or a later schema. Nesting of `for` and `use` is bounded (proposed 3 and 4).
+- **No `eval`, no mutation, no I/O.** Expansion is a pure function from source bytes to IR bytes.
+- **Expansion bound.** The total number of generated states and edges is computed **before** expansion from range sizes and refused above the admitted bound (4095 today; to be raised until the compiler fits, profile section 5).
+- **Hygiene.** A VAR cannot shadow another VAR or a declared name. A generated name is checked against every other name.
+
+## 5. Worked example (Level 0): the existing chain as a `for`
+
+```text
+(machine rune-finite-input-advanced-test
+  (rosetta ...)
+  (input-symbol evidence-symbol (bytes 32))
+  (input-stream (vector 11 evidence-symbol))
+  (initial q0)
+  (for i (range 0 11)
+    (state (name q i)
+      (rosetta (intent (text "represent exact accepted prefix length " i)) ...)))
+  (state rejected (rosetta ...))
+  (for (i lit) (zip (range 0 9) (set LIT1 LIT2 ... LIT10))      ; equal sizes, else refused
+    (edge (from (name q i)) (to (name q (add i 1)))
+      (on-symbol evidence-symbol lit)
+      (rosetta ...)))
+  (edge (from q10) (to q11) (on-end) (emit test-passed) (rosetta ...)))
+```
+
+The 32 byte symbol literals form an authored `set`; the only place two finite sequences are walked together is `zip`, which requires equal sizes. The two edges into `rejected` and the final `on-end` edge are written directly. Expanded, it is byte-for-byte the machine already in `fsm/` today, which is the Level 0 oracle: the expander's output must equal the hand-written file's canonical IR.
+
+## 6. Cells, functions, products
+
+- **A cell is a schema, not a keyword.** `u2` is `(schema u2 () (for v (range 0 3) (state (name v v) ...)) (for (a b) (zip ...) (edge (from (name v a)) (to (name v b)) (on-symbol write b) ...)))`. A cell is a node of 4 states whose write edges are guarded by distinct symbols, therefore exclusive and derivable as compelled.
+- **A function above the bound is an atom.** `add8` has 65,536 input states and would exceed the bound. It is `(atom add 8)`: an irreducible **Atom** in the sense of Pies ADR-0186 (a `mu` terminal that halts and grounds well-foundedness). Its canonical meaning is the schema in the catalogue Rune; the oracle expands that schema *offline* and compares it exhaustively with the image's instruction. Weave never expands it.
+- **A wide product is never enumerated.** A 64 byte block is 2^512 states. Its **canonical form is the pair (component nodes, product constructor)**, and the expanded table is its denotation only. A product edge is a **tuple of component edges** (a synchronous move): `(joint (edge-of a E1) (edge-of b E2))`, the product in the category of transition systems (Winskel; Arnold and Nivat). This corrects profile revision 4, which spoke as if the canonical form were always the expanded table; it is for enumerable parts only. The width bound is separate from the expansion bound.
+
+## 7. Refinement surface
+
+```text
+(refine scry
+  (body RuneScryPhaseV1)
+  (entry request-received)
+  (exits (settled-ok -> ir-branch)
+         (refused-source -> held)
+         (refused-ir -> held))
+  (rank (order request-received source-read ir-built settled-ok refused-source refused-ir)))
+```
+
+- `body` names a machine in the same file or an earlier one (DAG); a body may not contain the node that refines it.
+- `exits` is the exit partition: a map from terminal states of the body to coarse edges of the refined node. Weave checks coverage and non-vacuity (profile section 3).
+- `rank` is a strict total order of states; **every edge of the body must go to a strictly later state**, so no cycle is possible. A bounded loop is a `for` over a counter, which produces exactly such an ordered chain.
+- There is **no syntax for writing through a view.** Absence is the enforcement: any attempt to name a body state as a coarse-edge destination or to assign across the boundary is an unknown form and refuses.
+
+## 8. IR and provenance
+
+Expansion happens in Scry and its output is ordinary IR. **No new IR field and no schema digest in the IR.** The schema is source, and source identity is already bound in the lineage (source id, IR id, object id). Profile revision 4 proposed recording a schema digest as provenance; that is withdrawn, because a populated IR field would have to be enforced or refused by every later phase (L15), for no gain. Provenance is the source file, which Scry already binds.
+
+## 9. Staging, so every level is useful and testable
+
+| Level | Adds | Phase touched | Profile needed | Oracle |
+| --- | --- | --- | --- | --- |
+| 0 | `range`, `set`, `zip`, `for`, `add`, `sub`, `name`, `text` | **Scry only** (output is ordinary IR) | none: existing Weave, Invoke, Engrave unchanged | independent Python expander; expanded IR equals the hand-written chain; injected faults |
+| 1 | `schema`, `use` | Scry only | none | same oracle; DAG and bound refusals |
+| 2 | `refine`, `rank`, `exits`; `input` admission | Scry + machine-data-v1 Weave | machine-data-v1 | independent checker, rank and exit-exactness faults |
+| 3 | `atom`, `joint`, product constructor | Scry + Weave + lowering catalogue | machine-data-v1 + catalogue | exhaustive generator checks, projection checks |
+
+Levels 0 and 1 change **only Scry's grammar** (Oracle L04 and L14 for Scry) and nothing downstream. They can be built, qualified, and used to write the profile's own Runes shorter (the two design FSMs are currently generated by a script outside the repo; Level 0 would let them be authored as source).
+
+## 10. Open points for the owner
+
+1. **Level order.** Recommended: build Level 0, then 1, before any profile work, because they change only Scry and are immediately useful.
+2. **Expansion-time arithmetic.** Is `add` and `sub` with a literal acceptable, or must offsets be written as explicit `zip` tables (no arithmetic at all)? Recommended: `add` and `sub` only.
+3. **`name` and `text` builders.** Acceptable as the only string operations? They cannot introduce a loop.
+4. **Atoms as Pies Atoms.** Accept `(atom KIND ARG ...)` for irreducible primitives whose canonical schema lives in a catalogue Rune and is checked offline.
+5. **Wide products.** Accept that their canonical form is (components, product constructor) and the expanded table is only a denotation (section 6).
+6. **Bound.** Raise the expansion bound and the product width bound now, or leave 4095 until the first component (SHA-256) shows what it needs.
