@@ -66,6 +66,9 @@ body rune-scry-expansion-v1 RuneScryExpansionV1 ir-published held
 body rune-refinement-check-v1 RuneRefinementCheckV1 refinement-sealed held
 body rune-engrave-machine-data-v1 RuneEngraveMachineDataV1 image-settled held
 body rune-bootstrap-v1 RuneBootstrapV1 ocaml-retired held
+body rune-sexp-read-v1 RuneSexpReadV1 tree-published held
+body rune-sha256-v1 RuneSha256V1 digest-emitted held
+body rune-sha256-compress-v1 RuneSha256CompressV1 hash-folded held
 
 # the daemon
 base=rune-instance-lifecycle-v1
