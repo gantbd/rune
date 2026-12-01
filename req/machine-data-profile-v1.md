@@ -92,9 +92,9 @@ Compact registers and instructions in an image are **lowerings** (an engraved im
 | Phase | Grounds in | Example |
 | --- | --- | --- |
 | AXIOM | an external theorem | initial algebra uniqueness; universal property of the free category |
-| DERIVED | entailment from axioms | `add32` equals the ripple of `add16` stages, by composition |
-| OBSERVABLE | an oracle receipt | exhaustive `add16`-with-carry run (2^33 cases) |
-| DESIGNED | a choice | the width catalogue; the 4095 bound |
+| DERIVED | entailment from axioms alone | no lowering today: any entry resting on an exhaustive run is OBSERVABLE |
+| OBSERVABLE | an oracle receipt | exhaustive `add16`-with-carry run (2^33 cases); `add32` is the meet of the composition theorem (AXIOM) and that receipt, so it is OBSERVABLE too |
+| DESIGNED | a choice | the 4095 bound. Catalogue **membership** is a choice but is recorded separately and never enters a fidelity ground, so it does not taint an entry's fidelity |
 | QUANTUM | nothing yet | a lowering whose oracle is not yet written |
 
   The certificate lists, per lowering, its edges and the **computed** phase. A QUANTUM entry is held: the image refuses a kind whose phase is QUANTUM (Oracle L14 "Held").

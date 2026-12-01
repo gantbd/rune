@@ -51,7 +51,7 @@
     (precondition "the compiler table fits the bounds it enforces; stage one built by the OCaml toolchain compiles the Rune toolchain source to stage two; stage two compiles it to stage three; stage two equals stage three byte for byte and equals the OCaml output"))
   (edge (from fixed-point-qualified) (to qualified)
     (rosetta (intent "seal the qualification at the measured scale") (values exact-identity fail-closed) (outcomes "seal the qualification at the measured scale") (who "the independent qualification owner for machine-data-v1") (what "seal the qualification at the measured scale") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "fixed-point-qualified to qualified"))
-    (precondition "every receipt is identity-bound; every evidence phase is computed and none is QUANTUM; no same-stratum universal evaluator is claimed; OCaml and the independent evaluator remain test oracles only"))
+    (precondition "every receipt is identity-bound; every evidence phase is computed and every admitted one is at least OBSERVABLE; no same-stratum universal evaluator is claimed; OCaml and the independent evaluator remain test oracles only"))
   (edge (from plan-bound) (to held)
     (rosetta (intent "hold a plan not bound to the exact Profile Rune identity") (values fail-closed) (outcomes "typed refusal") (who "the independent qualification owner for machine-data-v1") (what "hold a plan not bound to the exact Profile Rune identity") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
     (precondition "the plan does not bind the exact identity of the Profile Rune"))

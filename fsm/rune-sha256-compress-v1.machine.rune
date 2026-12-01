@@ -46,4 +46,4 @@
     (precondition "a working variable differs from the current hash word"))
   (edge (from rounds-run) (to held)
     (rosetta (intent "hold a round that differs") (values fail-closed) (outcomes "typed refusal") (who "the SHA-256 block compression of the Rune toolchain written as a Rune FSM") (what "hold a round that differs") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
-    (precondition "a round differs from the independent oracle, or a catalogue lowering used in it has no computed phase above QUANTUM")))
+    (precondition "a round differs from the independent oracle, or a catalogue lowering used in it has a fidelity phase below OBSERVABLE")))

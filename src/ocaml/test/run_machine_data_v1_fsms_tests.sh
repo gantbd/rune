@@ -9,6 +9,7 @@
 #     refusal, and a transcript fault.
 # The checks read the typed IR through tools independent of Weave (machine_walk.py).
 set -eu
+export PYTHONDONTWRITEBYTECODE=1
 
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}

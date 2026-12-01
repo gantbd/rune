@@ -63,10 +63,23 @@ Each arrow is a read-only, exit-exact refinement in the sense of profile section
 
 The profile's evidence phase (AXIOM, DERIVED, OBSERVABLE, DESIGNED, QUANTUM) must **not** be an FSM lifecycle. Engram's rule is that a phase is **computed** from grounds-in edges and never stamped, so a lifecycle machine that moves a claim from QUANTUM toward AXIOM would contradict it. The phase is a **fold** (a meet) that Weave computes; the only machine involved is the profile FSM's `lowerings-resolved` step, which refuses a QUANTUM result.
 
+## 4b. The catalogue is data, and it is a config Rune
+
+The lowering catalogue is `fsm/rune-lowering-catalogue-v1.config.rune`, a `config` Rune that Scry already validates (a `config` is generic: every clause atom-headed; the consumer parses the rest, exactly as for the public corpus config). **No grammar growth is needed.** The names `lattice` and `fold` in Scry's head list are different mechanisms (a concern taxonomy and the SME composition rule table) and are not reused.
+
+Findings that shaped it:
+
+- **Scry's config atom rules.** Any atom is an identifier of at most 128 bytes; free text must sit under one of the closed string-field heads (`what`, `why`, `how`, `rationale`, ...), up to 8192 bytes; a key named `status` is typed as a decimal. The catalogue is written to those rules.
+- **Two claims, not one.** *Membership* (which atoms exist) is a design choice, recorded under `membership`. *Fidelity* (the lowering equals its canonical schema) is grounded only in theorems, receipts and derivations. A choice therefore never taints a fidelity phase, which Engram's meet rule would otherwise force.
+- **Phases are computed, never stored.** `evidence_fold.py` is an independent meet over the entry's `grounds-in` edges: a registered theorem is an axiom, a present receipt is observable, a choice is designed, a derivation is the supporting phase capped at derived, an absent receipt or an empty list is a quantum. Admission is **at least OBSERVABLE**, stronger than "not QUANTUM".
+- **Today every entry is a quantum and nothing is admitted.** No oracle receipt exists yet, so the honest computed state is empty. The fifteen entries (the SHA-256 and reader slice: `add16c`, `add32`, `add64`, `and`, `eq8`, `lt8`, `not`, `or`, `rotr32`, `shr32`, `xor` and their one-bit generators) become observable one receipt at a time, and `add32` and `add64` follow `add16c` automatically.
+- **The fold can fail.** Five injected mistakes (an unregistered receipt counted, a choice ignored, an empty list treated as designed, a derivation ignored, a maximum instead of a meet) are each caught.
+
+`make test-lowering-catalogue` runs it.
+
 ## 5. FSMs still to design (in this order)
 
-1. **`RuneLoweringCatalogueV1`**: the closed catalogue of atoms as data, not a lifecycle (see section 4).
-2. The per-profile and per-target bodies the dispatchers refine into, as they are admitted (for example the machine-data-v1 Weave profile and Engrave target already exist as design FSMs; the machine-kernel-v1 and domain-native-v1 ones already exist in `fsm/`).
+1. The per-profile and per-target bodies the dispatchers refine into, as they are admitted (for example the machine-data-v1 Weave profile and Engrave target already exist as design FSMs; the machine-kernel-v1 and domain-native-v1 ones already exist in `fsm/`).
 
 ## 5b. The goal is unchanged: `rune invoke` and `rune engrave` with a Mach-O target
 
