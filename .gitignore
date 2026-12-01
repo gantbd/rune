@@ -18,3 +18,4 @@ erl_crash.dump
 .vscode/
 *.swp
 .DS_Store
+__pycache__/

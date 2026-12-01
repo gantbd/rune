@@ -81,7 +81,9 @@ The container builder is shared by the cells that can share it. Decisions (owner
 
 **Implemented.** `elf_container.ml` builds the image in OCaml; `run_container_elf_v1_tests.sh` compares it with `elf_reference.py` on 84 images (both machines, program lengths 1 to 1031, constant lengths 0 to 4096), both refusals and the size bound, and 8 mutants of the module are each caught by that comparison. Nothing calls it yet: no row of the target table reads it, and no ELF target is engravable until the x86-64 encoder exists.
 
-**Recorded gap.** A Linux image cannot be executed on this host (arm64 macOS; the docker daemon is not running), so the executable differential of section 5 is not yet possible. Both Linux rows therefore stay `designed`. Closing it needs a Linux host or a running container runtime; qemu-user is not installed.
+**Encoder.** `x86_64.ml` encodes every form of the isa subset (registers 0 to 15, base plus displacement and rip-relative memory, immediates, conditions, short and near branches). `run_x86_64_encoder_v1_tests.sh` compares 18,066 encodings with the system assembler byte for byte and catches 15 injected encoder faults. Not yet in the encoder, found while writing it: a Linux abi needs a `syscall` operation (and an a64 `svc`), because `call-import` is the Darwin libSystem shape; the isa-subset table must gain that operation before the Linux abi can be bound.
+
+**Execution (closed for the container).** `run_elf_execution_v1_tests.sh` runs the reference-built and the OCaml-built images in real Linux containers (docker, `linux/amd64` and `linux/arm64`): an exit-status program and a stdin-to-stdout echo program each behave exactly, and an image whose entry is the ELF header dies (SIGSEGV on x86-64, SIGILL on aarch64). A host with no reachable docker daemon reports SKIP with its reason. This proves the container, not a machine: the Linux target rows stay `designed` until a step-law image for them exists and equals Invoke (section 5, differential).
 
 ## 8. Not decided here
 
