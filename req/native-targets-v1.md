@@ -74,7 +74,14 @@ The container builder is shared by the cells that can share it. Decisions (owner
 | `native_literal_core.ml` (BCM4) | **frozen.** An FSM states its exact length and SHA as a custody precondition and 12 mutants anchor on its text; it stays untouched until that review closes. |
 | `native_transducer_object.ml` | dormant: deliberately not compiled (a test asserts `dune` never names it), so there is nothing to fold or verify |
 
-## 7. Not decided here
+## 7. The ELF container and the isa subset (data, with checks)
+
+- `fsm/rune-container-elf-v1.config.rune`: one static ELF64 executable, no interpreter, no sections, one read+execute `PT_LOAD` covering the file plus a non-executable `PT_GNU_STACK`; the machine field and page alignment are the only per-isa facts. `elf_reference.py` is the byte-exact reference builder a later OCaml container must match; its independent validator and the system's `file` and `objdump` accept the x86-64 and aarch64 reference images and the validator rejects 18 corruptions (`run_container_elf_v1_tests.sh`).
+- `fsm/rune-isa-subset-v1.config.rune`: 24 isa-neutral operations, each with an a64 form named in the real `aarch64.ml` and an x86-64 form stated as an assembler sample. `isa_subset_check.py` checks coverage in both isas, the a64 names against the source, and every x86-64 sample against the system assembler and disassembler; 9 mutants are caught (`run_isa_subset_v1_tests.sh`).
+
+**Recorded gap.** A Linux image cannot be executed on this host (arm64 macOS; the docker daemon is not running), so the executable differential of section 5 is not yet possible. Both Linux rows therefore stay `designed`. Closing it needs a Linux host or a running container runtime; qemu-user is not installed.
+
+## 8. Not decided here
 
 - The isa/container/abi decomposition of the *existing* Mach-O encoder (a refactor, designed in its own FSM first).
 - Instruction selection for x86-64 (the catalogue's lowerings gain an `x86-64` entry per atom; fidelity phases are computed as before).

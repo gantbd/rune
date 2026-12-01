@@ -1,0 +1,35 @@
+(config rune-container-elf-v1
+  (codec
+    (version 1)
+    (maturity (what "design-only data; the ELF container layer is not implemented; this table is read by the reference builder in the checker and later by the OCaml container module"))
+    (scope (rationale "one static ELF64 executable with no interpreter no dynamic section no relocations and no section headers; it holds the program bytes the isa layer made and the constant bytes the neutral plan made"))
+    (statelessness (rationale "the image reads its request from fd 0 and writes its reply to fd 1 and keeps all working storage on the stack, so no writable load segment is needed and none is emitted"))
+    (nonexec-stack (rationale "a GNU stack header with read and write and no execute is always present so no loader may make the stack executable"))
+    (layout-law (rationale "the layout is a pure function of the program length and the constant length: headers first then program then constant bytes, each aligned as declared, all inside one read and execute load segment"))
+    (equivalence (rationale "the container reads only bytes and offsets; the same program and constant bytes under a different machine field differ only in that field and in the alignment the machine declares")))
+  (identification
+    (class 2) (data 1) (version 1) (osabi 0) (abiversion 0) (type 2))
+  (machines
+    (machine a64 (code 183) (page-align 65536) (base 4194304))
+    (machine x86-64 (code 62) (page-align 4096) (base 4194304)))
+  (headers
+    (elf-header-size 64)
+    (program-header-size 56)
+    (program-header-count 2))
+  (segments
+    (segment load
+      (kind 1) (flags 5)
+      (covers "elf header and program headers and program and constant bytes")
+      (offset 0))
+    (segment gnu-stack
+      (kind 1685382481) (flags 6)
+      (covers "no bytes; only the stack protection record")
+      (offset 0)))
+  (alignment
+    (program 16) (constant 16))
+  (entry
+    (rule (rationale "the entry is the load base plus the file offset of the first program byte")))
+  (refusals
+    (refusal ProgramEmpty (what "a program of zero bytes"))
+    (refusal ImageTooLarge (what "the image would exceed the image size bound computed by the neutral plan"))
+    (refusal UnknownMachine (what "the machine is not a row of this table"))))
