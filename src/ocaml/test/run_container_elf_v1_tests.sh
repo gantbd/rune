@@ -54,4 +54,47 @@ for bad, args, why in [('x86-64', (b'', const), 'ProgramEmpty'), ('riscv', (prog
     else: raise SystemExit(f'FAIL {why} not refused')
 print('PASS container elf v1: Scry confirms, reference image for x86-64 and aarch64 valid under the independent validator, file and objdump, 18 corruptions caught')
 PY
+
+# ---- the OCaml container module equals the reference byte for byte, and can fail
+vectors="$root/src/ocaml/_build/default/frontdoor/elf_container_vectors.exe"
+(cd "$root/src/ocaml" && opam exec -- dune build ./frontdoor/elf_container_vectors.exe)
+differential() { # prints nothing on equality; returns 1 on any difference
+PYTHONPATH="$here" python3 - "$cfg" "$1" <<'PY2'
+import sys, random, subprocess, elf_reference as e
+cfg = e.table(sys.argv[1]); vec = sys.argv[2]
+rng = random.Random(7)
+cases = [(m, rng.randbytes(n), rng.randbytes(c)) for m in ('x86-64', 'a64') for n in (1, 4, 9, 16, 17, 100, 1031) for c in (0, 1, 15, 16, 37, 4096)]
+for m, prog, const in cases:
+    ref = e.build(cfg, m, prog, const).hex()
+    got = subprocess.run([vec, m, prog.hex(), const.hex()], capture_output=True, text=True).stdout
+    if got != ref: raise SystemExit(f'DIFF {m} program={len(prog)} const={len(const)}')
+if subprocess.run([vec, 'x86-64', '', '00'], capture_output=True, text=True).stdout != 'ProgramEmpty': raise SystemExit('DIFF ProgramEmpty')
+if subprocess.run([vec, 'x86-64', '90', '00', '176'], capture_output=True, text=True).stdout != 'ImageTooLarge': raise SystemExit('DIFF ImageTooLarge')
+if subprocess.run([vec, 'x86-64', '90', '00', '193'], capture_output=True, text=True).stdout == 'ImageTooLarge': raise SystemExit('DIFF bound off by one')
+PY2
+}
+differential "$vectors" || { echo "FAIL OCaml Elf_container differs from the reference" >&2; exit 1; }
+echo "  OCaml Elf_container equals the reference on 84 images, both refusals and the size bound"
+mod="$root/src/ocaml/frontdoor/elf_container.ml"
+cp "$mod" "$tmp/elf_container.ml.orig"
+restore() { cp "$tmp/elf_container.ml.orig" "$mod"; }
+trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+elf_mutant() { # name, old, new
+  python3 - "$mod" "$2" "$3" <<'PY3'
+import sys
+p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, 'anchor missing'; open(p, 'w').write(s.replace(a, b, 1))
+PY3
+  (cd "$root/src/ocaml" && opam exec -- dune build ./frontdoor/elf_container_vectors.exe 2>/dev/null) || { restore; echo "  caught (does not build): $1"; return 0; }
+  if differential "$vectors" 2>/dev/null; then restore; echo "FAIL OCaml mutant survived: $1" >&2; exit 1; fi
+  restore; echo "  caught OCaml mutant: $1"
+}
+elf_mutant "load made writable"      "u32 ph 1; u32 (ph + 4) 5;" "u32 ph 1; u32 (ph + 4) 7;"
+elf_mutant "stack made executable"   "u32 ph 0x6474e551; u32 (ph + 4) 6;" "u32 ph 0x6474e551; u32 (ph + 4) 7;"
+elf_mutant "machine codes swapped"   "A64 -> 183 | X86_64 -> 62" "A64 -> 62 | X86_64 -> 183"
+elf_mutant "entry off by one"        "u64 24 (base + program_offset);" "u64 24 (base + program_offset + 1);"
+elf_mutant "constant alignment"      "let constant_alignment = 16" "let constant_alignment = 8"
+elf_mutant "load alignment"          "A64 -> 65536 | X86_64 -> 4096" "A64 -> 65536 | X86_64 -> 65536"
+elf_mutant "section header count"    "u16 58 0; u16 60 0; u16 62 0;" "u16 58 0; u16 60 1; u16 62 0;"
+elf_mutant "size bound off by one"   "if size > max_image" "if size >= max_image"
+(cd "$root/src/ocaml" && opam exec -- dune build ./frontdoor/elf_container_vectors.exe)
 echo "NOTE: execution of a Linux image needs a Linux host or container; none is reachable here (docker daemon not running), so the executable differential stays a recorded gap and the targets stay designed"
