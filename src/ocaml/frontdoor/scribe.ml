@@ -87,7 +87,7 @@ let head_of = function Form (Token h :: _) -> Some h | _ -> None
    rosetta, ahead of every use. Sorting is stable, so the order inside a kind never changes. *)
 let rec rank kinds node =
   match node with
-  | Form (Token "for" :: _ :: _ :: first :: _) -> rank kinds first
+  | Form (Token "for" :: _ :: first :: _) -> rank kinds first
   | Form (Token "schema" :: _) -> 1 (* right after the rosetta (0), before everything else *)
   | Form (Token "use" :: Token name :: _) -> (
       match List.assoc_opt name kinds with Some k -> 2 * rank_of_head k | None -> 20)

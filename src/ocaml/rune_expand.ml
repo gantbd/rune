@@ -5,14 +5,15 @@
    syntax of the source (a catamorphism, the free construction); it never unfolds. The forms it
    understands are
 
-     (for $v ITER FORM ...)             splice FORMs once per element of ITER
-     (for ($a $b) (zip I J) FORM ...)   walk two closed sequences of EQUAL size together
-       ITER = (range LO HI) | (set ATOM ...) | (zip ITER ITER) | a range or set parameter
-     (add X K) (sub X K)                index arithmetic: X a loop variable or integer, K a literal
+     (for ((x ITER) ...) FORM ...)      splice FORMs once per element; several bindings walk in lockstep
+                                        and must have EQUAL size (nest `for` for a product)
+       ITER = (range LO HI) | (set ATOM ...) | (val p) for a range or set parameter
+     (val x)                            the value of a loop variable or schema parameter
+     (add X K) (sub X K)                index arithmetic: X a (val x) or integer, K a literal
      (name PART ...) (text PART ...)    concatenation of atoms, strings and integers
-     (schema NAME KIND ($p ...) FORM ...)   define a first-order Reader arrow over a finite context
+     (schema NAME KIND (p ...) FORM ...)    define a first-order Reader arrow over a finite context
                                         (only in a machine source: in a config the word is ordinary data)
-     (use NAME ARG ...)                 instantiate it; ARG is an atom, a range or a set
+     (use NAME ARG ...)                 instantiate it; ARG is an atom, a (val x), a range or a set
 
    Everything else passes through untouched, so a source without these forms is returned unchanged.
 
@@ -23,8 +24,10 @@
    argument is an atom, a range or a set, never a schema), no evaluator, and no I/O. Loop depth,
    instantiation depth, the number of iterations and the number of generated forms are bounded, and
    each bound is checked BEFORE the iteration or instantiation that would exceed it, so the work
-   is bounded by the constants below. Loop variables and parameters start with `$`, so they can
-   never collide with, or shadow, a declared name. *)
+   is bounded by the constants below. A loop variable or parameter is a Reader environment entry that
+   exists only while expanding and is read only through `(val x)`: a bare atom is always a literal,
+   so a variable can never collide with, or shadow, a declared name, and renaming every binder
+   consistently never changes the output. *)
 
 module Sexp = Sexplib0.Sexp
 
@@ -39,7 +42,6 @@ let max_iterations = 16384
 let max_depth = 3
 let max_use_depth = 4
 
-let is_var s = String.length s > 1 && s.[0] = '$'
 let is_digits s = s <> "" && String.length s <= 5 && String.for_all (fun c -> c >= '0' && c <= '9') s
 let is_for = function Sexp.List (Sexp.Atom "for" :: _) -> true | _ -> false
 let is_use = function Sexp.List (Sexp.Atom "use" :: _) -> true | _ -> false
@@ -72,38 +74,24 @@ let spend_forms st ~at n =
 (* ---- the iteration domain: closed and finite, known from the source alone ---- *)
 
 let resolve env = function
-  | Sexp.Atom a when is_var a -> (
+  | Sexp.List [ Sexp.Atom "val"; Sexp.Atom a ] -> (
       match List.assoc_opt a env with
       | Some (Dom d) -> d
       | Some (Scalar _) -> refuse a "%s is a scalar, not a range or a set" a
-      | None -> refuse a "unbound loop variable %s" a)
+      | None -> refuse a "unbound variable %s" a)
   | d -> d
 
-let rec domain env it =
+let domain env it =
   match resolve env it with
   | Sexp.List [ Sexp.Atom "range"; Sexp.Atom lo; Sexp.Atom hi ] ->
       let l = literal_int ~at:lo lo and h = literal_int ~at:hi hi in
       if l > h then refuse "range" "(range %d %d): the lower bound exceeds the upper bound" l h;
       if h - l + 1 > max_generated then refuse "range" "(range %d %d): larger than the expansion bound %d" l h max_generated;
-      List.init (h - l + 1) (fun i -> [ string_of_int (l + i) ])
+      List.init (h - l + 1) string_of_int
   | Sexp.List (Sexp.Atom "set" :: items) ->
       if List.length items > max_generated then refuse "set" "(set ...): larger than the expansion bound %d" max_generated;
-      List.map
-        (function
-          | Sexp.Atom a when not (is_var a) -> [ a ]
-          | _ -> refuse "set" "(set ...): elements must be plain atoms or literals")
-        items
-  | Sexp.List [ Sexp.Atom "zip"; a; b ] ->
-      let simple d =
-        match resolve env d with
-        | Sexp.List (Sexp.Atom ("range" | "set") :: _) as r -> domain env r
-        | _ -> refuse "zip" "(zip A B): each side must be a (range ...) or a (set ...)"
-      in
-      let xs = simple a and ys = simple b in
-      if List.length xs <> List.length ys then
-        refuse "zip" "(zip A B): the two sequences have different sizes (%d and %d)" (List.length xs) (List.length ys);
-      List.map2 (fun x y -> x @ y) xs ys
-  | _ -> refuse "for" "(for VAR ITER ...): ITER must be (range LO HI), (set ...) or (zip A B)"
+      List.map (function Sexp.Atom a -> a | _ -> refuse "set" "(set ...): elements must be plain atoms or literals") items
+  | _ -> refuse "for" "a binding's domain must be (range LO HI), (set ...) or (val p) naming one"
 
 (* ---- evaluation inside a generator ---- *)
 
@@ -117,16 +105,17 @@ let kind_of_form st = function
 
 let rec kinds st form =
   match form with
-  | Sexp.List (Sexp.Atom "for" :: _ :: _ :: body) -> List.concat_map (kinds st) body
+  | Sexp.List (Sexp.Atom "for" :: _ :: body) -> List.concat_map (kinds st) body
   | f -> [ kind_of_form st f ]
 
 let rec eval st env depth ud form =
   match form with
-  | Sexp.Atom a when is_var a -> (
+  | Sexp.List [ Sexp.Atom "val"; Sexp.Atom a ] -> (
       match List.assoc_opt a env with
       | Some (Scalar v) -> Sexp.Atom v
       | Some (Dom _) -> refuse a "%s is a range or a set: it can only be iterated or passed on" a
-      | None -> refuse a "unbound loop variable %s" a)
+      | None -> refuse a "unbound variable %s" a)
+  | Sexp.List (Sexp.Atom "val" :: _) -> refuse "val" "malformed (val NAME)"
   | Sexp.Atom _ -> form
   | Sexp.List [ Sexp.Atom (("add" | "sub") as op); x; Sexp.Atom k ] ->
       let x = atom_of ~at:op (eval st env depth ud x) in
@@ -161,41 +150,46 @@ and walk_items st ~inside ~count env depth ud items =
 
 and expand_for st env depth ud form =
   match form with
-  | Sexp.List (Sexp.Atom "for" :: pattern :: iter :: body) ->
+  | Sexp.List (Sexp.Atom "for" :: Sexp.List bindings :: body) ->
       if depth + 1 > max_depth then refuse "for" "(for ...): nested deeper than %d" max_depth;
-      let vars =
-        match pattern with
-        | Sexp.Atom v -> [ v ]
-        | Sexp.List vs -> List.map (atom_of ~at:"for") vs
+      if bindings = [] then refuse "for" "(for (...) ...): at least one binding is required";
+      let bound =
+        List.map
+          (function
+            | Sexp.List [ Sexp.Atom v; it ] when v <> "" -> (v, it)
+            | _ -> refuse "for" "(for ((NAME ITER) ...) ...): each binding is a name and a domain")
+          bindings
       in
-      List.iter (fun v -> if not (is_var v) then refuse v "loop variable %s must start with $" v) vars;
+      let names = List.map fst bound in
       List.iteri
         (fun i v ->
-          if List.mem_assoc v env then refuse v "loop variable %s shadows an enclosing variable" v;
-          if List.exists (fun w -> w = v) (List.filteri (fun j _ -> j < i) vars) then refuse v "loop variable %s is repeated" v)
-        vars;
+          if List.mem_assoc v env then refuse v "variable %s shadows an enclosing variable" v;
+          if List.exists (fun w -> w = v) (List.filteri (fun j _ -> j < i) names) then refuse v "variable %s is bound twice" v)
+        names;
       (match List.sort_uniq compare (List.concat_map (kinds st) body) with
        | [ _ ] -> ()
        | _ -> refuse "for" "(for ...): a generator must splice forms of one kind, so the layout order stays well defined");
-      let tuples = domain env iter in
-      List.iter
-        (fun t -> if List.length t <> List.length vars then
-            refuse "for" "(for ...): the pattern binds %d variable(s) but the domain yields %d" (List.length vars) (List.length t))
-        tuples;
-      spend_iterations st ~at:"for" (List.length tuples);
+      let columns = List.map (fun (_, it) -> domain env it) bound in
+      let n = List.length (List.hd columns) in
+      if List.exists (fun c -> List.length c <> n) columns then
+        refuse "for" "(for ...): the bindings walk in lockstep but their domains have different sizes (%s)"
+          (String.concat ", " (List.map (fun c -> string_of_int (List.length c)) columns));
+      spend_iterations st ~at:"for" n;
       List.concat_map
-        (fun t -> walk_items st ~inside:true ~count:true (List.map2 (fun v x -> (v, Scalar x)) vars t @ env) (depth + 1) ud body)
-        tuples
-  | _ -> refuse "for" "malformed (for ...)"
+        (fun k ->
+          let env' = List.map2 (fun v col -> (v, Scalar (List.nth col k))) names columns @ env in
+          walk_items st ~inside:true ~count:true env' (depth + 1) ud body)
+        (List.init n (fun k -> k))
+  | _ -> refuse "for" "malformed (for ((NAME ITER) ...) FORM ...)"
 
 and define st = function
   | Sexp.List (Sexp.Atom "schema" :: Sexp.Atom name :: Sexp.Atom kind :: Sexp.List params :: body) ->
-      if is_var name || name = "" then refuse name "schema name %s must be a plain atom" name;
+      if name = "" then refuse name "schema name must be a plain atom";
       if List.mem_assoc name st.defs then refuse name "schema %s is defined twice" name;
       let params = List.map (atom_of ~at:name) params in
       List.iteri
         (fun i p ->
-          if not (is_var p) then refuse p "schema parameter %s must start with $" p;
+          if p = "" then refuse name "schema parameter names must be plain atoms";
           if List.exists (fun q -> q = p) (List.filteri (fun j _ -> j < i) params) then refuse p "schema parameter %s is repeated" p)
         params;
       (* the body may name only schemas defined before it, and it generates exactly one kind *)
@@ -210,7 +204,7 @@ and define st = function
        | [ k ] when k = kind -> ()
        | _ -> refuse name "schema %s declares kind %s but its body does not generate exactly that one kind" name kind);
       st.defs <- (name, { kind; params; body }) :: st.defs
-  | Sexp.List (Sexp.Atom "schema" :: _) -> refuse "schema" "malformed (schema NAME KIND ($p ...) FORM ...)"
+  | Sexp.List (Sexp.Atom "schema" :: _) -> refuse "schema" "malformed (schema NAME KIND (p ...) FORM ...)"
   | _ -> refuse "schema" "malformed (schema ...)"
 
 and expand_use st env depth ud form =
@@ -226,16 +220,15 @@ and expand_use st env depth ud form =
         refuse name "(use %s ...): %d argument(s) given, %d expected" name (List.length args) (List.length schema.params);
       let value arg =
         match arg with
-        | Sexp.Atom a when is_var a && (match List.assoc_opt a env with Some (Scalar _) -> true | _ -> false) -> (
-            match List.assoc a env with v -> v)
-        | _ ->
-        match resolve env arg with
+        | Sexp.List [ Sexp.Atom "val"; Sexp.Atom a ] -> (
+            match List.assoc_opt a env with
+            | Some v -> v
+            | None -> refuse a "unbound variable %s" a)
         | Sexp.List (Sexp.Atom ("range" | "set") :: _) as d -> ignore (domain env d); Dom d
-        | Sexp.List (Sexp.Atom "zip" :: _) -> refuse name "(use %s ...): a zip is not an argument; pass a range or a set" name
         | other -> (
             match eval st env depth ud other with
             | Sexp.Atom v -> Scalar v
-            | _ -> refuse name "(use %s ...): an argument is an atom, a range or a set" name)
+            | _ -> refuse name "(use %s ...): an argument is an atom, a (val x), a range or a set" name)
       in
       let env' = List.map2 (fun p a -> (p, value a)) schema.params args in
       (* the body names only schemas defined before it (checked at its definition), so the graph is a DAG *)

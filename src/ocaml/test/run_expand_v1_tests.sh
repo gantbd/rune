@@ -44,16 +44,24 @@ for n in (1, 2, 3, 5, 8):
     a = run(src, 'expand-schemas.machine.rune', f'{work}/sfor{n}')
     b = run(o.expand(src), 'expand-schemas.machine.rune', f'{work}/sflat{n}')
     if a[0] != 0 or a[0] != b[0] or a[1] != b[1]: bad += 1; print(f'  schemas {n}: IR differs from the oracle expansion ({a[2].strip()[:100]})', file=sys.stderr)
+# alpha invariance: renaming every binder and parameter consistently, even to words the source uses as literals, changes nothing
+for n in (2, 5):
+    a = run(f.chain(n), 'expand-chain.machine.rune', f'{work}/alpha-a{n}')
+    b = run(f.chain(n, i='cell', k='state'), 'expand-chain.machine.rune', f'{work}/alpha-b{n}')
+    if a[0] != 0 or a[0] != b[0] or a[1] != b[1]: bad += 1; print(f'  alpha chain {n}: renaming the binders changed the IR ({b[2].strip()[:100]})', file=sys.stderr)
+    a = run(f.schemas(n), 'expand-schemas.machine.rune', f'{work}/alpha-sa{n}')
+    b = run(f.schemas(n, p='left', r='state', c='edge', ks='q', frm='b', i='cell', k='a'), 'expand-schemas.machine.rune', f'{work}/alpha-sb{n}')
+    if a[0] != 0 or a[0] != b[0] or a[1] != b[1]: bad += 1; print(f'  alpha schemas {n}: renaming the binders changed the IR ({b[2].strip()[:100]})', file=sys.stderr)
 cases = [(name, make, frag, f.chain()) for name, (make, frag) in f.REFUSALS.items()] + \
         [(name, make, frag, f.schemas()) for name, (make, frag) in f.SCHEMA_REFUSALS.items()]
 for name, make, fragment, base in cases:
     src = make(base)
     assert src != base, name
     code, out, err = run(src, 'expand-chain.machine.rune' if base == f.chain() else 'expand-schemas.machine.rune', f'{work}/r-{name}')
-    after = fragment == 'AFTER'
+    after = fragment.startswith('AFTER:')
     if code != 3 or out != '': bad += 1; print(f'  {name}: Scry did not refuse (exit {code})', file=sys.stderr)
     elif not after and fragment not in err: bad += 1; print(f'  {name}: Scry refused for another reason: {err.strip()[:120]}', file=sys.stderr)
-    elif after and 'pair1' not in err: bad += 1; print(f'  {name}: expected a later refusal about the generated names: {err.strip()[:120]}', file=sys.stderr)
+    elif after and fragment[6:] not in err: bad += 1; print(f'  {name}: expected a later refusal naming {fragment[6:]}: {err.strip()[:120]}', file=sys.stderr)
     try:
         o.expand(src); refused = False
     except o.Refused: refused = True
@@ -98,15 +106,16 @@ PY
   [ "$r" != 0 ] && echo "  PASS caught: $desc" || fail "mutant survived: $desc"
 }
 mutant "range upper bound off by one" 'List.init (h - l + 1)' 'List.init (h - l)'
-mutant "zip sizes not compared" 'if List.length xs <> List.length ys then' 'if false then'
+mutant "lockstep sizes not compared" 'if List.exists (fun c -> List.length c <> n) columns then' 'if false then'
 mutant "variable shadowing admitted" 'if List.mem_assoc v env then refuse' 'if false then refuse'
 mutant "subtraction below zero admitted" 'if r < 0 || r > max_generated' 'if r > max_generated'
 mutant "nesting depth unbounded" 'depth + 1 > max_depth' 'depth + 1 > 99'
 mutant "forms bound not enforced" 'if st.generated + n > max_generated then' 'if false then'
 mutant "iteration bound not enforced" 'if st.iterations + n > max_iterations then' 'if false then'
-mutant "unbound variable passes through" '| None -> refuse a "unbound loop variable %s" a)
-  | Sexp.Atom _ -> form' '| None -> Sexp.Atom a)
-  | Sexp.Atom _ -> form'
+mutant "unbound variable passes through" '| Some (Dom _) -> refuse a "%s is a range or a set: it can only be iterated or passed on" a
+      | None -> refuse a "unbound variable %s" a)' '| Some (Dom _) -> refuse a "%s is a range or a set: it can only be iterated or passed on" a
+      | None -> Sexp.Atom a)'
+mutant "a bare atom is read as a variable" '| Sexp.Atom _ -> form' '| Sexp.Atom a -> (match List.assoc_opt a env with Some (Scalar v) -> Sexp.Atom v | _ -> form)'
 mutant "mixed-kind generator admitted" '(List.concat_map (kinds st) body) with
        | [ _ ] -> ()' '(List.concat_map (kinds st) body) |> List.filteri (fun i _ -> i = 0) with
        | [ _ ] -> ()'
