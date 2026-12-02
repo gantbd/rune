@@ -14,7 +14,7 @@ let target = "aarch64-apple-darwin-machine-kernel-v1"
 let identity = "rune.machine-kernel.v1"
 (* sha256 of fsm/rune-engrave-machine-kernel-v1.machine.rune; tests recompute it. *)
 let fsm_digest_hex =
-  "a0169b08ea912c32572fc3ed1f085f78fed1272f75dcbee53324f9828349e08c"
+  "e5367b64d9c427ca7bdd305f05c631decf04f913f11023c2e5a10523ff83ea37"
 
 
 (* The engraved program is the Actor Profile v1 attempt law over the compact answer

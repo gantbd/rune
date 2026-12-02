@@ -73,6 +73,10 @@ Implemented: `initialize`, full document sync, diagnostics, and formatting. Diag
 
 Each verb enters under the standing rule: a named need (a consumer or an editor), totality with a bound, a version, and an oracle that can fail. Both are Scry-bound and add no language construct. The Oracle (`rune oracle`) must teach both verbs when they land.
 
+### Status of `scribe`
+
+Implemented (`rune scribe`, `--check`, `-o`). The repository's own FSMs are scribed: every Scry-accepted `fsm/*.rune` is canonical except 87 listed in `src/ocaml/test/scribe_frozen.txt`, which a frozen custody chain pins by file digest or by typed-IR digest (the BCM4, byte-chunk, P10, direct-c0, finite-input and Smith chains and everything they pin). Scribing those would change digests that are meant to be immutable, and the BCM4 literal image cannot be re-pinned at all (its hard-coded signature prefix commits to the exact image bytes). `run_scribe_repo_v1_tests.sh` fails on any other non-canonical FSM and on a stale list entry. In dev, every other pin moves to the latest.
+
 ## 5. Decided, and what is still open
 
 Decided by the owner (2026-12-01): `scribe` follows gofmt and rustfmt (in place, `--check`, no knobs); the section order is a progressive-disclosure order for agent readers.

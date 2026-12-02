@@ -1,49 +1,292 @@
 (machine RuneWeavePhaseV1
-  (rosetta (intent "turn one canonical typed IR into a target-typed output by dispatching on a closed profile table, with the profile body doing the work, and bind and publish the result atomically") (values exact-identity fail-closed bounded-composition honest-capability independent-evidence) (outcomes "Weave alone consumes canonical typed IR plus an explicit profile and entry; absent a target it emits one RUNEFAB1 object and an explicit target selects its own closed profile; dispatch is a lookup in a closed table and never a decision; a profile not in the table refuses; the object equals the OCaml Weave byte for byte on every corpus input") (who "the Weave phase written as a Rune FSM") (what "the Weave dispatcher: IR plus profile in, object or language projection out") (when "after Scry has settled canonical IR and the caller names a profile and entry") (where "the Weave boundary at .rune.ir") (why "Weave is the one phase with many profiles; the dispatcher must be a closed table so that adding a profile is an admitted change and never an inference") (how "read the IR; bind the explicit request; dispatch to the profile body; encode the object; bind the lineage; publish atomically") (extent "version one is design-only. The profile body is one coarse edge refined by the selected profile FSM from the closed table: BCM4 neutral, machine-kernel-v1, domain-native-v1, machine-data-v1 (Deferred), and the Rust language targets. A body: acyclic with its rank the authored order. The OCaml Weave is the eternal oracle") (examples "a profile not in the table refuses; a Deferred profile refuses; the object bytes equal the OCaml object for a corpus IR"))
+  (rosetta
+    (intent "turn one canonical typed IR into a target-typed output by dispatching on a closed profile table, with the profile body doing the work, and bind and publish the result atomically")
+    (values exact-identity fail-closed bounded-composition honest-capability independent-evidence)
+    (outcomes "Weave alone consumes canonical typed IR plus an explicit profile and entry; absent a target it emits one RUNEFAB1 object and an explicit target selects its own closed profile; dispatch is a lookup in a closed table and never a decision; a profile not in the table refuses; the object equals the OCaml Weave byte for byte on every corpus input")
+    (who "the Weave phase written as a Rune FSM")
+    (what "the Weave dispatcher: IR plus profile in, object or language projection out")
+    (when "after Scry has settled canonical IR and the caller names a profile and entry")
+    (where "the Weave boundary at .rune.ir")
+    (why "Weave is the one phase with many profiles; the dispatcher must be a closed table so that adding a profile is an admitted change and never an inference")
+    (how "read the IR; bind the explicit request; dispatch to the profile body; encode the object; bind the lineage; publish atomically")
+    (extent "version one is design-only. The profile body is one coarse edge refined by the selected profile FSM from the closed table: BCM4 neutral, machine-kernel-v1, domain-native-v1, machine-data-v1 (Deferred), and the Rust language targets. A body: acyclic with its rank the authored order. The OCaml Weave is the eternal oracle")
+    (examples "a profile not in the table refuses; a Deferred profile refuses; the object bytes equal the OCaml object for a corpus IR"))
   (initial ir-read)
 
   (state ir-read
-    (rosetta (intent "hold canonical typed IR whose identity equals its recomputed identity") (values exact-identity) (outcomes "hold canonical typed IR whose identity equals its recomputed identity") (who "the Weave phase written as a Rune FSM") (what "hold canonical typed IR whose identity equals its recomputed identity") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "ir-read")))
-  (state request-bound
-    (rosetta (intent "hold the explicit profile, entry and optional target") (values exact-input) (outcomes "hold the explicit profile, entry and optional target") (who "the Weave phase written as a Rune FSM") (what "hold the explicit profile, entry and optional target") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "request-bound")))
-  (state profile-dispatched
-    (rosetta (intent "hold the profile body result selected from the closed profile table") (values honest-capability) (outcomes "hold the profile body result selected from the closed profile table") (who "the Weave phase written as a Rune FSM") (what "hold the profile body result selected from the closed profile table") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "profile-dispatched")))
-  (state object-encoded
-    (rosetta (intent "hold the RUNEFAB1 object bytes with the header, profile digest and payload") (values exact-identity) (outcomes "hold the RUNEFAB1 object bytes with the header, profile digest and payload") (who "the Weave phase written as a Rune FSM") (what "hold the RUNEFAB1 object bytes with the header, profile digest and payload") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "object-encoded")))
-  (state lineage-bound
-    (rosetta (intent "hold the object with the source, IR and profile identities bound and the payload digest recomputed") (values exact-identity) (outcomes "hold the object with the source, IR and profile identities bound and the payload digest recomputed") (who "the Weave phase written as a Rune FSM") (what "hold the object with the source, IR and profile identities bound and the payload digest recomputed") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "lineage-bound")))
-  (state output-published
-    (rosetta (intent "hold the output written atomically without replacement") (values exact-identity) (outcomes "hold the output written atomically without replacement") (who "the Weave phase written as a Rune FSM") (what "hold the output written atomically without replacement") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "output-published")))
-  (state held
-    (rosetta (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals") (values fail-closed) (outcomes "typed refusal record with RED USE and golden signals") (who "first detector") (what "HOLD terminal") (when "any guard fails") (where "current boundary") (why "no fallback") (how "closed refusal taxonomy") (extent "one terminal") (examples "unsupported construct")))
+    (rosetta
+      (intent "hold canonical typed IR whose identity equals its recomputed identity")
+      (values exact-identity)
+      (outcomes "hold canonical typed IR whose identity equals its recomputed identity")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold canonical typed IR whose identity equals its recomputed identity")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "ir-read")))
 
-  (edge (from ir-read) (to request-bound)
-    (rosetta (intent "bind the explicit request") (values exact-identity fail-closed) (outcomes "bind the explicit request") (who "the Weave phase written as a Rune FSM") (what "bind the explicit request") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "ir-read to request-bound"))
+  (state request-bound
+    (rosetta
+      (intent "hold the explicit profile, entry and optional target")
+      (values exact-input)
+      (outcomes "hold the explicit profile, entry and optional target")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold the explicit profile, entry and optional target")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "request-bound")))
+
+  (state profile-dispatched
+    (rosetta
+      (intent "hold the profile body result selected from the closed profile table")
+      (values honest-capability)
+      (outcomes "hold the profile body result selected from the closed profile table")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold the profile body result selected from the closed profile table")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "profile-dispatched")))
+
+  (state object-encoded
+    (rosetta
+      (intent "hold the RUNEFAB1 object bytes with the header, profile digest and payload")
+      (values exact-identity)
+      (outcomes "hold the RUNEFAB1 object bytes with the header, profile digest and payload")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold the RUNEFAB1 object bytes with the header, profile digest and payload")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "object-encoded")))
+
+  (state lineage-bound
+    (rosetta
+      (intent "hold the object with the source, IR and profile identities bound and the payload digest recomputed")
+      (values exact-identity)
+      (outcomes "hold the object with the source, IR and profile identities bound and the payload digest recomputed")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold the object with the source, IR and profile identities bound and the payload digest recomputed")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "lineage-bound")))
+
+  (state output-published
+    (rosetta
+      (intent "hold the output written atomically without replacement")
+      (values exact-identity)
+      (outcomes "hold the output written atomically without replacement")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold the output written atomically without replacement")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "output-published")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from ir-read)
+    (to request-bound)
+
+    (rosetta
+      (intent "bind the explicit request")
+      (values exact-identity fail-closed)
+      (outcomes "bind the explicit request")
+      (who "the Weave phase written as a Rune FSM")
+      (what "bind the explicit request")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "ir-read to request-bound"))
     (precondition "the profile and entry are explicit and never inferred; an absent target selects the neutral object; a named target selects its own closed profile"))
-  (edge (from request-bound) (to profile-dispatched)
-    (rosetta (intent "dispatch on the closed profile table") (values exact-identity fail-closed) (outcomes "dispatch on the closed profile table") (who "the Weave phase written as a Rune FSM") (what "dispatch on the closed profile table") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "request-bound to profile-dispatched"))
+
+  (edge
+    (from request-bound)
+    (to profile-dispatched)
+
+    (rosetta
+      (intent "dispatch on the closed profile table")
+      (values exact-identity fail-closed)
+      (outcomes "dispatch on the closed profile table")
+      (who "the Weave phase written as a Rune FSM")
+      (what "dispatch on the closed profile table")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "request-bound to profile-dispatched"))
     (precondition "the profile is one entry of the closed table and its status is Implemented; dispatch is a lookup; the selected profile FSM settles with a result; a Held or Deferred profile refuses"))
-  (edge (from profile-dispatched) (to object-encoded)
-    (rosetta (intent "encode the object") (values exact-identity fail-closed) (outcomes "encode the object") (who "the Weave phase written as a Rune FSM") (what "encode the object") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "profile-dispatched to object-encoded"))
+
+  (edge
+    (from profile-dispatched)
+    (to object-encoded)
+
+    (rosetta
+      (intent "encode the object")
+      (values exact-identity fail-closed)
+      (outcomes "encode the object")
+      (who "the Weave phase written as a Rune FSM")
+      (what "encode the object")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "profile-dispatched to object-encoded"))
     (precondition "the header is the magic, version, profile identifier and digest, payload kind, and name; the payload comes from the profile body; the encoding equals the OCaml encoder byte for byte"))
-  (edge (from object-encoded) (to lineage-bound)
-    (rosetta (intent "bind the lineage") (values exact-identity fail-closed) (outcomes "bind the lineage") (who "the Weave phase written as a Rune FSM") (what "bind the lineage") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "object-encoded to lineage-bound"))
+
+  (edge
+    (from object-encoded)
+    (to lineage-bound)
+
+    (rosetta
+      (intent "bind the lineage")
+      (values exact-identity fail-closed)
+      (outcomes "bind the lineage")
+      (who "the Weave phase written as a Rune FSM")
+      (what "bind the lineage")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "object-encoded to lineage-bound"))
     (precondition "the source and IR identities are bound; the payload digest is computed by RuneSha256V1 and equals shasum"))
-  (edge (from lineage-bound) (to output-published)
-    (rosetta (intent "publish atomically") (values exact-identity fail-closed) (outcomes "publish atomically") (who "the Weave phase written as a Rune FSM") (what "publish atomically") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "lineage-bound to output-published"))
+
+  (edge
+    (from lineage-bound)
+    (to output-published)
+
+    (rosetta
+      (intent "publish atomically")
+      (values exact-identity fail-closed)
+      (outcomes "publish atomically")
+      (who "the Weave phase written as a Rune FSM")
+      (what "publish atomically")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "lineage-bound to output-published"))
     (precondition "the output is written without replacement; an existing output is reused only on exact byte equality; a conflict refuses"))
-  (edge (from ir-read) (to held)
-    (rosetta (intent "hold IR that is not canonical") (values fail-closed) (outcomes "typed refusal") (who "the Weave phase written as a Rune FSM") (what "hold IR that is not canonical") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from ir-read)
+    (to held)
+
+    (rosetta
+      (intent "hold IR that is not canonical")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold IR that is not canonical")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the IR does not equal its recomputed identity or is not canonical typed IR"))
-  (edge (from request-bound) (to held)
-    (rosetta (intent "hold a profile that is not in the table") (values fail-closed) (outcomes "typed refusal") (who "the Weave phase written as a Rune FSM") (what "hold a profile that is not in the table") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from request-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a profile that is not in the table")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold a profile that is not in the table")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the profile or entry is absent, inferred, or not in the closed table, or its status is Held or Deferred"))
-  (edge (from profile-dispatched) (to held)
-    (rosetta (intent "hold a profile refusal") (values fail-closed) (outcomes "typed refusal") (who "the Weave phase written as a Rune FSM") (what "hold a profile refusal") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from profile-dispatched)
+    (to held)
+
+    (rosetta
+      (intent "hold a profile refusal")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold a profile refusal")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the selected profile FSM settled at held; its typed refusal is the first refusal"))
-  (edge (from object-encoded) (to held)
-    (rosetta (intent "hold an encoding difference") (values fail-closed) (outcomes "typed refusal") (who "the Weave phase written as a Rune FSM") (what "hold an encoding difference") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from object-encoded)
+    (to held)
+
+    (rosetta
+      (intent "hold an encoding difference")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold an encoding difference")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the object bytes differ from the OCaml encoder"))
-  (edge (from lineage-bound) (to held)
-    (rosetta (intent "hold a publication conflict") (values fail-closed) (outcomes "typed refusal") (who "the Weave phase written as a Rune FSM") (what "hold a publication conflict") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from lineage-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a publication conflict")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave phase written as a Rune FSM")
+      (what "hold a publication conflict")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "an existing output differs from the recomputed bytes or cannot be written atomically")))

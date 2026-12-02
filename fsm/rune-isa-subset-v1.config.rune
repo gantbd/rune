@@ -1,22 +1,37 @@
 (config rune-isa-subset-v1
   (codec
     (version 1)
-    (maturity (what "design-only data; no x86-64 encoder exists; the a64 side names functions that exist today in aarch64.ml and the x86-64 side names assembler forms the later encoder must reproduce byte for byte"))
-    (closure (rationale "an operation is an isa-neutral need of the step law lowering; the subset of an isa is closed: an instruction form outside this table is refused and never emitted"))
-    (coverage-law (rationale "every operation has at least one form in every isa row of the target table that is implemented or first in order; a missing form refuses MissingLoweringImplementation for that isa"))
-    (oracle-law (rationale "the system assembler is a test oracle only and never runs during emission; an x86-64 form is admitted when its sample assembles under the system assembler and disassembles to the stated mnemonic"))
-    (no-extras (rationale "no form may touch memory except through a base register plus a constant displacement or through the instruction pointer for constants; no floating point; no vector; no privileged instruction")))
+
+    (maturity
+      (what "design-only data; no x86-64 encoder exists; the a64 side names functions that exist today in aarch64.ml and the x86-64 side names assembler forms the later encoder must reproduce byte for byte"))
+
+    (closure
+      (rationale "an operation is an isa-neutral need of the step law lowering; the subset of an isa is closed: an instruction form outside this table is refused and never emitted"))
+
+    (coverage-law
+      (rationale "every operation has at least one form in every isa row of the target table that is implemented or first in order; a missing form refuses MissingLoweringImplementation for that isa"))
+
+    (oracle-law
+      (rationale "the system assembler is a test oracle only and never runs during emission; an x86-64 form is admitted when its sample assembles under the system assembler and disassembles to the stated mnemonic"))
+
+    (no-extras
+      (rationale "no form may touch memory except through a base register plus a constant displacement or through the instruction pointer for constants; no floating point; no vector; no privileged instruction")))
+
   (operations
     (operation add-imm (what "register plus constant"))
     (operation add-reg (what "register plus register"))
     (operation and-reg (what "bitwise and of two registers or a register and a constant"))
     (operation byte-swap (what "reverse the bytes of a register"))
     (operation call-import (what "call one declared abi primitive through its table slot"))
-    (operation compare (what "compare two registers or a register and a constant and set the flags"))
+
+    (operation compare
+      (what "compare two registers or a register and a constant and set the flags"))
     (operation exit-trap (what "stop the program on an unreachable path"))
     (operation jump-cond (what "branch on a flag condition to a label"))
     (operation jump-uncond (what "branch to a label"))
-    (operation load-const-addr (what "address of constant bytes relative to the program counter"))
+
+    (operation load-const-addr
+      (what "address of constant bytes relative to the program counter"))
     (operation load-u16 (what "load an unsigned halfword from base plus displacement"))
     (operation load-u64 (what "load a doubleword from base plus displacement"))
     (operation load-u8 (what "load an unsigned byte from base plus displacement"))
@@ -31,6 +46,7 @@
     (operation store-u8 (what "store a byte to base plus displacement"))
     (operation sub-imm (what "register minus constant"))
     (operation xor-reg (what "bitwise exclusive or of two registers")))
+
   (isa a64
     (form add-imm (function add_imm))
     (form add-reg (function add_reg_lsl))
@@ -56,6 +72,7 @@
     (form store-u8 (function sturb))
     (form sub-imm (function sub_imm))
     (form xor-reg (function eor_reg)))
+
   (isa x86-64
     (form add-imm (sample "addq $8, %rax") (mnemonic addq))
     (form add-reg (sample "addq %rcx, %rax") (mnemonic addq))

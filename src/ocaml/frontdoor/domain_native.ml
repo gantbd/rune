@@ -549,9 +549,9 @@ let image ~domain ~object_sha ~fsm_digest =
 (* sha256 of fsm/rune-weave-domain-native-v1.machine.rune and of
    fsm/rune-engrave-domain-native-v1.machine.rune; tests recompute both. *)
 let profile_digest_hex =
-  "3a970013305d45724df8bafa8fbbca517cd290ce68690cba475010bbc2314174"
+  "5e42e5a56e5617a3e3cb5d419decf564bfd8de49c9b7c17017579de4e88f9ca6"
 let engrave_digest_hex =
-  "43c359f3ae6a7617de1e092ca8307ffa9060ad8bf64582625eade55013e66759"
+  "810a50d7b4ab022c58f28efc995abd567f314c83799079ec3cf6000cecf4d09f"
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 let engrave_digest = Weave_core.digest_of_hex engrave_digest_hex
 

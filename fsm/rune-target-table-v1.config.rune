@@ -1,57 +1,93 @@
 (config rune-target-table-v1
   (codec
     (version 1)
-    (maturity (what "design-only data; Engrave consults no table until a successor admits it, and today's three aarch64 Mach-O target names are the only implemented rows"))
+
+    (maturity
+      (what "design-only data; Engrave consults no table until a successor admits it, and today's three aarch64 Mach-O target names are the only implemented rows"))
     (entry-order (rationale "isas containers abis and targets each ascend strictly by name"))
-    (naming (rationale "an engrave target name is the target triple followed by a dash and a profile name; the triple is the key of this table"))
-    (composition (rationale "a target is exactly one isa one container one abi; the isa layer turns the sealed step law into instructions and the container layer wraps those bytes; neither layer reads the machine tables for meaning"))
-    (admission (rationale "a target is admitted only when readiness is implemented and a differential receipt exists; a designed target refuses MissingTargetImplementation and an unknown triple refuses UnknownEngraveTarget; no target is ever emulated by another"))
-    (neutral-law (rationale "the object is neutral; a target may add an image and nothing else; for every object instance answer stream and chunking the reply bytes of the image equal the reply bytes of Invoke and of the reference VM")))
+
+    (naming
+      (rationale "an engrave target name is the target triple followed by a dash and a profile name; the triple is the key of this table"))
+
+    (composition
+      (rationale "a target is exactly one isa one container one abi; the isa layer turns the sealed step law into instructions and the container layer wraps those bytes; neither layer reads the machine tables for meaning"))
+
+    (admission
+      (rationale "a target is admitted only when readiness is implemented and a differential receipt exists; a designed target refuses MissingTargetImplementation and an unknown triple refuses UnknownEngraveTarget; no target is ever emulated by another"))
+
+    (neutral-law
+      (rationale "the object is neutral; a target may add an image and nothing else; for every object instance answer stream and chunking the reply bytes of the image equal the reply bytes of Invoke and of the reference VM")))
+
   (isas
     (isa a64
       (what "64-bit Arm; fixed 4-byte instructions; the only isa with an implemented encoder"))
-    (isa x86-64
-      (what "64-bit x86; variable-length instructions; encoder not yet written")))
+    (isa x86-64 (what "64-bit x86; variable-length instructions; encoder not yet written")))
+
   (containers
-    (container elf
-      (what "ELF64 executable; static; no loader dependencies; unsigned"))
+    (container elf (what "ELF64 executable; static; no loader dependencies; unsigned"))
+
     (container mach-o
       (what "Mach-O 64 executable; code signature required by the host on arm64"))
+
     (container pe
       (what "PE32+ executable; needs an import table because there is no stable syscall ABI")))
+
   (abis
     (abi darwin-libsystem
       (what "Darwin has no stable raw syscall ABI; the image imports read write and exit from libSystem through the dynamic loader bind stream and reads the request on fd 0 and writes the reply on fd 1"))
+
     (abi linux-syscall
       (what "Linux syscalls with a stable number space per isa; read on fd 0 and write on fd 1 and exit_group"))
+
     (abi win32-import
       (what "kernel32 ReadFile WriteFile and ExitProcess reached through an import table")))
+
   (targets
     (target aarch64-apple-darwin
-      (isa a64) (container mach-o) (abi darwin-libsystem) (signing ad-hoc-required)
+      (isa a64)
+      (container mach-o)
+      (abi darwin-libsystem)
+      (signing ad-hoc-required)
       (readiness implemented)
       (profiles machine-kernel-v1 bcm4-literal-v1 domain-native-v1)
       (grounds-in (receipt test-engrave-machine-kernel)))
+
     (target aarch64-unknown-linux
-      (isa a64) (container elf) (abi linux-syscall) (signing none)
+      (isa a64)
+      (container elf)
+      (abi linux-syscall)
+      (signing none)
       (readiness designed)
       (profiles machine-kernel-v1)
       (grounds-in))
+
     (target x86-64-apple-darwin
-      (isa x86-64) (container mach-o) (abi darwin-libsystem) (signing ad-hoc-required)
+      (isa x86-64)
+      (container mach-o)
+      (abi darwin-libsystem)
+      (signing ad-hoc-required)
       (readiness designed)
       (profiles machine-kernel-v1)
       (grounds-in))
+
     (target x86-64-pc-windows
-      (isa x86-64) (container pe) (abi win32-import) (signing none)
+      (isa x86-64)
+      (container pe)
+      (abi win32-import)
+      (signing none)
       (readiness designed)
       (profiles machine-kernel-v1)
       (grounds-in))
+
     (target x86-64-unknown-linux
-      (isa x86-64) (container elf) (abi linux-syscall) (signing none)
+      (isa x86-64)
+      (container elf)
+      (abi linux-syscall)
+      (signing none)
       (readiness designed)
       (profiles machine-kernel-v1)
       (grounds-in)))
+
   (order
     (first x86-64-unknown-linux
       (why "it needs the least machinery to run and check: no signing, a stable syscall ABI, runs in any container, and it exercises both the new isa layer and the new container layer at once"))))

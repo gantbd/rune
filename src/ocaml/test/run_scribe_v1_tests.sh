@@ -35,8 +35,8 @@ PY
 
 # 2. behaviour
 d="$tmp/b"; mkdir "$d"
-cp "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$d/a.machine.rune"
-cp "$root/fsm/rune-target-table-v1.config.rune" "$d/b.config.rune"
+python3 "$here/uglify.py" "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$d/a.machine.rune"
+python3 "$here/uglify.py" "$root/fsm/rune-target-table-v1.config.rune" "$d/b.config.rune"
 printf '(machine broken ; a comment\n)\n' >"$d/bad.machine.rune"
 before=$(sha "$d/a.machine.rune")
 "$rune" scribe --check "$d/a.machine.rune" >"$tmp/list" 2>/dev/null && fail "--check passed a non-canonical file"
@@ -47,12 +47,12 @@ grep -qF "$d/a.machine.rune" "$tmp/list" || fail "--check did not list the file"
 "$rune" scribe --check "$d/a.machine.rune" >/dev/null 2>&1 || fail "--check after in-place"
 a1=$(sha "$d/a.machine.rune"); "$rune" scribe "$d/a.machine.rune" 2>/dev/null; [ "$(sha "$d/a.machine.rune")" = "$a1" ] || fail "second in-place run changed the file"
 # all or nothing: a good file and a refused file leave both untouched
-cp "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$d/c.machine.rune"; c0=$(sha "$d/c.machine.rune"); bad0=$(sha "$d/bad.machine.rune")
+python3 "$here/uglify.py" "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$d/c.machine.rune"; c0=$(sha "$d/c.machine.rune"); bad0=$(sha "$d/bad.machine.rune")
 if "$rune" scribe "$d/c.machine.rune" "$d/bad.machine.rune" >/dev/null 2>"$tmp/err"; then fail "a refused file did not fail the run"; fi
 [ "$(sha "$d/c.machine.rune")" = "$c0" ] && [ "$(sha "$d/bad.machine.rune")" = "$bad0" ] || fail "all-or-nothing: a file changed although another was refused"
 grep -q 'bad.machine.rune' "$tmp/err" || fail "the refusal does not name the file"
 # a directory means every .rune under it, sorted; the comment file refuses the whole run
-rm "$d/bad.machine.rune"; cp "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$d/c.machine.rune"
+rm "$d/bad.machine.rune"; python3 "$here/uglify.py" "$root/fsm/rune-engrave-target-layers-v1.machine.rune" "$d/c.machine.rune"
 "$rune" scribe "$d" 2>/dev/null || fail "directory run"
 "$rune" scribe --check "$d" >/dev/null 2>&1 || fail "directory not canonical after the run"
 # -o never replaces a different file, and reuses an identical one
@@ -66,7 +66,8 @@ echo "  behaviour: --check lists and writes nothing, in-place is a fixed point, 
 # 3. golden layout
 : >"$tmp/now"
 for f in fsm/rune-engrave-target-layers-v1.machine.rune fsm/rune-target-table-v1.config.rune fsm/rune-oracle-core-v7.grounding.rune; do
-  name=$(basename "$f"); cp "$root/$f" "$tmp/g-$name"; "$rune" scribe -o "$tmp/g-out-$name" "$tmp/g-$name" 2>/dev/null || fail "golden scribe $name"
+  name=$(basename "$f"); python3 "$here/uglify.py" "$root/$f" "$tmp/g-$name"; "$rune" scribe -o "$tmp/g-out-$name" "$tmp/g-$name" 2>/dev/null || fail "golden scribe $name"
+  cmp -s "$tmp/g-out-$name" "$root/$f" || fail "scribe of the scrambled $name is not the canonical file in the repository"
   echo "$name $(sha "$tmp/g-out-$name")" >>"$tmp/now"
 done
 if [ "${GOLDEN_WRITE:-0}" = 1 ]; then cp "$tmp/now" "$golden"; echo "wrote $golden"; exit 0; fi
@@ -85,7 +86,7 @@ for i, f in enumerate(['fsm/rune-engrave-target-layers-v1.machine.rune', 'fsm/ru
 PY
   now=$tmp/mnow; : >"$now"
   for f in fsm/rune-engrave-target-layers-v1.machine.rune fsm/rune-target-table-v1.config.rune fsm/rune-oracle-core-v7.grounding.rune; do
-    n=$(basename "$f"); cp "$root/$f" "$tmp/m-$n"; "$rune" scribe -o "$tmp/m-out-$n" "$tmp/m-$n" 2>/dev/null || return 1; rm -f "$tmp/m-$n"
+    n=$(basename "$f"); python3 "$here/uglify.py" "$root/$f" "$tmp/m-$n"; "$rune" scribe -o "$tmp/m-out-$n" "$tmp/m-$n" 2>/dev/null || return 1; rm -f "$tmp/m-$n"
     echo "$n $(sha "$tmp/m-out-$n")" >>"$now"; rm -f "$tmp/m-out-$n"
   done
   cmp -s "$now" "$golden"

@@ -96,7 +96,8 @@ def behaviour_check(rune, root, work):
     assert dg[0]['range']['start'] == {'line': 0, 'character': 26}, dg[0]['range']
     assert c.change(uri, good, 3)['diagnostics'] == [], 'a repaired document must clear'
     # formatting serves the document as last changed, not as first opened
-    other_path = os.path.join(root, 'fsm', 'rune-sha256-v1.machine.rune'); other = open(other_path, encoding='utf-8').read()
+    import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import uglify
+    other = uglify.uglify(open(os.path.join(root, 'fsm', 'rune-sha256-v1.machine.rune'), encoding='utf-8').read())
     assert c.change(uri, other, 4)['diagnostics'] == []
     want_path = os.path.join(d, 'want.machine.rune'); open(os.path.join(d, 'other.machine.rune'), 'w', encoding='utf-8').write(other)
     assert subprocess.run([rune, 'scribe', '-o', want_path, os.path.join(d, 'other.machine.rune')], capture_output=True).returncode == 0

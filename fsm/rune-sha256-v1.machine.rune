@@ -1,49 +1,292 @@
 (machine RuneSha256V1
-  (rosetta (intent "compute the SHA-256 digest of one bounded message as a fold of a block compression over a bounded list of blocks, so that every identity in the toolchain can be computed without OCaml or Rust") (values exact-identity fail-closed bounded-composition calculable-halting independent-evidence) (outcomes "the digest equals shasum, the OCaml implementation and the published vectors for every length; the number of blocks is fixed by the length and the fold is an ordered chain indexed by block, so halting is bounded by the capacity; the length in bits fits the 64 bit field") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "the message level of SHA-256: padding, the fold over blocks, and the digest") (when "whenever Rune needs a digest of bytes") (where "the identity layer shared by Scry, Weave, Invoke and Engrave") (why "every identity in the lineage is a SHA-256 digest, so the first data component must be the one every other component depends on") (how "bound the length; pad to whole blocks; load the initial hash; fold the block compression over the block list; emit the 32 byte digest") (extent "version one is design-only. The block loop is a fold over a bounded list whose index is the rank; the compression of one block is the refinement body RuneSha256CompressV1. A body: acyclic with its rank the authored order. See req/machine-data-fsm-design.md") (examples "the empty message gives e3b0c442...; lengths 55, 56, 63, 64 and 65 pad to one or two blocks as the standard requires; a message longer than the capacity refuses MessageTooLong"))
+  (rosetta
+    (intent "compute the SHA-256 digest of one bounded message as a fold of a block compression over a bounded list of blocks, so that every identity in the toolchain can be computed without OCaml or Rust")
+    (values exact-identity fail-closed bounded-composition calculable-halting independent-evidence)
+    (outcomes "the digest equals shasum, the OCaml implementation and the published vectors for every length; the number of blocks is fixed by the length and the fold is an ordered chain indexed by block, so halting is bounded by the capacity; the length in bits fits the 64 bit field")
+    (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+    (what "the message level of SHA-256: padding, the fold over blocks, and the digest")
+    (when "whenever Rune needs a digest of bytes")
+    (where "the identity layer shared by Scry, Weave, Invoke and Engrave")
+    (why "every identity in the lineage is a SHA-256 digest, so the first data component must be the one every other component depends on")
+    (how "bound the length; pad to whole blocks; load the initial hash; fold the block compression over the block list; emit the 32 byte digest")
+    (extent "version one is design-only. The block loop is a fold over a bounded list whose index is the rank; the compression of one block is the refinement body RuneSha256CompressV1. A body: acyclic with its rank the authored order. See req/machine-data-fsm-design.md")
+    (examples "the empty message gives e3b0c442...; lengths 55, 56, 63, 64 and 65 pad to one or two blocks as the standard requires; a message longer than the capacity refuses MessageTooLong"))
   (initial message-received)
 
   (state message-received
-    (rosetta (intent "hold one message of bytes") (values exact-input) (outcomes "hold one message of bytes") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold one message of bytes") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "message-received")))
-  (state length-bounded
-    (rosetta (intent "hold a message whose length is within the capacity and whose bit length fits 64 bits") (values bounded-composition) (outcomes "hold a message whose length is within the capacity and whose bit length fits 64 bits") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold a message whose length is within the capacity and whose bit length fits 64 bits") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "length-bounded")))
-  (state message-padded
-    (rosetta (intent "hold the message padded by one 0x80 byte, zero bytes, and the 64 bit big-endian bit length to a whole number of 64 byte blocks") (values exact-identity) (outcomes "hold the message padded by one 0x80 byte, zero bytes, and the 64 bit big-endian bit length to a whole number of 64 byte blocks") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold the message padded by one 0x80 byte, zero bytes, and the 64 bit big-endian bit length to a whole number of 64 byte blocks") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "message-padded")))
-  (state hash-initialized
-    (rosetta (intent "hold the eight initial 32 bit hash words of the standard") (values exact-identity) (outcomes "hold the eight initial 32 bit hash words of the standard") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold the eight initial 32 bit hash words of the standard") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "hash-initialized")))
-  (state blocks-folded
-    (rosetta (intent "hold the hash words after the block compression has been applied once per block in order") (values bounded-composition) (outcomes "hold the hash words after the block compression has been applied once per block in order") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold the hash words after the block compression has been applied once per block in order") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "blocks-folded")))
-  (state digest-emitted
-    (rosetta (intent "hold the 32 byte digest, the eight hash words in big-endian order") (values exact-identity) (outcomes "hold the 32 byte digest, the eight hash words in big-endian order") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold the 32 byte digest, the eight hash words in big-endian order") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "digest-emitted")))
-  (state held
-    (rosetta (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals") (values fail-closed) (outcomes "typed refusal record with RED USE and golden signals") (who "first detector") (what "HOLD terminal") (when "any guard fails") (where "current boundary") (why "no fallback") (how "closed refusal taxonomy") (extent "one terminal") (examples "unsupported construct")))
+    (rosetta
+      (intent "hold one message of bytes")
+      (values exact-input)
+      (outcomes "hold one message of bytes")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold one message of bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "message-received")))
 
-  (edge (from message-received) (to length-bounded)
-    (rosetta (intent "bound the length") (values exact-identity fail-closed) (outcomes "bound the length") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "bound the length") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "message-received to length-bounded"))
+  (state length-bounded
+    (rosetta
+      (intent "hold a message whose length is within the capacity and whose bit length fits 64 bits")
+      (values bounded-composition)
+      (outcomes "hold a message whose length is within the capacity and whose bit length fits 64 bits")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold a message whose length is within the capacity and whose bit length fits 64 bits")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "length-bounded")))
+
+  (state message-padded
+    (rosetta
+      (intent "hold the message padded by one 0x80 byte, zero bytes, and the 64 bit big-endian bit length to a whole number of 64 byte blocks")
+      (values exact-identity)
+      (outcomes "hold the message padded by one 0x80 byte, zero bytes, and the 64 bit big-endian bit length to a whole number of 64 byte blocks")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold the message padded by one 0x80 byte, zero bytes, and the 64 bit big-endian bit length to a whole number of 64 byte blocks")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "message-padded")))
+
+  (state hash-initialized
+    (rosetta
+      (intent "hold the eight initial 32 bit hash words of the standard")
+      (values exact-identity)
+      (outcomes "hold the eight initial 32 bit hash words of the standard")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold the eight initial 32 bit hash words of the standard")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hash-initialized")))
+
+  (state blocks-folded
+    (rosetta
+      (intent "hold the hash words after the block compression has been applied once per block in order")
+      (values bounded-composition)
+      (outcomes "hold the hash words after the block compression has been applied once per block in order")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold the hash words after the block compression has been applied once per block in order")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "blocks-folded")))
+
+  (state digest-emitted
+    (rosetta
+      (intent "hold the 32 byte digest, the eight hash words in big-endian order")
+      (values exact-identity)
+      (outcomes "hold the 32 byte digest, the eight hash words in big-endian order")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold the 32 byte digest, the eight hash words in big-endian order")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "digest-emitted")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from message-received)
+    (to length-bounded)
+
+    (rosetta
+      (intent "bound the length")
+      (values exact-identity fail-closed)
+      (outcomes "bound the length")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "bound the length")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "message-received to length-bounded"))
     (precondition "the byte length does not exceed the capacity; eight times the length fits an unsigned 64 bit value; the number of blocks is computed from the length"))
-  (edge (from length-bounded) (to message-padded)
-    (rosetta (intent "pad the message") (values exact-identity fail-closed) (outcomes "pad the message") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "pad the message") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "length-bounded to message-padded"))
+
+  (edge
+    (from length-bounded)
+    (to message-padded)
+
+    (rosetta
+      (intent "pad the message")
+      (values exact-identity fail-closed)
+      (outcomes "pad the message")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "pad the message")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "length-bounded to message-padded"))
     (precondition "append 0x80, then zero bytes until the length is 56 modulo 64, then the bit length as eight big-endian bytes; the padded length is a multiple of 64; lengths 55 and 56 and 63 and 64 and 65 pad to the standard number of blocks"))
-  (edge (from message-padded) (to hash-initialized)
-    (rosetta (intent "load the initial hash") (values exact-identity fail-closed) (outcomes "load the initial hash") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "load the initial hash") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "message-padded to hash-initialized"))
+
+  (edge
+    (from message-padded)
+    (to hash-initialized)
+
+    (rosetta
+      (intent "load the initial hash")
+      (values exact-identity fail-closed)
+      (outcomes "load the initial hash")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "load the initial hash")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "message-padded to hash-initialized"))
     (precondition "the eight words are the standard constants derived from the square roots of the first eight primes"))
-  (edge (from hash-initialized) (to blocks-folded)
-    (rosetta (intent "fold the compression over the blocks") (values exact-identity fail-closed) (outcomes "fold the compression over the blocks") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "fold the compression over the blocks") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "hash-initialized to blocks-folded"))
+
+  (edge
+    (from hash-initialized)
+    (to blocks-folded)
+
+    (rosetta
+      (intent "fold the compression over the blocks")
+      (values exact-identity fail-closed)
+      (outcomes "fold the compression over the blocks")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "fold the compression over the blocks")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "hash-initialized to blocks-folded"))
     (precondition "for each block index in order the body RuneSha256CompressV1 maps the hash words and the block to the next hash words; the fold is an ordered chain over the block index, bounded by floor((capacity + 8) / 64) + 1 blocks, which is the standard padded block count for the longest message"))
-  (edge (from blocks-folded) (to digest-emitted)
-    (rosetta (intent "emit the digest") (values exact-identity fail-closed) (outcomes "emit the digest") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "emit the digest") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "blocks-folded to digest-emitted"))
+
+  (edge
+    (from blocks-folded)
+    (to digest-emitted)
+
+    (rosetta
+      (intent "emit the digest")
+      (values exact-identity fail-closed)
+      (outcomes "emit the digest")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "emit the digest")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "blocks-folded to digest-emitted"))
     (precondition "the eight hash words are written big-endian as 32 bytes; the digest equals shasum and the OCaml implementation"))
-  (edge (from message-received) (to held)
-    (rosetta (intent "hold a message above the capacity") (values fail-closed) (outcomes "typed refusal") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold a message above the capacity") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from message-received)
+    (to held)
+
+    (rosetta
+      (intent "hold a message above the capacity")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold a message above the capacity")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the length exceeds the capacity (MessageTooLong) or the bit length does not fit 64 bits"))
-  (edge (from length-bounded) (to held)
-    (rosetta (intent "hold padding that is not standard") (values fail-closed) (outcomes "typed refusal") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold padding that is not standard") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from length-bounded)
+    (to held)
+
+    (rosetta
+      (intent "hold padding that is not standard")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold padding that is not standard")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the padded length is not a multiple of 64 or the length field differs from eight times the length"))
-  (edge (from message-padded) (to held)
-    (rosetta (intent "hold initial constants that differ") (values fail-closed) (outcomes "typed refusal") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold initial constants that differ") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from message-padded)
+    (to held)
+
+    (rosetta
+      (intent "hold initial constants that differ")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold initial constants that differ")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a constant differs from the standard value"))
-  (edge (from hash-initialized) (to held)
-    (rosetta (intent "hold a compression that differs") (values fail-closed) (outcomes "typed refusal") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold a compression that differs") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from hash-initialized)
+    (to held)
+
+    (rosetta
+      (intent "hold a compression that differs")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold a compression that differs")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a block compression differs from the independent oracle on any block"))
-  (edge (from blocks-folded) (to held)
-    (rosetta (intent "hold a digest that differs") (values fail-closed) (outcomes "typed refusal") (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs") (what "hold a digest that differs") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from blocks-folded)
+    (to held)
+
+    (rosetta
+      (intent "hold a digest that differs")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the SHA-256 digest component of the Rune toolchain written as Rune FSMs")
+      (what "hold a digest that differs")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the digest differs from shasum, the OCaml implementation or a published vector")))

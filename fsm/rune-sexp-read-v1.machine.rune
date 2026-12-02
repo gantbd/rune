@@ -1,57 +1,342 @@
 (machine RuneSexpReadV1
-  (rosetta (intent "read one canonical Rune source into a bounded tree with a bounded nesting stack, deciding every refusal before any later phase sees a byte") (values exact-identity fail-closed bounded-composition calculable-halting) (outcomes "the same bytes always yield the same tree or the same first refusal; recursion is replaced by iteration over a bounded stack node so a nesting deeper than the declared bound is a typed refusal known before the run; the tree lives in a bounded arena; the reader equals the OCaml reader on every corpus input and refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "the Rune reader that Scry uses to turn bytes into a tree") (when "after Scry has the source bytes and before any form is checked") (where "the Scry boundary at .rune source") (why "self-compilation needs a parser, and a parser needs a stack; a bounded stack node keeps it finite so that halting stays calculable") (how "bound the input; lex tokens; track nesting on a bounded stack; check balance and a single top-level form; build the tree in a bounded arena; publish the tree") (extent "version one is design-only. The stack is a bounded-seq node of depth D and the tree is a bounded arena of M nodes; both bounds are chosen constants that the bootstrap must satisfy for the toolchain's own source. The OCaml reader is the differential oracle. A body: acyclic with its rank the authored order. See req/machine-data-surface-v1.md and req/machine-data-fsm-design.md") (examples "an input of exactly the capacity reads; one byte more refuses InputTooLong; nesting of depth D reads and depth D plus one refuses DepthExceeded; an unterminated string refuses"))
+  (rosetta
+    (intent "read one canonical Rune source into a bounded tree with a bounded nesting stack, deciding every refusal before any later phase sees a byte")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "the same bytes always yield the same tree or the same first refusal; recursion is replaced by iteration over a bounded stack node so a nesting deeper than the declared bound is a typed refusal known before the run; the tree lives in a bounded arena; the reader equals the OCaml reader on every corpus input and refusal")
+    (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+    (what "the Rune reader that Scry uses to turn bytes into a tree")
+    (when "after Scry has the source bytes and before any form is checked")
+    (where "the Scry boundary at .rune source")
+    (why "self-compilation needs a parser, and a parser needs a stack; a bounded stack node keeps it finite so that halting stays calculable")
+    (how "bound the input; lex tokens; track nesting on a bounded stack; check balance and a single top-level form; build the tree in a bounded arena; publish the tree")
+    (extent "version one is design-only. The stack is a bounded-seq node of depth D and the tree is a bounded arena of M nodes; both bounds are chosen constants that the bootstrap must satisfy for the toolchain's own source. The OCaml reader is the differential oracle. A body: acyclic with its rank the authored order. See req/machine-data-surface-v1.md and req/machine-data-fsm-design.md")
+    (examples "an input of exactly the capacity reads; one byte more refuses InputTooLong; nesting of depth D reads and depth D plus one refuses DepthExceeded; an unterminated string refuses"))
   (initial input-received)
 
   (state input-received
-    (rosetta (intent "hold the source bytes the reader was given") (values exact-input) (outcomes "hold the source bytes the reader was given") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold the source bytes the reader was given") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "input-received")))
-  (state input-bounded
-    (rosetta (intent "hold bytes whose length is within the input capacity and whose every byte is in the reader alphabet") (values bounded-composition) (outcomes "hold bytes whose length is within the input capacity and whose every byte is in the reader alphabet") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold bytes whose length is within the input capacity and whose every byte is in the reader alphabet") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "input-bounded")))
-  (state tokens-lexed
-    (rosetta (intent "hold the token sequence of parentheses, atoms, strings with their escapes, and skipped comments and whitespace") (values exact-identity) (outcomes "hold the token sequence of parentheses, atoms, strings with their escapes, and skipped comments and whitespace") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold the token sequence of parentheses, atoms, strings with their escapes, and skipped comments and whitespace") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "tokens-lexed")))
-  (state nesting-tracked
-    (rosetta (intent "hold the tokens after nesting is tracked on the bounded stack node and never exceeds its depth") (values calculable-halting) (outcomes "hold the tokens after nesting is tracked on the bounded stack node and never exceeds its depth") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold the tokens after nesting is tracked on the bounded stack node and never exceeds its depth") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "nesting-tracked")))
-  (state balance-proved
-    (rosetta (intent "hold a token sequence in which every open is closed and there is exactly one top-level form") (values exact-identity) (outcomes "hold a token sequence in which every open is closed and there is exactly one top-level form") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold a token sequence in which every open is closed and there is exactly one top-level form") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "balance-proved")))
-  (state tree-built
-    (rosetta (intent "hold the tree built in the bounded arena as cons structure with atoms at the leaves") (values bounded-composition) (outcomes "hold the tree built in the bounded arena as cons structure with atoms at the leaves") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold the tree built in the bounded arena as cons structure with atoms at the leaves") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "tree-built")))
-  (state tree-published
-    (rosetta (intent "hold the settled tree handed to the next Scry check") (values exact-identity) (outcomes "hold the settled tree handed to the next Scry check") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold the settled tree handed to the next Scry check") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "tree-published")))
-  (state held
-    (rosetta (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals") (values fail-closed) (outcomes "typed refusal record with RED USE and golden signals") (who "first detector") (what "HOLD terminal") (when "any guard fails") (where "current boundary") (why "no fallback") (how "closed refusal taxonomy") (extent "one terminal") (examples "unsupported construct")))
+    (rosetta
+      (intent "hold the source bytes the reader was given")
+      (values exact-input)
+      (outcomes "hold the source bytes the reader was given")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold the source bytes the reader was given")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "input-received")))
 
-  (edge (from input-received) (to input-bounded)
-    (rosetta (intent "bound the input") (values exact-identity fail-closed) (outcomes "bound the input") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "bound the input") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "input-received to input-bounded"))
+  (state input-bounded
+    (rosetta
+      (intent "hold bytes whose length is within the input capacity and whose every byte is in the reader alphabet")
+      (values bounded-composition)
+      (outcomes "hold bytes whose length is within the input capacity and whose every byte is in the reader alphabet")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold bytes whose length is within the input capacity and whose every byte is in the reader alphabet")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "input-bounded")))
+
+  (state tokens-lexed
+    (rosetta
+      (intent "hold the token sequence of parentheses, atoms, strings with their escapes, and skipped comments and whitespace")
+      (values exact-identity)
+      (outcomes "hold the token sequence of parentheses, atoms, strings with their escapes, and skipped comments and whitespace")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold the token sequence of parentheses, atoms, strings with their escapes, and skipped comments and whitespace")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "tokens-lexed")))
+
+  (state nesting-tracked
+    (rosetta
+      (intent "hold the tokens after nesting is tracked on the bounded stack node and never exceeds its depth")
+      (values calculable-halting)
+      (outcomes "hold the tokens after nesting is tracked on the bounded stack node and never exceeds its depth")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold the tokens after nesting is tracked on the bounded stack node and never exceeds its depth")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "nesting-tracked")))
+
+  (state balance-proved
+    (rosetta
+      (intent "hold a token sequence in which every open is closed and there is exactly one top-level form")
+      (values exact-identity)
+      (outcomes "hold a token sequence in which every open is closed and there is exactly one top-level form")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold a token sequence in which every open is closed and there is exactly one top-level form")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "balance-proved")))
+
+  (state tree-built
+    (rosetta
+      (intent "hold the tree built in the bounded arena as cons structure with atoms at the leaves")
+      (values bounded-composition)
+      (outcomes "hold the tree built in the bounded arena as cons structure with atoms at the leaves")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold the tree built in the bounded arena as cons structure with atoms at the leaves")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "tree-built")))
+
+  (state tree-published
+    (rosetta
+      (intent "hold the settled tree handed to the next Scry check")
+      (values exact-identity)
+      (outcomes "hold the settled tree handed to the next Scry check")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold the settled tree handed to the next Scry check")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "tree-published")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from input-received)
+    (to input-bounded)
+
+    (rosetta
+      (intent "bound the input")
+      (values exact-identity fail-closed)
+      (outcomes "bound the input")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "bound the input")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "input-received to input-bounded"))
     (precondition "the length does not exceed the input capacity of 2 MiB, the Scry stage 0 limit; every byte is in the alphabet the Scry reader admits; the capacity is listed in the certificate"))
-  (edge (from input-bounded) (to tokens-lexed)
-    (rosetta (intent "lex the tokens") (values exact-identity fail-closed) (outcomes "lex the tokens") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "lex the tokens") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "input-bounded to tokens-lexed"))
+
+  (edge
+    (from input-bounded)
+    (to tokens-lexed)
+
+    (rosetta
+      (intent "lex the tokens")
+      (values exact-identity fail-closed)
+      (outcomes "lex the tokens")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "lex the tokens")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "input-bounded to tokens-lexed"))
     (precondition "every token is one of open, close, atom, string or a skipped comment or whitespace; a string closes before the end of input; every escape is one the reader admits; the token count is at most the input length"))
-  (edge (from tokens-lexed) (to nesting-tracked)
-    (rosetta (intent "track nesting on the bounded stack") (values exact-identity fail-closed) (outcomes "track nesting on the bounded stack") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "track nesting on the bounded stack") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "tokens-lexed to nesting-tracked"))
+
+  (edge
+    (from tokens-lexed)
+    (to nesting-tracked)
+
+    (rosetta
+      (intent "track nesting on the bounded stack")
+      (values exact-identity fail-closed)
+      (outcomes "track nesting on the bounded stack")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "track nesting on the bounded stack")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "tokens-lexed to nesting-tracked"))
     (precondition "an open pushes and a close pops one level of the stack node; the depth never exceeds the declared maximum of 32, the nesting bound Scry enforces today; a close with an empty stack refuses; the loop runs once per token, so its bound is the token count"))
-  (edge (from nesting-tracked) (to balance-proved)
-    (rosetta (intent "prove balance and a single top-level form") (values exact-identity fail-closed) (outcomes "prove balance and a single top-level form") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "prove balance and a single top-level form") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "nesting-tracked to balance-proved"))
+
+  (edge
+    (from nesting-tracked)
+    (to balance-proved)
+
+    (rosetta
+      (intent "prove balance and a single top-level form")
+      (values exact-identity fail-closed)
+      (outcomes "prove balance and a single top-level form")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "prove balance and a single top-level form")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "nesting-tracked to balance-proved"))
     (precondition "the stack is empty at the end; exactly one top-level form is present, as the single-form reader requires"))
-  (edge (from balance-proved) (to tree-built)
-    (rosetta (intent "build the tree in the bounded arena") (values exact-identity fail-closed) (outcomes "build the tree in the bounded arena") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "build the tree in the bounded arena") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "balance-proved to tree-built"))
+
+  (edge
+    (from balance-proved)
+    (to tree-built)
+
+    (rosetta
+      (intent "build the tree in the bounded arena")
+      (values exact-identity fail-closed)
+      (outcomes "build the tree in the bounded arena")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "build the tree in the bounded arena")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "balance-proved to tree-built"))
     (precondition "each open allocates one cons node from the arena; the node count does not exceed the arena capacity; atoms are leaves; the tree is acyclic by construction"))
-  (edge (from tree-built) (to tree-published)
-    (rosetta (intent "publish the tree") (values exact-identity fail-closed) (outcomes "publish the tree") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "publish the tree") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "tree-built to tree-published"))
+
+  (edge
+    (from tree-built)
+    (to tree-published)
+
+    (rosetta
+      (intent "publish the tree")
+      (values exact-identity fail-closed)
+      (outcomes "publish the tree")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "publish the tree")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "tree-built to tree-published"))
     (precondition "the tree equals the OCaml reader on this input; the tree is handed on and nothing else is retained"))
-  (edge (from input-received) (to held)
-    (rosetta (intent "hold an input that is too long or has an unadmitted byte") (values fail-closed) (outcomes "typed refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold an input that is too long or has an unadmitted byte") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from input-received)
+    (to held)
+
+    (rosetta
+      (intent "hold an input that is too long or has an unadmitted byte")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold an input that is too long or has an unadmitted byte")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the length exceeds the capacity (InputTooLong) or a byte is outside the reader alphabet"))
-  (edge (from input-bounded) (to held)
-    (rosetta (intent "hold an unterminated string or a bad escape") (values fail-closed) (outcomes "typed refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold an unterminated string or a bad escape") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from input-bounded)
+    (to held)
+
+    (rosetta
+      (intent "hold an unterminated string or a bad escape")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold an unterminated string or a bad escape")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a string is not closed before the end of input or an escape is not admitted"))
-  (edge (from tokens-lexed) (to held)
-    (rosetta (intent "hold a nesting deeper than the bound or an unmatched close") (values fail-closed) (outcomes "typed refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold a nesting deeper than the bound or an unmatched close") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from tokens-lexed)
+    (to held)
+
+    (rosetta
+      (intent "hold a nesting deeper than the bound or an unmatched close")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold a nesting deeper than the bound or an unmatched close")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the depth would exceed the maximum (DepthExceeded) or a close arrives with an empty stack"))
-  (edge (from nesting-tracked) (to held)
-    (rosetta (intent "hold an unbalanced or multi-form input") (values fail-closed) (outcomes "typed refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold an unbalanced or multi-form input") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from nesting-tracked)
+    (to held)
+
+    (rosetta
+      (intent "hold an unbalanced or multi-form input")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold an unbalanced or multi-form input")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the stack is not empty at the end, or there are zero or several top-level forms"))
-  (edge (from balance-proved) (to held)
-    (rosetta (intent "hold a tree larger than the arena") (values fail-closed) (outcomes "typed refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold a tree larger than the arena") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from balance-proved)
+    (to held)
+
+    (rosetta
+      (intent "hold a tree larger than the arena")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold a tree larger than the arena")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the node count would exceed the arena capacity (ArenaExhausted)"))
-  (edge (from tree-built) (to held)
-    (rosetta (intent "hold a tree that differs from the OCaml reader") (values fail-closed) (outcomes "typed refusal") (who "the s-expression reader of the Rune toolchain written as a Rune FSM") (what "hold a tree that differs from the OCaml reader") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from tree-built)
+    (to held)
+
+    (rosetta
+      (intent "hold a tree that differs from the OCaml reader")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the s-expression reader of the Rune toolchain written as a Rune FSM")
+      (what "hold a tree that differs from the OCaml reader")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the tree differs from the differential oracle on this input")))

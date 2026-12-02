@@ -1,73 +1,442 @@
 (machine RuneRefinementCheckV1
-  (rosetta (intent "decide, never infer, that one refinement is well-founded, ranked, exit-exact and read-only, and seal its bound and effects") (values exact-identity fail-closed calculable-halting independent-evidence) (outcomes "every property is decided on the finite table by reachability and partition refinement; a cycle without a rank is refused; an exit with no coarse edge or a coarse edge with no realizing path is refused; no edge writes through a view; the work bound is the longest path and the effects are the join over the paths") (who "the refinement check of the machine-data-v1 Weave profile") (what "the body that refines the edge product-bound to refinements-checked of RuneWeaveMachineDataV1") (when "after the product state is bound and before guards are classified") (where "the Weave boundary, refinement check") (why "a facade is lossy by design, so soundness must be decided exactly, and a one-sided simulation would be a weaker authoritative projection") (how "admit the body; prove the refinement relation acyclic; check the rank; check exit coverage; check realizing paths; prove no write through; bind the quotient digest; seal the bound") (extent "version one is design-only. A refinement body: acyclic, with its rank the authored state order. Exits are the terminal states refinement-sealed and held. See req/machine-data-profile-v1.md section 3") (examples "a body with a cycle and no rank refuses; an undeclared exit refuses; a vacuous coarse edge refuses"))
+  (rosetta
+    (intent "decide, never infer, that one refinement is well-founded, ranked, exit-exact and read-only, and seal its bound and effects")
+    (values exact-identity fail-closed calculable-halting independent-evidence)
+    (outcomes "every property is decided on the finite table by reachability and partition refinement; a cycle without a rank is refused; an exit with no coarse edge or a coarse edge with no realizing path is refused; no edge writes through a view; the work bound is the longest path and the effects are the join over the paths")
+    (who "the refinement check of the machine-data-v1 Weave profile")
+    (what "the body that refines the edge product-bound to refinements-checked of RuneWeaveMachineDataV1")
+    (when "after the product state is bound and before guards are classified")
+    (where "the Weave boundary, refinement check")
+    (why "a facade is lossy by design, so soundness must be decided exactly, and a one-sided simulation would be a weaker authoritative projection")
+    (how "admit the body; prove the refinement relation acyclic; check the rank; check exit coverage; check realizing paths; prove no write through; bind the quotient digest; seal the bound")
+    (extent "version one is design-only. A refinement body: acyclic, with its rank the authored state order. Exits are the terminal states refinement-sealed and held. See req/machine-data-profile-v1.md section 3")
+    (examples "a body with a cycle and no rank refuses; an undeclared exit refuses; a vacuous coarse edge refuses"))
   (initial body-received)
 
   (state body-received
-    (rosetta (intent "hold one refinement declaration naming a body, an entry, an exit partition and a rank order") (values exact-input) (outcomes "hold one refinement declaration naming a body, an entry, an exit partition and a rank order") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold one refinement declaration naming a body, an entry, an exit partition and a rank order") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "body-received")))
-  (state body-admitted
-    (rosetta (intent "hold the body after it is shown to be an earlier machine that does not contain the node it refines") (values exact-identity) (outcomes "hold the body after it is shown to be an earlier machine that does not contain the node it refines") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the body after it is shown to be an earlier machine that does not contain the node it refines") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "body-admitted")))
-  (state well-founded
-    (rosetta (intent "hold the refinement relation proved a DAG in which no node re-opens an ancestor") (values calculable-halting) (outcomes "hold the refinement relation proved a DAG in which no node re-opens an ancestor") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the refinement relation proved a DAG in which no node re-opens an ancestor") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "well-founded")))
-  (state ranked
-    (rosetta (intent "hold the body proved ranked: every edge goes to a strictly later state of the rank order") (values calculable-halting) (outcomes "hold the body proved ranked: every edge goes to a strictly later state of the rank order") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the body proved ranked: every edge goes to a strictly later state of the rank order") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "ranked")))
-  (state exits-covered
-    (rosetta (intent "hold the body after every path from the entry is shown to reach a declared exit and every exit to map to a declared coarse edge") (values independent-evidence) (outcomes "hold the body after every path from the entry is shown to reach a declared exit and every exit to map to a declared coarse edge") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the body after every path from the entry is shown to reach a declared exit and every exit to map to a declared coarse edge") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "exits-covered")))
-  (state edges-realized
-    (rosetta (intent "hold the refinement after every coarse edge is shown to have at least one realizing path") (values independent-evidence) (outcomes "hold the refinement after every coarse edge is shown to have at least one realizing path") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the refinement after every coarse edge is shown to have at least one realizing path") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "edges-realized")))
-  (state read-only-proved
-    (rosetta (intent "hold the refinement after no edge is shown to write through the view") (values exact-identity) (outcomes "hold the refinement after no edge is shown to write through the view") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the refinement after no edge is shown to write through the view") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "read-only-proved")))
-  (state quotient-bound
-    (rosetta (intent "hold the view quotient digest bound to the refinement") (values exact-identity) (outcomes "hold the view quotient digest bound to the refinement") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the view quotient digest bound to the refinement") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "quotient-bound")))
-  (state refinement-sealed
-    (rosetta (intent "hold the sealed work bound, effect join and exit partition for the certificate") (values calculable-halting) (outcomes "hold the sealed work bound, effect join and exit partition for the certificate") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold the sealed work bound, effect join and exit partition for the certificate") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "refinement-sealed")))
-  (state held
-    (rosetta (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals") (values fail-closed) (outcomes "typed refusal record with RED USE and golden signals") (who "first detector") (what "HOLD terminal") (when "any guard fails") (where "current boundary") (why "no fallback") (how "closed refusal taxonomy") (extent "one terminal") (examples "unsupported construct")))
+    (rosetta
+      (intent "hold one refinement declaration naming a body, an entry, an exit partition and a rank order")
+      (values exact-input)
+      (outcomes "hold one refinement declaration naming a body, an entry, an exit partition and a rank order")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold one refinement declaration naming a body, an entry, an exit partition and a rank order")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "body-received")))
 
-  (edge (from body-received) (to body-admitted)
-    (rosetta (intent "admit the body") (values exact-identity fail-closed) (outcomes "admit the body") (who "the refinement check of the machine-data-v1 Weave profile") (what "admit the body") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "body-received to body-admitted"))
+  (state body-admitted
+    (rosetta
+      (intent "hold the body after it is shown to be an earlier machine that does not contain the node it refines")
+      (values exact-identity)
+      (outcomes "hold the body after it is shown to be an earlier machine that does not contain the node it refines")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the body after it is shown to be an earlier machine that does not contain the node it refines")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "body-admitted")))
+
+  (state well-founded
+    (rosetta
+      (intent "hold the refinement relation proved a DAG in which no node re-opens an ancestor")
+      (values calculable-halting)
+      (outcomes "hold the refinement relation proved a DAG in which no node re-opens an ancestor")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the refinement relation proved a DAG in which no node re-opens an ancestor")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "well-founded")))
+
+  (state ranked
+    (rosetta
+      (intent "hold the body proved ranked: every edge goes to a strictly later state of the rank order")
+      (values calculable-halting)
+      (outcomes "hold the body proved ranked: every edge goes to a strictly later state of the rank order")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the body proved ranked: every edge goes to a strictly later state of the rank order")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "ranked")))
+
+  (state exits-covered
+    (rosetta
+      (intent "hold the body after every path from the entry is shown to reach a declared exit and every exit to map to a declared coarse edge")
+      (values independent-evidence)
+      (outcomes "hold the body after every path from the entry is shown to reach a declared exit and every exit to map to a declared coarse edge")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the body after every path from the entry is shown to reach a declared exit and every exit to map to a declared coarse edge")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "exits-covered")))
+
+  (state edges-realized
+    (rosetta
+      (intent "hold the refinement after every coarse edge is shown to have at least one realizing path")
+      (values independent-evidence)
+      (outcomes "hold the refinement after every coarse edge is shown to have at least one realizing path")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the refinement after every coarse edge is shown to have at least one realizing path")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "edges-realized")))
+
+  (state read-only-proved
+    (rosetta
+      (intent "hold the refinement after no edge is shown to write through the view")
+      (values exact-identity)
+      (outcomes "hold the refinement after no edge is shown to write through the view")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the refinement after no edge is shown to write through the view")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "read-only-proved")))
+
+  (state quotient-bound
+    (rosetta
+      (intent "hold the view quotient digest bound to the refinement")
+      (values exact-identity)
+      (outcomes "hold the view quotient digest bound to the refinement")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the view quotient digest bound to the refinement")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "quotient-bound")))
+
+  (state refinement-sealed
+    (rosetta
+      (intent "hold the sealed work bound, effect join and exit partition for the certificate")
+      (values calculable-halting)
+      (outcomes "hold the sealed work bound, effect join and exit partition for the certificate")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold the sealed work bound, effect join and exit partition for the certificate")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "refinement-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from body-received)
+    (to body-admitted)
+
+    (rosetta
+      (intent "admit the body")
+      (values exact-identity fail-closed)
+      (outcomes "admit the body")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "admit the body")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "body-received to body-admitted"))
     (precondition "the body names a machine defined earlier in the file or in an admitted earlier file; the body does not contain the node it refines; the entry is a state of the body"))
-  (edge (from body-admitted) (to well-founded)
-    (rosetta (intent "prove the refinement relation acyclic") (values exact-identity fail-closed) (outcomes "prove the refinement relation acyclic") (who "the refinement check of the machine-data-v1 Weave profile") (what "prove the refinement relation acyclic") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "body-admitted to well-founded"))
+
+  (edge
+    (from body-admitted)
+    (to well-founded)
+
+    (rosetta
+      (intent "prove the refinement relation acyclic")
+      (values exact-identity fail-closed)
+      (outcomes "prove the refinement relation acyclic")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "prove the refinement relation acyclic")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "body-admitted to well-founded"))
     (precondition "the refinement relation over nodes is a DAG decided by depth first search; no node re-opens an ancestor"))
-  (edge (from well-founded) (to ranked)
-    (rosetta (intent "check the rank on every edge") (values exact-identity fail-closed) (outcomes "check the rank on every edge") (who "the refinement check of the machine-data-v1 Weave profile") (what "check the rank on every edge") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "well-founded to ranked"))
+
+  (edge
+    (from well-founded)
+    (to ranked)
+
+    (rosetta
+      (intent "check the rank on every edge")
+      (values exact-identity fail-closed)
+      (outcomes "check the rank on every edge")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "check the rank on every edge")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "well-founded to ranked"))
     (precondition "the rank order lists every state of the body once; every edge of the body goes to a state strictly later in the order; a loop is only a bounded for over a counter and appears as an ordered chain"))
-  (edge (from ranked) (to exits-covered)
-    (rosetta (intent "decide exit coverage by reachability") (values exact-identity fail-closed) (outcomes "decide exit coverage by reachability") (who "the refinement check of the machine-data-v1 Weave profile") (what "decide exit coverage by reachability") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "ranked to exits-covered"))
+
+  (edge
+    (from ranked)
+    (to exits-covered)
+
+    (rosetta
+      (intent "decide exit coverage by reachability")
+      (values exact-identity fail-closed)
+      (outcomes "decide exit coverage by reachability")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "decide exit coverage by reachability")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "ranked to exits-covered"))
     (precondition "every path from the entry reaches a declared exit; every terminal state of the body is declared as an exit; every exit maps to a declared coarse edge"))
-  (edge (from exits-covered) (to edges-realized)
-    (rosetta (intent "decide that no coarse edge is vacuous") (values exact-identity fail-closed) (outcomes "decide that no coarse edge is vacuous") (who "the refinement check of the machine-data-v1 Weave profile") (what "decide that no coarse edge is vacuous") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "exits-covered to edges-realized"))
+
+  (edge
+    (from exits-covered)
+    (to edges-realized)
+
+    (rosetta
+      (intent "decide that no coarse edge is vacuous")
+      (values exact-identity fail-closed)
+      (outcomes "decide that no coarse edge is vacuous")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "decide that no coarse edge is vacuous")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "exits-covered to edges-realized"))
     (precondition "every declared coarse edge has at least one path from the entry to an exit that maps to it; partition refinement agrees with an independent checker"))
-  (edge (from edges-realized) (to read-only-proved)
-    (rosetta (intent "prove the view is read only") (values exact-identity fail-closed) (outcomes "prove the view is read only") (who "the refinement check of the machine-data-v1 Weave profile") (what "prove the view is read only") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "edges-realized to read-only-proved"))
+
+  (edge
+    (from edges-realized)
+    (to read-only-proved)
+
+    (rosetta
+      (intent "prove the view is read only")
+      (values exact-identity fail-closed)
+      (outcomes "prove the view is read only")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "prove the view is read only")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "edges-realized to read-only-proved"))
     (precondition "no edge of the parent names a body state as its destination and no assignment crosses the boundary; a write through the view is an unknown form"))
-  (edge (from read-only-proved) (to quotient-bound)
-    (rosetta (intent "bind the quotient digest") (values exact-identity fail-closed) (outcomes "bind the quotient digest") (who "the refinement check of the machine-data-v1 Weave profile") (what "bind the quotient digest") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "read-only-proved to quotient-bound"))
+
+  (edge
+    (from read-only-proved)
+    (to quotient-bound)
+
+    (rosetta
+      (intent "bind the quotient digest")
+      (values exact-identity fail-closed)
+      (outcomes "bind the quotient digest")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "bind the quotient digest")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "read-only-proved to quotient-bound"))
     (precondition "the quotient of body states onto coarse edges is canonically encoded and its digest is bound to the refinement identity"))
-  (edge (from quotient-bound) (to refinement-sealed)
-    (rosetta (intent "seal the bound and effects") (values exact-identity fail-closed) (outcomes "seal the bound and effects") (who "the refinement check of the machine-data-v1 Weave profile") (what "seal the bound and effects") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "quotient-bound to refinement-sealed"))
+
+  (edge
+    (from quotient-bound)
+    (to refinement-sealed)
+
+    (rosetta
+      (intent "seal the bound and effects")
+      (values exact-identity fail-closed)
+      (outcomes "seal the bound and effects")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "seal the bound and effects")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "quotient-bound to refinement-sealed"))
     (precondition "the work bound is the longest path with sequence adding and choice taking the maximum; the effect set is the join over all paths; the exit partition is recorded; ceilings fold down by meet"))
-  (edge (from body-received) (to held)
-    (rosetta (intent "hold a body that is unknown or contains its own node") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold a body that is unknown or contains its own node") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from body-received)
+    (to held)
+
+    (rosetta
+      (intent "hold a body that is unknown or contains its own node")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold a body that is unknown or contains its own node")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the body is not an admitted earlier machine, contains the node it refines, or the entry is not a state of it"))
-  (edge (from body-admitted) (to held)
-    (rosetta (intent "hold a cyclic refinement relation") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold a cyclic refinement relation") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from body-admitted)
+    (to held)
+
+    (rosetta
+      (intent "hold a cyclic refinement relation")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold a cyclic refinement relation")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a node re-opens an ancestor in the refinement relation"))
-  (edge (from well-founded) (to held)
-    (rosetta (intent "hold a body without a strict rank") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold a body without a strict rank") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from well-founded)
+    (to held)
+
+    (rosetta
+      (intent "hold a body without a strict rank")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold a body without a strict rank")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "an edge goes to the same or an earlier state of the rank order, or a state is missing from it"))
-  (edge (from ranked) (to held)
-    (rosetta (intent "hold a body with an unreachable or undeclared exit") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold a body with an unreachable or undeclared exit") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from ranked)
+    (to held)
+
+    (rosetta
+      (intent "hold a body with an unreachable or undeclared exit")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold a body with an unreachable or undeclared exit")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a path misses every exit, a terminal state is not a declared exit, or an exit maps to no coarse edge"))
-  (edge (from exits-covered) (to held)
-    (rosetta (intent "hold a vacuous coarse edge") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold a vacuous coarse edge") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from exits-covered)
+    (to held)
+
+    (rosetta
+      (intent "hold a vacuous coarse edge")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold a vacuous coarse edge")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a declared coarse edge has no realizing path"))
-  (edge (from edges-realized) (to held)
-    (rosetta (intent "hold a write through a view") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold a write through a view") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from edges-realized)
+    (to held)
+
+    (rosetta
+      (intent "hold a write through a view")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold a write through a view")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "an edge names a body state as destination or an assignment crosses the boundary"))
-  (edge (from read-only-proved) (to held)
-    (rosetta (intent "hold an unbound quotient") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold an unbound quotient") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from read-only-proved)
+    (to held)
+
+    (rosetta
+      (intent "hold an unbound quotient")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold an unbound quotient")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the quotient cannot be canonically encoded or its digest is not bound"))
-  (edge (from quotient-bound) (to held)
-    (rosetta (intent "hold an unsealable bound") (values fail-closed) (outcomes "typed refusal") (who "the refinement check of the machine-data-v1 Weave profile") (what "hold an unsealable bound") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from quotient-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold an unsealable bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the refinement check of the machine-data-v1 Weave profile")
+      (what "hold an unsealable bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the longest path or the effect join cannot be computed within the admitted bound")))

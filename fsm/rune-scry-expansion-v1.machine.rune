@@ -1,65 +1,392 @@
 (machine RuneScryExpansionV1
-  (rosetta (intent "expand every generator and schema of one source into ordinary canonical IR, so that later phases never see a generator") (values exact-identity fail-closed bounded-composition calculable-halting) (outcomes "the same source always yields byte-identical IR; expansion is a pure total function over closed finite sets; the expansion size is computed and bounded before any form is expanded; every refusal is a typed Scry refusal naming the first failure; the IR carries no new field and the source identity is the only provenance") (who "the Scry expansion phase of the machine-data surface") (what "the expansion body of Scry for range, set, zip, for, add, sub, name, text, schema and use") (when "after Scry has read one source and before canonical IR is built") (where "the Scry boundary at .rune source") (why "a node family of 256 states cannot be written by hand, and the Lisp lesson is a generator over the same constructor, not a second language") (how "admit only the closed generator vocabulary; close every range and set; compute the bound; expand structurally; check hygiene and names; canonicalize; publish atomically") (extent "version one is design-only. A refinement body of the Scry phase: acyclic, with its rank the authored state order. See req/machine-data-surface-v1.md") (examples "a for over range 0 to 255 expands to 256 states; a zip of unequal sizes refuses; a schema that uses a later schema refuses"))
+  (rosetta
+    (intent "expand every generator and schema of one source into ordinary canonical IR, so that later phases never see a generator")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "the same source always yields byte-identical IR; expansion is a pure total function over closed finite sets; the expansion size is computed and bounded before any form is expanded; every refusal is a typed Scry refusal naming the first failure; the IR carries no new field and the source identity is the only provenance")
+    (who "the Scry expansion phase of the machine-data surface")
+    (what "the expansion body of Scry for range, set, zip, for, add, sub, name, text, schema and use")
+    (when "after Scry has read one source and before canonical IR is built")
+    (where "the Scry boundary at .rune source")
+    (why "a node family of 256 states cannot be written by hand, and the Lisp lesson is a generator over the same constructor, not a second language")
+    (how "admit only the closed generator vocabulary; close every range and set; compute the bound; expand structurally; check hygiene and names; canonicalize; publish atomically")
+    (extent "version one is design-only. A refinement body of the Scry phase: acyclic, with its rank the authored state order. See req/machine-data-surface-v1.md")
+    (examples "a for over range 0 to 255 expands to 256 states; a zip of unequal sizes refuses; a schema that uses a later schema refuses"))
   (initial source-received)
 
   (state source-received
-    (rosetta (intent "hold one source whose bytes Scry has read and whose forms may include generators") (values exact-input) (outcomes "hold one source whose bytes Scry has read and whose forms may include generators") (who "the Scry expansion phase of the machine-data surface") (what "hold one source whose bytes Scry has read and whose forms may include generators") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "source-received")))
-  (state forms-admitted
-    (rosetta (intent "hold the source after every form is checked against the closed generator vocabulary") (values exact-identity) (outcomes "hold the source after every form is checked against the closed generator vocabulary") (who "the Scry expansion phase of the machine-data surface") (what "hold the source after every form is checked against the closed generator vocabulary") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "forms-admitted")))
-  (state ranges-closed
-    (rosetta (intent "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired") (values bounded-composition) (outcomes "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired") (who "the Scry expansion phase of the machine-data surface") (what "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "ranges-closed")))
-  (state bound-computed
-    (rosetta (intent "hold the computed expansion size, nesting depth and schema use depth, each within its admitted bound, with every use naming only an earlier schema") (values calculable-halting) (outcomes "hold the computed expansion size, nesting depth and schema use depth, each within its admitted bound, with every use naming only an earlier schema") (who "the Scry expansion phase of the machine-data surface") (what "hold the computed expansion size, nesting depth and schema use depth, each within its admitted bound, with every use naming only an earlier schema") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "bound-computed")))
-  (state expanded
-    (rosetta (intent "hold the structurally expanded graph with every variable substituted and every index kept within its declared range") (values bounded-composition) (outcomes "hold the structurally expanded graph with every variable substituted and every index kept within its declared range") (who "the Scry expansion phase of the machine-data surface") (what "hold the structurally expanded graph with every variable substituted and every index kept within its declared range") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "expanded")))
-  (state names-checked
-    (rosetta (intent "hold the expanded graph after every generated name is a legal identifier and no name, edge or event collides") (values exact-identity) (outcomes "hold the expanded graph after every generated name is a legal identifier and no name, edge or event collides") (who "the Scry expansion phase of the machine-data surface") (what "hold the expanded graph after every generated name is a legal identifier and no name, edge or event collides") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "names-checked")))
-  (state ir-canonical
-    (rosetta (intent "hold canonical typed IR carrying no new field, whose lineage is the source identity") (values exact-identity) (outcomes "hold canonical typed IR carrying no new field, whose lineage is the source identity") (who "the Scry expansion phase of the machine-data surface") (what "hold canonical typed IR carrying no new field, whose lineage is the source identity") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "ir-canonical")))
-  (state ir-published
-    (rosetta (intent "hold the settled IR written atomically without replacement") (values exact-identity) (outcomes "hold the settled IR written atomically without replacement") (who "the Scry expansion phase of the machine-data surface") (what "hold the settled IR written atomically without replacement") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "ir-published")))
-  (state held
-    (rosetta (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals") (values fail-closed) (outcomes "typed refusal record with RED USE and golden signals") (who "first detector") (what "HOLD terminal") (when "any guard fails") (where "current boundary") (why "no fallback") (how "closed refusal taxonomy") (extent "one terminal") (examples "unsupported construct")))
+    (rosetta
+      (intent "hold one source whose bytes Scry has read and whose forms may include generators")
+      (values exact-input)
+      (outcomes "hold one source whose bytes Scry has read and whose forms may include generators")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold one source whose bytes Scry has read and whose forms may include generators")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "source-received")))
 
-  (edge (from source-received) (to forms-admitted)
-    (rosetta (intent "admit only the closed generator vocabulary") (values exact-identity fail-closed) (outcomes "admit only the closed generator vocabulary") (who "the Scry expansion phase of the machine-data surface") (what "admit only the closed generator vocabulary") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "source-received to forms-admitted"))
+  (state forms-admitted
+    (rosetta
+      (intent "hold the source after every form is checked against the closed generator vocabulary")
+      (values exact-identity)
+      (outcomes "hold the source after every form is checked against the closed generator vocabulary")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold the source after every form is checked against the closed generator vocabulary")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "forms-admitted")))
+
+  (state ranges-closed
+    (rosetta
+      (intent "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired")
+      (values bounded-composition)
+      (outcomes "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "ranges-closed")))
+
+  (state bound-computed
+    (rosetta
+      (intent "hold the computed expansion size, nesting depth and schema use depth, each within its admitted bound, with every use naming only an earlier schema")
+      (values calculable-halting)
+      (outcomes "hold the computed expansion size, nesting depth and schema use depth, each within its admitted bound, with every use naming only an earlier schema")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold the computed expansion size, nesting depth and schema use depth, each within its admitted bound, with every use naming only an earlier schema")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bound-computed")))
+
+  (state expanded
+    (rosetta
+      (intent "hold the structurally expanded graph with every variable substituted and every index kept within its declared range")
+      (values bounded-composition)
+      (outcomes "hold the structurally expanded graph with every variable substituted and every index kept within its declared range")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold the structurally expanded graph with every variable substituted and every index kept within its declared range")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "expanded")))
+
+  (state names-checked
+    (rosetta
+      (intent "hold the expanded graph after every generated name is a legal identifier and no name, edge or event collides")
+      (values exact-identity)
+      (outcomes "hold the expanded graph after every generated name is a legal identifier and no name, edge or event collides")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold the expanded graph after every generated name is a legal identifier and no name, edge or event collides")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "names-checked")))
+
+  (state ir-canonical
+    (rosetta
+      (intent "hold canonical typed IR carrying no new field, whose lineage is the source identity")
+      (values exact-identity)
+      (outcomes "hold canonical typed IR carrying no new field, whose lineage is the source identity")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold canonical typed IR carrying no new field, whose lineage is the source identity")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "ir-canonical")))
+
+  (state ir-published
+    (rosetta
+      (intent "hold the settled IR written atomically without replacement")
+      (values exact-identity)
+      (outcomes "hold the settled IR written atomically without replacement")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold the settled IR written atomically without replacement")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "ir-published")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from source-received)
+    (to forms-admitted)
+
+    (rosetta
+      (intent "admit only the closed generator vocabulary")
+      (values exact-identity fail-closed)
+      (outcomes "admit only the closed generator vocabulary")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "admit only the closed generator vocabulary")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "source-received to forms-admitted"))
     (precondition "every generator form is one of range set zip for add sub name text schema use; no eval, quasiquote, recursion, mutation or input output form is present; unknown forms refuse"))
-  (edge (from forms-admitted) (to ranges-closed)
-    (rosetta (intent "close every range, set and zip") (values exact-identity fail-closed) (outcomes "close every range, set and zip") (who "the Scry expansion phase of the machine-data surface") (what "close every range, set and zip") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "forms-admitted to ranges-closed"))
+
+  (edge
+    (from forms-admitted)
+    (to ranges-closed)
+
+    (rosetta
+      (intent "close every range, set and zip")
+      (values exact-identity fail-closed)
+      (outcomes "close every range, set and zip")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "close every range, set and zip")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "forms-admitted to ranges-closed"))
     (precondition "every range has literal bounds and LO not above HI; every set is a closed enumeration; every zip pairs sequences of equal size; every variable is bound by an enclosing for and does not shadow another variable or a declared name"))
-  (edge (from ranges-closed) (to bound-computed)
-    (rosetta (intent "compute the expansion size before expanding anything") (values exact-identity fail-closed) (outcomes "compute the expansion size before expanding anything") (who "the Scry expansion phase of the machine-data surface") (what "compute the expansion size before expanding anything") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "ranges-closed to bound-computed"))
+
+  (edge
+    (from ranges-closed)
+    (to bound-computed)
+
+    (rosetta
+      (intent "compute the expansion size before expanding anything")
+      (values exact-identity fail-closed)
+      (outcomes "compute the expansion size before expanding anything")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "compute the expansion size before expanding anything")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "ranges-closed to bound-computed"))
     (precondition "the total number of generated states and edges is the product of the enclosing range sizes and is within the admitted bound; for nesting is at most three; use nesting is at most four; every use names a schema defined earlier in the file so the schema graph is acyclic"))
-  (edge (from bound-computed) (to expanded)
-    (rosetta (intent "expand structurally over the finite graph") (values exact-identity fail-closed) (outcomes "expand structurally over the finite graph") (who "the Scry expansion phase of the machine-data surface") (what "expand structurally over the finite graph") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "bound-computed to expanded"))
+
+  (edge
+    (from bound-computed)
+    (to expanded)
+
+    (rosetta
+      (intent "expand structurally over the finite graph")
+      (values exact-identity fail-closed)
+      (outcomes "expand structurally over the finite graph")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "expand structurally over the finite graph")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bound-computed to expanded"))
     (precondition "every variable is substituted exactly once per element; every add and sub result stays inside its declared range; expansion is a pure function of the source bytes"))
-  (edge (from expanded) (to names-checked)
-    (rosetta (intent "check every generated name and edge") (values exact-identity fail-closed) (outcomes "check every generated name and edge") (who "the Scry expansion phase of the machine-data surface") (what "check every generated name and edge") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "expanded to names-checked"))
+
+  (edge
+    (from expanded)
+    (to names-checked)
+
+    (rosetta
+      (intent "check every generated name and edge")
+      (values exact-identity fail-closed)
+      (outcomes "check every generated name and edge")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "check every generated name and edge")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "expanded to names-checked"))
     (precondition "every name built from atoms and integers is a legal identifier; no two states, events or edges collide; no duplicate edge is produced"))
-  (edge (from names-checked) (to ir-canonical)
-    (rosetta (intent "build canonical typed IR") (values exact-identity fail-closed) (outcomes "build canonical typed IR") (who "the Scry expansion phase of the machine-data surface") (what "build canonical typed IR") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "names-checked to ir-canonical"))
+
+  (edge
+    (from names-checked)
+    (to ir-canonical)
+
+    (rosetta
+      (intent "build canonical typed IR")
+      (values exact-identity fail-closed)
+      (outcomes "build canonical typed IR")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "build canonical typed IR")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "names-checked to ir-canonical"))
     (precondition "the expanded graph satisfies every existing Scry rule; the IR holds no field beyond the existing vocabulary; no schema digest is recorded because the source identity already binds provenance"))
-  (edge (from ir-canonical) (to ir-published)
-    (rosetta (intent "publish the IR atomically") (values exact-identity fail-closed) (outcomes "publish the IR atomically") (who "the Scry expansion phase of the machine-data surface") (what "publish the IR atomically") (when "on the path") (where "boundary") (why "no fallback") (how "closed construction") (extent "one edge") (examples "ir-canonical to ir-published"))
+
+  (edge
+    (from ir-canonical)
+    (to ir-published)
+
+    (rosetta
+      (intent "publish the IR atomically")
+      (values exact-identity fail-closed)
+      (outcomes "publish the IR atomically")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "publish the IR atomically")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "ir-canonical to ir-published"))
     (precondition "the output is published without replacement; an existing output is reused only on exact byte equality; a conflict refuses"))
-  (edge (from source-received) (to held)
-    (rosetta (intent "hold a source with an unadmitted form") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold a source with an unadmitted form") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from source-received)
+    (to held)
+
+    (rosetta
+      (intent "hold a source with an unadmitted form")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold a source with an unadmitted form")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a form is outside the closed generator vocabulary or introduces eval, recursion, mutation or input output"))
-  (edge (from forms-admitted) (to held)
-    (rosetta (intent "hold an open range or an unequal zip") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold an open range or an unequal zip") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from forms-admitted)
+    (to held)
+
+    (rosetta
+      (intent "hold an open range or an unequal zip")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold an open range or an unequal zip")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a range is open or inverted, a set is not a closed enumeration, a zip pairs sequences of unequal size, or a variable shadows another name"))
-  (edge (from ranges-closed) (to held)
-    (rosetta (intent "hold an expansion above its bound or a schema cycle") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold an expansion above its bound or a schema cycle") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from ranges-closed)
+    (to held)
+
+    (rosetta
+      (intent "hold an expansion above its bound or a schema cycle")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold an expansion above its bound or a schema cycle")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the expansion size, a nesting depth, or a use depth exceeds its bound, or a use names a later or the same schema"))
-  (edge (from bound-computed) (to held)
-    (rosetta (intent "hold an index leaving its range") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold an index leaving its range") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from bound-computed)
+    (to held)
+
+    (rosetta
+      (intent "hold an index leaving its range")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold an index leaving its range")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "an add or sub result leaves its declared range during expansion"))
-  (edge (from expanded) (to held)
-    (rosetta (intent "hold a name or edge collision") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold a name or edge collision") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from expanded)
+    (to held)
+
+    (rosetta
+      (intent "hold a name or edge collision")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold a name or edge collision")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "a generated name is not a legal identifier or two names, events or edges collide"))
-  (edge (from names-checked) (to held)
-    (rosetta (intent "hold IR that breaks an existing rule") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold IR that breaks an existing rule") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from names-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold IR that breaks an existing rule")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold IR that breaks an existing rule")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "the expanded graph fails an existing Scry rule or the IR would hold a field outside the existing vocabulary"))
-  (edge (from ir-canonical) (to held)
-    (rosetta (intent "hold a publication conflict") (values fail-closed) (outcomes "typed refusal") (who "the Scry expansion phase of the machine-data surface") (what "hold a publication conflict") (when "a guard fails") (where "boundary") (why "no fallback") (how "first mismatch") (extent "one terminal") (examples "refusal"))
+
+  (edge
+    (from ir-canonical)
+    (to held)
+
+    (rosetta
+      (intent "hold a publication conflict")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry expansion phase of the machine-data surface")
+      (what "hold a publication conflict")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
     (precondition "an existing output differs from the recomputed bytes or cannot be written atomically")))

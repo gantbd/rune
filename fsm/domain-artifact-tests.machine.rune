@@ -11,15 +11,160 @@
     (how "freeze fixtures run positive cases mutate one invariant at a time inspect zero output and restore the exact candidate")
     (extent "generic compiler capability only; no live external system or provider effects")
     (examples "wrong artifact kind stale type duplicate tag template text ambient effect and partial multifile output"))
-  (epistemic-tier bool)
   (initial fixtures-frozen)
-  (signal positive-passed (rosetta (intent "announce positive proof") (values evidence) (outcomes "mutants may run") (who "verifier") (what "positive signal") (when "all admitted cases pass") (where "test record") (why "baseline is required") (how "emit after execution") (extent "one corpus") (examples "codecs roundtrip")))
-  (signal mutants-refused (rosetta (intent "announce hostile refusal") (values falsifiability) (outcomes "restoration may run") (who "verifier") (what "mutant signal") (when "all mutants refuse") (where "test record") (why "closed boundaries need negative proof") (how "emit after zero-output inspection") (extent "one mutant set") (examples "template refused")))
-  (signal restoration-passed (rosetta (intent "announce restored qualification") (values integrity) (outcomes "review may open") (who "verifier") (what "restoration signal") (when "original hashes and results agree") (where "qualification receipt") (why "mutants must not contaminate evidence") (how "rerun exact candidate") (extent "one candidate") (examples "hash restored")))
-  (state fixtures-frozen (rosetta (intent "hold independent fixtures") (values independence) (outcomes "positive and hostile inputs are immutable") (who "test owner") (what "fixture state") (when "before compiler execution") (where "test corpus") (why "generated tests cannot be sole oracle") (how "bind hashes") (extent "one corpus") (examples "fixtures frozen")))
-  (state positive-qualified (rosetta (intent "hold positive results") (values correctness) (outcomes "admitted constructs execute deterministically") (who "verifier") (what "positive state") (when "after real entry execution") (where "test record") (why "projection must run") (how "compare independent bytes and results") (extent "one corpus") (examples "canonical bytes match")))
-  (state hostile-qualified (rosetta (intent "hold mutant results") (values security) (outcomes "forbidden paths expose zero bytes and effects") (who "verifier") (what "hostile state") (when "after mutants") (where "test record") (why "fail closed must be observed") (how "inspect outputs and counters") (extent "one mutant set") (examples "unknown kind refused")))
-  (state restored (rosetta (intent "hold final restored evidence") (values provenance) (outcomes "exact original passes and hashes agree") (who "verifier") (what "restored state") (when "after hostile cases") (where "receipt") (why "qualification needs clean custody") (how "rerun and rehash") (extent "one candidate") (examples "restored pass")))
-  (edge (from fixtures-frozen) (to positive-qualified) (emit positive-passed) (rosetta (intent "run positives") (values correctness) (outcomes "positive proof exists") (who "verifier") (what "positive edge") (when "fixtures fixed") (where "test harness") (why "capability needs evidence") (how "compile and execute") (extent "one corpus") (examples "roundtrip")) (precondition "schema codec pure function typed port multifile lineage and instrumentation positive fixtures pass through public Scry and Smith"))
-  (edge (from positive-qualified) (to hostile-qualified) (emit mutants-refused) (rosetta (intent "run mutants") (values falsification) (outcomes "negative proof exists") (who "verifier") (what "hostile edge") (when "baseline passes") (where "test harness") (why "closedness is tested negatively") (how "mutate one obligation") (extent "one mutant set") (examples "cross-kind")) (precondition "unknown nodes duplicate declarations unresolved types recursion loops templates host-language fragments ambient effects codec truncation stale lineage path escape duplicate destination and partial output all refuse with zero visible target bytes"))
-  (edge (from hostile-qualified) (to restored) (emit restoration-passed) (rosetta (intent "restore candidate") (values integrity) (outcomes "final proof is uncontaminated") (who "verifier") (what "restoration edge") (when "mutants finish") (where "receipt") (why "mutation residue invalidates proof") (how "restore hashes and rerun") (extent "one candidate") (examples "clean rerun")) (precondition "the exact original source IR compiler and fixtures are restored and all positive checks pass again")))
+
+  (state fixtures-frozen
+    (rosetta
+      (intent "hold independent fixtures")
+      (values independence)
+      (outcomes "positive and hostile inputs are immutable")
+      (who "test owner")
+      (what "fixture state")
+      (when "before compiler execution")
+      (where "test corpus")
+      (why "generated tests cannot be sole oracle")
+      (how "bind hashes")
+      (extent "one corpus")
+      (examples "fixtures frozen")))
+
+  (state positive-qualified
+    (rosetta
+      (intent "hold positive results")
+      (values correctness)
+      (outcomes "admitted constructs execute deterministically")
+      (who "verifier")
+      (what "positive state")
+      (when "after real entry execution")
+      (where "test record")
+      (why "projection must run")
+      (how "compare independent bytes and results")
+      (extent "one corpus")
+      (examples "canonical bytes match")))
+
+  (state hostile-qualified
+    (rosetta
+      (intent "hold mutant results")
+      (values security)
+      (outcomes "forbidden paths expose zero bytes and effects")
+      (who "verifier")
+      (what "hostile state")
+      (when "after mutants")
+      (where "test record")
+      (why "fail closed must be observed")
+      (how "inspect outputs and counters")
+      (extent "one mutant set")
+      (examples "unknown kind refused")))
+
+  (state restored
+    (rosetta
+      (intent "hold final restored evidence")
+      (values provenance)
+      (outcomes "exact original passes and hashes agree")
+      (who "verifier")
+      (what "restored state")
+      (when "after hostile cases")
+      (where "receipt")
+      (why "qualification needs clean custody")
+      (how "rerun and rehash")
+      (extent "one candidate")
+      (examples "restored pass")))
+
+  (edge
+    (from fixtures-frozen)
+    (to positive-qualified)
+    (emit positive-passed)
+
+    (rosetta
+      (intent "run positives")
+      (values correctness)
+      (outcomes "positive proof exists")
+      (who "verifier")
+      (what "positive edge")
+      (when "fixtures fixed")
+      (where "test harness")
+      (why "capability needs evidence")
+      (how "compile and execute")
+      (extent "one corpus")
+      (examples "roundtrip"))
+    (precondition "schema codec pure function typed port multifile lineage and instrumentation positive fixtures pass through public Scry and Smith"))
+
+  (edge
+    (from positive-qualified)
+    (to hostile-qualified)
+    (emit mutants-refused)
+
+    (rosetta
+      (intent "run mutants")
+      (values falsification)
+      (outcomes "negative proof exists")
+      (who "verifier")
+      (what "hostile edge")
+      (when "baseline passes")
+      (where "test harness")
+      (why "closedness is tested negatively")
+      (how "mutate one obligation")
+      (extent "one mutant set")
+      (examples "cross-kind"))
+    (precondition "unknown nodes duplicate declarations unresolved types recursion loops templates host-language fragments ambient effects codec truncation stale lineage path escape duplicate destination and partial output all refuse with zero visible target bytes"))
+
+  (edge
+    (from hostile-qualified)
+    (to restored)
+    (emit restoration-passed)
+
+    (rosetta
+      (intent "restore candidate")
+      (values integrity)
+      (outcomes "final proof is uncontaminated")
+      (who "verifier")
+      (what "restoration edge")
+      (when "mutants finish")
+      (where "receipt")
+      (why "mutation residue invalidates proof")
+      (how "restore hashes and rerun")
+      (extent "one candidate")
+      (examples "clean rerun"))
+    (precondition "the exact original source IR compiler and fixtures are restored and all positive checks pass again"))
+
+  (signal positive-passed
+    (rosetta
+      (intent "announce positive proof")
+      (values evidence)
+      (outcomes "mutants may run")
+      (who "verifier")
+      (what "positive signal")
+      (when "all admitted cases pass")
+      (where "test record")
+      (why "baseline is required")
+      (how "emit after execution")
+      (extent "one corpus")
+      (examples "codecs roundtrip")))
+
+  (signal mutants-refused
+    (rosetta
+      (intent "announce hostile refusal")
+      (values falsifiability)
+      (outcomes "restoration may run")
+      (who "verifier")
+      (what "mutant signal")
+      (when "all mutants refuse")
+      (where "test record")
+      (why "closed boundaries need negative proof")
+      (how "emit after zero-output inspection")
+      (extent "one mutant set")
+      (examples "template refused")))
+
+  (signal restoration-passed
+    (rosetta
+      (intent "announce restored qualification")
+      (values integrity)
+      (outcomes "review may open")
+      (who "verifier")
+      (what "restoration signal")
+      (when "original hashes and results agree")
+      (where "qualification receipt")
+      (why "mutants must not contaminate evidence")
+      (how "rerun exact candidate")
+      (extent "one candidate")
+      (examples "hash restored")))
+  (epistemic-tier bool))
