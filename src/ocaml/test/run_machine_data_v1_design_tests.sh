@@ -95,7 +95,7 @@ grep -q 'machine-data-v1 (machines that carry bounded typed data' "$tmp/oracle.t
 grep -q 'DESIGN-ONLY' "$tmp/oracle.txt" || fail "the Oracle does not say machine-data-v1 is design-only"
 grep -q 'Rune is not Turing complete and its halting is calculable' "$tmp/oracle.txt" || fail "the Oracle does not state calculable halting"
 
-check rune-weave-machine-data-v1 RuneWeaveMachineDataV1 10 16 object-published
+check rune-weave-machine-data-v1 RuneWeaveMachineDataV1 8 12 object-published
 check rune-machine-data-v1-tests RuneMachineDataV1Tests 11 18 qualified
 
 if [ "$failures" -ne 0 ]; then echo "FAIL machine-data-v1 design: $failures failure(s)" >&2; exit 1; fi

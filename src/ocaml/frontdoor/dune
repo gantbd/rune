@@ -8,7 +8,7 @@
 (library
  (name rune_frontdoor_core)
  (wrapped false)
- (modules oracle_core observation aarch64 x86_64 weave_core machine_kernel kernel_transcript kernel_native machine_plan macho_container elf_container host_platform engrave_target weave_target scribe mini_json native_machine_image domain_native program_resource_constructor bounded_transducer_executor rust_h4_evaluator native_literal_core rust_machine_projection rust_domain_projection composition_core augur atom_builtins atom_native)
+ (modules oracle_core observation aarch64 x86_64 weave_core machine_kernel machine_data kernel_transcript kernel_native machine_plan macho_container elf_container host_platform engrave_target weave_target scribe mini_json native_machine_image domain_native program_resource_constructor bounded_transducer_executor rust_h4_evaluator native_literal_core rust_machine_projection rust_domain_projection composition_core augur atom_builtins atom_native)
  (libraries unix parsexp sexplib0 finite_input_p1_lib rune_custody))
 
 ; Canonical Rune tool front door. This separate build unit deliberately leaves
@@ -63,4 +63,10 @@
 (executable
  (name atom_oracle)
  (modules atom_oracle atom_schema)
+ (libraries rune_frontdoor_core unix))
+
+; the test tool of the machine-data-v1 profile: what its Weave decides and what its step law returns (a test tool, never linked into rune)
+(executable
+ (name machine_data_oracle)
+ (modules machine_data_oracle)
  (libraries rune_frontdoor_core unix))

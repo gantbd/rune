@@ -1,0 +1,101 @@
+(* The test tool of the machine-data-v1 profile (never linked into rune). It shows what the Weave decides and what the step
+   law returns, so an independent oracle can compare them:
+
+     machine_data_oracle admit ENTRY TYPED.rune.ir          the plan of the admitted table, or  refused ordinal=N reason=TEXT
+     machine_data_oracle plan OBJECT.rune.obj               the plan the inspector recomputes from an object, or  refused ordinal=N
+     machine_data_oracle step OBJECT STATE TUPLEHEX [S HEX|end]   one step of the reference step law, or its refusal
+     machine_data_oracle pack OBJECT V0 V1 ...              the packed instance of a tuple of decimal values, as hex
+   The tuple is the packed instance in hex. *)
+
+let die fmt = Printf.ksprintf (fun s -> prerr_endline ("machine_data_oracle: " ^ s); exit 2) fmt
+
+let read_file path =
+  let ic = open_in_bin path in
+  let s = really_input_string ic (in_channel_length ic) in
+  close_in ic;
+  s
+
+let hex s = if s = "" then "-" else String.concat "" (List.init (String.length s) (fun i -> Printf.sprintf "%02x" (Char.code s.[i])))
+let unhex h =
+  if h = "-" then ""
+  else begin
+    if String.length h mod 2 <> 0 then die "odd hex";
+    String.init (String.length h / 2) (fun i -> Char.chr (int_of_string ("0x" ^ String.sub h (2 * i) 2)))
+  end
+
+let load path =
+  match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest (read_file path) with
+  | Ok (table, _) -> table
+  | Error ordinal -> Printf.printf "refused ordinal=%d\n" ordinal; exit 3
+
+let () =
+  match List.tl (Array.to_list Sys.argv) with
+  | [ "admit"; entry; ir ] -> (
+      match Machine_data.admit ~entry (read_file ir) with
+      | table -> print_string (Machine_data.plan_text table)
+      | exception Machine_data.Refuse (ordinal, reason) -> Printf.printf "refused ordinal=%d reason=%s\n" ordinal reason; exit 3)
+  | [ "plan"; obj ] -> print_string (Machine_data.plan_text (load obj))
+  | [ "pack"; obj; ] -> ignore (load obj); print_endline ""
+  | "pack" :: obj :: values ->
+      let table = load obj in
+      print_endline (hex (Machine_data.pack table (Array.of_list (List.map (fun v -> Int64.of_string ("0u" ^ v)) values))))
+  | "step" :: obj :: state :: tuple :: rest -> (
+      let table = load obj in
+      let tuple_bytes = unhex tuple in
+      match Machine_data.unpack table tuple_bytes with
+      | Error m -> Printf.printf "refused reason=%s\n" m
+      | Ok values -> (
+          let input =
+            match rest with
+            | [] -> Machine_data.No_input
+            | [ "end" ] -> Machine_data.End_of_input
+            | [ "S"; v ] -> Machine_data.Symbol_value (Int64.of_string ("0u" ^ v))
+            | _ -> die "bad input"
+          in
+          match Machine_data.step table ~state:(int_of_string state) ~tuple:values ~input with
+          | Machine_data.Advanced { edge; dest; tuple } ->
+              Printf.printf "advanced edge=%d dest=%d tuple=%s\n" edge dest (hex (Machine_data.pack table tuple))
+          | Machine_data.Missing_symbol -> print_endline "missing-symbol"
+          | Machine_data.No_edge -> print_endline "no-edge"
+          | Machine_data.Refused m -> Printf.printf "refused reason=%s\n" m))
+  | [ "forge"; kind; entry; ir; out ] ->
+      (* an object whose payload digest is right but whose sealed certificate lies: the inspector must refuse it *)
+      let table = Machine_data.admit ~entry (read_file ir) in
+      let source_sha = Machine_data.digest (read_file ir) in
+      let c = Machine_data.certificate table in
+      let table = match kind with "width" -> table | _ -> table in
+      ignore c;
+      let bytes =
+        match kind with
+        | "seal" -> Machine_data.encode_object ~seal:(String.make 32 '\000') ~profile_digest:Machine_data.profile_digest ~source_sha ~table ()
+        | _ -> die "forge: seal"
+      in
+      let oc = open_out_bin out in output_string oc bytes; close_out oc
+  | [ "steps"; obj ] ->
+      (* a batch: one request per line on stdin, STATE TUPLEHEX [S N|end], one answer per line *)
+      let table = load obj in
+      (try
+         while true do
+           let line = input_line stdin in
+           match String.split_on_char ' ' (String.trim line) with
+           | state :: tuple :: rest -> (
+               match Machine_data.unpack table (unhex tuple) with
+               | Error m -> Printf.printf "refused reason=%s\n" m
+               | Ok values -> (
+                   let input =
+                     match rest with
+                     | [] -> Machine_data.No_input
+                     | [ "end" ] -> Machine_data.End_of_input
+                     | [ "S"; v ] -> Machine_data.Symbol_value (Int64.of_string ("0u" ^ v))
+                     | _ -> die "bad input"
+                   in
+                   match Machine_data.step table ~state:(int_of_string state) ~tuple:values ~input with
+                   | Machine_data.Advanced { edge; dest; tuple } ->
+                       Printf.printf "advanced edge=%d dest=%d tuple=%s\n" edge dest (hex (Machine_data.pack table tuple))
+                   | Machine_data.Missing_symbol -> print_endline "missing-symbol"
+                   | Machine_data.No_edge -> print_endline "no-edge"
+                   | Machine_data.Refused m -> Printf.printf "refused reason=%s\n" m))
+           | _ -> die "bad line"
+         done
+       with End_of_file -> ())
+  | _ -> die "usage: machine_data_oracle admit ENTRY IR | plan OBJ | pack OBJ V... | step OBJ STATE TUPLEHEX [S N|end]"

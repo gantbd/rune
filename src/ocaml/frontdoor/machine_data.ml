@@ -1,0 +1,901 @@
+(* The machine-data-v1 profile: Weave, the object, the inspector and the reference step law
+   (fsm/rune-weave-machine-data-v1, fsm/rune-product-step-v1, req/machine-data-surface-v1.md).
+
+   A machine of this profile carries a PRODUCT of bounded typed components. Its instance is
+   (object digest, control state, tuple of component values), packed bit by bit; its step selects the one
+   joint edge that a case over one scrutinee compels (a component or the input symbol), evaluates every
+   write on the PRE-step tuple, and gives every component exactly one value. Nothing here is a function
+   value, an expression tree or a fixpoint: an edge holds a canonical interval list and a sparse list of
+   writes, each a literal, a copy of an old value or the input symbol.
+
+   Slice 3a: atoms are refused (UnknownAtom, with the reason that catalogue resolution is the next slice),
+   so every machine this admits is decided by literals, copies and the symbol alone.
+
+   A refusal carries the Weave receipt ordinal of the existing vocabulary (the kernel's) and a reason that
+   only the tests and the oracle tool read. *)
+
+module Sexp = Sexplib0.Sexp
+
+let profile_id = "machine-data-v1"
+let profile_version = 1
+let payload_kind = "machine-data-table"
+
+(* the limits of this profile, derived and not borrowed from another profile (req/machine-data-profile-v1.md,
+   the bound fixed point): a Scry IR (at most 16 MiB) must be weavable, indexes are u16, a product is at most
+   2^20 bits (128 KiB per instance) *)
+let max_ir = 16_777_216
+let max_object = 16_777_216
+let max_components = 65_535
+let max_states = 65_535
+let max_edges = 65_535
+let max_width_bits = 1_048_576
+let max_symbol_bytes = 8
+let max_identifier = 256
+
+(* the Weave receipt ordinals this profile settles with (the vocabulary the kernel uses) *)
+let ord_object = 2
+let ord_profile = 4
+let ord_kind = 5
+let ord_ir = 6
+let ord_entry = 7
+let ord_identity = 8
+let ord_profile_digest = 9
+let ord_bound = 10
+let ord_digest = 14
+
+exception Refuse of int * string
+
+let refuse ordinal reason = raise (Refuse (ordinal, reason))
+
+let digest = Weave_core.digest
+
+(* ---- the table ------------------------------------------------------------------------------ *)
+
+type cty = U of int | Enum of string array
+
+type comp = { cname : string; cty : cty }
+
+(* a value written to a component *)
+type source = Lit of int64 | Copy of int | Symbol
+
+type write = { wcomp : int; source : source }
+
+type scrut = No_scrut | Comp_scrut of int | Symbol_scrut
+
+type edge = {
+  src : int;
+  dst : int;
+  intervals : (int64 * int64) list;  (* canonical over the scrutinee range; empty for an end edge or a lone edge *)
+  is_end : bool;
+  writes : write list;               (* sorted by component, at most one each, no keep *)
+}
+
+type table = {
+  name : string;
+  comps : comp array;
+  states : string array;
+  initial : int;
+  scruts : scrut array;
+  symbol_width : int option;         (* bytes, 0 to 8 *)
+  stream_max : int;                  (* the declared bound on the symbols of one stream; 0 without input *)
+  edges : edge array;
+}
+
+let ucmp = Int64.unsigned_compare
+let ule a b = ucmp a b <= 0
+
+let bits_of = function
+  | U n -> n
+  | Enum names ->
+      let k = Array.length names in
+      let rec go b = if 1 lsl b >= k then b else go (b + 1) in
+      if k <= 1 then 0 else go 1
+
+(* the largest value of a component: 2^N - 1 (unsigned, so N = 64 is all ones), or the last enum index *)
+let max_value = function
+  | U n -> if n = 0 then 0L else if n = 64 then -1L else Int64.sub (Int64.shift_left 1L n) 1L
+  | Enum names -> Int64.of_int (Array.length names - 1)
+
+let bytes_of_bits b = (b + 7) / 8
+
+let symbol_max w = if w = 0 then 0L else if w = 8 then -1L else Int64.sub (Int64.shift_left 1L (8 * w)) 1L
+
+let is_letter c = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+
+let legal_identifier text =
+  let length = String.length text in
+  length >= 1 && length <= max_identifier && is_letter text.[0]
+  && String.for_all (fun c -> is_letter c || (c >= '0' && c <= '9') || c = '-' || c = '_') text
+
+(* ---- layout: derived, never stored (2^64 does not fit a u64) -------------------------------- *)
+
+let layout table =
+  let n = Array.length table.comps in
+  let offsets = Array.make n 0 and widths = Array.make n 0 in
+  let total = ref 0 in
+  Array.iteri
+    (fun i c ->
+      offsets.(i) <- !total;
+      widths.(i) <- bits_of c.cty;
+      total := !total + widths.(i))
+    table.comps;
+  (offsets, widths, !total)
+
+let width_bits table = let _, _, t = layout table in t
+
+(* ---- validation, shared by the Weave admission and by the inspector --------------------------- *)
+
+(* tile [0, top] exactly by the intervals of the edges, each edge's list canonical (sorted, disjoint, merged) *)
+let check_tiling ~what ~top edges_intervals =
+  List.iter
+    (fun (_, ivs) ->
+      let rec canon = function
+        | (lo, hi) :: ((lo2, _) :: _ as rest) ->
+            if ucmp lo hi > 0 then refuse ord_ir (what ^ ": an interval has its lower bound above its upper bound");
+            (* sorted, disjoint and NOT adjacent: adjacent intervals must have been merged *)
+            if ucmp hi (-1L) = 0 || ucmp (Int64.add hi 1L) lo2 >= 0 then
+              refuse ord_ir (what ^ ": the intervals of an edge are unsorted, overlapping or adjacent and unmerged");
+            canon rest
+        | [ (lo, hi) ] -> if ucmp lo hi > 0 then refuse ord_ir (what ^ ": an interval has its lower bound above its upper bound")
+        | [] -> ()
+      in
+      canon ivs)
+    edges_intervals;
+  let all =
+    List.concat_map (fun (_, ivs) -> ivs) edges_intervals
+    |> List.sort (fun (a, _) (b, _) -> ucmp a b)
+  in
+  let rec sweep expected = function
+    | [] ->
+        (match expected with
+         | None -> ()  (* the last interval reached the top *)
+         | Some e -> refuse ord_ir (what ^ Printf.sprintf ": the edges do not cover the range (the value %Lu is uncovered)" e))
+    | (lo, hi) :: rest ->
+        (match expected with
+         | None -> refuse ord_ir (what ^ ": the edges overlap beyond the top of the range")
+         | Some e ->
+             if ucmp lo e < 0 then refuse ord_ir (what ^ ": two edges overlap")
+             else if ucmp lo e > 0 then refuse ord_ir (what ^ Printf.sprintf ": the edges leave a gap at %Lu" e)
+             else if ucmp hi top > 0 then refuse ord_ir (what ^ ": an interval exceeds the range")
+             else sweep (if ucmp hi top = 0 then None else Some (Int64.add hi 1L)) rest)
+  in
+  sweep (Some 0L) all
+
+let validate table =
+  let ncomp = Array.length table.comps and nstate = Array.length table.states in
+  if ncomp > max_components || nstate > max_states || Array.length table.edges > max_edges then
+    refuse ord_bound "a count exceeds the profile bound";
+  if nstate = 0 || table.initial < 0 || table.initial >= nstate then refuse ord_ir "the initial state is not a state";
+  let _, _, total = layout table in
+  if total > max_width_bits then refuse ord_bound "the product width exceeds the profile bound";
+  (match table.symbol_width with
+   | Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"
+   | _ -> ());
+  Array.iter
+    (fun e ->
+      if e.src < 0 || e.src >= nstate || e.dst < 0 || e.dst >= nstate then refuse ord_ir "an edge names a state outside the table";
+      let last = ref (-1) in
+      List.iter
+        (fun w ->
+          if w.wcomp < 0 || w.wcomp >= ncomp then refuse ord_ir "a write names a component outside the table";
+          if w.wcomp <= !last then refuse ord_ir "writes are not sorted by component, or a component is written twice";
+          last := w.wcomp;
+          let ty = table.comps.(w.wcomp).cty in
+          match w.source with
+          | Lit v -> if ucmp v (max_value ty) > 0 then refuse ord_ir "a literal is outside the range of its component"
+          | Copy c ->
+              if c < 0 || c >= ncomp then refuse ord_ir "a copy names a component outside the table";
+              if c = w.wcomp then refuse ord_ir "an explicit keep is refused: omission is the one encoding of keep";
+              if table.comps.(c).cty <> ty then refuse ord_ir "a copy needs components of identical type"
+          | Symbol ->
+              (match table.symbol_width with
+               | None -> refuse ord_ir "the symbol is read in a machine without input"
+               | Some w ->
+                   if ty <> U (8 * w) then refuse ord_ir "the symbol is written to a component of another type"))
+        e.writes)
+    table.edges;
+  (* the scrutinee of each control state, and the tiling of its range by its edges (one sorted sweep) *)
+  Array.iteri
+    (fun s scrut ->
+      let outs = List.filter (fun e -> e.src = s) (Array.to_list table.edges) in
+      let indexed = List.mapi (fun i e -> (i, e)) outs in
+      match scrut with
+      | No_scrut ->
+          if List.length outs > 1 then
+            refuse ord_ir "a state with several edges and no scrutinee is not compelled (no choose rung on the data rail)";
+          List.iter (fun e -> if e.is_end || e.intervals <> [] then refuse ord_ir "a state without a scrutinee has an edge with a case") outs
+      | Comp_scrut c ->
+          if c < 0 || c >= ncomp then refuse ord_ir "a scrutinee names a component outside the table";
+          if List.exists (fun e -> e.is_end) outs then refuse ord_ir "an end edge belongs to a reading state";
+          if List.exists (fun e -> e.intervals = []) outs then refuse ord_ir "an edge of a scrutinised state has no case";
+          check_tiling ~what:(Printf.sprintf "state %s" table.states.(s)) ~top:(max_value table.comps.(c).cty)
+            (List.map (fun (i, e) -> (i, e.intervals)) indexed)
+      | Symbol_scrut ->
+          let w = match table.symbol_width with Some w -> w | None -> refuse ord_ir "a symbol scrutinee in a machine without input" in
+          let ends = List.filter (fun e -> e.is_end) outs in
+          if List.length ends > 1 then refuse ord_ir "a reading state has more than one end edge";
+          let symbols = List.filter (fun (_, e) -> not e.is_end) indexed in
+          if symbols = [] then refuse ord_ir "a reading state has no symbol edge, so it does not tile the symbol range";
+          check_tiling ~what:(Printf.sprintf "state %s" table.states.(s)) ~top:(symbol_max w)
+            (List.map (fun (i, e) -> (i, e.intervals)) symbols))
+    table.scruts
+
+(* ---- admission of the canonical Scry IR --------------------------------------------------------- *)
+
+let top_level =
+  [ "states"; "initial"; "input"; "components"; "events"; "compass"; "narrative"; "rune-source"; "postconditions"; "rungs"; "transitions" ]
+
+let head_of = function Sexp.List (Sexp.Atom head :: _) -> head | _ -> refuse ord_ir "a clause is not headed by an atom"
+
+let clause name items =
+  List.find_map (function Sexp.List (Sexp.Atom head :: rest) when String.equal head name -> Some rest | _ -> None) items
+
+let no_duplicates items = List.length (List.sort_uniq String.compare items) = List.length items
+
+let atoms items = List.map (function Sexp.Atom v -> v | Sexp.List _ -> refuse ord_ir "an atom is expected") items
+
+let index_of what names name =
+  let rec find i = function
+    | [] -> refuse ord_ir (Printf.sprintf "%s '%s' is not declared" what name)
+    | head :: rest -> if String.equal head name then i else find (i + 1) rest
+  in
+  find 0 names
+
+let parse_u64 s =
+  if not (s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s && (String.length s = 1 || s.[0] <> '0')) then
+    refuse ord_ir "a value is a canonical decimal";
+  match Int64.of_string_opt ("0u" ^ s) with Some v -> v | None -> refuse ord_ir "a value exceeds 64 bits"
+
+let value_of_literal ty text =
+  match ty with
+  | U _ ->
+      let v = parse_u64 text in
+      if ucmp v (max_value ty) > 0 then refuse ord_ir (Printf.sprintf "%s is outside the range of its component" text);
+      v
+  | Enum names ->
+      let rec find i = if i >= Array.length names then refuse ord_ir (Printf.sprintf "'%s' is not a value of the enum" text) else if names.(i) = text then Int64.of_int i else find (i + 1) in
+      find 0
+
+(* merge the intervals of one edge into the canonical list: sorted, disjoint, adjacent ones merged *)
+let canonical intervals =
+  let sorted = List.sort (fun (a, _) (b, _) -> ucmp a b) intervals in
+  let rec go acc = function
+    | [] -> List.rev acc
+    | (lo, hi) :: rest -> (
+        match acc with
+        | (plo, phi) :: acc' when ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo >= 0 ->
+            if ucmp lo phi <= 0 then refuse ord_ir "an edge names a value twice"
+            else go ((plo, if ucmp hi phi > 0 then hi else phi) :: acc') rest
+        | _ -> go ((lo, hi) :: acc) rest)
+  in
+  go [] sorted
+
+let parse_hex_literal ~width text =
+  (* L:HEX, the existing symbol literal: L is the byte count and must equal the declared width *)
+  match String.index_opt text ':' with
+  | None -> refuse ord_ir "a symbol literal is L:HEX"
+  | Some i ->
+      let l = String.sub text 0 i and hex = String.sub text (i + 1) (String.length text - i - 1) in
+      if int_of_string_opt l <> Some width || String.length hex <> 2 * width then
+        refuse ord_ir "a symbol literal must be exactly as many bytes as the declared symbol";
+      String.fold_left
+        (fun acc c ->
+          let d = match c with '0' .. '9' -> Char.code c - 48 | 'a' .. 'f' -> Char.code c - 87 | _ -> refuse ord_ir "a symbol literal is lowercase hexadecimal" in
+          Int64.logor (Int64.shift_left acc 4) (Int64.of_int d))
+        0L hex
+
+let admit ~entry ir =
+  if String.length ir > max_ir then refuse ord_bound "the IR exceeds the profile bound";
+  let sexp = match Parsexp.Single.parse_string ir with Ok v -> v | Error _ -> refuse ord_ir "the IR is not an S-expression" in
+  let name, items =
+    match sexp with
+    | Sexp.List (Sexp.Atom "actor" :: Sexp.Atom name :: items) -> (name, items)
+    | Sexp.List (Sexp.Atom _ :: _) -> refuse ord_kind "the IR has no actor head"
+    | _ -> refuse ord_ir "the IR is not an actor"
+  in
+  let heads = List.map head_of items in
+  List.iter (fun h -> if not (List.mem h top_level) then refuse ord_kind (Printf.sprintf "the field (%s …) is outside the closed vocabulary of this profile" h)) heads;
+  if not (no_duplicates heads) then refuse ord_ir "a clause is repeated";
+  if not (String.equal entry name) then refuse ord_entry "the entry names no machine of the IR";
+  if not (legal_identifier name) then refuse ord_identity "the machine name is not a legal identifier";
+  let state_ids = atoms (match clause "states" items with Some r -> r | None -> refuse ord_ir "no states") in
+  let initial_id = match clause "initial" items with Some [ Sexp.Atom a ] -> a | _ -> refuse ord_ir "no initial state" in
+  if state_ids = [] || not (no_duplicates state_ids) then refuse ord_ir "the states are empty or repeated";
+  List.iter (fun id -> if not (legal_identifier id) then refuse ord_identity "a state is not a legal identifier") state_ids;
+  let initial = index_of "state" state_ids initial_id in
+  (* components, in declared order *)
+  let comps =
+    match clause "components" items with
+    | None -> [||]
+    | Some entries ->
+        Array.of_list
+          (List.map
+             (function
+               | Sexp.List [ Sexp.Atom "component"; Sexp.Atom cname; ty ] ->
+                   if not (legal_identifier cname) then refuse ord_identity "a component is not a legal identifier";
+                   let cty =
+                     match ty with
+                     | Sexp.List [ Sexp.Atom "u"; Sexp.Atom n ] -> (
+                         match int_of_string_opt n with
+                         | Some n when n >= 0 && n <= 64 -> U n
+                         | _ -> refuse ord_ir "(u N) needs N from 0 to 64")
+                     | Sexp.List (Sexp.Atom "enum" :: vs) ->
+                         let vs = atoms vs in
+                         if vs = [] || not (no_duplicates vs) then refuse ord_ir "an enum needs distinct names, at least one";
+                         List.iter (fun v -> if not (legal_identifier v) then refuse ord_identity "an enum value is not a legal identifier") vs;
+                         Enum (Array.of_list vs)
+                     | _ -> refuse ord_ir "a component type is (u N) or (enum …)"
+                   in
+                   { cname; cty }
+               | _ -> refuse ord_ir "a component is (component NAME TYPE)")
+             entries)
+  in
+  if not (no_duplicates (Array.to_list (Array.map (fun c -> c.cname) comps))) then refuse ord_ir "a component is declared twice";
+  let comp_ids = Array.to_list (Array.map (fun c -> c.cname) comps) in
+  let comp_index n = index_of "component" comp_ids n in
+  (* the input declaration: the symbol width; the type name labels the edges *)
+  let symbol_type, symbol_width, stream_max =
+    match clause "input" items with
+    | None -> (None, None, 0)
+    | Some body ->
+        let ty, w =
+          match clause "symbol" body with
+          | Some [ Sexp.Atom ty; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom w ] ] -> (
+              match int_of_string_opt w with
+              | Some w when w >= 0 && w <= max_symbol_bytes -> (ty, w)
+              | Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"
+              | None -> refuse ord_ir "the symbol width is an integer")
+          | _ -> refuse ord_ir "the input declares (symbol TYPE (bytes W))"
+        in
+        let n =
+          match clause "stream" body with
+          | Some [ Sexp.List [ Sexp.Atom "vector"; Sexp.Atom n; Sexp.Atom sty ] ] when sty = ty -> (
+              match int_of_string_opt n with
+              | Some n when n >= 0 && n <= 65_535 -> n
+              | _ -> refuse ord_bound "the stream bound is an integer from 0 to 65535")
+          | _ -> refuse ord_ir "the input declares (stream (vector N TYPE))"
+        in
+        (Some ty, Some w, n)
+  in
+  (* the transitions *)
+  let transitions = match clause "transitions" items with Some r -> r | None -> refuse ord_ir "no transitions" in
+  let parsed =
+    List.map
+      (function
+        | Sexp.List (Sexp.Atom "transition" :: body) ->
+            let heads = List.map head_of body in
+            List.iter
+              (fun h ->
+                if not (List.mem h [ "from"; "to"; "on"; "input"; "emits"; "data" ]) then
+                  refuse ord_kind (Printf.sprintf "the transition field (%s …) is not carried by this profile" h))
+              heads;
+            if not (no_duplicates heads) then refuse ord_ir "a transition clause is repeated";
+            let one n = match clause n body with Some [ Sexp.Atom a ] -> a | _ -> refuse ord_ir (Printf.sprintf "a transition needs (%s X)" n) in
+            (match clause "emits" body with
+             | None | Some [] -> ()
+             | Some _ -> refuse ord_kind "an emitted signal is not carried by this profile");
+            let src = index_of "state" state_ids (one "from") and dst = index_of "state" state_ids (one "to") in
+            (* the label, then the data clause *)
+            let label =
+              match clause "input" body with
+              | None -> `None
+              | Some _ when symbol_width = None -> refuse ord_ir "an input label in a machine without an input declaration"
+              | Some [ Sexp.Atom "end" ] -> `End
+              | Some [ Sexp.List [ Sexp.Atom "symbol"; Sexp.Atom ty; Sexp.Atom what ] ] ->
+                  if Some ty <> symbol_type then refuse ord_ir "the label names another symbol type";
+                  let w = match symbol_width with Some w -> w | None -> 0 in
+                  if what = "any" then `Any else `Lit (parse_hex_literal ~width:w what)
+              | Some _ -> refuse ord_ir "a malformed input label"
+            in
+            let data = match clause "data" body with Some d -> d | None -> [] in
+            let on_value, nexts =
+              List.fold_left
+                (fun (ov, ns) d ->
+                  match d with
+                  | Sexp.List [ Sexp.Atom "on-value"; Sexp.Atom c; set ] -> (
+                      if ov <> None then refuse ord_ir "more than one scrutinee on an edge";
+                      let ci = comp_index c in
+                      let ty = comps.(ci).cty in
+                      match set with
+                      | Sexp.List (Sexp.Atom "set" :: vs) ->
+                          let vs = List.map (fun v -> let x = value_of_literal ty (List.hd (atoms [ v ])) in (x, x)) vs in
+                          if vs = [] then refuse ord_ir "an empty (set)";
+                          (Some (ci, canonical vs), ns)
+                      | Sexp.List [ Sexp.Atom "range"; Sexp.Atom lo; Sexp.Atom hi ] -> (
+                          match ty with
+                          | Enum _ -> refuse ord_ir "an enum has no order, so it takes (set …)"
+                          | U _ ->
+                              let lo = value_of_literal ty lo and hi = value_of_literal ty hi in
+                              if ucmp lo hi > 0 then refuse ord_ir "a range has its lower bound above its upper bound";
+                              (Some (ci, [ (lo, hi) ]), ns))
+                      | _ -> refuse ord_ir "a scrutinee set is (set …) or (range LO HI)")
+                  | Sexp.List [ Sexp.Atom "next"; Sexp.Atom c; expr ] ->
+                      let ci = comp_index c in
+                      let ty = comps.(ci).cty in
+                      let source =
+                        match expr with
+                        | Sexp.Atom lit -> Lit (value_of_literal ty lit)
+                        | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c2 ] -> Copy (comp_index c2)
+                        | Sexp.List [ Sexp.Atom "symbol" ] -> Symbol
+                        | Sexp.List (Sexp.Atom "atom" :: _) ->
+                            refuse ord_kind "UnknownAtom: resolving an atom against the closed catalogue is the next slice, so no atom is admitted yet"
+                        | _ -> refuse ord_ir "a write is a literal, (old C), (symbol) or (atom …)"
+                      in
+                      (ov, { wcomp = ci; source } :: ns)
+                  | _ -> refuse ord_ir "a data clause is (on-value …) or (next …)")
+                (None, []) data
+            in
+            let writes = List.sort (fun a b -> compare a.wcomp b.wcomp) nexts in
+            (src, dst, label, on_value, writes)
+        | _ -> refuse ord_ir "a transition is (transition …)")
+      transitions
+  in
+  (* one scrutinee per state: derived from its edges, then validated by the tiling *)
+  let scruts = Array.make (List.length state_ids) No_scrut in
+  List.iter
+    (fun (src, _, label, on_value, _) ->
+      let this =
+        match label, on_value with
+        | `None, None -> No_scrut
+        | `None, Some (c, _) -> Comp_scrut c
+        | (`Any | `Lit _ | `End), None -> Symbol_scrut
+        | _, Some _ -> refuse ord_ir "an edge is scrutinised by both the input symbol and a component"
+      in
+      match scruts.(src), this with
+      | No_scrut, _ -> if this <> No_scrut then scruts.(src) <- this
+      | a, b -> if b <> No_scrut && a <> b then refuse ord_ir "the edges of a state do not share one scrutinee"
+      )
+    parsed;
+  (* an unscrutinised edge beside a scrutinised one is a state with and without a case *)
+  List.iter
+    (fun (src, _, label, on_value, _) ->
+      if scruts.(src) <> No_scrut && label = `None && on_value = None then refuse ord_ir "a state has edges with and without a scrutinee")
+    parsed;
+  let edges =
+    Array.of_list
+      (List.map
+         (fun (src, dst, label, on_value, writes) ->
+           let w = match symbol_width with Some w -> w | None -> 0 in
+           let intervals, is_end =
+             match label, on_value with
+             | `None, None -> ([], false)
+             | `None, Some (_, ivs) -> (ivs, false)
+             | `Any, _ -> ([ (0L, symbol_max w) ], false)
+             | `Lit v, _ -> ([ (v, v) ], false)
+             | `End, _ -> ([], true)
+           in
+           { src; dst; intervals; is_end; writes })
+         parsed)
+  in
+  let table = { name; comps; states = Array.of_list state_ids; initial; scruts; symbol_width; stream_max; edges } in
+  validate table;
+  table
+
+(* ---- the certificate and the plan ---------------------------------------------------------------- *)
+
+type certificate = {
+  c_width_bits : int;
+  c_components : int;
+  c_states : int;
+  c_edges : int;
+  c_cost_bound : int;       (* the maximum over every joint edge: one per component written, plus the atom costs (none yet) *)
+  c_question_bound : int;   (* the symbol, when the machine reads input *)
+  c_stream_max : int;       (* the declared bound on the symbols of one stream *)
+}
+
+let certificate table =
+  let _, _, total = layout table in
+  { c_width_bits = total; c_components = Array.length table.comps; c_states = Array.length table.states;
+    c_edges = Array.length table.edges;
+    c_cost_bound = Array.fold_left (fun m e -> max m (List.length e.writes)) 0 table.edges;
+    c_question_bound = (match table.symbol_width with Some _ -> 1 | None -> 0);
+    c_stream_max = table.stream_max }
+
+let ty_text = function U n -> Printf.sprintf "u%d" n | Enum names -> "enum:" ^ String.concat "," (Array.to_list names)
+let scrut_text table = function
+  | No_scrut -> "none" | Symbol_scrut -> "symbol" | Comp_scrut c -> "component:" ^ table.comps.(c).cname
+let source_text table = function
+  | Lit v -> Printf.sprintf "lit:%Lu" v | Copy c -> "copy:" ^ table.comps.(c).cname | Symbol -> "symbol"
+
+let plan_text table =
+  let b = Buffer.create 512 in
+  let c = certificate table in
+  Buffer.add_string b (Printf.sprintf "machine-data-v1 %s\n" table.name);
+  Buffer.add_string b
+    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d\n"
+       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max);
+  let offsets, widths, _ = layout table in
+  Array.iteri
+    (fun i comp -> Buffer.add_string b (Printf.sprintf "component %d %s %s offset=%d bits=%d\n" i comp.cname (ty_text comp.cty) offsets.(i) widths.(i)))
+    table.comps;
+  (match table.symbol_width with Some w -> Buffer.add_string b (Printf.sprintf "input symbol bytes=%d\n" w) | None -> ());
+  Array.iteri
+    (fun i s -> Buffer.add_string b (Printf.sprintf "state %d %s%s scrutinee=%s\n" i s (if i = table.initial then " initial" else "") (scrut_text table table.scruts.(i))))
+    table.states;
+  Array.iteri
+    (fun i e ->
+      Buffer.add_string b
+        (Printf.sprintf "edge %d %s->%s %s intervals=%s writes=%s\n" i table.states.(e.src) table.states.(e.dst)
+           (if e.is_end then "end" else "case")
+           (String.concat "," (List.map (fun (lo, hi) -> Printf.sprintf "%Lu-%Lu" lo hi) e.intervals))
+           (String.concat "," (List.map (fun w -> table.comps.(w.wcomp).cname ^ "=" ^ source_text table w.source) e.writes))))
+    table.edges;
+  Buffer.contents b
+
+let plan_digest table = digest (plan_text table)
+
+(* ---- the object: the RUNEFAB1 container with its own profile id, flat indexable tables ---------------- *)
+
+let put_value b ~bytes v =
+  for k = bytes - 1 downto 0 do
+    Weave_core.add_u8 b (Int64.to_int (Int64.logand (Int64.shift_right_logical v (8 * k)) 0xffL))
+  done
+
+let scrut_bytes table = function
+  | No_scrut -> 0
+  | Symbol_scrut -> (match table.symbol_width with Some w -> w | None -> 0)
+  | Comp_scrut c -> bytes_of_bits (bits_of table.comps.(c).cty)
+
+let encode_payload ?seal table =
+  let b = Buffer.create 1024 in
+  Weave_core.add_u16 b (Array.length table.comps);
+  Weave_core.add_u16 b (Array.length table.states);
+  Weave_core.add_u16 b table.initial;
+  Weave_core.add_u16 b (Array.length table.edges);
+  Weave_core.add_u16 b 0;  (* atoms: none in this slice *)
+  (match table.symbol_width with None -> Weave_core.add_u8 b 0xff | Some w -> Weave_core.add_u8 b w; Weave_core.add_u16 b table.stream_max);
+  Array.iter
+    (fun c ->
+      Weave_core.add_identifier b c.cname;
+      match c.cty with
+      | U n -> Weave_core.add_u8 b 0; Weave_core.add_u8 b n
+      | Enum names ->
+          Weave_core.add_u8 b 1;
+          Weave_core.add_u16 b (Array.length names);
+          Array.iter (Weave_core.add_identifier b) names)
+    table.comps;
+  Array.iteri
+    (fun i s ->
+      Weave_core.add_identifier b s;
+      match table.scruts.(i) with
+      | No_scrut -> Weave_core.add_u8 b 0
+      | Comp_scrut c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
+      | Symbol_scrut -> Weave_core.add_u8 b 2)
+    table.states;
+  Array.iter
+    (fun e ->
+      Weave_core.add_u16 b e.src;
+      Weave_core.add_u16 b e.dst;
+      Weave_core.add_u8 b (if e.is_end then 1 else 0);
+      let sb = scrut_bytes table table.scruts.(e.src) in
+      Weave_core.add_u16 b (List.length e.intervals);
+      List.iter (fun (lo, hi) -> put_value b ~bytes:sb lo; put_value b ~bytes:sb hi) e.intervals;
+      Weave_core.add_u16 b (List.length e.writes);
+      List.iter
+        (fun w ->
+          Weave_core.add_u16 b w.wcomp;
+          let vb = bytes_of_bits (bits_of table.comps.(w.wcomp).cty) in
+          match w.source with
+          | Lit v -> Weave_core.add_u8 b 0; put_value b ~bytes:vb v
+          | Copy c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
+          | Symbol -> Weave_core.add_u8 b 2)
+        e.writes)
+    table.edges;
+  let c = certificate table in
+  Weave_core.add_u32 b (Int32.of_int c.c_width_bits);
+  Weave_core.add_u32 b (Int32.of_int c.c_cost_bound);
+  Weave_core.add_u16 b c.c_question_bound;
+  Buffer.add_string b (match seal with Some d -> d | None -> plan_digest table);
+  Buffer.contents b
+
+let encode_object ?seal ~profile_digest ~source_sha ~table () =
+  let payload = encode_payload ?seal table in
+  let b = Buffer.create (256 + String.length payload) in
+  Buffer.add_string b Weave_core.object_magic;
+  Weave_core.add_u16 b 1;
+  Weave_core.add_identifier b "rune";
+  Weave_core.add_u16 b 1;
+  Weave_core.add_identifier b profile_id;
+  Weave_core.add_u16 b profile_version;
+  Buffer.add_string b profile_digest;
+  Weave_core.add_identifier b payload_kind;
+  Weave_core.add_u16 b 1;
+  Weave_core.add_identifier b table.name;
+  Buffer.add_string b source_sha;
+  Weave_core.add_u32 b (Int32.of_int (String.length payload));
+  Buffer.add_string b (digest payload);
+  Buffer.add_string b payload;
+  Buffer.contents b
+
+exception Malformed
+
+let repeat n f =
+  let acc = ref [] in
+  for _ = 1 to n do acc := f () :: !acc done;
+  List.rev !acc
+
+let decode_payload ~name payload =
+  let length = String.length payload in
+  let pos = ref 0 in
+  let need n = if n < 0 || !pos + n > length then raise Malformed in
+  let u8 () = need 1; let v = Char.code payload.[!pos] in incr pos; v in
+  let u16 () = need 2; let v = Weave_core.get_u16 payload !pos in pos := !pos + 2; v in
+  let u32 () = need 4; let v = Int64.to_int (Int64.logand (Int64.of_int32 (Weave_core.get_u32 payload !pos)) 0xffffffffL) in pos := !pos + 4; v in
+  let ident () =
+    let n = u16 () in
+    if n < 1 || n > max_identifier then raise Malformed;
+    need n;
+    let v = String.sub payload !pos n in
+    pos := !pos + n;
+    if not (legal_identifier v) then raise Malformed;
+    v
+  in
+  let value ~bytes =
+    need bytes;
+    let v = ref 0L in
+    for _ = 1 to bytes do v := Int64.logor (Int64.shift_left !v 8) (Int64.of_int (Char.code payload.[!pos])); incr pos done;
+    !v
+  in
+  let ncomp = u16 () in
+  let nstate = u16 () in
+  let initial = u16 () in
+  let nedge = u16 () in
+  let natom = u16 () in
+  if natom <> 0 then raise Malformed;
+  let sw = u8 () in
+  let symbol_width = if sw = 0xff then None else if sw <= max_symbol_bytes then Some sw else raise Malformed in
+  let stream_max = if symbol_width = None then 0 else u16 () in
+  let comps =
+    Array.init ncomp (fun _ ->
+        let cname = ident () in
+        match u8 () with
+        | 0 -> let n = u8 () in if n > 64 then raise Malformed; { cname; cty = U n }
+        | 1 ->
+            let k = u16 () in
+            if k < 1 then raise Malformed;
+            { cname; cty = Enum (Array.init k (fun _ -> ident ())) }
+        | _ -> raise Malformed)
+  in
+  let scruts = Array.make nstate No_scrut in
+  let states =
+    Array.init nstate (fun i ->
+        let s = ident () in
+        (scruts.(i) <- (match u8 () with 0 -> No_scrut | 1 -> let c = u16 () in Comp_scrut c | 2 -> Symbol_scrut | _ -> raise Malformed));
+        s)
+  in
+  let table0 = { name; comps; states; initial; scruts; symbol_width; stream_max; edges = [||] } in
+  let edges =
+    Array.init nedge (fun _ ->
+        let src = u16 () in
+        let dst = u16 () in
+        let is_end = (match u8 () with 0 -> false | 1 -> true | _ -> raise Malformed) in
+        if src >= nstate then raise Malformed;
+        let sb = scrut_bytes table0 scruts.(src) in
+        let niv = u16 () in
+        let intervals = repeat niv (fun () -> let lo = value ~bytes:sb in let hi = value ~bytes:sb in (lo, hi)) in
+        let nw = u16 () in
+        let writes =
+          repeat nw (fun () ->
+              let wcomp = u16 () in
+              if wcomp >= ncomp then raise Malformed;
+              let vb = bytes_of_bits (bits_of comps.(wcomp).cty) in
+              let source =
+                match u8 () with
+                | 0 -> Lit (value ~bytes:vb)
+                | 1 -> Copy (u16 ())
+                | 2 -> Symbol
+                | _ -> raise Malformed
+              in
+              { wcomp; source })
+        in
+        { src; dst; intervals; is_end; writes })
+  in
+  let table = { table0 with edges } in
+  let width = u32 () in
+  let cost = u32 () in
+  let questions = u16 () in
+  need 32;
+  let seal = String.sub payload !pos 32 in
+  pos := !pos + 32;
+  if !pos <> length then raise Malformed;
+  (table, width, cost, questions, seal)
+
+let inspect_object ~profile_digest bytes =
+  let length = String.length bytes in
+  let ( let* ) result f = match result with Ok v -> f v | Error o -> Error o in
+  let identifier offset =
+    if offset + 2 > length then Error ()
+    else
+      let size = Weave_core.get_u16 bytes offset in
+      if size < 1 || size > max_identifier || offset + 2 + size > length then Error ()
+      else
+        let value = String.sub bytes (offset + 2) size in
+        if legal_identifier value then Ok (value, offset + 2 + size) else Error ()
+  in
+  if length > max_object || length < 10 then Error ord_object
+  else if String.sub bytes 0 8 <> Weave_core.object_magic || Weave_core.get_u16 bytes 8 <> 1 then Error ord_object
+  else
+    let* language, offset = Result.map_error (fun () -> 3) (identifier 10) in
+    if language <> "rune" || offset + 2 > length || Weave_core.get_u16 bytes offset <> 1 then Error 3
+    else
+      let* profile, offset = Result.map_error (fun () -> ord_profile) (identifier (offset + 2)) in
+      if profile <> profile_id || offset + 34 > length || Weave_core.get_u16 bytes offset <> profile_version then Error ord_profile
+      else if String.sub bytes (offset + 2) 32 <> profile_digest then Error ord_profile_digest
+      else
+        let* kind, offset = Result.map_error (fun () -> ord_kind) (identifier (offset + 34)) in
+        if kind <> payload_kind || offset + 2 > length || Weave_core.get_u16 bytes offset <> 1 then Error ord_kind
+        else
+          let* name, offset = Result.map_error (fun () -> ord_identity) (identifier (offset + 2)) in
+          if offset + 32 + 4 + 32 > length then Error ord_digest
+          else
+            let source_sha = String.sub bytes offset 32 in
+            let payload_length =
+              Int64.to_int (Int64.logand (Int64.of_int32 (Weave_core.get_u32 bytes (offset + 32))) 0xffffffffL)
+            in
+            let payload_offset = offset + 32 + 4 + 32 in
+            if payload_length > max_object then Error ord_bound
+            else if payload_offset + payload_length <> length then Error ord_digest
+            else
+              let payload = String.sub bytes payload_offset payload_length in
+              if String.sub bytes (offset + 36) 32 <> digest payload then Error ord_digest
+              else
+                (match decode_payload ~name payload with
+                 | exception Malformed -> Error ord_kind
+                 | table, width, cost, questions, seal -> (
+                     (* an inspector recomputes everything and refuses any mismatch *)
+                     match validate table with
+                     | exception Refuse (ordinal, _) -> Error ordinal
+                     | () ->
+                         let c = certificate table in
+                         if c.c_width_bits <> width || c.c_cost_bound <> cost || c.c_question_bound <> questions then Error ord_digest
+                         else if seal <> plan_digest table then Error ord_digest
+                         else Ok (table, source_sha)))
+
+(* ---- instances: the one canonical packed encoding ------------------------------------------------------ *)
+
+let instance_bytes table = bytes_of_bits (width_bits table)
+
+(* pack: each component in its bit width, most significant bit first, first component first, zero padded *)
+let pack table (tuple : int64 array) =
+  let offsets, widths, total = layout table in
+  let out = Bytes.make (bytes_of_bits total) '\000' in
+  Array.iteri
+    (fun i v ->
+      for k = 0 to widths.(i) - 1 do
+        let bit = Int64.to_int (Int64.logand (Int64.shift_right_logical v (widths.(i) - 1 - k)) 1L) in
+        if bit = 1 then (
+          let pos = offsets.(i) + k in
+          Bytes.set out (pos / 8) (Char.chr (Char.code (Bytes.get out (pos / 8)) lor (0x80 lsr (pos mod 8)))))
+      done)
+    tuple;
+  Bytes.to_string out
+
+(* unpack refuses every non-canonical form: a wrong length, an index at or above its state count, a set padding bit *)
+let unpack table bytes =
+  let offsets, widths, total = layout table in
+  if String.length bytes <> bytes_of_bits total then Error "the instance has the wrong length"
+  else
+    let bit pos = (Char.code bytes.[pos / 8] lsr (7 - (pos mod 8))) land 1 in
+    let padding_clear = ref true in
+    for pos = total to (8 * String.length bytes) - 1 do if bit pos <> 0 then padding_clear := false done;
+    if not !padding_clear then Error "a padding bit is set"
+    else
+      let result = Array.make (Array.length table.comps) 0L in
+      let bad = ref None in
+      Array.iteri
+        (fun i _ ->
+          let v = ref 0L in
+          for k = 0 to widths.(i) - 1 do v := Int64.logor (Int64.shift_left !v 1) (Int64.of_int (bit (offsets.(i) + k))) done;
+          if ucmp !v (max_value table.comps.(i).cty) > 0 then bad := Some "a component index is at or above its state count";
+          result.(i) <- !v)
+        table.comps;
+      match !bad with Some m -> Error m | None -> Ok result
+
+(* ---- the step law (fsm/rune-product-step-v1): the reference every later implementation must equal --------- *)
+
+type input = No_input | Symbol_value of int64 | End_of_input
+
+type outcome =
+  | Advanced of { edge : int; dest : int; tuple : int64 array }
+  | Missing_symbol          (* the question: the input symbol, answered by the host *)
+  | No_edge
+  | Refused of string
+
+let in_intervals v ivs = List.exists (fun (lo, hi) -> ucmp lo v <= 0 && ucmp v hi <= 0) ivs
+
+let step table ~state ~(tuple : int64 array) ~input =
+  if state < 0 || state >= Array.length table.states then Refused "the state is not in the table"
+  else
+    let outs = List.filter (fun (_, e) -> e.src = state) (List.mapi (fun i e -> (i, e)) (Array.to_list table.edges)) in
+    let advance (i, e) =
+      (* every write is read from the PRE-step tuple, and each component takes exactly one value *)
+      let next = Array.copy tuple in
+      let failed = ref None in
+      List.iter
+        (fun w ->
+          next.(w.wcomp) <-
+            (match w.source with
+             | Lit v -> v
+             | Copy c -> tuple.(c)
+             | Symbol -> (match input with Symbol_value v -> v | _ -> failed := Some "the symbol is read on an edge that has none"; 0L)))
+        e.writes;
+      match !failed with Some m -> Refused m | None -> Advanced { edge = i; dest = e.dst; tuple = next }
+    in
+    match table.scruts.(state), outs with
+    | _, [] -> No_edge
+    | No_scrut, [ x ] -> advance x
+    | No_scrut, _ -> Refused "several edges and no scrutinee"
+    | Comp_scrut c, _ -> (
+        match List.find_opt (fun (_, e) -> in_intervals tuple.(c) e.intervals) outs with
+        | Some x -> advance x
+        | None -> Refused "no edge covers the value (the table is not tiled)")
+    | Symbol_scrut, _ -> (
+        match input with
+        | No_input -> Missing_symbol
+        | End_of_input -> (match List.find_opt (fun (_, e) -> e.is_end) outs with Some x -> advance x | None -> No_edge)
+        | Symbol_value v -> (
+            match List.find_opt (fun (_, e) -> (not e.is_end) && in_intervals v e.intervals) outs with
+            | Some x -> advance x
+            | None -> Refused "no edge covers the symbol (the table is not tiled)"))
+
+(* ---- the Weave route -------------------------------------------------------------------------------------- *)
+
+(* Digest of fsm/rune-weave-machine-data-v1.machine.rune; tests recompute it. *)
+let profile_digest_hex = "2e709b736d630b340219ebb4445496e1b27cc5834021bd2f0d412d1e96fb872f"
+let profile_digest = Weave_core.digest_of_hex profile_digest_hex
+
+let parse_command = function
+  | [ "--profile"; profile; "--entry"; entry; "-o"; path; typed_ir ] ->
+      if profile <> profile_id then Error ord_profile
+      else if path = "" || path = "-" || String.length path > Weave_core.max_path then Error 1
+      else Ok (entry, typed_ir, path)
+  | _ -> Error 1
+
+(* work and memory of one weave, bounded by the profile's own limits (an IR, a payload and an object are each at most 16 MiB) *)
+let work_ceiling = Int64.add (Int64.mul 3L (Int64.of_int max_ir)) 1L
+let memory_ceiling = Int64.add work_ceiling 4096L
+
+let execute arguments =
+  try
+    let tool = Weave_core.tool_context (Weave_core.executable_digest ()) in
+    let context =
+      ref (match tool with Ok c | Error (c, _) -> { c with Weave_core.profile = profile_digest })
+    in
+    let refuse_with ordinal = Weave_core.settle !context ~result:1 ~ordinal ~status:2 ~stdout_bytes:"" in
+    (match tool with Ok _ -> () | Error (_, ordinal) -> refuse_with ordinal);
+    match parse_command arguments with
+    | Error ordinal -> refuse_with ordinal
+    | Ok (entry, typed_ir_path, destination) ->
+        Observation.advance "profile-resolved";
+        if Weave_core.preflight_destination destination <> Ok () then refuse_with 1;
+        if not (legal_identifier entry) then refuse_with ord_identity;
+        let typed_ir =
+          match Weave_core.read_file ~maximum:max_ir typed_ir_path with
+          | Ok bytes -> bytes
+          | Error `Bound -> refuse_with ord_bound
+          | exception _ -> refuse_with 1
+        in
+        if Weave_core.canonical_typed_ir typed_ir <> Ok () then refuse_with ord_ir;
+        let source_sha = digest typed_ir in
+        context := { !context with Weave_core.typed_ir = source_sha };
+        Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+        let table = try admit ~entry typed_ir with Refuse (ordinal, _) -> refuse_with ordinal in
+        Observation.advance "machine-admitted";
+        Observation.use ~name:"states" ~used:(Array.length table.states) ~maximum:max_states;
+        Observation.use ~name:"edges" ~used:(Array.length table.edges) ~maximum:max_edges;
+        let payload = encode_payload table in
+        context := { !context with Weave_core.payload = digest payload };
+        Observation.advance "table-built";
+        let object_bytes = encode_object ~profile_digest ~source_sha ~table () in
+        if String.length object_bytes > max_object then refuse_with ord_bound;
+        (match inspect_object ~profile_digest object_bytes with Ok _ -> () | Error ordinal -> refuse_with ordinal);
+        let work = Int64.of_int (String.length typed_ir + String.length payload + String.length object_bytes + 1) in
+        let memory = Int64.add work 4096L in
+        if Int64.compare work work_ceiling > 0 then refuse_with 12;
+        if Int64.compare memory memory_ceiling > 0 then refuse_with 13;
+        context := { !context with Weave_core.fabric = digest object_bytes; work_used = work; memory_used = memory };
+        Observation.advance "object-emitted";
+        (try Weave_core.atomic_publish destination object_bytes with _ -> refuse_with 1);
+        Observation.advance "object-settled";
+        Weave_core.settle !context ~result:0 ~ordinal:0 ~status:0 ~stdout_bytes:""
+  with Weave_core.Settled result -> result

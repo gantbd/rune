@@ -1,4 +1,4 @@
-.PHONY: test-scry-limits test-data-forms qualify-atoms test-atom-receipts test-completeness test-refine test-expand test-scribe-repo test-weave-targets test-augur test-scribe test-consumer-contract test-engrave-targets test-elf-execution test-x86-64-encoder test-container-elf test-isa-subset test-native-golden test-target-table test-standalone help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-target-table test-scribe test-augur test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
+.PHONY: test-machine-data-weave test-scry-limits test-data-forms qualify-atoms test-atom-receipts test-completeness test-refine test-expand test-scribe-repo test-weave-targets test-augur test-scribe test-consumer-contract test-engrave-targets test-elf-execution test-x86-64-encoder test-container-elf test-isa-subset test-native-golden test-target-table test-standalone help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-target-table test-scribe test-augur test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -36,7 +36,7 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-standalone test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-atom-receipts test-target-table test-scribe test-scribe-repo test-weave-targets test-augur test-expand test-refine test-completeness test-data-forms test-scry-limits test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
+	$(MAKE) test-standalone test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-atom-receipts test-target-table test-scribe test-scribe-repo test-weave-targets test-augur test-expand test-refine test-completeness test-data-forms test-scry-limits test-machine-data-weave test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
 
 test-lifecycle:
 	sh $(OCAML_DIR)/test/run_composition_facade_v1_tests.sh
@@ -66,6 +66,9 @@ test-standalone:
 qualify-atoms:
 	cd src/ocaml && opam exec -- dune build ./frontdoor/atom_oracle.exe ./frontdoor/rune.exe ./scry.exe
 	cd src/ocaml/test && PYTHONDONTWRITEBYTECODE=1 python3 atom_qualify.py write
+
+test-machine-data-weave:
+	@sh src/ocaml/test/run_machine_data_weave_v1_tests.sh
 
 test-scry-limits:
 	@sh src/ocaml/test/run_scry_limits_v3_tests.sh

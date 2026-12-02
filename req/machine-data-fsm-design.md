@@ -15,7 +15,7 @@ This is the step versus run distinction of profile section 4. A machine that is 
 
 | FSM (Rune file) | Kind | Role | Refines or runs under | Exits | Status |
 | --- | --- | --- | --- | --- | --- |
-| `rune-weave-machine-data-v1` (`RuneWeaveMachineDataV1`) | body | the profile: admission lifecycle of machine-data-v1 | the Weave phase of the parent lifecycle | `object-published`, `held` | Scry, Weave, engraved, walked |
+| `rune-weave-machine-data-v1` (`RuneWeaveMachineDataV1`) | body | the profile: admission lifecycle of machine-data-v1, revised to the Level 3 design (product layout, scrutinee tiling, atom resolution, certificate); implemented in slice 3a without atoms | the Weave phase of the parent lifecycle | `object-published`, `held` | Scry, Weave, engraved, walked |
 | `rune-machine-data-v1-tests` (`RuneMachineDataV1Tests`) | body | the TEST Rune: the oracles that can fail, in order | qualification of the profile | `qualified`, `held` | Scry, Weave, engraved, walked |
 | `rune-scry-expansion-v1` (`RuneScryExpansionV1`) | body | Scry expansion: generators and schemas expand into ordinary canonical IR | the Scry phase, `source -> IR` | `ir-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked; revised 2026-12-02 to the implemented Levels 0 and 1 |
 | `rune-refinement-check-v1` (`RuneRefinementCheckV1`) | body | the check of one refinement: well-founded, ranked, exit-exact, read only, sealed | the edge `product-bound -> refinements-checked` of the profile FSM | `refinement-sealed`, `held` | Scry, Weave, engraved, walked, rank and exits checked; revised 2026-12-02: the decided claim is implemented in Scry (Level 2a); the quotient and the sealed bound are Level 2b, Deferred |

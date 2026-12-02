@@ -252,6 +252,7 @@ let weave_to_path ~profile ~entry ir destination =
       let arguments = [ "--profile"; profile; "--entry"; entry; "-o"; scratch; ir ] in
       let phase =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.execute arguments
+        else if String.equal profile Machine_data.profile_id then Machine_data.execute arguments
         else if String.equal profile Domain_native.profile_id then Domain_native.execute arguments
         else Weave_core.execute arguments
       in
@@ -259,6 +260,7 @@ let weave_to_path ~profile ~entry ir destination =
         stop ~stdout_bytes:phase.stdout_bytes ~stderr_bytes:phase.stderr_bytes phase.status;
       let maximum =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.max_object
+        else if String.equal profile Machine_data.profile_id then Machine_data.max_object
         else if String.equal profile Domain_native.profile_id then Domain_native.max_object
         else Weave_core.max_object
       in
