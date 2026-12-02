@@ -74,6 +74,7 @@ body rune-scry-phase-v1 RuneScryPhaseV1 ir-sealed held
 body rune-weave-phase-v1 RuneWeavePhaseV1 output-published held
 body rune-engrave-phase-v1 RuneEngravePhaseV1 image-published held
 body rune-engrave-target-layers-v1 RuneEngraveTargetLayersV1 image-published held
+body rune-scry-limits-v3 RuneScryLimitsV3 limits-sealed held
 body rune-scry-data-forms-v1 RuneScryDataFormsV1 data-ir-sealed held
 body rune-product-step-v1 RuneProductStepV1 attempt-settled held
 body rune-atom-native-lowering-v1 RuneAtomNativeLoweringV1 handed-to-equivalence held

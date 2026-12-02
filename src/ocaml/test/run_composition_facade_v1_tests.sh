@@ -249,7 +249,7 @@ test "$conflict_status" -eq 2
 test "$before" = "$(shasum -a 256 "$tmp/conflict.rune.obj" | awk '{print $1}')"
 grep -q 'OutputConflict' "$tmp/conflict.err"
 
-for size in 131072 131073; do
+for size in 16777216 16777217; do
   bounded="$tmp/bounded-$size.rune.ir"
   dd if=/dev/zero of="$bounded" bs="$size" count=1 2>/dev/null
   before=$(shasum -a 256 "$bounded" | awk '{print $1}')
@@ -262,7 +262,7 @@ for size in 131072 131073; do
   test ! -s "$tmp/bounded-$size.out"
   test "$before" = "$(shasum -a 256 "$bounded" | awk '{print $1}')"
   test "$(cat "$tmp/bounded-$size.err")" = \
-    "rune scry refused: ordinal=$(if [ "$size" -eq 131073 ]; then printf 16; else printf 17; fi);detail=1;phase=8"
+    "rune scry refused: ordinal=$(if [ "$size" -eq 16777217 ]; then printf 16; else printf 17; fi);detail=1;phase=8"
   test ! -e "$tmp/bounded-$size.rune.obj"
   test -z "$(find "$tmp" -name '.rune-compose-kernel-*' -print)"
 done

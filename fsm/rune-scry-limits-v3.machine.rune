@@ -1,0 +1,292 @@
+(machine RuneScryLimitsV3
+  (rosetta
+    (intent "state the limits of Scry as a derived, versioned policy so that a file is bounded by a computed capacity and not by a contrived constant, and as large as is within reason")
+    (values exact-identity fail-closed bounded-composition)
+    (outcomes "every limit of Scry is a row of one policy table derived from the corpus by a stated rule, checked before the work it bounds, measured at its cap, and pinned by tests on both sides of its edge; the v1 constants are superseded and the v1 profile stays frozen as history")
+    (who "the Scry front door, version 3 of the resource policy")
+    (what "the body that derives and seals the lexical and output limits of Scry")
+    (when "before a limit changes, and again when the corpus grows past its headroom")
+    (where "the Scry boundary beside rune-scry-resource-profile-v1")
+    (why "a constant chosen once and never revisited made the Oracle outgrow Scry and would stop self-hosting, while an unbounded input would break totality; a derived capacity keeps the bound known before the work")
+    (how "measure the corpus; derive each capacity; check each bound first; measure the cost at the cap; seal the table")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states limits-sealed and held. See req/machine-data-profile-v1.md the bound fixed point")
+    (examples "the source capacity is 8 MiB because the largest file is 1,895,331 bytes; a source of 8 MiB plus one byte refuses with the same ordinal as before; an 8 MiB machine runs in seconds"))
+  (initial policy-declared)
+
+  (state policy-declared
+    (rosetta
+      (intent "hold the limits policy of Scry as a table of classes, each with a derivation rule and a refusal, never a bare constant")
+      (values exact-input)
+      (outcomes "hold the limits policy of Scry as a table of classes, each with a derivation rule and a refusal, never a bare constant")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold the limits policy of Scry as a table of classes, each with a derivation rule and a refusal, never a bare constant")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "policy-declared")))
+
+  (state corpus-measured
+    (rosetta
+      (intent "hold the maxima of the bound corpus measured by a mechanical scan: the largest source, the densest source, the largest quoted string")
+      (values exact-input)
+      (outcomes "hold the maxima of the bound corpus measured by a mechanical scan: the largest source, the densest source, the largest quoted string")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold the maxima of the bound corpus measured by a mechanical scan: the largest source, the densest source, the largest quoted string")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "corpus-measured")))
+
+  (state capacities-derived
+    (rosetta
+      (intent "hold every capacity derived from the corpus by the next strict binary rule with a stated headroom, so a limit is a consequence and can be re-derived when the corpus grows")
+      (values exact-input)
+      (outcomes "hold every capacity derived from the corpus by the next strict binary rule with a stated headroom, so a limit is a consequence and can be re-derived when the corpus grows")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold every capacity derived from the corpus by the next strict binary rule with a stated headroom, so a limit is a consequence and can be re-derived when the corpus grows")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "capacities-derived")))
+
+  (state bounds-checked-before-work
+    (rosetta
+      (intent "hold every bound checked before the work it limits, so no phase allocates for an input it will refuse")
+      (values exact-input)
+      (outcomes "hold every bound checked before the work it limits, so no phase allocates for an input it will refuse")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold every bound checked before the work it limits, so no phase allocates for an input it will refuse")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bounds-checked-before-work")))
+
+  (state cost-at-the-cap-measured
+    (rosetta
+      (intent "hold the time and memory of one source of exactly the cap measured and stated, with its growth, so the cap is within reason and not merely large")
+      (values exact-input)
+      (outcomes "hold the time and memory of one source of exactly the cap measured and stated, with its growth, so the cap is within reason and not merely large")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold the time and memory of one source of exactly the cap measured and stated, with its growth, so the cap is within reason and not merely large")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "cost-at-the-cap-measured")))
+
+  (state limits-sealed
+    (rosetta
+      (intent "seal the table of limits as the one policy the front door enforces and the tests pin at both sides of every edge")
+      (values exact-input)
+      (outcomes "seal the table of limits as the one policy the front door enforces and the tests pin at both sides of every edge")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "seal the table of limits as the one policy the front door enforces and the tests pin at both sides of every edge")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "limits-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from policy-declared)
+    (to corpus-measured)
+
+    (rosetta
+      (intent "measure the corpus")
+      (values exact-identity fail-closed)
+      (outcomes "measure the corpus")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "measure the corpus")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "policy-declared to corpus-measured"))
+    (precondition "the corpus is the ordered set of Rune sources and fixtures of the repository that Scry is asked to accept or that a frozen custody chain pins; a mechanical scan records the largest source in bytes, the densest source in syntax nodes per byte and the largest quoted string in bytes, and no other number may enter a derivation; the profile identifies this as the DEV policy of the rune-scry-resource-profile-v1 law, whose derivation rule (next strict binary) is kept and whose constants are replaced"))
+
+  (edge
+    (from corpus-measured)
+    (to capacities-derived)
+
+    (rosetta
+      (intent "derive the capacities")
+      (values exact-identity fail-closed)
+      (outcomes "derive the capacities")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "derive the capacities")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "corpus-measured to capacities-derived"))
+    (precondition "a capacity is two to the ceiling of log two of the headroom times the measured maximum plus one: the source capacity has headroom four over the largest source and is 2 to the 23 bytes; the IR capacity is twice the source capacity, 2 to the 24 bytes, because the typed IR carries the source and the narrative; a decoded quoted string and a semantic string are 2 to the 19 bytes and an atom in transport two bytes more, with headroom sixty four over the largest string; the syntax cardinalities are one node per two bytes of source capacity, 2 to the 22, with lists and atoms each at most 2 to the 21, because a node needs two bytes; depth stays 32 and an Identifier stays 128 bytes because neither grows with a file; the HexPayload bound of 8194 bytes belongs to the BCM4 literal class and does not move"))
+
+  (edge
+    (from capacities-derived)
+    (to bounds-checked-before-work)
+
+    (rosetta
+      (intent "check the bounds first")
+      (values exact-identity fail-closed)
+      (outcomes "check the bounds first")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "check the bounds first")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "capacities-derived to bounds-checked-before-work"))
+    (precondition "every bound is checked before the work it limits: the source size before the read completes, the lexical bounds in the single pre-scan before parsing, the semantic string and identifier bounds before name comparison, and the IR size before publication; a refusal keeps its ordinal and detail and publishes no byte, exactly as in the v1 profile"))
+
+  (edge
+    (from bounds-checked-before-work)
+    (to cost-at-the-cap-measured)
+
+    (rosetta
+      (intent "measure the cost at the cap")
+      (values exact-identity fail-closed)
+      (outcomes "measure the cost at the cap")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "measure the cost at the cap")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bounds-checked-before-work to cost-at-the-cap-measured"))
+    (precondition "a generated machine of exactly the source capacity is accepted and its wall time and peak memory are recorded with the machine class and the growth observed at half and quarter size; growth that is not linear is stated as such, with the phase that causes it, and a cap is withdrawn if it is not within reason on the reference machine"))
+
+  (edge
+    (from cost-at-the-cap-measured)
+    (to limits-sealed)
+
+    (rosetta
+      (intent "seal the table")
+      (values exact-identity fail-closed)
+      (outcomes "seal the table")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "seal the table")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "cost-at-the-cap-measured to limits-sealed"))
+    (precondition "the table of limits is one place in the Scry source, every refusal message reads it, and the tests accept exactly each limit and refuse each limit plus one; a constant that differs from its derivation is a fault the limits test catches"))
+
+  (edge
+    (from policy-declared)
+    (to held)
+
+    (rosetta
+      (intent "hold an undeclared limit")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold an undeclared limit")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a bound in Scry has no row in the policy table or names no derivation"))
+
+  (edge
+    (from corpus-measured)
+    (to held)
+
+    (rosetta
+      (intent "hold an unmeasured corpus")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold an unmeasured corpus")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the scan cannot read the corpus or a maximum is not reproducible"))
+
+  (edge
+    (from capacities-derived)
+    (to held)
+
+    (rosetta
+      (intent "hold an underived capacity")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold an underived capacity")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a capacity differs from its derivation or the corpus no longer fits it"))
+
+  (edge
+    (from bounds-checked-before-work)
+    (to held)
+
+    (rosetta
+      (intent "hold a late bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold a late bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a bound is checked after the allocation or the comparison work it limits"))
+
+  (edge
+    (from cost-at-the-cap-measured)
+    (to held)
+
+    (rosetta
+      (intent "hold an unreasonable cap")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry front door, version 3 of the resource policy")
+      (what "hold an unreasonable cap")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the source of exactly the cap is refused, or its time or memory is not stated, or it is outside what the reference machine can run")))

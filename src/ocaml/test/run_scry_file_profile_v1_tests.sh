@@ -68,7 +68,7 @@ done
 
 printf '(config overbound (value ok))' >"$tmp/over.rune"
 over_prefix=$(wc -c <"$tmp/over.rune" | tr -d ' ')
-dd if=/dev/zero bs=1 count=$((131073 - over_prefix)) 2>/dev/null | \
+head -c $((8388609 - over_prefix)) /dev/zero | \
   tr '\000' ' ' >>"$tmp/over.rune"
 set +e
 "$rune" scry "$tmp/over.rune" >"$tmp/over.out" 2>"$tmp/over.err"
@@ -177,10 +177,12 @@ expect_taxonomy_success spelling_collision "source-sha25 A${digest63}"
 expect_taxonomy_refusal wrong_field "untyped-digest $(printf '%0129d' 0 | tr 0 a)"
 
 quoted128=$(printf '%0128d' 0 | tr 0 q)
-quoted8192=$(printf '%08192d' 0 | tr 0 q)
 quoted8193=$(printf '%08193d' 0 | tr 0 q)
+quoted_cap=$(printf '%0524288d' 0 | tr 0 q)
+quoted_over=$(printf '%0524289d' 0 | tr 0 q)
 expect_taxonomy_success quoted128 "scope \"$quoted128\""
-expect_taxonomy_success quoted8192 "scope \"$quoted8192\""
-expect_taxonomy_refusal quoted8193 "scope \"$quoted8193\""
+expect_taxonomy_success quoted8193 "scope \"$quoted8193\""
+expect_taxonomy_success quoted_cap "scope \"$quoted_cap\""
+expect_taxonomy_refusal quoted_over "scope \"$quoted_over\""
 
 echo "PASS bounded regular-file Scry custody, closed taxonomy, reuse, conflict, and refusals"

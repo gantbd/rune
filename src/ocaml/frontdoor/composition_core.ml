@@ -34,6 +34,13 @@ let require_regular phase path =
   with Unix.Unix_error _ ->
     error phase "InputUnavailableOrBound" "provide-readable-input"
 
+(* The caps that carry Scry's own input and output through the front door: they are the limits of Scry version 3
+   (fsm/rune-scry-limits-v3) and must equal limit_source and limit_ir in scry.ml; run_scry_limits_v3_tests.sh pins that. A
+   formatted source is at most twice its source, so Scribe publishes under the IR cap. Weave and the objects have their own
+   bounds, which are not Scry's. *)
+let scry_source_limit = 8_388_608
+let scry_ir_limit = 16_777_216
+
 let read phase ?maximum path =
   require_regular phase path;
   match Weave_core.read_file ?maximum path with
@@ -152,7 +159,7 @@ let run_process executable ~form ~source ~destination =
         with _ -> error "scry" "PhaseRefused" "qualified-scry-unavailable"
       in
       let _, process_status = Unix.waitpid [] pid in
-      let stdout_bytes = read_capture out_fd 131_072 in
+      let stdout_bytes = read_capture out_fd scry_ir_limit in
       let stderr_bytes = read_capture err_fd 65_536 in
       let evidence_bytes = read_capture evidence_fd 284 in
       let status =
@@ -216,7 +223,7 @@ let scry_to_path ~scry_path ~form source destination =
   validate_scry_evidence ~scry_path phase evidence;
   if phase.status <> 0 then stop ~stderr_bytes:phase.stderr_bytes phase.status;
   if phase.stderr_bytes <> "" then error "scry" "PhaseRefused" "nonempty-success-stderr";
-  let bytes = read "scry" ~maximum:131_072 destination in
+  let bytes = read "scry" ~maximum:scry_ir_limit destination in
   if Weave_core.canonical_typed_ir bytes <> Ok () then
     error "scry" "PhaseRefused" "noncanonical-scry-result";
   bytes
@@ -1120,7 +1127,7 @@ let scribe_text ~scry_path ~file original =
       (original, formatted))
 
 let scribe_prepare ~scry_path file =
-  scribe_text ~scry_path ~file (read "scribe" ~maximum:(1024 * 1024) file)
+  scribe_text ~scry_path ~file (read "scribe" ~maximum:scry_source_limit file)
 
 let replace_atomically path bytes =
   let dir = Filename.dirname path in
@@ -1159,7 +1166,7 @@ let run_scribe ~scry_path arguments =
       { status = (if differing = [] then 0 else 2); stdout_bytes = listing; stderr_bytes = "" }
   | false, Some out ->
       (match proven with
-       | [ (_, (_, formatted)) ] -> publish_or_reuse "scribe" ~maximum:(4 * 1024 * 1024) out formatted
+       | [ (_, (_, formatted)) ] -> publish_or_reuse "scribe" ~maximum:scry_ir_limit out formatted
        | _ -> error "scribe" "InvocationMalformed" "use-scribe-check-or-o-out-file");
       { status = 0; stdout_bytes = ""; stderr_bytes = "" }
   | false, None ->

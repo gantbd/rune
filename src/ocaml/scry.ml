@@ -454,8 +454,22 @@ let validate_workspace_or_forge ~(head : string) (s : Sexp.t) : (unit, error lis
    this admits an explicit `-` stdin capability for bounded service adapters.
    The parser and every validation rail remain identical; only the transport
    stops assuming its input is seekable. *)
-let public_source_limit = 131_072
-let public_ir_limit = 131_072
+(* The limits of Scry, version 3 (fsm/rune-scry-limits-v3): one table, derived from the corpus, read by every refusal below.
+   Capacity is the next strict binary above the headroom times the measured maximum: the largest source in the corpus is
+   1,895,331 bytes, so 4 times that is 2^23 (8 MiB); the largest quoted string is 8,189 bytes, so 64 times that is 2^19. The
+   v1 constants (131072, 8192, 8194, 4096, 8192) are superseded. Measured at the cap: a machine of 8 MiB runs in seconds
+   (growth is roughly quadratic, see req/machine-data-surface-v1.md). HexPayload (8194) and Identifier (128) are classes of
+   their own and do not scale with a file; depth does not either. *)
+let limit_source = 8_388_608           (* 2^23 *)
+let limit_ir = 16_777_216              (* 2^24, twice the source: the IR carries the source and the narrative *)
+let limit_string = 524_288             (* 2^19, a decoded quoted string and a semantic string *)
+let limit_atom_transport = limit_string + 2
+let limit_nodes = 4_194_304            (* 2^22, one node per two bytes of source capacity *)
+let limit_lists = 2_097_152            (* 2^21 *)
+let limit_atoms = 2_097_152            (* 2^21 *)
+let limit_depth = 32
+let public_source_limit = limit_source
+let public_ir_limit = limit_ir
 
 exception Scry_exit of int
 
@@ -489,7 +503,7 @@ let new_meter () =
 
 let active_meter = ref (new_meter ())
 let captured_source = ref ""
-let captured_stdout = Buffer.create public_ir_limit
+let captured_stdout = Buffer.create 65_536
 let captured_stderr = Buffer.create 4096
 
 let reset_scry_observation argv =
@@ -528,7 +542,7 @@ let read_file path =
     bytes
   with Failure message ->
     if String.equal message "source-bound" then begin
-      prerr_endline "scry: source bound exceeded (maximum 131072 bytes)";
+      prerr_endline (Printf.sprintf "scry: source bound exceeded (maximum %d bytes)" limit_source);
       exit 3
     end;
     refuse_public_transport ()
@@ -542,8 +556,8 @@ let check_public_lexical_bounds source =
     if !atom_length > 0 then begin
       incr atoms;
       incr nodes;
-      if !atom_length > 8194 then begin
-        prerr_endline "scry: atom transport bound exceeded (maximum 8194 bytes)";
+      if !atom_length > limit_atom_transport then begin
+        prerr_endline (Printf.sprintf "scry: atom transport bound exceeded (maximum %d bytes)" limit_atom_transport);
         exit 3
       end;
       atom_length := 0
@@ -558,8 +572,8 @@ let check_public_lexical_bounds source =
         in_string := false;
         incr atoms;
         incr nodes;
-        if !string_length > 8192 then begin
-          prerr_endline "scry: decoded string bound exceeded (maximum 8192 bytes)";
+        if !string_length > limit_string then begin
+          prerr_endline (Printf.sprintf "scry: decoded string bound exceeded (maximum %d bytes)" limit_string);
           exit 3
         end;
         string_length := 0
@@ -569,8 +583,8 @@ let check_public_lexical_bounds source =
       | '"' -> finish_atom (); in_string := true
       | '(' ->
           finish_atom (); incr depth; incr lists; incr nodes;
-          if !depth > 32 then begin
-            prerr_endline "scry: nesting bound exceeded (maximum 32)";
+          if !depth > limit_depth then begin
+            prerr_endline (Printf.sprintf "scry: nesting bound exceeded (maximum %d)" limit_depth);
             exit 3
           end
       | ')' -> finish_atom (); decr depth
@@ -578,7 +592,7 @@ let check_public_lexical_bounds source =
       | _ -> incr atom_length
   done;
   finish_atom ();
-  if !nodes > 8192 || !lists > 4096 || !atoms > 4096 then begin
+  if !nodes > limit_nodes || !lists > limit_lists || !atoms > limit_atoms then begin
     prerr_endline "scry: syntax cardinality bound exceeded";
     exit 3
   end;
@@ -661,8 +675,8 @@ let check_public_atom_taxonomy sexp =
     | Sexp.Atom value ->
         (match context with
          | Semantic_string ->
-             if String.length value > 8192 then
-               refuse "semantic string bound exceeded (maximum 8192 bytes)"
+             if String.length value > limit_string then
+               refuse (Printf.sprintf "semantic string bound exceeded (maximum %d bytes)" limit_string)
          | Hex_payload -> check_hex_payload value
          | Digest_hex -> check_digest_hex value
          | Decimal_u64 -> check_decimal_u64 value
@@ -712,7 +726,7 @@ let check_public_atom_taxonomy sexp =
 let emit_public_ir sexp =
   let bytes = Sexp.to_string_hum sexp ^ "\n" in
   if String.length bytes > public_ir_limit then begin
-    prerr_endline "scry: canonical IR bound exceeded (maximum 131072 bytes)";
+    prerr_endline (Printf.sprintf "scry: canonical IR bound exceeded (maximum %d bytes)" limit_ir);
     exit 3
   end;
   (!active_meter).ir_bytes <- Int64.of_int (String.length bytes);
