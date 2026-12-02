@@ -2,24 +2,24 @@
   (rosetta
     (intent "decide, never infer, that one refinement is well-founded, ranked, exit-exact and read-only, and seal its bound and effects")
     (values exact-identity fail-closed calculable-halting independent-evidence)
-    (outcomes "every property is decided on the finite table by reachability and partition refinement; a cycle without a rank is refused; an exit with no coarse edge or a coarse edge with no realizing path is refused; no edge writes through a view; the work bound is the longest path and the effects are the join over the paths")
+    (outcomes "every property is decided on the finite table, exactly and never sampled; a back edge or a cycle in the authored state order is refused; an exit with no coarse edge or a coarse edge with no realizing path is refused; no edge writes through a view; at Level 2b the work bound is the longest path and the effects are the join over the paths")
     (who "the refinement check of the machine-data-v1 Weave profile")
-    (what "the body that refines the edge product-bound to refinements-checked of RuneWeaveMachineDataV1")
+    (what "the body of the refinement claim: Scry decides it today (Level 2a, implemented, make test-refine); binding the quotient digest, the effect join and the work bound is Level 2b and belongs to the machine-data-v1 Weave, which refines the edge product-bound to refinements-checked of RuneWeaveMachineDataV1")
     (when "after the product state is bound and before guards are classified")
     (where "the Weave boundary, refinement check")
     (why "a facade is lossy by design, so soundness must be decided exactly, and a one-sided simulation would be a weaker authoritative projection")
     (how "admit the body; prove the refinement relation acyclic; check the rank; check exit coverage; check realizing paths; prove no write through; bind the quotient digest; seal the bound")
-    (extent "version one is design-only. A refinement body: acyclic, with its rank the authored state order. Exits are the terminal states refinement-sealed and held. See req/machine-data-profile-v1.md section 3")
+    (extent "version one is design-only. A refinement body: acyclic, with its rank the authored state order. Exits are the terminal states refinement-sealed and held. See req/machine-data-profile-v1.md section 3 and req/machine-data-surface-v1.md section 7. A refinement is a nested machine that declares (exits (EXIT-STATE COARSE-DESTINATION) ...); its rank is the authored order of its states; the states quotient-bound and refinement-sealed are Level 2b and are Deferred")
     (examples "a body with a cycle and no rank refuses; an undeclared exit refuses; a vacuous coarse edge refuses"))
   (initial body-received)
 
   (state body-received
     (rosetta
-      (intent "hold one refinement declaration naming a body, an entry, an exit partition and a rank order")
+      (intent "hold one nested machine that declares (exits (EXIT-STATE COARSE-DESTINATION) ...) as the refinement of the state it stands for")
       (values exact-input)
-      (outcomes "hold one refinement declaration naming a body, an entry, an exit partition and a rank order")
+      (outcomes "hold one nested machine that declares (exits (EXIT-STATE COARSE-DESTINATION) ...) as the refinement of the state it stands for")
       (who "the refinement check of the machine-data-v1 Weave profile")
-      (what "hold one refinement declaration naming a body, an entry, an exit partition and a rank order")
+      (what "hold one nested machine that declares (exits (EXIT-STATE COARSE-DESTINATION) ...) as the refinement of the state it stands for")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -29,11 +29,11 @@
 
   (state body-admitted
     (rosetta
-      (intent "hold the body after it is shown to be an earlier machine that does not contain the node it refines")
+      (intent "hold the body after it is shown to be a nested machine, a state of its parent, with its initial state as the entry")
       (values exact-identity)
-      (outcomes "hold the body after it is shown to be an earlier machine that does not contain the node it refines")
+      (outcomes "hold the body after it is shown to be a nested machine, a state of its parent, with its initial state as the entry")
       (who "the refinement check of the machine-data-v1 Weave profile")
-      (what "hold the body after it is shown to be an earlier machine that does not contain the node it refines")
+      (what "hold the body after it is shown to be a nested machine, a state of its parent, with its initial state as the entry")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -57,11 +57,11 @@
 
   (state ranked
     (rosetta
-      (intent "hold the body proved ranked: every edge goes to a strictly later state of the rank order")
+      (intent "hold the body proved ranked: every edge goes to a strictly later state in the authored order of its states")
       (values calculable-halting)
-      (outcomes "hold the body proved ranked: every edge goes to a strictly later state of the rank order")
+      (outcomes "hold the body proved ranked: every edge goes to a strictly later state in the authored order of its states")
       (who "the refinement check of the machine-data-v1 Weave profile")
-      (what "hold the body proved ranked: every edge goes to a strictly later state of the rank order")
+      (what "hold the body proved ranked: every edge goes to a strictly later state in the authored order of its states")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -169,7 +169,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "body-received to body-admitted"))
-    (precondition "the body names a machine defined earlier in the file or in an admitted earlier file; the body does not contain the node it refines; the entry is a state of the body"))
+    (precondition "the body is a nested machine, a state of its parent (never the root); a machine cannot contain itself, so the refinement relation is a DAG; the entry is the body's initial state, which Scry already requires to be a state of it"))
 
   (edge
     (from body-admitted)
@@ -205,7 +205,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "well-founded to ranked"))
-    (precondition "the rank order lists every state of the body once; every edge of the body goes to a state strictly later in the order; a loop is only a bounded for over a counter and appears as an ordered chain"))
+    (precondition "the rank is the authored order of the states of the body, so there is no second list to disagree with it; every edge of the body goes to a state strictly later in that order; a loop is only a bounded for over a counter and appears as an ordered chain"))
 
   (edge
     (from ranked)
@@ -223,7 +223,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "ranked to exits-covered"))
-    (precondition "every path from the entry reaches a declared exit; every terminal state of the body is declared as an exit; every exit maps to a declared coarse edge"))
+    (precondition "the declared exits are exactly the terminal states of the body (every state is reachable from the entry, which Scry already requires of every nested machine), so every path ends at a declared exit; an exit is declared once; every exit maps to a coarse edge of the parent from the refined state to its destination"))
 
   (edge
     (from exits-covered)
@@ -241,7 +241,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "exits-covered to edges-realized"))
-    (precondition "every declared coarse edge has at least one path from the entry to an exit that maps to it; partition refinement agrees with an independent checker"))
+    (precondition "every coarse edge out of the refined state is named by some exit, so it has a realizing path; two coarse edges to one destination are refused as ambiguous; an independent decision procedure agrees with Scry on generated claims"))
 
   (edge
     (from edges-realized)
@@ -259,7 +259,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "edges-realized to read-only-proved"))
-    (precondition "no edge of the parent names a body state as its destination and no assignment crosses the boundary; a write through the view is an unknown form"))
+    (precondition "a body edge can only name a state of the body; the body carries states and plain edges only, and gates, signals, relations, conditions, finite input and an effect, invoke or precondition on a body edge are Deferred and refuse; a write through the view is an unknown form"))
 
   (edge
     (from read-only-proved)
@@ -277,7 +277,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "read-only-proved to quotient-bound"))
-    (precondition "the quotient of body states onto coarse edges is canonically encoded and its digest is bound to the refinement identity"))
+    (precondition "Level 2b, Deferred to the machine-data-v1 Weave: the quotient of body states onto coarse edges is canonically encoded and its digest is bound to the refinement identity"))
 
   (edge
     (from quotient-bound)
@@ -295,7 +295,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "quotient-bound to refinement-sealed"))
-    (precondition "the work bound is the longest path with sequence adding and choice taking the maximum; the effect set is the join over all paths; the exit partition is recorded; ceilings fold down by meet"))
+    (precondition "Level 2b, Deferred to the machine-data-v1 Weave: the work bound is the longest path with sequence adding and choice taking the maximum; the effect set is the join over all paths; the exit partition is recorded; ceilings fold down by meet"))
 
   (edge
     (from body-received)
@@ -313,7 +313,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the body is not an admitted earlier machine, contains the node it refines, or the entry is not a state of it"))
+    (precondition "the body is not a nested machine, or the root declares exits, or the entry is not a state of the body"))
 
   (edge
     (from body-admitted)
@@ -349,7 +349,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "an edge goes to the same or an earlier state of the rank order, or a state is missing from it"))
+    (precondition "an edge goes to the same or an earlier state of the authored order"))
 
   (edge
     (from ranked)
@@ -367,7 +367,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "a path misses every exit, a terminal state is not a declared exit, or an exit maps to no coarse edge"))
+    (precondition "a terminal state is not a declared exit, an exit names no state or no terminal state of the body, an exit is declared twice, or an exit maps to no coarse edge"))
 
   (edge
     (from exits-covered)
@@ -385,7 +385,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "a declared coarse edge has no realizing path"))
+    (precondition "a coarse edge is named by no exit, so it has no realizing path, or two coarse edges share a destination"))
 
   (edge
     (from edges-realized)
@@ -403,7 +403,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "an edge names a body state as destination or an assignment crosses the boundary"))
+    (precondition "a body edge carries more than a plain edge, the body carries more than states and edges, or an edge names a state outside the body"))
 
   (edge
     (from read-only-proved)

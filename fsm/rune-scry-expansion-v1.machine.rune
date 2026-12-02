@@ -4,13 +4,13 @@
     (values exact-identity fail-closed bounded-composition calculable-halting)
     (outcomes "the same source always yields byte-identical IR; expansion is a pure total function over closed finite sets; the expansion size is computed and bounded before any form is expanded; every refusal is a typed Scry refusal naming the first failure; the IR carries no new field and the source identity is the only provenance")
     (who "the Scry expansion phase of the machine-data surface")
-    (what "the expansion body of Scry for range, set, zip, for, add, sub, name, text, schema and use")
+    (what "the expansion body of Scry for range, set, for, val, add, sub, name, text, schema and use")
     (when "after Scry has read one source and before canonical IR is built")
     (where "the Scry boundary at .rune source")
     (why "a node family of 256 states cannot be written by hand, and the Lisp lesson is a generator over the same constructor, not a second language")
     (how "admit only the closed generator vocabulary; close every range and set; compute the bound; expand structurally; check hygiene and names; canonicalize; publish atomically")
     (extent "version one is design-only. A refinement body of the Scry phase: acyclic, with its rank the authored state order. See req/machine-data-surface-v1.md")
-    (examples "a for over range 0 to 255 expands to 256 states; a zip of unequal sizes refuses; a schema that uses a later schema refuses"))
+    (examples "a for over range 0 to 255 expands to 256 states; lockstep bindings of unequal sizes refuse; a variable is read only as (val x), so a bare atom is always a literal; a schema that uses a later schema refuses; the IR equals the IR of the same machine written out"))
   (initial source-received)
 
   (state source-received
@@ -43,11 +43,11 @@
 
   (state ranges-closed
     (rosetta
-      (intent "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired")
+      (intent "hold the source after every range and set is proved a closed finite sequence, with equal sizes where bindings walk in lockstep")
       (values bounded-composition)
-      (outcomes "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired")
+      (outcomes "hold the source after every range and set is proved a closed finite sequence, with equal sizes where bindings walk in lockstep")
       (who "the Scry expansion phase of the machine-data surface")
-      (what "hold the source after every range, set and zip is proved a closed finite sequence of equal size where paired")
+      (what "hold the source after every range and set is proved a closed finite sequence, with equal sizes where bindings walk in lockstep")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -155,25 +155,25 @@
       (how "closed construction")
       (extent "one edge")
       (examples "source-received to forms-admitted"))
-    (precondition "every generator form is one of range set zip for add sub name text schema use; no eval, quasiquote, recursion, mutation or input output form is present; unknown forms refuse"))
+    (precondition "every generator form is one of range set for val add sub name text schema use, and schema and use are forms of a machine source only (elsewhere the words are ordinary data); a for or a schema generates forms of exactly one kind; no eval, quasiquote, recursion, mutation or input output form is present; unknown forms refuse"))
 
   (edge
     (from forms-admitted)
     (to ranges-closed)
 
     (rosetta
-      (intent "close every range, set and zip")
+      (intent "close every range and set")
       (values exact-identity fail-closed)
-      (outcomes "close every range, set and zip")
+      (outcomes "close every range and set")
       (who "the Scry expansion phase of the machine-data surface")
-      (what "close every range, set and zip")
+      (what "close every range and set")
       (when "on the path")
       (where "boundary")
       (why "no fallback")
       (how "closed construction")
       (extent "one edge")
       (examples "forms-admitted to ranges-closed"))
-    (precondition "every range has literal bounds and LO not above HI; every set is a closed enumeration; every zip pairs sequences of equal size; every variable is bound by an enclosing for and does not shadow another variable or a declared name"))
+    (precondition "every range has literal bounds and LO not above HI; every set is a closed enumeration; the bindings of one for walk in lockstep over domains of equal size; a variable is read only as (val x), so a bare atom is always a literal and no variable can collide with a declared name; a variable does not shadow an enclosing variable and is not bound twice in one binding list"))
 
   (edge
     (from ranges-closed)
@@ -191,7 +191,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "ranges-closed to bound-computed"))
-    (precondition "the total number of generated states and edges is the product of the enclosing range sizes and is within the admitted bound; for nesting is at most three; use nesting is at most four; every use names a schema defined earlier in the file so the schema graph is acyclic"))
+    (precondition "the generated forms are at most 4095 and the loop iterations at most 16384, each checked before the iteration or use that would exceed it; for nesting is at most three; use nesting is at most four; every use names a schema defined earlier in the file so the schema graph is acyclic"))
 
   (edge
     (from bound-computed)
@@ -209,7 +209,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "bound-computed to expanded"))
-    (precondition "every variable is substituted exactly once per element; every add and sub result stays inside its declared range; expansion is a pure function of the source bytes"))
+    (precondition "every variable is substituted exactly once per element; every add and sub result lies in 0..4095; renaming every binder and parameter consistently never changes the IR; expansion is a pure function of the source bytes"))
 
   (edge
     (from expanded)
@@ -245,7 +245,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "names-checked to ir-canonical"))
-    (precondition "the expanded graph satisfies every existing Scry rule; the IR holds no field beyond the existing vocabulary; no schema digest is recorded because the source identity already binds provenance"))
+    (precondition "the expanded graph satisfies every existing Scry rule; the IR holds no field beyond the existing vocabulary; the rune-source of the IR holds the expanded source so no later phase sees a generator; no schema digest is recorded because the source identity already binds provenance"))
 
   (edge
     (from ir-canonical)
@@ -299,7 +299,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "a range is open or inverted, a set is not a closed enumeration, a zip pairs sequences of unequal size, or a variable shadows another name"))
+    (precondition "a range is open or inverted, a set is not a closed enumeration, lockstep bindings have domains of unequal size, a variable is unbound or shadows an enclosing variable, or a (val x) is malformed"))
 
   (edge
     (from ranges-closed)
@@ -317,7 +317,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the expansion size, a nesting depth, or a use depth exceeds its bound, or a use names a later or the same schema"))
+    (precondition "the generated forms, the iterations, a nesting depth or a use depth exceed their bound, a use names a later or the same schema or a schema generates more than one kind"))
 
   (edge
     (from bound-computed)
@@ -335,7 +335,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "an add or sub result leaves its declared range during expansion"))
+    (precondition "an add or sub result leaves 0..4095 during expansion"))
 
   (edge
     (from expanded)
