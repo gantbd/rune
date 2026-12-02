@@ -44,6 +44,10 @@ For each implemented language:
 - **Fidelity or refusal.** Every authored semantic is either present in the text or the target refuses; a differential against Invoke on the machine's behaviour where the language can run it.
 - **Hermetic.** Weave reads only its input and writes only its output; no network, no host tool.
 
+### Status
+
+Implemented: the closed list (`rune weave --list-targets`, equal to `fsm/rune-weave-targets-v1.config.rune`), the typed refusals, and `rust` under a validity check (the emitted module is accepted by `rustc --emit=metadata -D warnings`, and the output is deterministic); `run_weave_targets_v1_tests.sh` also catches 6 resolver mutants. `markdown` and the other languages stay `designed`.
+
 ## 4. Order
 
 1. `weave --list-targets` and the closed table, with the refusals above (no new language).

@@ -320,7 +320,11 @@ let project_domain_test ~scry_path ~input ~test_ir =
    names a closed profile, so neither --profile nor --entry is accepted. *)
 let run_weave_project ~scry_path arguments =
   let target, directory, input = parse_project arguments in
-  if target <> "rust" then error "weave" "UnsupportedTarget" "use-target-rust";
+  (match Weave_target.resolve target with
+   | Ok _ -> ()
+   | Error Weave_target.Unknown_target -> error "weave" "UnknownWeaveTarget" "use-rune-weave---list-targets"
+   | Error Weave_target.Missing_implementation ->
+       error "weave" "MissingTargetImplementation" "target-is-designed-not-implemented");
   Observation.advance "target-resolved";
   if directory = "-" || String.length directory > 4096 then
     error "weave" "OutputSuffixMismatch" "use-output-directory";
@@ -374,6 +378,7 @@ let run_weave_neutral ~scry_path arguments =
 
 let run_weave ~scry_path arguments =
   match arguments with
+  | [ "--list-targets" ] -> { status = 0; stdout_bytes = Weave_target.list_targets (); stderr_bytes = "" }
   | "--target" :: _ -> run_weave_project ~scry_path arguments
   | _ -> run_weave_neutral ~scry_path arguments
 

@@ -108,7 +108,9 @@ refuse() {
   echo "  ok refused $label ($code)"
 }
 
-refuse deferred-language UnsupportedTarget weave --target go --out-dir "$tmp/r1" "$tmp/w/door.machine.rune.ir"
+refuse unknown-language UnknownWeaveTarget weave --target go --out-dir "$tmp/r1" "$tmp/w/door.machine.rune.ir"
+test ! -e "$tmp/r1"
+refuse designed-language MissingTargetImplementation weave --target typescript --out-dir "$tmp/r1" "$tmp/w/door.machine.rune.ir"
 test ! -e "$tmp/r1"
 refuse missing-out-dir InvocationMalformed weave --target rust "$tmp/w/door.machine.rune.ir"
 refuse profile-with-target InvocationMalformed weave --target rust --profile p --entry e --out-dir "$tmp/r2" "$tmp/w/door.machine.rune.ir"

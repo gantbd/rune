@@ -1,0 +1,19 @@
+(config rune-weave-targets-v1
+  (codec
+    (version 1)
+    (maturity (what "data for the closed list of Weave target languages; Weave consults the same list in OCaml and a test proves the two equal"))
+    (guarantee (rationale "Weave produces valid target code or the neutral object and nothing else; valid means the language's own front end accepts the text; Weave never runs the target toolchain"))
+    (entry-order (rationale "targets ascend strictly by name"))
+    (admission (rationale "a target is implemented only with a named validity oracle that accepts its emitted text in a test; a designed target refuses MissingTargetImplementation and a language outside the list refuses UnknownWeaveTarget; nothing falls back")))
+  (targets
+    (target d2 (readiness designed) (oracle none))
+    (target elixir (readiness designed) (oracle none))
+    (target erlang (readiness designed) (oracle none))
+    (target gleam (readiness designed) (oracle none))
+    (target markdown (readiness designed) (oracle none))
+    (target mermaid (readiness designed) (oracle none))
+    (target nif (readiness designed) (oracle none))
+    (target nl (readiness designed) (oracle none))
+    (target plantuml (readiness designed) (oracle none))
+    (target rust (readiness implemented) (oracle rustc))
+    (target typescript (readiness designed) (oracle none))))

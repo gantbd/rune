@@ -20,7 +20,9 @@ There is no `bin/scry` and no `bin/smith`. Use `rune scry`.
 | --- | --- |
 | `rune oracle [--format rune]` | the teaching surface; exit 0 |
 | `rune scry SOURCE -o OUT.rune.ir` | validate `.rune` source and write canonical IR; refusal exits 2 and writes nothing |
-| `rune weave --profile P --entry E INPUT [-o OUT]` | IR to `.rune.obj` |
+| `rune weave --profile P --entry E INPUT [-o OUT]` | IR to `.rune.obj` (the neutral object) |
+| `rune weave --target T --out-dir DIR INPUT` | valid target-language text for language T; Weave's only other output. Only `rust` is implemented |
+| `rune weave --list-targets` | the closed list, one tab-separated row per language: `LANGUAGE`, `implemented\|designed`, the validity oracle's name or `none` |
 | `rune invoke ...` | interpret an admitted object (see `rune` usage) |
 | `rune engrave [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUT]` | native executable for the host pair, or the named pair |
 | `rune engrave --list-targets` | the closed list, one row per line |
@@ -63,7 +65,7 @@ Each prints its usage line and exits 2 when run with no arguments.
 | --- | --- |
 | `rune/bin/scry FILE` | `rune scry FILE -o FILE.rune.ir` |
 | `rune/bin/smith parse FILE` | `rune scry FILE -o FILE.rune.ir`, then read the IR (section 3) |
-| `rune/bin/smith codegen` and `compile` (text output) | `rune weave --target T` (planned; only `rust` exists today; see `req/weave-as-smith-v0.md`) |
+| `rune/bin/smith codegen` and `compile` (text output) | `rune weave --target T --out-dir DIR` (`req/weave-as-smith-v0.md`; only `rust` is implemented, any other listed language refuses `MissingTargetImplementation` and an unlisted one `UnknownWeaveTarget`) |
 | `rune/bin/smith fmt` | `rune scribe` (`req/scribe-and-augur-v0.md`) |
 | `rune/bin/smith lsp` | `rune augur` (`req/scribe-and-augur-v0.md`; diagnostics and formatting only) |
 | `rune/bin/smith build`, `roundtrip`, `put`, `language`, `compatibility` | none: Rune does not replicate the downstream toolchain. Weave's only guarantee is valid target code or the neutral object. |
