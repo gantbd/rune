@@ -141,7 +141,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "atom-selected to schema-expanded"))
-    (precondition "the schema is expanded by an expander independent of Weave and of the lowerings; Weave never expands an atom; the row count is within the offline budget of the oracle (2 to the 33 rows for add16c) and is recorded"))
+    (precondition "the schema is expanded by two independent expanders written in different languages, which share no code with Weave or with the lowerings, and their table digests are equal (the receipt names the languages; which languages is a later decision); Weave never expands an atom; the row count is at most 2 to the 33, the budget of this catalogue version (add16c, two u16 and a carry, is the largest generator) and is recorded; a larger table refuses and the atom must be a composition of generators within the budget; raising the budget is a new catalogue version and never an in-place change"))
 
   (edge
     (from schema-expanded)
@@ -249,7 +249,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the entry is not in the closed catalogue or its schema cannot be read"))
+    (precondition "the entry is not in the closed catalogue (an atom exists only as a catalogue entry) or its schema cannot be read"))
 
   (edge
     (from schema-expanded)
@@ -267,7 +267,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the table exceeds the offline budget or the expander disagrees with a second expander on the digest"))
+    (precondition "the table exceeds 2 to the 33 rows or the two expanders disagree on the digest"))
 
   (edge
     (from lowerings-evaluated)

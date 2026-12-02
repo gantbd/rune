@@ -295,7 +295,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "certificate-held to attempt-settled"))
-    (precondition "the reply is encoded by the closed reply encoding of the attempt law with the settlement class as its exit status; it is byte equal to the reply of the expanded denotation wherever that table is enumerable, which RuneProductDenotationV1 qualifies"))
+    (precondition "the reply is the closed reply encoding of the machine-kernel-v1 attempt law with the settlement class as its exit status, and after an advance the next product is appended in the canonical packed encoding at exactly the certificate width with every padding bit zero, so a reply of the wrong length or with a set padding bit is a transcript fault; for an enumerable table the reply is byte equal to the reply of the expanded denotation, which RuneProductDenotationV1 qualifies"))
 
   (edge
     (from instance-received)
@@ -367,7 +367,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "an atom is not in the closed catalogue, its computed fidelity phase for this lowering is below observable, an operand names a slot outside the product, or an operand width differs from its declaration"))
+    (precondition "an atom is not an entry of the closed catalogue and refuses UnknownAtom (an atom is named only through a catalogue entry and never defined in a source), its computed fidelity phase for this lowering is below observable, an operand names a slot outside the product, or an operand width differs from its declaration"))
 
   (edge
     (from components-stepped)
