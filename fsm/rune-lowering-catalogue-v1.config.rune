@@ -21,7 +21,11 @@
   (membership
     (choice width-catalogue-v1
       (reason
-        (why "the first slice is the atoms SHA-256 and the s-expression reader need; widths 8 16 32 64 are chosen because SHA-256 words are 32 bits and the add stage is 16 bits so that its exhaustive check has 2 to the 33 cases"))))
+        (why "the first slice is the atoms SHA-256 and the s-expression reader need; widths 8 16 32 64 are chosen because SHA-256 words are 32 bits and the add stage is 16 bits so that its exhaustive check has 2 to the 33 cases")))
+
+    (choice cost-model-v1
+      (reason
+        (why "each catalogue atom declares an integer cost in abstract VM steps, the weight of its canonical schema and not a measurement of any target: a generator on one or two small operands costs 1, add16c costs 2 (a sum and a carry), and a composition costs the sum of its generators (add32 is two add16c stages and add64 four, so 4 and 8) even where a target does it in one instruction, so the sealed per-attempt bound is a safe bound for every lowering; the values are a design choice and never appear in a fidelity ground"))))
 
   (theorems
     (theorem free-composition-universal-property
@@ -35,144 +39,152 @@
     (theorem coordinate-permutation
       (citation
         (rationale "a rotate or shift by a literal amount is a fixed permutation or projection of the coordinates of a finite product, determined by a finite index map"))))
-  (receipts)
 
   (atom add16c
     (kind generator)
     (type (in u16 u16 u1) (out u16 u1))
+    (cost 2)
 
     (schema
       (what "out is (a + b + carry-in) modulo 2 to the 16 and carry-out is the integer quotient by 2 to the 16; its table has 2 to the 33 rows and exceeds the expansion bound, so Weave never expands it and the oracle checks it offline"))
-    (grounds-in (receipt exhaustive-add16c))
-    (lowering vm builtin)
+    (lowering vm builtin (grounds-in (receipt exhaustive-add16c-vm)))
 
     (lowering aarch64
-      (how "add on 32 bit registers with the carry taken from bit 16 of the sum")))
+      (how "add on 32 bit registers with the carry taken from bit 16 of the sum")
+      (grounds-in (receipt exhaustive-add16c-aarch64))))
 
   (atom add32
     (kind composition)
     (type (in u32 u32) (out u32))
+    (cost 4)
 
     (schema
       (what "the ripple composition of two add16c stages, low half first, with the carry of the low stage as the carry-in of the high stage, the final carry dropped"))
     (grounds-in (theorem free-composition-universal-property) (derived-from add16c))
-    (lowering vm builtin)
-    (lowering aarch64 (how "add w0 w1 w2")))
+    (lowering vm builtin (grounds-in (receipt composition-add32-vm)))
+    (lowering aarch64 (how "add w0 w1 w2") (grounds-in (receipt composition-add32-aarch64))))
 
   (atom add64
     (kind composition)
     (type (in u64 u64) (out u64))
+    (cost 8)
 
     (schema
       (what "the ripple composition of four add16c stages, low first, the final carry dropped"))
     (grounds-in (theorem free-composition-universal-property) (derived-from add16c))
-    (lowering vm builtin)
-    (lowering aarch64 (how "add x0 x1 x2")))
+    (lowering vm builtin (grounds-in (receipt composition-add64-vm)))
+    (lowering aarch64 (how "add x0 x1 x2") (grounds-in (receipt composition-add64-aarch64))))
 
   (atom and
     (kind product)
     (type (in uN uN) (out uN) (widths 8 16 32 64))
+    (cost 1)
 
     (schema
       (what "the pointwise conjunction of the coordinates of two finite products of u1 nodes"))
     (grounds-in (theorem natural-over-product) (derived-from and1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "and")))
+    (lowering vm builtin (grounds-in (receipt pointwise-and-vm)))
+    (lowering aarch64 (how "and") (grounds-in (receipt pointwise-and-aarch64))))
 
   (atom and1
     (kind generator)
     (type (in u1 u1) (out u1))
+    (cost 1)
     (schema (what "true exactly when both inputs are true; four rows"))
-    (grounds-in (receipt exhaustive-and1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "and")))
+    (lowering vm builtin (grounds-in (receipt exhaustive-and1-vm)))
+    (lowering aarch64 (how "and") (grounds-in (receipt exhaustive-and1-aarch64))))
 
   (atom eq8
     (kind generator)
     (type (in u8 u8) (out u1))
+    (cost 1)
     (schema (what "true exactly when the two bytes are equal; 2 to the 16 rows"))
-    (grounds-in (receipt exhaustive-eq8))
-    (lowering vm builtin)
-    (lowering aarch64 (how "cmp then cset")))
+    (lowering vm builtin (grounds-in (receipt exhaustive-eq8-vm)))
+    (lowering aarch64 (how "cmp then cset") (grounds-in (receipt exhaustive-eq8-aarch64))))
 
   (atom lt8
     (kind generator)
     (type (in u8 u8) (out u1))
+    (cost 1)
 
     (schema
       (what "true exactly when the first byte is below the second as unsigned integers; 2 to the 16 rows"))
-    (grounds-in (receipt exhaustive-lt8))
-    (lowering vm builtin)
-    (lowering aarch64 (how "cmp then cset lo")))
+    (lowering vm builtin (grounds-in (receipt exhaustive-lt8-vm)))
+    (lowering aarch64 (how "cmp then cset lo") (grounds-in (receipt exhaustive-lt8-aarch64))))
 
   (atom not
     (kind product)
     (type (in uN) (out uN) (widths 8 16 32 64))
+    (cost 1)
     (schema (what "the pointwise negation of the coordinates of a finite product of u1 nodes"))
     (grounds-in (theorem natural-over-product) (derived-from not1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "mvn")))
+    (lowering vm builtin (grounds-in (receipt pointwise-not-vm)))
+    (lowering aarch64 (how "mvn") (grounds-in (receipt pointwise-not-aarch64))))
 
   (atom not1
     (kind generator)
     (type (in u1) (out u1))
+    (cost 1)
     (schema (what "the opposite value; two rows"))
-    (grounds-in (receipt exhaustive-not1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "eor with 1")))
+    (lowering vm builtin (grounds-in (receipt exhaustive-not1-vm)))
+    (lowering aarch64 (how "eor with 1") (grounds-in (receipt exhaustive-not1-aarch64))))
 
   (atom or
     (kind product)
     (type (in uN uN) (out uN) (widths 8 16 32 64))
+    (cost 1)
 
     (schema
       (what "the pointwise disjunction of the coordinates of two finite products of u1 nodes"))
     (grounds-in (theorem natural-over-product) (derived-from or1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "orr")))
+    (lowering vm builtin (grounds-in (receipt pointwise-or-vm)))
+    (lowering aarch64 (how "orr") (grounds-in (receipt pointwise-or-aarch64))))
 
   (atom or1
     (kind generator)
     (type (in u1 u1) (out u1))
+    (cost 1)
     (schema (what "true exactly when either input is true; four rows"))
-    (grounds-in (receipt exhaustive-or1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "orr")))
+    (lowering vm builtin (grounds-in (receipt exhaustive-or1-vm)))
+    (lowering aarch64 (how "orr") (grounds-in (receipt exhaustive-or1-aarch64))))
 
   (atom rotr32
     (kind permutation)
     (type (in u32) (out u32) (amounts 2 6 7 11 13 17 18 19 22 25))
+    (cost 1)
 
     (schema
       (what "rotate right by a literal amount: output coordinate i is input coordinate (i plus the amount) modulo 32; the amounts are those SHA-256 uses"))
-    (grounds-in (theorem coordinate-permutation) (receipt index-map-rotr32))
-    (lowering vm builtin)
-    (lowering aarch64 (how "ror w0 w1 amount")))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt index-map-rotr32-vm)))
+    (lowering aarch64 (how "ror w0 w1 amount") (grounds-in (receipt index-map-rotr32-aarch64))))
 
   (atom shr32
     (kind permutation)
     (type (in u32) (out u32) (amounts 3 10))
+    (cost 1)
 
     (schema
       (what "shift right by a literal amount, zero filling: output coordinate i is input coordinate i plus the amount, or zero beyond the top; the amounts are those SHA-256 uses"))
-    (grounds-in (theorem coordinate-permutation) (receipt index-map-shr32))
-    (lowering vm builtin)
-    (lowering aarch64 (how "lsr w0 w1 amount")))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt index-map-shr32-vm)))
+    (lowering aarch64 (how "lsr w0 w1 amount") (grounds-in (receipt index-map-shr32-aarch64))))
 
   (atom xor
     (kind product)
     (type (in uN uN) (out uN) (widths 8 16 32 64))
+    (cost 1)
 
     (schema
       (what "the pointwise exclusive or of the coordinates of two finite products of u1 nodes"))
     (grounds-in (theorem natural-over-product) (derived-from xor1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "eor")))
+    (lowering vm builtin (grounds-in (receipt pointwise-xor-vm)))
+    (lowering aarch64 (how "eor") (grounds-in (receipt pointwise-xor-aarch64))))
 
   (atom xor1
     (kind generator)
     (type (in u1 u1) (out u1))
+    (cost 1)
     (schema (what "true exactly when the inputs differ; four rows"))
-    (grounds-in (receipt exhaustive-xor1))
-    (lowering vm builtin)
-    (lowering aarch64 (how "eor"))))
+    (lowering vm builtin (grounds-in (receipt exhaustive-xor1-vm)))
+    (lowering aarch64 (how "eor") (grounds-in (receipt exhaustive-xor1-aarch64)))))

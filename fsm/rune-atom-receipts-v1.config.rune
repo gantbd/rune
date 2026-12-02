@@ -1,0 +1,90 @@
+(config rune-atom-receipts-v1
+  (codec
+    (version 1)
+
+    (maturity
+      (what "receipts of the oracle that compares each VM built-in of the lowering catalogue with the table of its canonical schema on every row; written by make qualify-atoms and recomputed by make test-atom-receipts; a receipt is valid only while its three bindings hold")))
+
+  (receipt exhaustive-add16c-vm
+    (atom add16c)
+    (lowering vm)
+    (rows 8589934592)
+    (chunks 65536)
+    (table-digest b2fa01d314cfcea9d79335e3e06458eff6d53399b950ae4b17b7955fef25c376)
+    (entry-digest 5357215639d9978ade8dbd8bd0045a122b88363ad5a1c6f61c5549dbf82523d3)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 4))
+
+  (receipt exhaustive-and1-vm
+    (atom and1)
+    (lowering vm)
+    (rows 4)
+    (chunks 4)
+    (table-digest 4d0d853d2653353a9c4419a8d3d2f90a21fc71284868d21fe65634ca1e5b50e2)
+    (entry-digest 60a25d0b4cbf279cec067d0e66db4407492a465bda2961b5611cdeb3c5d625cc)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 2))
+
+  (receipt exhaustive-eq8-vm
+    (atom eq8)
+    (lowering vm)
+    (rows 65536)
+    (chunks 65536)
+    (table-digest a5a201568df9b39d08e84d3b3e9ac7a9ccef12d2af6cdf05afb759596a6bf62d)
+    (entry-digest f98f0c79f6be0be2b389c79ac8445b00b31457b1e94d81d0fe43ef6239462df0)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 2))
+
+  (receipt exhaustive-lt8-vm
+    (atom lt8)
+    (lowering vm)
+    (rows 65536)
+    (chunks 65536)
+    (table-digest d9af37c351d322e3641c0d3d0ff687445174f313e67e4cf0808ca0d293f55b1b)
+    (entry-digest efc0325efb634f871d77c324ebabff587301fca93a2765dcbdd64ae5bada3dc1)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 3))
+
+  (receipt exhaustive-not1-vm
+    (atom not1)
+    (lowering vm)
+    (rows 2)
+    (chunks 2)
+    (table-digest 56ff5b02dd3d2ce9927c94e53e40ebaec216a364be9c6a49e092f9c94e381ea0)
+    (entry-digest a6a2f63c3ba663b8784bc2907084fb2744cff68faed45ca1e4e1c3e1c56f0184)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 2))
+
+  (receipt exhaustive-or1-vm
+    (atom or1)
+    (lowering vm)
+    (rows 4)
+    (chunks 4)
+    (table-digest 1b9e4894860412220bb34a42cd46971e79398a16c6f8faa29212417a9cb70134)
+    (entry-digest 9e786ad9f50a4c4c0dba59b9080c746a3ebfa23a20f7f8ad456795d00b57e5cc)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 2))
+
+  (receipt exhaustive-xor1-vm
+    (atom xor1)
+    (lowering vm)
+    (rows 4)
+    (chunks 4)
+    (table-digest 7a031d5f2d403a258752a63f758d24ded3d14799d78f52e9590de78b35d7eb95)
+    (entry-digest 58a039930bbd097861ad6bb64ce360f9d4c0a4a59acc00b3edeb06a6e082abe9)
+    (builtin-digest c43b83d6e1f3def8ce416e679b12ce15de0005e25cd49392807277febb10ca83)
+    (oracle-digest 7e6b62864e0a56f91aae99075d65390bc0b9b7fdc4d93249fc81711977e632aa)
+    (expanders ocaml python)
+    (faults-caught 2)))

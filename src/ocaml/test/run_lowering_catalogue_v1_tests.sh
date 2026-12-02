@@ -1,16 +1,17 @@
 #!/bin/sh
-# The lowering catalogue (fsm/rune-lowering-catalogue-v1.config.rune) is DATA, not a lifecycle: a
-# Scry-validated config whose evidence phases are computed, never stored (Engram: a phase is the
-# meet over grounds-in edges). This suite checks, independently of Weave:
-#   - Scry confirms the catalogue as a config Rune and its IR is canonical;
-#   - referential integrity: entries ascend by name, every derived-from target exists and is acyclic,
-#     every cited theorem is registered (a typo is not silently a quantum), every entry has a VM
-#     and an aarch64 lowering, and no entry stores a phase;
-#   - today, with an empty receipts registry, EVERY entry is a quantum and nothing is admitted (the
-#     honest state: no oracle receipt exists yet);
-#   - with every needed receipt present each entry computes to observable and all are admitted; with
-#     only the add16c receipt just add16c, add32 and add64 are admitted;
+# The lowering catalogue (fsm/rune-lowering-catalogue-v1.config.rune) is DATA, not a lifecycle: a Scry-validated config
+# whose evidence phases are computed, never stored (Engram: a phase is the meet over grounds-in edges), one phase per
+# LOWERING of an entry. This suite checks, independently of Weave:
+#   - Scry confirms the catalogue and the receipts as config Runes;
+#   - referential integrity: entries ascend by name, every derived-from target exists and is acyclic, every cited theorem
+#     is registered, every entry has a VM and an aarch64 lowering and a declared cost (a composition costs the sum of its
+#     generators), and no entry stores a phase;
+#   - with the committed receipts, exactly the seven generator built-ins of the VM lowering are admitted and nothing
+#     else (the honest state: those are the only lowerings an oracle has compared with their schema on every row);
+#   - a receipt goes STALE, and its lowering falls back to quantum, when its schema, its built-ins or its oracle change;
+#   - with every named receipt present every lowering computes to observable;
 #   - the fold can fail: each injected mistake in it is caught by at least one scenario.
+# The oracle run itself (the two expanders and the built-ins on every row) is `make test-atom-receipts`.
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
 
@@ -23,62 +24,86 @@ trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 (cd "$ocaml" && opam exec -- dune build ./scry.exe)
 
 cp "$root/fsm/rune-lowering-catalogue-v1.config.rune" "$tmp/c.config.rune"
+cp "$root/fsm/rune-atom-receipts-v1.config.rune" "$tmp/r.config.rune"
 "$scry" "$tmp/c.config.rune" >"$tmp/c.ir" 2>"$tmp/c.err" || { echo "FAIL Scry refused the catalogue: $(head -c 200 "$tmp/c.err")" >&2; exit 1; }
+"$scry" "$tmp/r.config.rune" >"$tmp/r.ir" 2>"$tmp/r.err" || { echo "FAIL Scry refused the receipts: $(head -c 200 "$tmp/r.err")" >&2; exit 1; }
 
-PYTHONPATH="$here" python3 - "$tmp/c.ir" <<'PY'
+PYTHONPATH="$here" python3 - "$tmp/c.ir" "$tmp/r.ir" <<'PY'
 import sys, re
-import evidence_fold as f
-ir = open(sys.argv[1]).read()
-entries, theorems, receipts = f.load(ir)
+import evidence_fold as f, atom_receipts as ar
+cat_ir, rec_ir = open(sys.argv[1]).read(), open(sys.argv[2]).read()
+entries, theorems = f.load(cat_ir)
 
 # ---- referential integrity
 names = list(entries)
 assert names == sorted(names), f'entries are not in strict ascending order: {names}'
-assert len(set(names)) == len(names)
 for n, e in entries.items():
     assert set(e['lowerings']) >= {'vm', 'aarch64'}, f'{n}: needs a vm and an aarch64 lowering'
-    for kind, ident in e['grounds']:
-        assert kind in ('theorem', 'receipt', 'choice', 'derived-from'), f'{n}: unknown ground {kind}'
+    assert isinstance(e['cost'], int) and e['cost'] >= 1, f'{n}: a declared cost is required'
+    for kind, ident in e['grounds'] + [g for gs in e['lowerings'].values() for g in gs]:
+        assert kind in ('theorem', 'receipt', 'derived-from'), f'{n}: ground {kind} is not a fidelity ground (a choice is membership, recorded separately)'
         if kind == 'derived-from': assert ident in entries, f'{n}: derived-from {ident} does not exist'
         if kind == 'theorem': assert ident in theorems, f'{n}: theorem {ident} is not registered'
-assert not re.search(r'\((phase|fidelity-phase)\s', ir), 'a phase must be computed, never stored'
-assert not any(k == 'choice' for e in entries.values() for k, _ in e['grounds']), 'a choice must not appear in a fidelity ground (membership is recorded separately)'
-needed = {i for e in entries.values() for k, i in e['grounds'] if k == 'receipt'}
+    for low, gs in e['lowerings'].items():
+        assert any(k == 'receipt' for k, _ in gs), f'{n}/{low}: every lowering names the receipt that will qualify it'
+assert not re.search(r'\((phase|fidelity-phase)\s', cat_ir), 'a phase must be computed, never stored'
+assert 'cost-model-v1' in cat_ir, 'the cost values are a design choice and must be recorded under membership'
+assert entries['add32']['cost'] == 2 * entries['add16c']['cost'] and entries['add64']['cost'] == 4 * entries['add16c']['cost'], 'a composition costs the sum of its generators'
+named = {i for e in entries.values() for gs in e['lowerings'].values() for k, i in gs if k == 'receipt'}
 
-# ---- scenarios
-def run(rc, variant='reference'):
-    return f.fold(entries, theorems, rc, variant)
+# ---- the committed receipts: valid while bound, stale when anything they were computed from changes
+valid, why = ar.valid(rec_ir, cat_ir)
+assert not why, f'committed receipts are stale: {why}'
+assert valid <= named, f'a receipt names no lowering of the catalogue: {sorted(valid - named)}'
+for rid, r in ar.load(rec_ir).items():
+    assert rid == f'exhaustive-{r["atom"]}-{r["lowering"]}', rid
+    assert int(r['faults-caught']) >= 2, f'{rid}: an oracle must be shown to fail on at least two faults'
 
-today = run(receipts)
-assert receipts == set(), 'the receipts registry must be empty until an oracle writes a receipt'
-assert set(today.values()) == {'quantum'}, today
-assert f.admitted(today) == [], 'nothing may be admitted without receipts'
+today = f.fold(entries, theorems, valid)
+generators = sorted((n, 'vm') for n, e in entries.items() if e['kind'] == 'generator')
+assert f.admitted(today) == generators, f.admitted(today)
+assert all(today[k] == 'observable' for k in generators)
+assert all(p == 'quantum' for k, p in today.items() if k not in generators), 'only a lowering with a receipt may leave quantum'
 
-full = run(needed)
-assert set(full.values()) == {'observable'}, full
-assert f.admitted(full) == sorted(entries)
+# ---- staleness: change the schema, the built-ins or the oracle and the receipt is no longer valid
+tampered_schema = cat_ir.replace('true exactly when both inputs are true; four rows', 'true exactly when both inputs are true; 4 rows')
+assert tampered_schema != cat_ir
+v, w = ar.valid(rec_ir, tampered_schema)
+assert 'exhaustive-and1-vm' in w and 'exhaustive-or1-vm' not in w, 'a changed schema must stale exactly its own receipt'
+assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k != ('and1', 'vm')]
+real_b, real_o = ar.builtin_digest, ar.oracle_digest
+ar.builtin_digest = lambda: '0' * 64
+assert ar.valid(rec_ir, cat_ir)[0] == set(), 'changed built-ins must stale every receipt'
+ar.builtin_digest = real_b
+ar.oracle_digest = lambda: '1' * 64
+assert ar.valid(rec_ir, cat_ir)[0] == set(), 'a changed oracle must stale every receipt'
+ar.oracle_digest = real_o
+assert ar.valid(rec_ir, cat_ir)[0] == valid
 
-partial = run({'exhaustive-add16c'})
-assert f.admitted(partial) == ['add16c', 'add32', 'add64'], partial
-assert partial['and'] == 'quantum' and partial['rotr32'] == 'quantum'
+# ---- every named receipt present: every lowering computes to observable
+full = f.fold(entries, theorems, named)
+assert set(full.values()) == {'observable'}, {k: p for k, p in full.items() if p != 'observable'}
+assert len(f.admitted(full)) == 2 * len(entries)
 
-# synthetic cases for the meet law
+# ---- derivation reads the SAME lowering: a vm receipt does not ground an aarch64 composition
+vm_only = f.fold(entries, theorems, {i for e in entries.values() for k, i in e['lowerings']['vm'] if k == 'receipt'})
+assert all(vm_only[(n, 'aarch64')] == 'quantum' for n in entries) and all(vm_only[(n, 'vm')] == 'observable' for n in entries)
+
+# ---- synthetic cases for the meet law
 syn_e = {
-    'g':  {'grounds': [('receipt', 'r')], 'lowerings': ['vm', 'aarch64']},
-    'ch': {'grounds': [('theorem', 't'), ('choice', 'c')], 'lowerings': []},
-    'em': {'grounds': [], 'lowerings': []},
-    'dv': {'grounds': [('theorem', 't'), ('derived-from', 'g')], 'lowerings': []},
-    'th': {'grounds': [('theorem', 't')], 'lowerings': []},
-    'dd': {'grounds': [('derived-from', 'th')], 'lowerings': []},
+    'g':  {'grounds': [], 'lowerings': {'vm': [('receipt', 'r')], 'aarch64': [('receipt', 's')]}},
+    'ch': {'grounds': [('theorem', 't'), ('choice', 'c')], 'lowerings': {'vm': []}},
+    'em': {'grounds': [], 'lowerings': {'vm': []}},
+    'dv': {'grounds': [('theorem', 't'), ('derived-from', 'g')], 'lowerings': {'vm': [], 'aarch64': []}},
+    'th': {'grounds': [('theorem', 't')], 'lowerings': {'vm': []}},
+    'dd': {'grounds': [('derived-from', 'th')], 'lowerings': {'vm': []}},
 }
 syn = lambda v='reference', r={'r'}: f.fold(syn_e, {'t'}, r, v)
 ref = syn()
-assert ref == {'g': 'observable', 'ch': 'designed', 'em': 'quantum', 'dv': 'observable', 'th': 'axiom', 'dd': 'derived'}, ref
-assert syn(r=set())['g'] == 'quantum' and syn(r=set())['dv'] == 'quantum'
-
-# a cycle in derived-from is refused
+assert ref == {('g', 'vm'): 'observable', ('g', 'aarch64'): 'quantum', ('ch', 'vm'): 'designed', ('em', 'vm'): 'quantum', ('dv', 'vm'): 'observable',
+               ('dv', 'aarch64'): 'quantum', ('th', 'vm'): 'axiom', ('dd', 'vm'): 'derived'}, ref
 try:
-    f.fold({'a': {'grounds': [('derived-from', 'b')]}, 'b': {'grounds': [('derived-from', 'a')]}}, set(), set())
+    f.fold({'a': {'grounds': [('derived-from', 'b')], 'lowerings': {'vm': []}}, 'b': {'grounds': [('derived-from', 'a')], 'lowerings': {'vm': []}}}, set(), set())
     raise SystemExit('a derived-from cycle was accepted')
 except AssertionError as e:
     assert 'cycle' in str(e)
@@ -86,17 +111,17 @@ except AssertionError as e:
 # ---- the fold can fail: every mutant disagrees with the expectations somewhere
 def passes(variant):
     try:
-        t = run(receipts, variant); assert set(t.values()) == {'quantum'}
-        assert run(needed, variant) == full
-        assert f.admitted(run({'exhaustive-add16c'}, variant)) == ['add16c', 'add32', 'add64']
+        assert f.admitted(f.fold(entries, theorems, valid, variant)) == generators
+        assert f.fold(entries, theorems, named, variant) == full
+        assert f.fold(entries, theorems, {i for e in entries.values() for k, i in e['lowerings']['vm'] if k == 'receipt'}, variant) == vm_only
         assert syn(variant) == ref
         return True
     except AssertionError:
         return False
-for v in ['unregistered-receipt-counts', 'choice-ignored', 'empty-is-designed', 'derivation-ignored', 'max-not-meet']:
+for v in ['unregistered-receipt-counts', 'choice-ignored', 'empty-is-designed', 'derivation-ignored', 'max-not-meet', 'derivation-from-other-lowering']:
     assert not passes(v), f'the evidence fold mutant survived: {v}'
     print(f'  caught: {v}')
 assert passes('reference')
-print(f'  {len(entries)} entries; today all quantum and none admitted; with receipts all observable; the fold equals its expectations')
+print(f'  {len(entries)} entries, {2 * len(entries)} lowerings; {len(generators)} admitted (the generator built-ins, each with a valid receipt); a stale receipt is not counted; the fold equals its expectations')
 PY
-echo 'PASS lowering catalogue: Scry confirms the data, every phase is computed by an independent meet, nothing is admitted without a receipt, and the fold can fail'
+echo 'PASS lowering catalogue: Scry confirms the data, every phase is computed per lowering by an independent meet, only a lowering with a valid receipt is admitted, a receipt goes stale when its inputs change, and the fold can fail'

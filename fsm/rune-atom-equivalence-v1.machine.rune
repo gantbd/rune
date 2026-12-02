@@ -99,11 +99,11 @@
 
   (state receipt-recorded
     (rosetta
-      (intent "record one receipt that makes the computed fidelity phase of the entry observable")
+      (intent "record one receipt that makes the computed fidelity phase of one lowering of the entry observable")
       (values exact-input)
-      (outcomes "record one receipt that makes the computed fidelity phase of the entry observable")
+      (outcomes "record one receipt that makes the computed fidelity phase of one lowering of the entry observable")
       (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "record one receipt that makes the computed fidelity phase of the entry observable")
+      (what "record one receipt that makes the computed fidelity phase of one lowering of the entry observable")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -231,7 +231,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "faults-caught to receipt-recorded"))
-    (precondition "the receipt binds the atom, the digest of its schema, the lowering identities, the row counts and the oracle identity; the fidelity phase of the entry is then computed as the meet over its grounds and is never stamped"))
+    (precondition "one receipt per lowering binds the atom, the digest of its schema entry, the digest of the source of that lowering, the row counts and the oracle identity, and goes stale when any of them changes; the fidelity phase of that lowering is then computed as the meet over its grounds and is never stamped"))
 
   (edge
     (from atom-selected)
