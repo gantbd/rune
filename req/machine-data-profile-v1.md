@@ -14,7 +14,7 @@ Citation discipline (Engram): a design conclusion may not wear a theorem's cloth
 
 1. **Homoiconic, one constructor.** Source, typed IR, object table, and a machine's own state are nodes. The carrier is inductive (`μ`), never coinductive (`ν`). [theorem: initial-algebra semantics, Goguen et al. 1977; Pies ADR-0186 §1]
 2. **Not Turing complete; halting calculable.** Every run of a Boolean-rail machine halts within a bound known before execution, for every answer the ports could give. [designed, grounded in 3]
-3. **Finite categorical completeness without function spaces and without fixpoints.** Products (records, arrays), sums (enums, options, results), terminal (one state) and initial (none) nodes, equalizers (postconditions). A cartesian closed structure with recursion is a lambda calculus; it is refused. [designed; the exclusion follows from 2]
+3. **Finite categorical completeness without function spaces and without fixpoints.** (Completeness here means all finite limits; finite colimits are only partial, and `req/machine-data-completeness-audit-v1.md` states which structure is present, which is deferred and which is refused, with the lattice closure of every bounded lattice the design uses.) Products (records, arrays), sums (enums, options, results), terminal (one state) and initial (none) nodes, equalizers (postconditions). A cartesian closed structure with recursion is a lambda calculus; it is refused. [designed; the exclusion follows from 2]
 4. **Bounded lattices.** Safety folds by **meet**, capability by **join**, and a child never widens its parent. [theorem: Denning 1976; Engram AX-1; Axon PRINCIPLES "bounded lattices"]
 5. **Facade = read-only refinement.** A node may stand for a lower graph that informs it and is never mutated by it.
 

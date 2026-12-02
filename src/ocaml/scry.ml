@@ -1071,10 +1071,26 @@ let verb_of_kind = function
   | "destroy" -> Some VDestroy
   | _ -> None
 
-let parse_n_permits (clauses : Sexp.t list) : n_verb list option =
+let parse_n_permits (clauses : Sexp.t list) : (n_verb list option, error) result =
   match section "permits" clauses with
-  | None -> None
-  | Some xs -> Some (List.filter_map (function Sexp.Atom v -> verb_of_kind v | _ -> None) xs)
+  | None -> Ok None
+  | Some xs ->
+    (* closed and exact: an unknown verb, a repeated verb or a non-atom is a refusal and never silently dropped,
+       so a typo can never narrow a capability bound to the empty set without a word *)
+    let rec go acc = function
+      | [] -> Ok (Some (List.rev acc))
+      | Sexp.Atom v :: tl -> (
+          match verb_of_kind v with
+          | None ->
+            Error (Node_error_at
+                     (Printf.sprintf "(permits …): '%s' is not a verb kind (one of read write create destroy)" v, v))
+          | Some k ->
+            if List.mem k acc then
+              Error (Node_error_at (Printf.sprintf "(permits …): '%s' appears twice" v, v))
+            else go (k :: acc) tl)
+      | Sexp.List _ :: _ -> Error (Node_error "(permits …) takes verb atoms only")
+    in
+    go [] xs
 
 let parse_n_refs (clauses : Sexp.t list) : n_ref list =
   List.filter_map
@@ -1871,7 +1887,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
   | Sexp.List (Sexp.Atom (("machine" | "state" | "gate" | "signal") as head) :: Sexp.Atom n_name :: rest) ->
     let* n_rosetta = parse_rosetta rest in
     let n_refs = parse_n_refs rest in
-    let n_permits = parse_n_permits rest in
+    let* n_permits = parse_n_permits rest in
     (* (criteria …) is the gate's policy algebra (ADR-0202) — valid only on a gate. *)
     let* n_criteria =
       match find_clause "criteria" rest with
