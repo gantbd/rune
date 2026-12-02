@@ -10,16 +10,16 @@
     (why "a wide product cannot be enumerated, so its step cannot be a table lookup; it must nonetheless equal its denotation, so the law is specified here, qualified by RuneProductDenotationV1 and RuneAtomEquivalenceV1, and refused without their receipts (L10, one kernel by equivalence)")
     (how "bind the instance; select the one compelled joint edge by exact meet; step each component; apply each atom; join the declared effects; build the next instance; check the certificate; settle")
     (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states attempt-settled and held. See req/machine-data-surface-v1.md sections 6 and 6d")
-    (examples "an instance whose product bytes are one byte short refuses; two compelled joint edges refuse; an atom below observable refuses MissingLoweringImplementation"))
+    (examples "an instance whose packed product is one bit short refuses; a component index at or above its state count refuses; a set padding bit refuses; an atom below observable refuses MissingLoweringImplementation; the order of the component entries of an edge does not change the result"))
   (initial instance-received)
 
   (state instance-received
     (rosetta
-      (intent "hold one instance of a machine-data-v1 object and the answers of one attempt")
+      (intent "hold one instance of a machine-data-v1 object, its state and its product as a tuple of component states in the one canonical packed encoding, with the answers of one attempt")
       (values exact-input)
-      (outcomes "hold one instance of a machine-data-v1 object and the answers of one attempt")
+      (outcomes "hold one instance of a machine-data-v1 object, its state and its product as a tuple of component states in the one canonical packed encoding, with the answers of one attempt")
       (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold one instance of a machine-data-v1 object and the answers of one attempt")
+      (what "hold one instance of a machine-data-v1 object, its state and its product as a tuple of component states in the one canonical packed encoding, with the answers of one attempt")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -43,11 +43,11 @@
 
   (state joint-edge-selected
     (rosetta
-      (intent "hold the one joint edge of the current state that the attempt law compels")
+      (intent "hold the one joint edge of the current state that the attempt law compels, chosen by a case over one declared scrutinee")
       (values exact-input)
-      (outcomes "hold the one joint edge of the current state that the attempt law compels")
+      (outcomes "hold the one joint edge of the current state that the attempt law compels, chosen by a case over one declared scrutinee")
       (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold the one joint edge of the current state that the attempt law compels")
+      (what "hold the one joint edge of the current state that the attempt law compels, chosen by a case over one declared scrutinee")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -55,33 +55,33 @@
       (extent "one value")
       (examples "joint-edge-selected")))
 
-  (state components-stepped
-    (rosetta
-      (intent "hold every component of the joint edge advanced by its own edge as one synchronous tuple")
-      (values exact-input)
-      (outcomes "hold every component of the joint edge advanced by its own edge as one synchronous tuple")
-      (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold every component of the joint edge advanced by its own edge as one synchronous tuple")
-      (when "on the path")
-      (where "boundary")
-      (why "fidelity to the FSM")
-      (how "closed construction")
-      (extent "one value")
-      (examples "components-stepped")))
-
   (state atoms-applied
     (rosetta
-      (intent "hold every atom of the joint edge evaluated by its catalogue builtin")
+      (intent "hold every atom of the joint edge evaluated on the pre-step tuple, with nothing yet written")
       (values exact-input)
-      (outcomes "hold every atom of the joint edge evaluated by its catalogue builtin")
+      (outcomes "hold every atom of the joint edge evaluated on the pre-step tuple, with nothing yet written")
       (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold every atom of the joint edge evaluated by its catalogue builtin")
+      (what "hold every atom of the joint edge evaluated on the pre-step tuple, with nothing yet written")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
       (how "closed construction")
       (extent "one value")
       (examples "atoms-applied")))
+
+  (state components-stepped
+    (rosetta
+      (intent "hold every component advanced by taking exactly one value, all computed from the pre-step tuple")
+      (values exact-input)
+      (outcomes "hold every component advanced by taking exactly one value, all computed from the pre-step tuple")
+      (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every component advanced by taking exactly one value, all computed from the pre-step tuple")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "components-stepped")))
 
   (state effects-joined
     (rosetta
@@ -113,11 +113,11 @@
 
   (state certificate-held
     (rosetta
-      (intent "hold the attempt proved inside the sealed step certificate for every answer sequence")
+      (intent "hold the attempt proved inside the sealed certificate for every answer sequence")
       (values exact-input)
-      (outcomes "hold the attempt proved inside the sealed step certificate for every answer sequence")
+      (outcomes "hold the attempt proved inside the sealed certificate for every answer sequence")
       (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold the attempt proved inside the sealed step certificate for every answer sequence")
+      (what "hold the attempt proved inside the sealed certificate for every answer sequence")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -169,7 +169,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "instance-received to instance-bound"))
-    (precondition "the object digest names a verified machine-data-v1 object; the state is a state of its table; the product bytes have exactly the width the sealed certificate names; the answers are within the bound of the certificate"))
+    (precondition "the object digest names a verified machine-data-v1 object; the state is a state of its table; the product is a tuple of component states, one per declared component in declared order, each stored as its state index in ceil(log2 of its state count) bits, most significant bit first, concatenated first component first and padded with zero bits to a whole byte; the total is exactly the bit width the sealed certificate names; every component index is below its node's state count and every padding bit is zero, and no other encoding is accepted; the answers are within the bound of the certificate"))
 
   (edge
     (from instance-bound)
@@ -187,46 +187,46 @@
       (how "closed construction")
       (extent "one edge")
       (examples "instance-bound to joint-edge-selected"))
-    (precondition "the guards of the current state are classified by exact meet over component states and exactly one joint edge is compelled; no choose rung is admitted on the data rail; a question the answers do not yet cover returns the residual MissingExchange and nothing else"))
+    (precondition "the joint edges of the current state partition the states of one declared scrutinee, either one component (as sets or intervals) or the input symbol, so exactly one is compelled for every instance and the step is total; the scrutinee is read from the instance, so only an input symbol is a question, and a symbol the answers do not yet cover returns the residual MissingExchange and nothing else; no choose rung is admitted on the data rail and a nested decision is another control state"))
 
   (edge
     (from joint-edge-selected)
-    (to components-stepped)
-
-    (rosetta
-      (intent "step every component by its own edge")
-      (values exact-identity fail-closed)
-      (outcomes "step every component by its own edge")
-      (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "step every component by its own edge")
-      (when "on the path")
-      (where "boundary")
-      (why "no fallback")
-      (how "closed construction")
-      (extent "one edge")
-      (examples "joint-edge-selected to components-stepped"))
-    (precondition "every component named by the joint edge has an edge for its current state and steps by it as one synchronous tuple; no component outside the tuple changes; no write passes through a view"))
-
-  (edge
-    (from components-stepped)
     (to atoms-applied)
 
     (rosetta
-      (intent "apply every atom by its builtin")
+      (intent "evaluate every atom on the pre-step tuple")
       (values exact-identity fail-closed)
-      (outcomes "apply every atom by its builtin")
+      (outcomes "evaluate every atom on the pre-step tuple")
       (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "apply every atom by its builtin")
+      (what "evaluate every atom on the pre-step tuple")
       (when "on the path")
       (where "boundary")
       (why "no fallback")
       (how "closed construction")
       (extent "one edge")
-      (examples "components-stepped to atoms-applied"))
-    (precondition "every atom named by the joint edge is a catalogue entry whose computed fidelity phase is at least observable for this lowering; operands and results have the declared widths; every atom is a total function, so none refuses on a value"))
+      (examples "joint-edge-selected to atoms-applied"))
+    (precondition "every atom of the joint edge is a catalogue entry whose computed fidelity phase is at least observable for this lowering; its operands are slots of the pre-step tuple or the input symbol, so no atom reads anything this edge writes; operands and results have the declared widths; every atom is a total function, so none refuses on a value"))
 
   (edge
     (from atoms-applied)
+    (to components-stepped)
+
+    (rosetta
+      (intent "give every component exactly one value")
+      (values exact-identity fail-closed)
+      (outcomes "give every component exactly one value")
+      (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "give every component exactly one value")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "atoms-applied to components-stepped"))
+    (precondition "every component takes exactly one value computed from the pre-step tuple: a literal, its own old value, a copy of another component old value, or the result of one atom; none is missing and none is assigned twice; a component is written only by its own entry, so no write passes through a view; the new tuple is a function of the old tuple, the symbol and the edge alone, so the order of the entries is immaterial"))
+
+  (edge
+    (from components-stepped)
     (to effects-joined)
 
     (rosetta
@@ -240,8 +240,8 @@
       (why "no fallback")
       (how "closed construction")
       (extent "one edge")
-      (examples "atoms-applied to effects-joined"))
-    (precondition "the effects of the joint edge are the join of the effects of its component edges and are returned as declared outputs of the edge that bears them; the kernel never performs them"))
+      (examples "components-stepped to effects-joined"))
+    (precondition "the effects of the joint edge are the join of the effects of its component entries and are returned as declared outputs of the edge that bears them; the kernel never performs them"))
 
   (edge
     (from effects-joined)
@@ -259,7 +259,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "effects-joined to next-instance-built"))
-    (precondition "the next instance is the object digest, the destination state and the next product bytes; nothing is written to the object or kept between attempts; the only output is the reply"))
+    (precondition "the next instance is the object digest, the destination state and the next product tuple in the same canonical packed encoding; nothing is written to the object or kept between attempts; the only output is the reply"))
 
   (edge
     (from next-instance-built)
@@ -277,7 +277,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "next-instance-built to certificate-held"))
-    (precondition "the steps taken and the questions asked are within the sealed certificate for every answer sequence; an attempt that would exceed it is a USE saturation refusal and not a partial reply"))
+    (precondition "the cost of the attempt is the sum, over the atoms of the selected joint edge, of the cost each catalogue entry declares, plus one for each component written, and it is at most the sealed bound, which is the maximum of that sum over every joint edge of the object (sequence adds and choice takes the maximum); the questions asked are at most the sealed question bound for every answer sequence; an attempt that would exceed either is a USE saturation refusal and not a partial reply"))
 
   (edge
     (from certificate-held)
@@ -331,7 +331,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the object is unverified, the state is not in the table, the product width differs from the certificate, or the answers exceed the bound"))
+    (precondition "the object is unverified, the state is not in the table, the product width differs from the certificate, a component index is out of range, a padding bit is set, or the answers exceed the bound"))
 
   (edge
     (from joint-edge-selected)
@@ -349,25 +349,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "no joint edge or more than one is compelled, a choose rung appears on the data rail, or the guards cannot be classified"))
-
-  (edge
-    (from components-stepped)
-    (to held)
-
-    (rosetta
-      (intent "hold an unsteppable component")
-      (values fail-closed)
-      (outcomes "typed refusal")
-      (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold an unsteppable component")
-      (when "a guard fails")
-      (where "boundary")
-      (why "no fallback")
-      (how "first mismatch")
-      (extent "one terminal")
-      (examples "refusal"))
-    (precondition "a component has no edge for its current state, or an edge would write through a view"))
+    (precondition "the table of the object is not a partition of one scrutinee (a gap, an overlap or a second scrutinee), which Weave must have refused: a fault of the object that is refused and never repaired"))
 
   (edge
     (from atoms-applied)
@@ -385,7 +367,25 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "an atom is not in the closed catalogue, its computed fidelity phase for this lowering is below observable, or an operand width differs from its declaration"))
+    (precondition "an atom is not in the closed catalogue, its computed fidelity phase for this lowering is below observable, an operand names a slot outside the product, or an operand width differs from its declaration"))
+
+  (edge
+    (from components-stepped)
+    (to held)
+
+    (rosetta
+      (intent "hold an unsteppable component")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unsteppable component")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a component is assigned twice or not at all, or an entry would write through a view, which Weave must have refused: a fault of the object that is refused and never repaired"))
 
   (edge
     (from effects-joined)
@@ -403,7 +403,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the effect set of a component edge is outside the capability bound of its scope"))
+    (precondition "the effect set of a component entry is outside the capability bound of its scope"))
 
   (edge
     (from next-instance-built)
@@ -421,7 +421,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the next product bytes do not have the certificate width"))
+    (precondition "the next product does not encode to the certificate width in the canonical packed form"))
 
   (edge
     (from certificate-held)
@@ -439,4 +439,4 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "a step or question bound of the sealed certificate would be exceeded for some answer sequence")))
+    (precondition "the declared cost of an atom is missing from its catalogue entry, or the cost or question bound of the sealed certificate would be exceeded for some answer sequence")))

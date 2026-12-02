@@ -85,11 +85,11 @@
 
   (state compositional-argument-held
     (rosetta
-      (intent "hold the argument that equality of each component step and of the product law gives equality at every width")
+      (intent "hold the argument that equality of each component function of the pairing and of the product law gives equality at every width")
       (values exact-input)
-      (outcomes "hold the argument that equality of each component step and of the product law gives equality at every width")
+      (outcomes "hold the argument that equality of each component function of the pairing and of the product law gives equality at every width")
       (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold the argument that equality of each component step and of the product law gives equality at every width")
+      (what "hold the argument that equality of each component function of the pairing and of the product law gives equality at every width")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -213,7 +213,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "replay-law-checked to compositional-argument-held"))
-    (precondition "a joint edge is a tuple of component edges, so a morphism into the product is determined by its components (the product in the category of transition systems); equality at every enumerable projection and of each atom therefore gives equality at every width"))
+    (precondition "the step of a joint edge is the pairing of one function per component, each from the whole pre-step tuple to that component, and a map into a product is determined by its components (the universal property of the product of sets); components may read one another, so the composition is synchronous and not a product of independent machines, and the argument is therefore made on the functions and confirmed on the expanded table; equality of each component function at every enumerable projection and of each atom gives equality at every width"))
 
   (edge
     (from compositional-argument-held)
