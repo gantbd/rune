@@ -6,9 +6,11 @@
 #   - referential integrity: entries ascend by name, every derived-from target exists and is acyclic, every cited theorem
 #     is registered, every entry has a VM and an aarch64 lowering and a declared cost (a composition costs the sum of its
 #     generators), and no entry stores a phase;
-#   - with the committed receipts, exactly the seven generator built-ins of the VM lowering are admitted and nothing
-#     else (the honest state: those are the only lowerings an oracle has compared with their schema on every row);
-#   - a receipt goes STALE, and its lowering falls back to quantum, when its schema, its built-ins or its oracle change;
+#   - with the committed receipts, exactly the seven generator built-ins of the VM lowering and the aarch64 lowering of
+#     add16c are admitted and nothing else (the honest state: those are the only lowerings an oracle has compared with
+#     their schema on every row, the last by running its engraved image on all 2^33 rows);
+#   - a receipt goes STALE, and its lowering falls back to quantum, when its schema, its built-ins (or, for a native
+#     lowering, its sequence, encoder and container) or its oracle change, and a change to one lowering stales only it;
 #   - with every named receipt present every lowering computes to observable;
 #   - the fold can fail: each injected mistake in it is caught by at least one scenario.
 # The oracle run itself (the two expanders and the built-ins on every row) is `make test-atom-receipts`.
@@ -60,7 +62,7 @@ for rid, r in ar.load(rec_ir).items():
     assert int(r['faults-caught']) >= 2, f'{rid}: an oracle must be shown to fail on at least two faults'
 
 today = f.fold(entries, theorems, valid)
-generators = sorted((n, 'vm') for n, e in entries.items() if e['kind'] == 'generator')
+generators = sorted([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')])
 assert f.admitted(today) == generators, f.admitted(today)
 assert all(today[k] == 'observable' for k in generators)
 assert all(p == 'quantum' for k, p in today.items() if k not in generators), 'only a lowering with a receipt may leave quantum'
@@ -71,9 +73,15 @@ assert tampered_schema != cat_ir
 v, w = ar.valid(rec_ir, tampered_schema)
 assert 'exhaustive-and1-vm' in w and 'exhaustive-or1-vm' not in w, 'a changed schema must stale exactly its own receipt'
 assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k != ('and1', 'vm')]
+real_n = ar.native_digest
+ar.native_digest = lambda: '2' * 64
+v2, w2 = ar.valid(rec_ir, cat_ir)
+assert set(w2) == {'exhaustive-add16c-aarch64'}, 'a changed native sequence, encoder or container must stale exactly the native receipt'
+assert f.admitted(f.fold(entries, theorems, v2)) == [k for k in generators if k != ('add16c', 'aarch64')]
+ar.native_digest = real_n
 real_b, real_o = ar.builtin_digest, ar.oracle_digest
 ar.builtin_digest = lambda: '0' * 64
-assert ar.valid(rec_ir, cat_ir)[0] == set(), 'changed built-ins must stale every receipt'
+assert ar.valid(rec_ir, cat_ir)[0] == {'exhaustive-add16c-aarch64'}, 'changed built-ins must stale every VM receipt and no native one'
 ar.builtin_digest = real_b
 ar.oracle_digest = lambda: '1' * 64
 assert ar.valid(rec_ir, cat_ir)[0] == set(), 'a changed oracle must stale every receipt'

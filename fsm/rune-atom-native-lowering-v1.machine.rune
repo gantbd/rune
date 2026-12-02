@@ -1,0 +1,292 @@
+(machine RuneAtomNativeLoweringV1
+  (rosetta
+    (intent "turn one catalogue atom into a straight-line native instruction sequence for one target and produce its table by running it, so that the equivalence body can compare it with the canonical schema")
+    (values exact-identity fail-closed bounded-composition)
+    (outcomes "a native lowering is a closed, assembler-checked, straight-line sequence with a register contract and a length bound; its table is produced by running it on every row; nothing about equality is decided here and no fidelity is granted")
+    (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+    (what "the body that emits and evaluates one native lowering of one catalogue entry")
+    (when "before RuneAtomEquivalenceV1 compares the lowering, and again when its sequence, its encoder or its harness changes")
+    (where "the qualification boundary beside RuneAtomEquivalenceV1")
+    (why "the claim that a native instruction equals the schema needs the instruction to be a fixed, total, closed object that can be run on every row, and a harness that cannot decide the result")
+    (how "declare the lowering; encode it with the closed encoder; prove it straight-line; build the image; produce the table; hand it to the equivalence body")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states handed-to-equivalence and held. See fsm/rune-lowering-catalogue-v1.config.rune")
+    (examples "add16c on aarch64 is add, lsr and and in about four words with no branch; a sequence with a conditional branch refuses; a harness that rewrites a result is caught by the table digest"))
+  (initial lowering-declared)
+
+  (state lowering-declared
+    (rosetta
+      (intent "hold one lowering of a catalogue entry for one native target, naming a straight-line instruction sequence, its register contract and its instruction count")
+      (values exact-input)
+      (outcomes "hold one lowering of a catalogue entry for one native target, naming a straight-line instruction sequence, its register contract and its instruction count")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold one lowering of a catalogue entry for one native target, naming a straight-line instruction sequence, its register contract and its instruction count")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "lowering-declared")))
+
+  (state sequence-encoded
+    (rosetta
+      (intent "hold the sequence encoded as 32-bit words by the closed encoder of the target, each word proved equal to the system assembler")
+      (values exact-input)
+      (outcomes "hold the sequence encoded as 32-bit words by the closed encoder of the target, each word proved equal to the system assembler")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the sequence encoded as 32-bit words by the closed encoder of the target, each word proved equal to the system assembler")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "sequence-encoded")))
+
+  (state sequence-straight-line
+    (rosetta
+      (intent "hold the sequence proved total and bounded: no branch, no call, no memory access, no register outside its contract")
+      (values exact-input)
+      (outcomes "hold the sequence proved total and bounded: no branch, no call, no memory access, no register outside its contract")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the sequence proved total and bounded: no branch, no call, no memory access, no register outside its contract")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "sequence-straight-line")))
+
+  (state harness-built
+    (rosetta
+      (intent "hold one evaluation image that contains the sequence and a row loop, and nothing of the atom beyond the sequence")
+      (values exact-input)
+      (outcomes "hold one evaluation image that contains the sequence and a row loop, and nothing of the atom beyond the sequence")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold one evaluation image that contains the sequence and a row loop, and nothing of the atom beyond the sequence")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "harness-built")))
+
+  (state table-produced
+    (rosetta
+      (intent "hold the table of the atom produced by running the image on every row, in the canonical chunk keys of the schema")
+      (values exact-input)
+      (outcomes "hold the table of the atom produced by running the image on every row, in the canonical chunk keys of the schema")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the table of the atom produced by running the image on every row, in the canonical chunk keys of the schema")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "table-produced")))
+
+  (state handed-to-equivalence
+    (rosetta
+      (intent "hold the native table ready to be compared by the equivalence body as one evaluated lowering")
+      (values exact-input)
+      (outcomes "hold the native table ready to be compared by the equivalence body as one evaluated lowering")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the native table ready to be compared by the equivalence body as one evaluated lowering")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "handed-to-equivalence")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from lowering-declared)
+    (to sequence-encoded)
+
+    (rosetta
+      (intent "encode the sequence")
+      (values exact-identity fail-closed)
+      (outcomes "encode the sequence")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "encode the sequence")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "lowering-declared to sequence-encoded"))
+    (precondition "the lowering belongs to one entry of the closed catalogue and names exactly one target; every instruction is one of the closed encoder of that target and its words are byte equal to the system assembler, which is a test oracle only and never runs during emission; an instruction the encoder lacks refuses and is never synthesised"))
+
+  (edge
+    (from sequence-encoded)
+    (to sequence-straight-line)
+
+    (rosetta
+      (intent "prove the sequence straight-line")
+      (values exact-identity fail-closed)
+      (outcomes "prove the sequence straight-line")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "prove the sequence straight-line")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "sequence-encoded to sequence-straight-line"))
+    (precondition "the sequence has no branch, no call, no load or store and no stack effect, uses only the registers of its contract, reads its operands from the argument registers and leaves its results in the result registers; its length is at most the bound the entry declares, so a run of it halts in exactly that many instructions and the atom stays a total function"))
+
+  (edge
+    (from sequence-straight-line)
+    (to harness-built)
+
+    (rosetta
+      (intent "build the evaluation image")
+      (values exact-identity fail-closed)
+      (outcomes "build the evaluation image")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "build the evaluation image")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "sequence-straight-line to harness-built"))
+    (precondition "the image is a Mach-O of the target that holds the words of the sequence verbatim and a loop over the rows of the table; the loop is the only code that is not the sequence and it chooses nothing from a value, so a fault in the harness cannot hide a fault in the sequence unless the table digest also agrees; the image is built reproducibly and its digest is recorded"))
+
+  (edge
+    (from harness-built)
+    (to table-produced)
+
+    (rosetta
+      (intent "produce the native table")
+      (values exact-identity fail-closed)
+      (outcomes "produce the native table")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "produce the native table")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "harness-built to table-produced"))
+    (precondition "the image evaluates the sequence on every row of the canonical operand order and writes the results; the row count equals the schema row count exactly and the chunks are keyed by the same top bits as the schema, so the digest is computed over the same bytes by the same function"))
+
+  (edge
+    (from table-produced)
+    (to handed-to-equivalence)
+
+    (rosetta
+      (intent "hand the table to the equivalence body")
+      (values exact-identity fail-closed)
+      (outcomes "hand the table to the equivalence body")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hand the table to the equivalence body")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "table-produced to handed-to-equivalence"))
+    (precondition "the native table, its image digest and its sequence words are handed to RuneAtomEquivalenceV1 as one evaluated lowering; this body decides nothing about equality and grounds nothing, and the receipt is issued only by that body after its comparison and its faults"))
+
+  (edge
+    (from lowering-declared)
+    (to held)
+
+    (rosetta
+      (intent "hold an unadmitted lowering")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unadmitted lowering")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the entry is not in the closed catalogue, names no such target, or the target is not an implemented target of the target table"))
+
+  (edge
+    (from sequence-encoded)
+    (to held)
+
+    (rosetta
+      (intent "hold an unencodable sequence")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unencodable sequence")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an instruction is outside the closed encoder, or a word differs from the system assembler"))
+
+  (edge
+    (from sequence-straight-line)
+    (to held)
+
+    (rosetta
+      (intent "hold a sequence that is not straight-line")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold a sequence that is not straight-line")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a branch, call, memory access or stack effect appears, a register outside the contract is used, or the length exceeds the declared bound"))
+
+  (edge
+    (from harness-built)
+    (to held)
+
+    (rosetta
+      (intent "hold an unbuildable image")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unbuildable image")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the image cannot be built reproducibly, or holds code that depends on a value"))
+
+  (edge
+    (from table-produced)
+    (to held)
+
+    (rosetta
+      (intent "hold an unproducible table")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the native lowering of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unproducible table")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the image faults, or the row count differs from the schema")))

@@ -50,7 +50,7 @@
     (lowering vm builtin (grounds-in (receipt exhaustive-add16c-vm)))
 
     (lowering aarch64
-      (how "add on 32 bit registers with the carry taken from bit 16 of the sum")
+      (how "five straight-line words: x5 = 0xFFFF; x3 = a + b; x3 = x3 + carry-in; x4 = x3 lsr 16 for the carry out; x3 = x3 and x5 for the sum")
       (grounds-in (receipt exhaustive-add16c-aarch64))))
 
   (atom add32

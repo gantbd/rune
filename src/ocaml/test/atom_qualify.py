@@ -1,6 +1,9 @@
-"""Qualify the VM built-ins of the lowering catalogue: for every atom, the two independent expanders of its canonical
+"""Qualify the lowerings of the lowering catalogue. The VM built-ins: of the lowering catalogue: for every atom, the two independent expanders of its canonical
 schema (OCaml, Python) must produce the same table digest; the built-ins must produce that digest too, on every row;
-and every injected fault in the built-in must change it (an oracle that cannot fail grounds nothing).
+and every injected fault in the built-in must change it (an oracle that cannot fail grounds nothing). A native lowering
+(add16c on aarch64) must in addition equal the system assembler word for word, be straight-line, and produce the same table
+digest when its engraved image is RUN on every row; its own injected faults, in the sequence and in the harness, must each
+change that digest.
 
   atom_qualify.py check [ATOM ...]  recompute everything (or only the named atoms) and compare with fsm/rune-atom-receipts-v1.config.rune (exit 1 on a difference)
   atom_qualify.py write     recompute everything and write the receipts
@@ -18,6 +21,22 @@ FAULTS = {
     'and1': ['one-row', 'or-instead'], 'or1': ['one-row', 'xor-instead'], 'xor1': ['one-row', 'or-instead'],
     'not1': ['one-row', 'identity'], 'eq8': ['one-row', 'le-instead'], 'lt8': ['one-row', 'le-instead', 'signed'],
 }
+
+# the native lowerings: the assembler text of each word, and the faults of the sequence and of its harness
+NATIVE = {'add16c': dict(asm=['movz x5, #0xffff', 'add x3, x0, x1', 'add x3, x3, x2', 'lsr w4, w3, #16', 'and x3, x3, x5'],
+                         faults=['lsr15', 'no-carry-in', 'mask-fffe', 'b-skew'])}
+
+def words(atom):
+    p = subprocess.run([ORACLE, 'words', atom], capture_output=True, text=True, check=True)
+    return p.stdout.split()
+
+def assembler_words(lines):
+    import re, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        open(f'{d}/a.s', 'w').write('.text\n' + '\n'.join(lines) + '\n')
+        subprocess.run(['clang', '-c', '-arch', 'arm64', f'{d}/a.s', '-o', f'{d}/a.o'], check=True)
+        out = subprocess.check_output(['otool', '-tvj', f'{d}/a.o']).decode().split('\n')
+    return [l.split()[1] for l in out if re.match(r'^[0-9a-f]{16}\s', l)]
 
 def run(cmd):
     p = subprocess.run(cmd, capture_output=True, text=True)
@@ -39,6 +58,19 @@ def qualify(atom, log=print):
     log(f'  {atom}: {rows} rows; the OCaml and Python expanders and the built-in agree; {len(FAULTS[atom])} injected faults each change the digest')
     return rows, chunks, ocaml
 
+def qualify_native(atom, schema_digest, log=print):
+    spec = NATIVE[atom]
+    have, want = words(atom), assembler_words(spec['asm'])
+    if have != want: raise SystemExit(f'{atom}: the sequence differs from the system assembler: {have} against {want}')
+    rows, chunks, native = run([ORACLE, 'native', atom])
+    if native != schema_digest:
+        raise SystemExit(f'{atom}: the native lowering differs from the canonical schema on some row ({native} against {schema_digest})')
+    for fault in spec['faults']:
+        _, _, bad = run([ORACLE, 'native', atom, '--fault', fault])
+        if bad == schema_digest: raise SystemExit(f'{atom}: the injected native fault {fault} was NOT detected, so this oracle cannot fail')
+    log(f'  {atom} on aarch64: {len(have)} words equal the assembler; the engraved image run on {rows} rows gives the schema digest; {len(spec["faults"])} injected faults each change it')
+    return r.sha(' '.join(have).encode())
+
 def records(log=print, only=None):
     cat = subprocess.run([SCRY, CATALOGUE], capture_output=True, text=True, check=True).stdout
     out = {}
@@ -48,6 +80,11 @@ def records(log=print, only=None):
         out[f'exhaustive-{atom}-vm'] = dict(atom=atom, lowering='vm', rows=str(rows), chunks=str(chunks), table_digest=table,
                                             entry_digest=r.entry_digest(cat, atom), builtin_digest=r.builtin_digest(),
                                             oracle_digest=r.oracle_digest(), faults=str(len(FAULTS[atom])))
+        if atom in NATIVE:
+            seq = qualify_native(atom, table, log)
+            out[f'exhaustive-{atom}-aarch64'] = dict(atom=atom, lowering='aarch64', rows=str(rows), chunks=str(chunks), table_digest=table,
+                                                     entry_digest=r.entry_digest(cat, atom), native_digest=r.native_digest(),
+                                                     sequence_digest=seq, oracle_digest=r.oracle_digest(), faults=str(len(NATIVE[atom]['faults'])))
     return out
 
 def render(recs):
@@ -57,8 +94,9 @@ def render(recs):
         v = recs[rid]
         lines += [f'  (receipt {rid}', f'    (atom {v["atom"]}) (lowering {v["lowering"]})', f'    (rows {v["rows"]}) (chunks {v["chunks"]})',
                   f'    (table-digest {v["table_digest"]}) (entry-digest {v["entry_digest"]})',
-                  f'    (builtin-digest {v["builtin_digest"]}) (oracle-digest {v["oracle_digest"]})',
-                  f'    (expanders ocaml python) (faults-caught {v["faults"]}))']
+                  (f'    (native-digest {v["native_digest"]}) (sequence-digest {v["sequence_digest"]}) (oracle-digest {v["oracle_digest"]})'
+                   if v['lowering'] == 'aarch64' else f'    (builtin-digest {v["builtin_digest"]}) (oracle-digest {v["oracle_digest"]})'),
+                  f'    (expanders ocaml python{" native" if v["lowering"] == "aarch64" else ""}) (faults-caught {v["faults"]}))']
     return '\n'.join(lines) + ')\n'
 
 if __name__ == '__main__':
@@ -75,7 +113,9 @@ if __name__ == '__main__':
         ir = subprocess.run([SCRY, RECEIPTS], capture_output=True, text=True, check=True).stdout
         have = r.load(ir)
         want = {rid: {'atom': v['atom'], 'lowering': v['lowering'], 'rows': v['rows'], 'chunks': v['chunks'], 'table-digest': v['table_digest'],
-                      'entry-digest': v['entry_digest'], 'builtin-digest': v['builtin_digest'], 'oracle-digest': v['oracle_digest']}
+                      'entry-digest': v['entry_digest'], 'oracle-digest': v['oracle_digest'],
+                      **({'native-digest': v['native_digest'], 'sequence-digest': v['sequence_digest']} if v['lowering'] == 'aarch64'
+                         else {'builtin-digest': v['builtin_digest']})}
                 for rid, v in recs.items()}
         have = {k: v for k, v in have.items() if not only or v['atom'] in only}
         bad = [rid for rid in sorted(set(have) | set(want)) if {k: have.get(rid, {}).get(k) for k in want.get(rid, {})} != want.get(rid)]
