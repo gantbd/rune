@@ -19,10 +19,16 @@ def render_ty(ty):
 
 def source(spec, name='data-demo'):
     out = [f'(machine {name}', f'  {rosetta(chr(34) + "hold generated data" + chr(34))}', f'  (initial {spec["states"][0]})']
+    if spec.get('input') is not None:
+        W = spec['input']
+        out += [f'  (input-symbol word (bytes {W}))', '  (input-stream (vector 8 word))', f'  (input-cost (on-symbol {1 + W}) (on-end 1) (transition 1) (emit 1))']
     for c, ty in spec['comps']: out.append(f'  (component {c} {render_ty(ty)})')
     for s in spec['states']: out.append(f'  (state {s} {rosetta(chr(34) + "state " + s + chr(34))})')
     for i, e in enumerate(spec['edges']):
         body = ''
+        lab = e.get('label')
+        if lab is not None:
+            body += {'any': ' (on-symbol word any)', 'end': ' (on-end)'}.get(lab[0]) or f' (on-symbol word {lab[1]}:{lab[2]})'
         if e['onvalue'] is not None: body += f' (on-value {e["onvalue"][0]} {render_set(e["onvalue"][1])})'
         if e.get('onvalue2') is not None: body += f' (on-value {e["onvalue2"][0]} {render_set(e["onvalue2"][1])})'
         for c, ex in e['nexts']: body += f' (next {c} {render_expr(ex)})'
@@ -34,17 +40,21 @@ def lit(rng, ty):
     return ('lit', rng.choice(ty[1]))
 
 def lawful(rng):
-    """a random lawful spec: components of random types, a chain of states, edges with writes and one scrutinee per state"""
+    """a random lawful spec: components of random types, a chain of states, edges with writes, and a scrutinee per state;
+    half of them read a finite input (reading states label every edge, compute states label none)"""
     comps = []
     for i in range(rng.randint(1, 4)):
         comps.append((f'c{i}', ('u', rng.choice([0, 1, 3, 8, 16, 32, 63, 64])) if rng.random() < .6 else ('enum', [f'v{j}' for j in range(rng.randint(1, 4))])))
+    W = rng.randint(0, 8) if rng.random() < .5 else None
+    if W is not None: comps.append(('sym', ('u', 8 * W)))
     states = [f's{i}' for i in range(rng.randint(2, 4))]
     edges = []
     for i, s in enumerate(states):
         outs = [states[i + 1]] if i + 1 < len(states) else []
-        if i > 0 and rng.random() < .3: outs.append(states[rng.randrange(i)])   # a back edge is fine in a root machine
-        scrut = rng.choice(comps) if len(outs) > 1 or rng.random() < .4 else None
-        for to in outs:
+        if i > 0 and rng.random() < .3: outs.append(states[rng.randrange(i)])
+        reading = W is not None and outs and (W >= 1 or len(outs) == 1) and rng.random() < .5
+        scrut = None if reading else (rng.choice(comps) if len(outs) > 1 or rng.random() < .4 else None)
+        for k, to in enumerate(outs):
             nexts, used = [], set()
             for _ in range(rng.randint(0, 3)):
                 c, ty = rng.choice(comps)
@@ -52,10 +62,13 @@ def lawful(rng):
                 used.add(c)
                 kind = rng.random()
                 same = [d for d, t in comps if t == ty and d != c]
-                if kind < .5: ex = lit(rng, ty)
+                if reading and ty == ('u', 8 * W) and kind < .5: ex = ('symbol',)
+                elif kind < .5: ex = lit(rng, ty)
                 elif kind < .7 and same: ex = ('old', rng.choice(same))
                 else:
-                    ex = ('atom', 'add16c', [('old', rng.choice(comps)[0]), ('lit', str(rng.randrange(100)))])
+                    ops = [('old', rng.choice(comps)[0]), ('lit', str(rng.randrange(100)))]
+                    if reading: ops.append(('symbol',))
+                    ex = ('atom', 'add16c', ops)
                 nexts.append((c, ex))
             ov = None
             if scrut is not None:
@@ -64,8 +77,13 @@ def lawful(rng):
                 else:
                     top = 2 ** ty[1] - 1; a = rng.randint(0, top); b = rng.randint(a, top)
                     ov = (c, ('range', str(a), str(b)) if rng.random() < .5 else ('set', [str(a)]))
-            edges.append(dict(frm=s, to=to, nexts=nexts, onvalue=ov))
-    return dict(comps=comps, states=states, edges=edges)
+            label = None
+            if reading:
+                label = ('any',) if len(outs) == 1 and rng.random() < .6 else ('lit', W, ''.join(f'{(k * 7 + 3 + j) % 256:02x}' for j in range(W)))
+            edges.append(dict(frm=s, to=to, nexts=nexts, onvalue=ov, label=label))
+        if reading and i + 1 < len(states) and rng.random() < .4:
+            edges.append(dict(frm=s, to=states[-1], nexts=[], onvalue=None, label=('end',)))
+    return dict(comps=comps, states=states, edges=edges, input=W)
 
 def pick(rng, xs): return xs[rng.randrange(len(xs))]
 
@@ -77,7 +95,9 @@ def with_fault(rng, spec):
     fault = rng.choice(['comp-dup', 'comp-u', 'enum-empty', 'enum-int', 'enum-dup', 'name-clash', 'undeclared-next', 'undeclared-old',
                         'written-twice', 'next-range', 'keep', 'copy-type', 'symbol', 'atom-nested', 'atom-noop', 'atom-name',
                         'operand-literal', 'operand-form', 'next-form', 'set-empty', 'scrut-range', 'set-dup', 'range-range',
-                        'range-order', 'range-enum', 'scrut-form', 'mixed', 'two-comps', 'two-onvalue'])
+                        'range-order', 'range-enum', 'scrut-form', 'mixed', 'two-comps', 'two-onvalue',
+                        'label-no-input', 'symbol-no-input', 'symbol-no-label', 'symbol-width', 'symbol-type', 'edge-two-scrut',
+                        'scrut-mix', 'label-mixed', 'any-overlap', 'lit-width'])
     e = pick(rng, edges)
     c, ty = pick(rng, comps)
     def add_next(ex, comp=None):
@@ -133,6 +153,50 @@ def with_fault(rng, spec):
         if not other: return spec, None
         t2 = dict(comps)[other[0]]
         outs[1]['onvalue'] = (other[0], ('set', [lit(rng, t2)[1]]))
+    elif fault == 'label-no-input':
+        if sp['input'] is not None: sp['input'] = None
+        else: e['label'] = ('any',)
+    elif fault == 'symbol-no-input':
+        sp['input'] = None
+        add_next(('symbol',))
+    elif fault == 'symbol-no-label':
+        if sp['input'] is None: return spec, None
+        unl = [x for x in edges if x.get('label') is None or x['label'][0] == 'end']
+        if not unl: return spec, None
+        e = pick(rng, unl); e['nexts'] = [n for n in e['nexts'] if n[0] != 'sym'] + [('sym', ('symbol',))]
+    elif fault == 'symbol-width':
+        lab = [x for x in edges if x.get('label') is not None and x['label'][0] in ('lit', 'any')]
+        if sp['input'] is None or not lab: return spec, None
+        e = pick(rng, lab); e['nexts'] = [n for n in e['nexts'] if n[0] != 'sym'] + [('sym', ('symbol',))]; sp['input'] = 9
+        for x in edges:
+            if x.get('label') is not None and x['label'][0] == 'lit': x['label'] = ('lit', 1, 'aa')
+    elif fault == 'symbol-type':
+        lab = [x for x in edges if x.get('label') is not None and x['label'][0] in ('lit', 'any')]
+        if sp['input'] is None or not lab: return spec, None
+        other = [d for d, t in comps if t != ('u', 8 * sp['input'])]
+        if not other: return spec, None
+        e = pick(rng, lab); c2 = pick(rng, other); e['nexts'] = [n for n in e['nexts'] if n[0] != c2] + [(c2, ('symbol',))]
+    elif fault == 'edge-two-scrut':
+        lab = [x for x in edges if x.get('label') is not None]
+        if not lab: return spec, None
+        e = pick(rng, lab); e['onvalue'] = (c, ('set', [lit(rng, ty)[1]]))
+    elif fault == 'scrut-mix':
+        lab = [x for x in edges if x.get('label') is not None and x['label'][0] in ('lit', 'any')]
+        if not lab: return spec, None
+        e = pick(rng, lab); other = [x for x in edges if x['frm'] == e['frm'] and x is not e and x.get('label') is None]
+        e2 = dict(frm=e['frm'], to=e['to'], nexts=[], onvalue=(c, ('set', [lit(rng, ty)[1]])), label=None); edges.append(e2)
+    elif fault == 'label-mixed':
+        lab = [x for x in edges if x.get('label') is not None]
+        if not lab: return spec, None
+        e = pick(rng, lab); edges.append(dict(frm=e['frm'], to=e['to'], nexts=[], onvalue=None, label=None))
+    elif fault == 'any-overlap':
+        lab = [x for x in edges if x.get('label') is not None and x['label'][0] in ('lit', 'any')]
+        if sp['input'] is None or not lab: return spec, None
+        e = pick(rng, lab); edges.append(dict(frm=e['frm'], to=e['to'], nexts=[], onvalue=None, label=('any',)))
+    elif fault == 'lit-width':
+        lit_e = [x for x in edges if x.get('label') is not None and x['label'][0] == 'lit']
+        if not lit_e: return spec, None
+        e = pick(rng, lit_e); e['label'] = ('lit', sp['input'] + 1, 'ab' * (sp['input'] + 1))
     elif fault == 'two-onvalue':
         e['onvalue2'] = (c, ('set', [lit(rng, ty)[1]]))
         if e['onvalue'] is None: e['onvalue'] = (c, ('set', [lit(rng, ty)[1]]))

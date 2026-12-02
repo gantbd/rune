@@ -2,10 +2,11 @@
 of req/machine-data-surface-v1.md), written from the specification and not from scry.ml. It decides on Python integers, so
 the range of a (u N) up to N = 64 is checked by a different route than Scry's decimal strings.
 
-A spec is a dict: comps [(name, ty)] with ty ('u', N) or ('enum', [names]); states [names]; edges [dict(frm, to,
-nexts [(comp, expr)], onvalue None | (comp, set_or_range))] where expr is ('lit', s) | ('old', c) | ('atom', name, [operand])
-| ('symbol',) and an operand is ('lit', s) | ('old', c) | ('atom', ...) | ('other',), and a set is ('set', [values]) or
-('range', lo, hi) or ('junk',). The result is the set of violated laws (empty = lawful); a violation of the component
+A spec is a dict: comps [(name, ty)] with ty ('u', N) or ('enum', [names]); states [names]; input None | W (the finite input
+declares symbols of W bytes); edges [dict(frm, to, nexts [(comp, expr)], onvalue None | (comp, set_or_range), label None |
+('lit', L, hex) | ('any',) | ('end',))] where expr is ('lit', s) | ('old', c) | ('atom', name, [operand]) | ('symbol',) and an
+operand is ('lit', s) | ('old', c) | ('atom', ...) | ('symbol',) | ('other',), and a set is ('set', [values]) or ('range', lo, hi)
+or ('junk',). A data machine is one with components; its states either read (every edge labelled) or compute (none is). The result is the set of violated laws (empty = lawful); a violation of the component
 declarations is a parse-level refusal that is reported alone, as Scry stops at the first."""
 
 def is_dec(s):
@@ -35,8 +36,16 @@ def violations(spec):
     ty_of = lambda c: seen.get(c)
     for e in spec['edges']:
         written = []
+        lab = e.get('label')
+        W = spec.get('input')
+        def symbol_use(target=None):
+            if W is None: out.add('symbol-no-input'); return
+            if lab is None or lab[0] == 'end': out.add('symbol-no-label'); return
+            if W > 8: out.add('symbol-width'); return
+            if target is not None and target != ('u', 8 * W): out.add('symbol-type')
         def operand(o):
-            if o[0] == 'lit':
+            if o[0] == 'symbol': symbol_use()
+            elif o[0] == 'lit':
                 if not is_dec(o[1]): out.add('operand-literal')
             elif o[0] == 'old':
                 if ty_of(o[1]) is None: out.add('undeclared')
@@ -57,9 +66,13 @@ def violations(spec):
                 if is_dec(ex[1]): out.add('atom-name')
                 if not ex[2]: out.add('atom-noop')
                 for o in ex[2]: operand(o)
-            elif ex[0] == 'symbol': out.add('symbol')
+            elif ex[0] == 'symbol': symbol_use(t)
             else: out.add('next-form')
+        if lab is not None:
+            if W is None: out.add('label-no-input')
+            elif lab[0] == 'lit' and lab[1] > W: out.add('lit-width')
         ov = e['onvalue']
+        if ov is not None and lab is not None: out.add('edge-two-scrut')
         if ov is not None:
             c, st = ov
             t = ty_of(c)
@@ -77,9 +90,14 @@ def violations(spec):
     for s in spec['states']:                                 # one scrutinee per control state
         outs = [e for e in spec['edges'] if e['frm'] == s]
         scr = [e['onvalue'][0] if e['onvalue'] is not None else None for e in outs]
-        if any(x is not None for x in scr):
-            if any(x is None for x in scr): out.add('mixed')
-            elif len(set(scr)) > 1: out.add('two-comps')
+        has_v = any(e['onvalue'] is not None for e in outs); has_s = any(e.get('label') is not None for e in outs)
+        has_n = any(e['onvalue'] is None and e.get('label') is None for e in outs)
+        if has_v and has_n: out.add('mixed')
+        elif has_v and has_s: out.add('scrut-mix')
+        elif has_v and len(set(scr)) > 1: out.add('two-comps')
+        if comps and has_s and has_n: out.add('label-mixed')
+        sym = [e for e in outs if e.get('label') is not None and e['label'][0] in ('lit', 'any')]
+        if any(e['label'][0] == 'any' for e in sym) and len(sym) > 1: out.add('any-overlap')
     return out
 
 # the message fragment of each law in Scry's refusal, so the two sets can be compared
@@ -88,7 +106,11 @@ FRAGMENTS = {
     'enum-int': 'may not be an integer', 'enum-dup': 'an enum repeats a value',
     'name-clash': 'has the name of a state, gate or signal', 'undeclared': 'is not declared', 'written-twice': 'is written twice',
     'next-range': "' is outside the range of component '", 'keep': 'is an explicit keep', 'copy-type': 'needs components of identical type',
-    'symbol': '(symbol) is Deferred', 'atom-nested': 'an atom is not nested', 'atom-noop': 'has no operand',
+    'symbol-no-input': '(symbol) needs a finite input declaration', 'symbol-no-label': '(symbol) is read only on an edge labelled with a symbol',
+    'symbol-width': 'a symbol of more than 8 bytes cannot be read as one value', 'symbol-type': ' (symbol)) needs a component of type (u ',
+    'label-no-input': 'has a finite input label but its machine has no finite input declarations', 'lit-width': 'literal exceeds declared symbol width',
+    'edge-two-scrut': 'are two scrutinees', 'scrut-mix': 'is scrutinised by both the input symbol and a component',
+    'label-mixed': 'with and without an input label', 'any-overlap': 'beside another symbol edge', 'atom-nested': 'an atom is not nested', 'atom-noop': 'has no operand',
     'atom-name': 'an atom name is a plain identifier', 'operand-literal': 'an atom operand is an integer literal',
     'operand-form': 'an atom operand is a literal or (old COMPONENT)', 'next-form': 'the value of (next',
     'set-empty': 'takes at least one plain value', 'scrut-range': 'is outside the range of the component',
@@ -101,7 +123,7 @@ def categories(stderr):
     """the laws a refusal message names; every line about the data forms must name one"""
     out, unknown = set(), []
     for line in stderr.splitlines():
-        if 'data forms of' not in line and 'component' not in line and 'on-value' not in line: continue
+        if not any(k in line for k in ('data forms of', 'component', 'on-value', 'finite input', 'finite-input', 'symbol')): continue
         hit = [k for k, f in FRAGMENTS.items() if f in line]
         # 'is outside the range of the component' also occurs inside the longer next/range fragments, so keep the longest
         hit = [k for k in hit if not any(k != j and FRAGMENTS[k] in FRAGMENTS[j] for j in hit)]

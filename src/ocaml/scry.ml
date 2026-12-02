@@ -932,6 +932,7 @@ type finite_input = {
 }
 type finite_input_label =
   | FSymbol of { fil_type : string; fil_literal : string; fil_bytes : string }
+  | FAny of string   (* (on-symbol TYPE any): every symbol of the type; a data machine only *)
   | FEnd
 (* an edge is MOTION (ADR-0191 §2): it carries the effect of the transition it
    is — the closed-verb (verb Domain)* — plus its emitted signals and an
@@ -1508,6 +1509,7 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
         Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one finite input label" e_from e_to, e_from))
       else if symbol_count = 1 then
         (match find_clause "on-symbol" clauses with
+         | Some [Sexp.Atom fil_type; Sexp.Atom "any"] -> Ok (Some (FAny fil_type))
          | Some [Sexp.Atom fil_type; Sexp.Atom fil_literal] ->
            let* _, fil_bytes = decode_hex_literal fil_literal in
            Ok (Some (FSymbol { fil_type; fil_literal; fil_bytes }))
@@ -2238,7 +2240,17 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
       let at = e.e_from in
       let where = Printf.sprintf "edge %s to %s" e.e_from e.e_to in
       let written = ref [] in
+      (* the input symbol: read on an edge that carries a symbol label, as one value of at most 8 bytes *)
+      let symbol_ok () =
+        match c.n_input, e.e_input with
+        | None, _ -> err at "%s: (symbol) needs a finite input declaration" where; None
+        | Some _, (None | Some FEnd) -> err at "%s: (symbol) is read only on an edge labelled with a symbol" where; None
+        | Some input, Some _ ->
+          if input.fi_width > 8 then (err at "%s: a symbol of more than 8 bytes cannot be read as one value" where; None)
+          else Some (8 * input.fi_width)
+      in
       let operand = function
+        | Sexp.List [ Sexp.Atom "symbol" ] -> ignore (symbol_ok ())
         | Sexp.Atom l -> if not (is_dec l) then err at "%s: an atom operand is an integer literal (an enum value is a (next …) literal, not an operand)" where
         | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty at c3)
         | Sexp.List (Sexp.Atom "atom" :: _) -> err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where
@@ -2262,8 +2274,10 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
                if is_dec name then err at "%s: an atom name is a plain identifier" where;
                if ops = [] then err at "%s: atom '%s' has no operand" where name;
                List.iter operand ops
-             | Some _, Sexp.List [ Sexp.Atom "symbol" ] ->
-               err at "%s: (symbol) is Deferred, the input symbol of a data machine is not yet specified" where
+             | Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->
+               (match symbol_ok () with
+                | Some bits -> if ty <> CU bits then err at "%s: (next %s (symbol)) needs a component of type (u %d)" where comp bits
+                | None -> ())
              | Some _, _ -> err at "%s: the value of (next %s …) is a literal, (old COMPONENT) or (atom NAME OPERAND …)" where comp)
           | _ -> err at "%s: a write is (next COMPONENT EXPR)" where)
         e.e_next;
@@ -2295,9 +2309,16 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
     (fun (st : node) ->
       let outs = List.filter (fun (e : n_edge) -> String.equal e.e_from st.n_name) c.n_edges in
       let scrut = List.map (fun (e : n_edge) -> match e.e_on_value with Some (Sexp.List [ _; Sexp.Atom comp; _ ]) -> Some comp | _ -> None) outs in
-      if List.exists (fun x -> x <> None) scrut then (
-        if List.exists (fun x -> x = None) scrut then err st.n_name "state '%s' has edges with and without (on-value …); a scrutinee covers every edge of its state" st.n_name
-        else if List.length (List.sort_uniq compare scrut) > 1 then err st.n_name "state '%s' has edges that scrutinise two components" st.n_name))
+      let is_v (e : n_edge) = e.e_on_value <> None and is_s (e : n_edge) = e.e_input <> None in
+      let has_v = List.exists is_v outs and has_s = List.exists is_s outs in
+      let has_n = List.exists (fun e -> not (is_v e) && not (is_s e)) outs in
+      if has_v && has_n then err st.n_name "state '%s' has edges with and without (on-value …); a scrutinee covers every edge of its state" st.n_name
+      else if has_v && has_s then err st.n_name "state '%s' is scrutinised by both the input symbol and a component" st.n_name
+      else if has_v && List.length (List.sort_uniq compare scrut) > 1 then err st.n_name "state '%s' has edges that scrutinise two components" st.n_name;
+      if comps <> [] && has_s && has_n then err st.n_name "state '%s' has edges with and without an input label; a reading state labels all its edges" st.n_name;
+      let symbol_edges = List.filter (fun (e : n_edge) -> match e.e_input with Some (FSymbol _ | FAny _) -> true | _ -> false) outs in
+      if List.exists (fun (e : n_edge) -> match e.e_input with Some (FAny _) -> true | _ -> false) outs && List.length symbol_edges > 1 then
+        err st.n_name "state '%s' has an (on-symbol … any) edge beside another symbol edge" st.n_name)
     c.n_states
 
 (* Core validation (ADR-0186/0188/0191): structural closedness + reachability;
@@ -2374,9 +2395,15 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
                     (Printf.sprintf "finite-input edge %s→%s excludes gate, invoke, effect, and precondition clauses" e.e_from e.e_to, e.e_from));
            match e.e_input with
            | None ->
-             add (Node_error_at
-                    (Printf.sprintf "finite-input edge %s→%s requires exactly one on-symbol or on-end label" e.e_from e.e_to, e.e_from))
+             (* a data machine has compute states: a state labels all its edges or none (checked in data_errors) *)
+             if c.n_components = [] then
+               add (Node_error_at
+                      (Printf.sprintf "finite-input edge %s→%s requires exactly one on-symbol or on-end label" e.e_from e.e_to, e.e_from))
            | Some FEnd -> ()
+           | Some (FAny ty) ->
+             if not (String.equal ty input.fi_symbol_type) then
+               add (Node_error_at
+                      (Printf.sprintf "finite-input edge %s→%s symbol type does not match input-symbol" e.e_from e.e_to, e.e_from))
            | Some (FSymbol label) ->
              if not (String.equal label.fil_type input.fi_symbol_type) then
                add (Node_error_at
@@ -2603,6 +2630,9 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
     let events =
       match c.n_input with
       | None -> List.sort_uniq compare (List.map event_of c.n_edges)
+      | Some _ when c.n_components <> [] ->
+        (* a data machine has labelled edges, which emit, and compute edges, which carry their own event *)
+        List.sort_uniq compare (List.concat_map (fun e -> match e.e_input with Some _ -> e.e_emits | None -> [ event_of e ]) c.n_edges)
       | Some _ -> List.sort_uniq compare (List.concat_map (fun e -> e.e_emits) c.n_edges)
     in
     let gates_used = List.sort_uniq compare (List.filter_map (fun e -> e.e_gate) c.n_edges) in
@@ -2642,6 +2672,7 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
         let input =
           match label with
           | FEnd -> Sexp.List [ a "input"; a "end" ]
+          | FAny ty -> Sexp.List [ a "input"; Sexp.List [ a "symbol"; a ty; a "any" ] ]
           | FSymbol symbol ->
             Sexp.List [ a "input";
                         Sexp.List [ a "symbol"; a symbol.fil_type; a symbol.fil_literal ] ]
@@ -3639,7 +3670,7 @@ let semantic_ir_id bytes =
   Sha256.hex (hash_framed "rune-semantic-ir-v1" [ (1, bytes) ])
 
 let has_finite_input_source = function
-  | Sexp.List (Sexp.Atom "machine" :: _name :: clauses) ->
+  | Sexp.List (Sexp.Atom "machine" :: _name :: clauses) when clause_count "component" clauses = 0 ->
     clause_count "input-symbol" clauses > 0
     || clause_count "input-stream" clauses > 0
     || clause_count "input-cost" clauses > 0

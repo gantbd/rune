@@ -145,7 +145,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "components-typed to writes-checked"))
-    (precondition "an edge carries at most one (next COMPONENT EXPR) per component, never two and never a component that is not declared; EXPR is a literal inside the range of the component (a decimal integer for a u N, a declared name for an enum), (old COMPONENT2) of a component of identical type, or (atom NAME OPERAND ...) of the next state; an explicit keep, which is the same component as old, is refused because omission is the one encoding of keep"))
+    (precondition "an edge carries at most one (next COMPONENT EXPR) per component, never two and never a component that is not declared; EXPR is a literal inside the range of the component (a decimal integer for a u N, a declared name for an enum), (old COMPONENT2) of a component of identical type, (symbol), the input symbol read on an edge that carries a symbol label as one big-endian value of at most 8 bytes into a component of type (u 8W), or (atom NAME OPERAND ...) of the next state; an explicit keep, which is the same component as old, is refused because omission is the one encoding of keep"))
 
   (edge
     (from writes-checked)
@@ -163,7 +163,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "writes-checked to scrutinee-checked"))
-    (precondition "a control state is scrutinised by (on-value COMPONENT SET) on each of its edges, with SET a (set V ...) or (range LO HI) of values inside the range of that one component, all its edges naming the same component, or by the existing on-symbol on each of them, and never a mixture; Scry reads the clause and its range, and the partition of the range into exactly the edges is decided by Weave, in time linear in the intervals, so that Scry never enumerates a product"))
+    (precondition "a control state is scrutinised by (on-value COMPONENT SET) on each of its edges, with SET a (set V ...) or (range LO HI) of values inside the range of that one component, all its edges naming the same component, or by the existing on-symbol (a literal L:HEX, or the wildcard any, alone among the symbol edges of its state) on each of them, and never a mixture; a data machine has reading states, whose every edge is labelled, and compute states, none of whose edges is, and a state is never both; Scry reads the clause and its range, and the partition of the range into exactly the edges is decided by Weave, in time linear in the intervals, so that Scry never enumerates a product"))
 
   (edge
     (from scrutinee-checked)
@@ -289,4 +289,4 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "an operand is not a literal or an old read, an atom is nested, or the name is not a plain identifier")))
+    (precondition "an operand is not a literal, an old read or the symbol, an atom is nested, or the name is not a plain identifier")))

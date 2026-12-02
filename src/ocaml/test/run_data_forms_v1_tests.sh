@@ -62,7 +62,7 @@ if missing: note(f'the generator never produced these laws: {missing}')
 log(f'  {lawful} lawful machines accepted, {sum(seen.values())} violations over {len(seen)} laws named by the oracle and by Scry alike')
 # 2. named cases
 base = f.lawful(random.Random(7))
-sound = dict(comps=[('a', ('u', 8)), ('b', ('u', 8)), ('phase', ('enum', ['load', 'mix', 'done']))], states=['s0', 's1', 's2'],
+sound = dict(input=None, comps=[('a', ('u', 8)), ('b', ('u', 8)), ('phase', ('enum', ['load', 'mix', 'done']))], states=['s0', 's1', 's2'],
              edges=[dict(frm='s0', to='s1', nexts=[('a', ('lit', '200')), ('phase', ('lit', 'mix'))], onvalue=None),
                     dict(frm='s1', to='s2', nexts=[('b', ('atom', 'add8', [('old', 'a'), ('lit', '3')])), ('phase', ('lit', 'done'))], onvalue=('phase', ('set', ['mix'])))])
 src = f.source(sound)
@@ -88,7 +88,7 @@ for name, text, frag in named:
     code, _, err = run(text)
     if code != 3 or frag not in err: note(f'{name}: expected {frag!r}, got exit {code}: {err.strip()[:140]}')
 # a plain machine has none of it in its IR
-plain = f.source(dict(comps=[], states=['s0', 's1'], edges=[dict(frm='s0', to='s1', nexts=[], onvalue=None)]))
+plain = f.source(dict(input=None, comps=[], states=['s0', 's1'], edges=[dict(frm='s0', to='s1', nexts=[], onvalue=None)]))
 code, ir, err = run(plain)
 if code != 0 or 'component' in ir or '(data' in ir: note(f'a machine without data forms carries data in its IR ({code} {err.strip()[:100]})')
 # 3. scribe: canonical layout puts the components with the declarations, and Scry proves the IR is unchanged
@@ -103,7 +103,14 @@ if not all(any(l.startswith(f'  (component {c} ') for l in lines[:first_state]) 
 def tool(*argv):
     p = subprocess.run(list(argv), capture_output=True); return p.returncode
 shutil.copy(path, os.path.join(work, 'x.rune'))
-for label, text in (('data', src), ('control', plain)):
+word = dict(input=4, comps=[('acc', ('u', 32)), ('w', ('u', 32))], states=['read', 'add', 'fin'],
+            edges=[dict(frm='read', to='add', nexts=[('w', ('symbol',))], onvalue=None, label=('any',)),
+                   dict(frm='read', to='fin', nexts=[], onvalue=None, label=('end',)),
+                   dict(frm='add', to='read', nexts=[('acc', ('atom', 'add32', [('old', 'acc'), ('old', 'w')]))], onvalue=None, label=None)])
+code, wir, werr = run(f.source(word))
+if code != 0: note(f'the word-folding machine with an any label and (symbol) was refused: {werr.strip()[:160]}')
+elif '(input (symbol word any))' not in ' '.join(wir.split()) or '(data (next w (symbol)))' not in ' '.join(wir.split()): note('the IR of the word-folding machine lacks its any label or its symbol read')
+for label, text in (('data', src), ('input', f.source(word)), ('control', plain)):
     nm = 'data-demo'
     open(os.path.join(work, 'm.rune'), 'w').write(text)
     if os.path.exists(os.path.join(work, 'm.rune.ir')): os.remove(os.path.join(work, 'm.rune.ir'))
@@ -111,11 +118,11 @@ for label, text in (('data', src), ('control', plain)):
     obj = os.path.join(work, f'{label}.rune.obj')
     if os.path.exists(obj): os.remove(obj)
     rc = tool(rune, 'weave', '--profile', 'machine-kernel-v1', '--entry', nm, os.path.join(work, 'm.rune.ir'), '-o', obj)
-    if label == 'data' and (rc == 0 or os.path.exists(obj)): note('the kernel Weave admitted a machine that carries data')
+    if label != 'control' and (rc == 0 or os.path.exists(obj)): note(f'the kernel Weave admitted a machine that carries data ({label})')
     if label == 'control' and (rc != 0 or not os.path.exists(obj)): note('the kernel Weave refused the same machine without data')
     rs = os.path.join(work, 'rs-' + label)
     rc = tool(rune, 'weave', '--target', 'rust', '--out-dir', rs, os.path.join(work, 'm.rune.ir'))
-    if label == 'data' and rc == 0: note('the Rust projection admitted a machine that carries data')
+    if label != 'control' and rc == 0: note(f'the Rust projection admitted a machine that carries data ({label})')
 print(f'  {bad} problems' if bad and quiet != '1' else '', end='')
 sys.exit(1 if bad else 0)
 PY
@@ -144,10 +151,17 @@ mutant "a copy between types is allowed" '| Some t2 when t2 <> ty ->' '| Some t2
 mutant "an atom may nest" 'err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where' '()'
 mutant "an empty enum is allowed" 'if names = [] then bad "component' 'if false && names = [] then bad "component'
 mutant "an integer enum value is allowed" 'if List.exists is_dec names then bad' 'if false && List.exists is_dec names then bad'
-mutant "a scrutinee may mix edges with and without" 'if List.exists (fun x -> x = None) scrut then err' 'if false && List.exists (fun x -> x = None) scrut then err'
-mutant "a scrutinee may name two components" 'else if List.length (List.sort_uniq compare scrut) > 1 then err' 'else if false && List.length (List.sort_uniq compare scrut) > 1 then err'
+mutant "a scrutinee may mix edges with and without" 'if has_v && has_n then err st.n_name' 'if false && has_v && has_n then err st.n_name'
+mutant "a scrutinee may name two components" 'else if has_v && List.length (List.sort_uniq compare scrut) > 1 then err' 'else if false && has_v && List.length (List.sort_uniq compare scrut) > 1 then err'
+mutant "a state may be scrutinised by the symbol and a component" 'else if has_v && has_s then err' 'else if false && has_v && has_s then err'
+mutant "a reading state may leave an edge unlabelled" 'if comps <> [] && has_s && has_n then err' 'if false && comps <> [] && has_s && has_n then err'
+mutant "an any edge may sit beside another symbol edge" '&& List.length symbol_edges > 1 then' '&& List.length symbol_edges > 99 then'
+mutant "(symbol) is read with no input declared" '| None, _ -> err at "%s: (symbol) needs a finite input declaration" where; None' '| None, _ -> None'
+mutant "(symbol) is read on an unlabelled edge" '| Some _, (None | Some FEnd) -> err at "%s: (symbol) is read only on an edge labelled with a symbol" where; None' '| Some input, (None | Some FEnd) -> Some (8 * input.fi_width)'
+mutant "a symbol of more than 8 bytes is read as one value" 'if input.fi_width > 8 then (err at' 'if false && input.fi_width > 8 then (err at'
+mutant "a symbol is copied into a component of any type" 'if ty <> CU bits then err at' 'if false && ty <> CU bits then err at'
 mutant "an enum may take a range" '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err at' '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ when false -> err at'
-mutant "(symbol) is accepted" '| Some _, Sexp.List [ Sexp.Atom "symbol" ] ->' '| Some _, Sexp.List [ Sexp.Atom "symbol" ] when false ->'
+mutant "(symbol) is never accepted" '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->' '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] when false ->'
 mutant "a nested machine may carry components" 'NCompound cb when cb.n_components <> [] ||' 'NCompound cb when false && cb.n_components <> [] ||'
 mutant "a component may take a state name" 'if List.mem name state_names || List.mem name other_names then err name' 'if false && (List.mem name state_names || List.mem name other_names) then err name'
 build
