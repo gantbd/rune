@@ -85,11 +85,11 @@
 
   (state replay-qualified
     (rosetta
-      (intent "hold the chunked replay law: any chunking of any answer stream through any suspensions equals the whole stream, with every intermediate residual naming the next question")
+      (intent "hold the chunked replay law and its consequence, scheduler independence: any chunking of any answer stream through any suspensions equals the whole stream, with every intermediate residual naming the next question, and any fair schedule of any number of instances over declared single writer single reader channels gives identical per-instance replies")
       (values holofractal-preservation)
-      (outcomes "hold the chunked replay law: any chunking of any answer stream through any suspensions equals the whole stream, with every intermediate residual naming the next question")
+      (outcomes "hold the chunked replay law and its consequence, scheduler independence: any chunking of any answer stream through any suspensions equals the whole stream, with every intermediate residual naming the next question, and any fair schedule of any number of instances over declared single writer single reader channels gives identical per-instance replies")
       (who "the independent qualification owner for machine-data-v1")
-      (what "hold the chunked replay law: any chunking of any answer stream through any suspensions equals the whole stream, with every intermediate residual naming the next question")
+      (what "hold the chunked replay law and its consequence, scheduler independence: any chunking of any answer stream through any suspensions equals the whole stream, with every intermediate residual naming the next question, and any fair schedule of any number of instances over declared single writer single reader channels gives identical per-instance replies")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -255,7 +255,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "lowering-qualified to replay-qualified"))
-    (precondition "every answer stream of the 1007 and 1749 stream corpora is split at every offset and at random multiple offsets in the reference VM and the image with equal results; a dropped, reordered, duplicated or stale chunk is refused as a transcript fault"))
+    (precondition "every answer stream of the 1007 and 1749 stream corpora is split at every offset and at random multiple offsets in the reference VM and the image with equal results; a dropped, reordered, duplicated or stale chunk is refused as a transcript fault; for N instances with declared single writer single reader FIFO channels, random fair schedules give identical per-instance answer streams and replies, a cross sender reorder is irrelevant because answers are bound by descriptor, and a poll or timeout inside a machine is refused"))
 
   (edge
     (from replay-qualified)
@@ -435,7 +435,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "a chunking changes a result, a residual names the wrong question, or a faulty chunk is not refused"))
+    (precondition "a chunking or a fair schedule changes a result, a residual names the wrong question, a poll or timeout inside a machine is not refused, or a faulty chunk is not refused"))
 
   (edge
     (from sha256-qualified)
