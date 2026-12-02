@@ -1,0 +1,154 @@
+#!/bin/sh
+# Level 3, step 2: the Scry grammar of the data forms (fsm/rune-scry-data-forms-v1): (component NAME (u N)|(enum ...)),
+# (next C EXPR) with (old C) and (atom NAME OPERAND ...), and the scrutinee (on-value C SET). Scry types them locally, with no
+# catalogue and no table. Tests: an independent oracle (data_oracle.py, on Python integers) and Scry agree on the law set of
+# 400 lawful and 1200 faulted generated machines; named cases carry the stated message; Scribe keeps the layout and the IR;
+# the kernel Weave and the Rust projection refuse a machine that carries data and weave the same machine without it; the IR of
+# a source without the forms has none of it; each check in Scry, removed, is caught.
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+scry="$ocaml/_build/default/scry.exe"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+mod="$ocaml/scry.ml"
+tmp=$(mktemp -d)
+cp "$mod" "$tmp/scry.ml.orig"
+restore() { cp "$tmp/scry.ml.orig" "$mod"; }
+trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+build() { (cd "$ocaml" && opam exec -- dune build ./scry.exe ./frontdoor/rune.exe 2>/dev/null); }
+build || { echo "FAIL build" >&2; exit 1; }
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
+
+suite() { # quiet = 1 for mutant runs
+  python3 - "$scry" "$rune" "$tmp/w" "$here" "$1" <<'PY'
+import sys, os, random, subprocess, shutil, collections
+scry, rune, work, here, quiet = sys.argv[1:]
+sys.path.insert(0, here)
+import data_fixtures as f, data_oracle as o
+shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+path = os.path.join(work, 'data-demo.machine.rune')
+def run(src, name=None):
+    open(path, 'w').write(src)
+    p = subprocess.run([scry, path], capture_output=True, text=True)
+    return p.returncode, p.stdout, p.stderr
+bad = 0
+def note(msg):
+    global bad; bad += 1; print('  ' + msg, file=sys.stderr)
+log = (lambda m: None) if quiet == '1' else print
+# 1. the generated machines: the oracle decides the law set, Scry must name exactly those laws
+rng = random.Random(20261203)
+seen = collections.Counter(); lawful = 0
+for case in range(1600):
+    sp = f.lawful(rng)
+    fault = None
+    if case >= 400:
+        sp, fault = f.with_fault(rng, sp)
+    want = o.violations(sp)
+    code, out, err = run(f.source(sp))
+    if not want:
+        lawful += 1
+        if code != 0: note(f'case {case}: a lawful machine was refused: {err.strip()[:160]}')
+    else:
+        if code != 3: note(f'case {case}: fault {fault} was accepted (the oracle names {sorted(want)})'); continue
+        got, unknown = o.categories(err)
+        if got != want or unknown: note(f'case {case} fault {fault}: oracle {sorted(want)} against Scry {sorted(got)} {unknown[:1]}')
+        seen.update(want)
+need = set(o.FRAGMENTS) - {'scrut-form'}
+missing = sorted(need - set(seen))
+if missing: note(f'the generator never produced these laws: {missing}')
+log(f'  {lawful} lawful machines accepted, {sum(seen.values())} violations over {len(seen)} laws named by the oracle and by Scry alike')
+# 2. named cases
+base = f.lawful(random.Random(7))
+sound = dict(comps=[('a', ('u', 8)), ('b', ('u', 8)), ('phase', ('enum', ['load', 'mix', 'done']))], states=['s0', 's1', 's2'],
+             edges=[dict(frm='s0', to='s1', nexts=[('a', ('lit', '200')), ('phase', ('lit', 'mix'))], onvalue=None),
+                    dict(frm='s1', to='s2', nexts=[('b', ('atom', 'add8', [('old', 'a'), ('lit', '3')])), ('phase', ('lit', 'done'))], onvalue=('phase', ('set', ['mix'])))])
+src = f.source(sound)
+code, ir, err = run(src)
+if code != 0: note(f'the sound machine was refused: {err.strip()[:160]}')
+else:
+    for must in ['(components (component a (u 8)) (component b (u 8)) (component phase (enum load mix done)))',
+                 '(data (next a 200) (next phase mix))', '(data (on-value phase (set mix)) (next b (atom add8 (old a) 3)) (next phase done))']:
+        if ' '.join(ir.split()).find(must) < 0: note(f'the IR lacks {must}')
+code2, ir2, _ = run(src)
+if ir != ir2: note('the IR is not deterministic')
+# writes sort by component in the IR whatever their authored order
+swapped = src.replace('(next a 200) (next phase mix)', '(next phase mix) (next a 200)')
+if run(swapped)[1] != ir and ' '.join(run(swapped)[1].split()).find('(data (next a 200) (next phase mix))') < 0: note('the writes of an edge are not sorted by component in the IR')
+named = [
+  ('a component in a state', src.replace('(state s0 (rosetta', '(state s0 (component z (u 1)) (rosetta', 1), 'immobile'),
+  ('a component with no type', src.replace('(component b (u 8))', '(component b)'), 'a component is (component NAME TYPE)'),
+  ('an outer on-value of the wrong shape', src.replace('(on-value phase (set mix))', '(on-value phase)'), 'the scrutinee is (on-value COMPONENT SET)'),
+  ('a write of the wrong shape', src.replace('(next b (atom', '(next (atom', 1), 'a write is (next COMPONENT EXPR)'),
+  ('a component on a nested machine', src.replace('(initial s0)', '(initial s0)\n  (machine inner (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w")) (initial i0) (component z (u 1)) (state i0 (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w"))))', 1), 'belong to the root machine'),
+]
+for name, text, frag in named:
+    code, _, err = run(text)
+    if code != 3 or frag not in err: note(f'{name}: expected {frag!r}, got exit {code}: {err.strip()[:140]}')
+# a plain machine has none of it in its IR
+plain = f.source(dict(comps=[], states=['s0', 's1'], edges=[dict(frm='s0', to='s1', nexts=[], onvalue=None)]))
+code, ir, err = run(plain)
+if code != 0 or 'component' in ir or '(data' in ir: note(f'a machine without data forms carries data in its IR ({code} {err.strip()[:100]})')
+# 3. scribe: canonical layout puts the components with the declarations, and Scry proves the IR is unchanged
+open(path, 'w').write(src)
+subprocess.run([rune, 'scribe', path], check=True)
+formatted = open(path).read()
+if subprocess.run([rune, 'scribe', '--check', path], capture_output=True).returncode != 0: note('scribe is not idempotent on a data machine')
+lines = formatted.split('\n')
+first_state = next(i for i, l in enumerate(lines) if l.startswith('  (state '))
+if not all(any(l.startswith(f'  (component {c} ') for l in lines[:first_state]) for c in ('a', 'b', 'phase')): note('scribe does not place the components before the states')
+# 4. the kernel Weave and the Rust projection refuse a machine that carries data; the same machine without it weaves
+def tool(*argv):
+    p = subprocess.run(list(argv), capture_output=True); return p.returncode
+shutil.copy(path, os.path.join(work, 'x.rune'))
+for label, text in (('data', src), ('control', plain)):
+    nm = 'data-demo'
+    open(os.path.join(work, 'm.rune'), 'w').write(text)
+    if os.path.exists(os.path.join(work, 'm.rune.ir')): os.remove(os.path.join(work, 'm.rune.ir'))
+    subprocess.run([rune, 'scry', os.path.join(work, 'm.rune'), '-o', os.path.join(work, 'm.rune.ir')], check=True)
+    obj = os.path.join(work, f'{label}.rune.obj')
+    if os.path.exists(obj): os.remove(obj)
+    rc = tool(rune, 'weave', '--profile', 'machine-kernel-v1', '--entry', nm, os.path.join(work, 'm.rune.ir'), '-o', obj)
+    if label == 'data' and (rc == 0 or os.path.exists(obj)): note('the kernel Weave admitted a machine that carries data')
+    if label == 'control' and (rc != 0 or not os.path.exists(obj)): note('the kernel Weave refused the same machine without data')
+    rs = os.path.join(work, 'rs-' + label)
+    rc = tool(rune, 'weave', '--target', 'rust', '--out-dir', rs, os.path.join(work, 'm.rune.ir'))
+    if label == 'data' and rc == 0: note('the Rust projection admitted a machine that carries data')
+print(f'  {bad} problems' if bad and quiet != '1' else '', end='')
+sys.exit(1 if bad else 0)
+PY
+}
+
+if suite 0; then echo "  PASS data forms: Scry and the independent oracle name the same laws on 1600 generated machines; named cases, Scribe and the closed Weave refusals hold"; else fail "the data forms suite"; fi
+
+mutant() { # DESCRIPTION OLD NEW
+  python3 - "$mod" "$2" "$3" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read()
+assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
+open(p, 'w').write(s.replace(old, new, 1))
+PY
+  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
+  restore
+  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
+}
+mutant "N may be 100" 'int_of_string n <= 64 then' 'int_of_string n <= 100 then'
+mutant "the range of a u N is off by one" 'let r = List.rev (dec1 digits) in' 'let r = List.rev (ignore dec1; digits) in'
+mutant "no literal is range checked" 'match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names' 'match ty with CU _ -> is_dec s && (ignore pow2m1_dec; true) | CEnum names -> List.mem s names'
+mutant "a component may be written twice" 'if List.mem comp !written then err at "%s: component' 'if false && List.mem comp !written then err at "%s: component'
+mutant "an explicit keep is allowed" 'if String.equal src comp then err at' 'if false && String.equal src comp then err at'
+mutant "a copy between types is allowed" '| Some t2 when t2 <> ty ->' '| Some t2 when false && t2 <> ty ->'
+mutant "an atom may nest" 'err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where' '()'
+mutant "an empty enum is allowed" 'if names = [] then bad "component' 'if false && names = [] then bad "component'
+mutant "an integer enum value is allowed" 'if List.exists is_dec names then bad' 'if false && List.exists is_dec names then bad'
+mutant "a scrutinee may mix edges with and without" 'if List.exists (fun x -> x = None) scrut then err' 'if false && List.exists (fun x -> x = None) scrut then err'
+mutant "a scrutinee may name two components" 'else if List.length (List.sort_uniq compare scrut) > 1 then err' 'else if false && List.length (List.sort_uniq compare scrut) > 1 then err'
+mutant "an enum may take a range" '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err at' '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ when false -> err at'
+mutant "(symbol) is accepted" '| Some _, Sexp.List [ Sexp.Atom "symbol" ] ->' '| Some _, Sexp.List [ Sexp.Atom "symbol" ] when false ->'
+mutant "a nested machine may carry components" 'NCompound cb when cb.n_components <> [] ||' 'NCompound cb when false && cb.n_components <> [] ||'
+mutant "a component may take a state name" 'if List.mem name state_names || List.mem name other_names then err name' 'if false && (List.mem name state_names || List.mem name other_names) then err name'
+build
+[ "$failures" = 0 ] && echo "PASS data-forms-v1" || { echo "FAIL data-forms-v1: $failures"; exit 1; }

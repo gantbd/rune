@@ -958,7 +958,14 @@ type n_edge = {
      declarative; no predicate engine at this layer. Empty string is
      forbidden (skip-not per ADR-0203). *)
   e_precondition : string option;
+  (* Level 3 data forms (req/machine-data-surface-v1.md, fsm/rune-scry-data-forms-v1): the (next C EXPR) writes and the
+     (on-value C SET) scrutinee of the edge, kept as the forms the author wrote and typed by data_errors below. Empty
+     for every source that does not use them, so the IR of such a source is unchanged. *)
+  e_next : Sexp.t list;
+  e_on_value : Sexp.t option;
 }
+(* a component of the product: one node of a finite number of states, (u N) for N from 0 to 64 or an enum of names *)
+type comp_ty = CU of int | CEnum of string list
 (* the honest constructor (ADR-0191 §1 / 0192): the abstract `node` is written as
    one of four heads. KState is the immobile leaf (NAtom); KMachine the compound
    sub-FSM (NCompound); KGate the DNF-criteria decision node (criteria FSM
@@ -977,6 +984,7 @@ type n_body =
       n_conditions : conddecl list;
       n_input : finite_input option;
       n_exits : (string * string) list option;
+      n_components : (string * comp_ty) list;
     }
 and node = {
   n_name : string;
@@ -1565,11 +1573,49 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     in
     let* () =
       reject_unknown_clauses ~ctx:(Printf.sprintf "edge %s→%s" e_from e_to)
-        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition"; "on-symbol"; "on-end" ]
+        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition"; "on-symbol"; "on-end"; "next"; "on-value" ]
         clauses
     in
-    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition }
+    let e_next = List.filter (function Sexp.List (Sexp.Atom "next" :: _) -> true | _ -> false) clauses in
+    let* e_on_value =
+      match List.filter (function Sexp.List (Sexp.Atom "on-value" :: _) -> true | _ -> false) clauses with
+      | [] -> Ok None
+      | [ x ] -> Ok (Some x)
+      | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (on-value …)" e_from e_to, e_from))
+    in
+    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition; e_next; e_on_value }
   | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
+
+(* (component NAME TYPE), TYPE (u N) with N an integer from 0 to 64 or (enum A B ...) of at least one distinct name that is not
+   an integer (so a literal and an enum value never read alike). Names are unique among components. *)
+let is_dec s =
+  s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s && (String.length s = 1 || s.[0] <> '0')
+
+let parse_components machine_name clauses : ((string * comp_ty) list, error) result =
+  let bad fmt = Printf.ksprintf (fun m -> Error (Node_error_at (Printf.sprintf "machine '%s': %s" machine_name m, machine_name))) fmt in
+  let rec go acc = function
+    | [] -> Ok (List.rev acc)
+    | Sexp.List [ Sexp.Atom "component"; Sexp.Atom name; ty ] :: tl ->
+      if List.mem_assoc name acc then bad "component '%s' is declared twice" name
+      else (
+        match ty with
+        | Sexp.List [ Sexp.Atom "u"; Sexp.Atom n ] ->
+          if is_dec n && String.length n <= 2 && int_of_string n <= 64 then go ((name, CU (int_of_string n)) :: acc) tl
+          else bad "component '%s': (u N) needs an integer N from 0 to 64" name
+        | Sexp.List (Sexp.Atom "enum" :: names) ->
+          let names = List.map (function Sexp.Atom a -> Some a | _ -> None) names in
+          if names = [] then bad "component '%s': an enum needs at least one name (an empty enum has no instance)" name
+          else if List.exists (fun x -> x = None) names then bad "component '%s': enum values are plain atoms" name
+          else
+            let names = List.filter_map (fun x -> x) names in
+            if List.exists is_dec names then bad "component '%s': an enum value may not be an integer" name
+            else if List.length (List.sort_uniq compare names) <> List.length names then bad "component '%s': an enum repeats a value" name
+            else go ((name, CEnum names) :: acc) tl
+        | _ -> bad "component '%s': the type is (u N) or (enum A B ...)" name)
+    | Sexp.List (Sexp.Atom "component" :: _) :: _ -> bad "a component is (component NAME TYPE)"
+    | _ :: tl -> go acc tl
+  in
+  go [] clauses
 
 (* a relation declaration (ADR-0202 §6): (relation NAME (rosetta …) (walks LABEL…)
    (bound well-founded|recursive)). Parsed here; rosetta-completeness is demanded in
@@ -1918,7 +1964,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
           [ "rosetta"; "permits"; "ref"; "initial"; "state"; "machine"; "gate";
             "signal"; "edge"; "relation"; "condition"; "criteria";
             "input-symbol"; "input-stream"; "input-cost";
-            "exits";
+            "exits"; "component";
             (* ADR-0260: verb-rune may declare a recursive ensemble fold over
                role-rosettas (worker / validator / auditor / security /
                governance / reviewer …). Surface-grammar only; semantic
@@ -1987,7 +2033,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
       section "initial" rest <> None
       || find_clause "exits" rest <> None
       || List.exists
-           (function Sexp.List (Sexp.Atom ("state" | "machine" | "gate" | "signal" | "edge") :: _) -> true | _ -> false)
+           (function Sexp.List (Sexp.Atom ("state" | "machine" | "gate" | "signal" | "edge" | "component") :: _) -> true | _ -> false)
            rest
     in
     (match n_kind with
@@ -2008,6 +2054,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
                          (Printf.sprintf "machine '%s' needs (initial S)" n_name, n_name))
        in
        let* n_states = parse_states rest in
+       let* n_components = parse_components n_name rest in
        let* n_gates = parse_gates rest in
        let* n_signals = parse_signals rest in
        let edge_sexps =
@@ -2051,7 +2098,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
            go [] pairs
        in
        Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria;
-            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions; n_input; n_exits } })
+            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions; n_input; n_exits; n_components } })
   | _ -> Error (Node_error "expected (machine|state|gate|signal NAME (rosetta …) …)")
 
 (* the effect lattice (ADR-0191 §2a): a capability is a verb-set; None is the
@@ -2151,6 +2198,108 @@ let check_refinement ~(parent_edges : n_edge list) (child : node) (add : error -
             err e.e_to "coarse edge %s to %s is named by no exit, so it has no realizing path (vacuous)" name e.e_to)
         coarse)
 
+(* ---- the data forms (fsm/rune-scry-data-forms-v1): typed locally, with no catalogue and no enumeration of a product ---- *)
+let pow2m1_dec n =
+  (* 2^n - 1 as a decimal string, by doubling a digit list, so N up to 64 needs no wide integer *)
+  let dbl digits =
+    let rec go carry = function
+      | [] -> if carry > 0 then [ carry ] else []
+      | d :: tl -> let v = (2 * d) + carry in (v mod 10) :: go (v / 10) tl
+    in
+    go 0 digits
+  in
+  let rec pow k acc = if k = 0 then acc else pow (k - 1) (dbl acc) in
+  let digits = pow n [ 1 ] in
+  let rec dec1 = function [] -> [] | 0 :: tl -> 9 :: dec1 tl | d :: tl -> (d - 1) :: tl in
+  let r = List.rev (dec1 digits) in
+  let rec strip = function 0 :: (_ :: _ as tl) -> strip tl | l -> l in
+  String.concat "" (List.map string_of_int (strip r))
+
+let dec_le a b = String.length a < String.length b || (String.length a = String.length b && String.compare a b <= 0)
+
+let lit_in_range ty s =
+  match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names
+
+let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
+  match body with
+  | NAtom -> ()
+  | NCompound c ->
+  let comps : (string * comp_ty) list = c.n_components in
+  let err at fmt = Printf.ksprintf (fun m -> add (Node_error_at (Printf.sprintf "data forms of '%s': %s" n.n_name m, at))) fmt in
+  let state_names = List.map (fun (s : node) -> s.n_name) c.n_states
+  and other_names = List.map (fun (g : node) -> g.n_name) c.n_gates @ List.map (fun (g : node) -> g.n_name) c.n_signals in
+  List.iter
+    (fun (name, _) ->
+      if List.mem name state_names || List.mem name other_names then err name "component '%s' has the name of a state, gate or signal" name)
+    comps;
+  let comp_ty at name = match List.assoc_opt name comps with Some t -> Some t | None -> err at "component '%s' is not declared" name; None in
+  List.iter
+    (fun (e : n_edge) ->
+      let at = e.e_from in
+      let where = Printf.sprintf "edge %s to %s" e.e_from e.e_to in
+      let written = ref [] in
+      let operand = function
+        | Sexp.Atom l -> if not (is_dec l) then err at "%s: an atom operand is an integer literal (an enum value is a (next …) literal, not an operand)" where
+        | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty at c3)
+        | Sexp.List (Sexp.Atom "atom" :: _) -> err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where
+        | _ -> err at "%s: an atom operand is a literal or (old COMPONENT)" where
+      in
+      List.iter
+        (function
+          | Sexp.List [ Sexp.Atom "next"; Sexp.Atom comp; expr ] ->
+            if List.mem comp !written then err at "%s: component '%s' is written twice" where comp;
+            written := comp :: !written;
+            (match comp_ty at comp, expr with
+             | None, _ -> ()
+             | Some ty, Sexp.Atom l ->
+               if not (lit_in_range ty l) then err at "%s: '%s' is outside the range of component '%s'" where l comp
+             | Some ty, Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] ->
+               if String.equal src comp then err at "%s: (next %s (old %s)) is an explicit keep; omit the write, omission is the one encoding of keep" where comp comp
+               else (match comp_ty at src with
+                   | Some t2 when t2 <> ty -> err at "%s: a copy of '%s' into '%s' needs components of identical type" where src comp
+                   | _ -> ())
+             | Some _, Sexp.List (Sexp.Atom "atom" :: Sexp.Atom name :: ops) ->
+               if is_dec name then err at "%s: an atom name is a plain identifier" where;
+               if ops = [] then err at "%s: atom '%s' has no operand" where name;
+               List.iter operand ops
+             | Some _, Sexp.List [ Sexp.Atom "symbol" ] ->
+               err at "%s: (symbol) is Deferred, the input symbol of a data machine is not yet specified" where
+             | Some _, _ -> err at "%s: the value of (next %s …) is a literal, (old COMPONENT) or (atom NAME OPERAND …)" where comp)
+          | _ -> err at "%s: a write is (next COMPONENT EXPR)" where)
+        e.e_next;
+      (match e.e_on_value with
+       | None -> ()
+       | Some (Sexp.List [ Sexp.Atom "on-value"; Sexp.Atom comp; set ]) ->
+         if e.e_input <> None then err at "%s: (on-value …) and a finite input label are two scrutinees" where;
+         (match comp_ty at comp with
+          | None -> ()
+          | Some ty ->
+            let ok l = lit_in_range ty l in
+            (match set, ty with
+             | Sexp.List (Sexp.Atom "set" :: vs), _ ->
+               let vs = List.map (function Sexp.Atom a -> Some a | _ -> None) vs in
+               if vs = [] || List.exists (fun v -> v = None) vs then err at "%s: (set V …) takes at least one plain value" where
+               else
+                 let vs = List.filter_map (fun v -> v) vs in
+                 if List.exists (fun v -> not (ok v)) vs then err at "%s: a value of (on-value %s …) is outside the range of the component" where comp
+                 else if List.length (List.sort_uniq compare vs) <> List.length vs then err at "%s: (set …) repeats a value" where
+             | Sexp.List [ Sexp.Atom "range"; Sexp.Atom lo; Sexp.Atom hi ], CU _ ->
+               if not (ok lo && ok hi) then err at "%s: (range %s %s) is outside the range of component '%s'" where lo hi comp
+               else if not (dec_le lo hi) then err at "%s: (range %s %s) has its lower bound above its upper bound" where lo hi
+             | Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err at "%s: an enum has no order, so it takes (set …) and not a range" where
+             | _ -> err at "%s: the scrutinee is (on-value COMPONENT (set V …)) or (on-value COMPONENT (range LO HI))" where))
+       | Some _ -> err at "%s: the scrutinee is (on-value COMPONENT SET)" where))
+    c.n_edges;
+  (* one scrutinee per control state: every edge of a state names the same component, or none does *)
+  List.iter
+    (fun (st : node) ->
+      let outs = List.filter (fun (e : n_edge) -> String.equal e.e_from st.n_name) c.n_edges in
+      let scrut = List.map (fun (e : n_edge) -> match e.e_on_value with Some (Sexp.List [ _; Sexp.Atom comp; _ ]) -> Some comp | _ -> None) outs in
+      if List.exists (fun x -> x <> None) scrut then (
+        if List.exists (fun x -> x = None) scrut then err st.n_name "state '%s' has edges with and without (on-value …); a scrutinee covers every edge of its state" st.n_name
+        else if List.length (List.sort_uniq compare scrut) > 1 then err st.n_name "state '%s' has edges that scrutinise two components" st.n_name))
+    c.n_states
+
 (* Core validation (ADR-0186/0188/0191): structural closedness + reachability;
    the effect lattice (edge effects ⊆ the meet-folded permits of enclosing
    scopes, ADR-0191 §2a); the rosetta demand (full narrative on the root
@@ -2205,6 +2354,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     let state_names = List.map (fun (s : node) -> s.n_name) c.n_states in
     let gate_names = List.map (fun (g : node) -> g.n_name) c.n_gates in
     let signal_names = List.map (fun (s : node) -> s.n_name) c.n_signals in
+    data_errors n n.n_body add;
     (match c.n_input with
      | None ->
        List.iter
@@ -2392,6 +2542,21 @@ let validate_node (s : Sexp.t) : (node, error list) result =
      | NCompound { n_exits = Some _; _ } ->
        errs := Node_error_at (Printf.sprintf "machine '%s': (exits …) belongs to a nested machine, which refines the state it stands for in its parent" n.n_name, n.n_name) :: !errs
      | _ -> ());
+    (* the data forms belong to the root machine; a nested machine is a refinement view and carries none (Level 2b is Deferred) *)
+    let rec nested_data (m : node) =
+      match m.n_body with
+      | NAtom -> ()
+      | NCompound b ->
+        List.iter
+          (fun (ch : node) ->
+            (match ch.n_body with
+             | NCompound cb when cb.n_components <> [] || List.exists (fun (e : n_edge) -> e.e_next <> [] || e.e_on_value <> None) cb.n_edges ->
+               errs := Node_error_at (Printf.sprintf "machine '%s': the data forms (component, next, on-value) belong to the root machine, not a nested one" ch.n_name, ch.n_name) :: !errs
+             | _ -> ());
+            nested_data ch)
+          b.n_states
+    in
+    nested_data n;
     collect_node_errors ~inherited:None ~relations:[] ~conditions:[] n.n_name n (fun e -> errs := e :: !errs);
     (match List.rev !errs with [] -> Ok n | es -> Error es)
 
@@ -2463,6 +2628,14 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
                                 Sexp.List [ a (verb_plural v); a d ] ])
                   all_effects) ]
     in
+    (* the data forms, in canonical order: the scrutinee, then the writes sorted by component. Absent when unused, so the IR of a
+       source without them is byte equal to what it was. *)
+    let data_clause e =
+      let writes = List.sort compare e.e_next in
+      match e.e_on_value, writes with
+      | None, [] -> []
+      | scrut, _ -> [ Sexp.List (a "data" :: (match scrut with Some x -> [ x ] | None -> []) @ writes) ]
+    in
     let transition e =
       match c.n_input, e.e_input with
       | Some _, Some label ->
@@ -2474,11 +2647,12 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
                         Sexp.List [ a "symbol"; a symbol.fil_type; a symbol.fil_literal ] ]
         in
         Sexp.List
-          [ a "transition";
+          ([ a "transition";
             Sexp.List [ a "from"; a e.e_from ];
             Sexp.List [ a "to"; a e.e_to ];
             input;
             Sexp.List (a "emits" :: List.map a e.e_emits) ]
+          @ data_clause e)
       | _ ->
         Sexp.List
           ([ a "transition";
@@ -2490,7 +2664,8 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
            @ (match e.e_precondition with
               | Some p -> [ Sexp.List [ a "precondition"; a p ] ]
               | None -> [])
-           @ List.map (fun eff -> Sexp.List [ a "bears"; a (eff_name eff) ]) e.e_effects)
+           @ List.map (fun eff -> Sexp.List [ a "bears"; a (eff_name eff) ]) e.e_effects
+           @ data_clause e)
     in
     let guards =
       if gates_used = [] then []
@@ -2591,11 +2766,27 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
                   Sexp.List [ a "transition"; a (Int64.to_string input.fi_transition_cost) ];
                   Sexp.List [ a "emit"; a (Int64.to_string input.fi_emit_cost) ] ] ] ]
     in
+    let components_block =
+      match c.n_components with
+      | [] -> []
+      | cs ->
+        [ Sexp.List
+            (a "components"
+             :: List.map
+                  (fun (name, ty) ->
+                    Sexp.List
+                      [ a "component"; a name;
+                        (match ty with
+                         | CU k -> Sexp.List [ a "u"; a (string_of_int k) ]
+                         | CEnum vs -> Sexp.List (a "enum" :: List.map a vs)) ])
+                  cs) ]
+    in
     Sexp.List
       ([ a "actor"; a n.n_name;
          Sexp.List (a "states" :: List.map (fun (s : node) -> a s.n_name) c.n_states);
          Sexp.List [ a "initial"; a c.n_initial ] ]
        @ input_block
+       @ components_block
        @ [ Sexp.List (a "events" :: List.map (fun e -> Sexp.List [ a "event"; a e ]) events) ]
        @ (if lean then [] else compass n.n_rosetta :: narrative n.n_rosetta @ [ rune_source ])
        @ guards

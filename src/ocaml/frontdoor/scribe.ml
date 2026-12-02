@@ -72,7 +72,7 @@ let rank_of_head = function
   | "permits" -> 1
   | "ref" -> 2
   | "condition" -> 3
-  | "initial" | "exits" -> 4
+  | "initial" | "exits" | "component" -> 4
   | "state" | "machine" -> 5
   | "edge" -> 6
   | "relation" -> 7

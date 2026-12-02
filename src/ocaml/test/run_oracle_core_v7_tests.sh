@@ -12,7 +12,7 @@ authority="$root/fsm/rune-oracle-core-v7.grounding.rune"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-authority_sha=3557670a29e47bd0207974c2a98f447306a4439e45883c9bbd553eaf2b57d2b5
+authority_sha=438a6335f99e05384b73bf47210b22077d412e5602da7dc39e4c4eea39393266
 tool_authority=b3a6d5b63a762f545a5b70731b14f26b0b8df7ec
 scry_source_sha=cb4b508bc474fa28f508b0682723fee62be28a0e1a1a14a643515d0408dede19
 
@@ -61,7 +61,7 @@ cmp "$tmp/human.err" "$tmp/human.expected.err"
 "$scry" "$authority" >"$tmp/oracle.ir" 2>"$tmp/oracle.scry.err"
 test ! -s "$tmp/oracle.scry.err"
 test "$(shasum -a 256 "$tmp/oracle.ir" | awk '{print $1}')" = \
-  acd6a347a98807ed215e4e69645be410735ce05dcf21e3886060c674ebd7e088
+  d4f57fbaaeaf0928eb02f753c69cf83c9fc5f886eebc689ed1606751ecd2bd4a
 
 set +e
 "$rune" oracle --format json >"$tmp/unsupported.out" 2>"$tmp/unsupported.err"

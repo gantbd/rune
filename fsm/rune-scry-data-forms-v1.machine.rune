@@ -1,0 +1,292 @@
+(machine RuneScryDataFormsV1
+  (rosetta
+    (intent "read the data forms of a machine source (component, next, old, on-value, atom) as typed plain data with no catalogue knowledge and no enumeration of any product, and seal them in the typed IR")
+    (values exact-identity fail-closed bounded-composition)
+    (outcomes "a machine source that uses the data forms is accepted exactly when its components, writes, scrutinees and atoms are well formed and inside their ranges; every refusal is typed and located; the IR of a source without the forms is unchanged; whether an atom exists, whether edges tile their scrutinee and whether a profile admits the forms are decided later and never here")
+    (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+    (what "the body that reads the data forms of one expanded machine source")
+    (when "after the generators have expanded and before refinement and every later phase")
+    (where "the Scry boundary beside RuneScryExpansionV1")
+    (why "the data forms are the only language growth of Level 3, so reading them must stay a finite, local check with no catalogue and no table, and nothing may be inferred downstream")
+    (how "read the forms; type the components; check the writes; check the scrutinee; shape the atoms; seal the IR")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states data-ir-sealed and held. See req/machine-data-surface-v1.md section 6a")
+    (examples "a component of (u 40) is refused; two next clauses for one component are refused; a copy of a u8 into a u16 is refused; an atom nested in an atom is refused; a source without components has the IR it had before"))
+  (initial data-forms-read)
+
+  (state data-forms-read
+    (rosetta
+      (intent "hold one machine source whose expansion has produced component, next, old, on-value and atom forms as plain data")
+      (values exact-input)
+      (outcomes "hold one machine source whose expansion has produced component, next, old, on-value and atom forms as plain data")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold one machine source whose expansion has produced component, next, old, on-value and atom forms as plain data")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "data-forms-read")))
+
+  (state components-typed
+    (rosetta
+      (intent "hold every component as a node of a finite number of states: a u N with N from 0 to 64, or an enum of at least one name, named once, with a name that is no state")
+      (values exact-input)
+      (outcomes "hold every component as a node of a finite number of states: a u N with N from 0 to 64, or an enum of at least one name, named once, with a name that is no state")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every component as a node of a finite number of states: a u N with N from 0 to 64, or an enum of at least one name, named once, with a name that is no state")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "components-typed")))
+
+  (state writes-checked
+    (rosetta
+      (intent "hold every edge write as one value for one component: a literal of the component type, a copy of the old value of a component of the same type, or one atom result, written at most once per edge, never through a view")
+      (values exact-input)
+      (outcomes "hold every edge write as one value for one component: a literal of the component type, a copy of the old value of a component of the same type, or one atom result, written at most once per edge, never through a view")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every edge write as one value for one component: a literal of the component type, a copy of the old value of a component of the same type, or one atom result, written at most once per edge, never through a view")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "writes-checked")))
+
+  (state scrutinee-checked
+    (rosetta
+      (intent "hold the scrutinee of every control state as one component or the input symbol, never both and never two components, with the value sets of its edges inside the range of that component")
+      (values exact-input)
+      (outcomes "hold the scrutinee of every control state as one component or the input symbol, never both and never two components, with the value sets of its edges inside the range of that component")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the scrutinee of every control state as one component or the input symbol, never both and never two components, with the value sets of its edges inside the range of that component")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "scrutinee-checked")))
+
+  (state atoms-shaped
+    (rosetta
+      (intent "hold every atom use as a catalogue name over operands that are only literals or old reads, at depth one, with no catalogue knowledge needed to read it")
+      (values exact-input)
+      (outcomes "hold every atom use as a catalogue name over operands that are only literals or old reads, at depth one, with no catalogue knowledge needed to read it")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every atom use as a catalogue name over operands that are only literals or old reads, at depth one, with no catalogue knowledge needed to read it")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "atoms-shaped")))
+
+  (state data-ir-sealed
+    (rosetta
+      (intent "seal the typed IR that carries the data forms in canonical order, so that every later phase reads data and nothing is inferred")
+      (values exact-input)
+      (outcomes "seal the typed IR that carries the data forms in canonical order, so that every later phase reads data and nothing is inferred")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "seal the typed IR that carries the data forms in canonical order, so that every later phase reads data and nothing is inferred")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "data-ir-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from data-forms-read)
+    (to components-typed)
+
+    (rosetta
+      (intent "type the components")
+      (values exact-identity fail-closed)
+      (outcomes "type the components")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "type the components")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "data-forms-read to components-typed"))
+    (precondition "a component is (component NAME TYPE) with TYPE (u N), N an integer from 0 to 64, or (enum A B ...) with at least one distinct value name; the name is an ordinary identifier unique among components and equal to no state, signal or gate name; a component is a form of a machine source only and is generated by for and schema like any other form"))
+
+  (edge
+    (from components-typed)
+    (to writes-checked)
+
+    (rosetta
+      (intent "check the writes")
+      (values exact-identity fail-closed)
+      (outcomes "check the writes")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "check the writes")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "components-typed to writes-checked"))
+    (precondition "an edge carries at most one (next COMPONENT EXPR) per component, never two and never a component that is not declared; EXPR is a literal inside the range of the component (a decimal integer for a u N, a declared name for an enum), (old COMPONENT2) of a component of identical type, or (atom NAME OPERAND ...) of the next state; an explicit keep, which is the same component as old, is refused because omission is the one encoding of keep"))
+
+  (edge
+    (from writes-checked)
+    (to scrutinee-checked)
+
+    (rosetta
+      (intent "check the scrutinee")
+      (values exact-identity fail-closed)
+      (outcomes "check the scrutinee")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "check the scrutinee")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "writes-checked to scrutinee-checked"))
+    (precondition "a control state is scrutinised by (on-value COMPONENT SET) on each of its edges, with SET a (set V ...) or (range LO HI) of values inside the range of that one component, all its edges naming the same component, or by the existing on-symbol on each of them, and never a mixture; Scry reads the clause and its range, and the partition of the range into exactly the edges is decided by Weave, in time linear in the intervals, so that Scry never enumerates a product"))
+
+  (edge
+    (from scrutinee-checked)
+    (to atoms-shaped)
+
+    (rosetta
+      (intent "read the atoms")
+      (values exact-identity fail-closed)
+      (outcomes "read the atoms")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "read the atoms")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "scrutinee-checked to atoms-shaped"))
+    (precondition "an atom is (atom NAME OPERAND ...) with NAME a plain identifier and each operand a literal or (old COMPONENT), nothing else and no nesting; whether the name is in the closed catalogue, its widths and its fidelity are decided by Weave against the catalogue entry, so Scry depends on no catalogue and an unlisted name refuses UnknownAtom there"))
+
+  (edge
+    (from atoms-shaped)
+    (to data-ir-sealed)
+
+    (rosetta
+      (intent "seal the IR")
+      (values exact-identity fail-closed)
+      (outcomes "seal the IR")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "seal the IR")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "atoms-shaped to data-ir-sealed"))
+    (precondition "the typed IR lists components in declared order, then for each edge its scrutinee clause and its writes sorted by component, each write one tagged value; the scribe rank places a component with the declarations and a write or scrutinee with the other edge clauses; the IR of a source that uses none of these forms is byte equal to the IR before this phase"))
+
+  (edge
+    (from data-forms-read)
+    (to held)
+
+    (rosetta
+      (intent "hold an unreadable data form")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unreadable data form")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a component, next, old, on-value or atom form is malformed or appears outside a machine source or outside its place"))
+
+  (edge
+    (from components-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold an untyped component")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an untyped component")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a type is not (u N) or (enum ...), N is above 64 or not an integer, an enum is empty or repeats a name, or a component name repeats or equals a state, signal or gate"))
+
+  (edge
+    (from writes-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold an unlawful write")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unlawful write")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a component is undeclared or written twice on one edge, a literal is outside the range of its component, a copy names a component of a different type, or an explicit keep appears"))
+
+  (edge
+    (from scrutinee-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold an unlawful scrutinee")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unlawful scrutinee")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a state mixes component and symbol scrutinees or two components, a value set is empty or outside the range, or a SET is neither a set nor a range"))
+
+  (edge
+    (from atoms-shaped)
+    (to held)
+
+    (rosetta
+      (intent "hold an unshaped atom")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unshaped atom")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an operand is not a literal or an old read, an atom is nested, or the name is not a plain identifier")))
