@@ -3454,6 +3454,16 @@ let run_scry_semantics args =
              pos.line pos.col path (Parsexp.Parse_error.message err));
         exit 1
     in
+    (* Level 0 of the machine-data surface: the finite generator expands here, in Scry, and the
+       rest of the pipeline sees ordinary source (req/machine-data-surface-v1.md). *)
+    let sexp =
+      match Rune_expand.expand sexp with
+      | Ok expanded -> expanded
+      | Error { Rune_expand.message; at } ->
+        let (line, col) = locate_atom contents at in
+        prerr_endline (Printf.sprintf "scry: %d:%d: %s" line col message);
+        exit 3
+    in
     (!active_meter).phase <- 5;
     if cli_stage0_law = None then check_public_atom_taxonomy sexp;
     (* scry validates both rune dialects (ADR-0155), dispatching on the head:

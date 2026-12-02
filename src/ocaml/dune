@@ -7,7 +7,7 @@
 
 (executable
  (name scry)
- (modules scry)
+ (modules scry rune_expand)
  (libraries parsexp sexplib0 flow_model finite_input_order finite_input_p1_lib rune_custody unix))
 
 (executable

@@ -81,7 +81,12 @@ let rank_of_head = function
   | _ -> 10
 
 let head_of = function Form (Token h :: _) -> Some h | _ -> None
-let rank node = match head_of node with Some h -> rank_of_head h | None -> 10
+(* a (for ...) generator sits where the forms it splices belong: it takes the rank of what its body
+   generates (the expander admits one kind per generator), so sorting never reorders the expansion *)
+let rec rank node =
+  match node with
+  | Form (Token "for" :: _ :: _ :: first :: _) -> rank first
+  | _ -> ( match head_of node with Some h -> rank_of_head h | None -> 10)
 
 (* ---- layout ---- *)
 
