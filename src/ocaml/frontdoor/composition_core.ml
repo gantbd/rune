@@ -1076,8 +1076,9 @@ let scribe_ir_agree old_ir new_ir =
   | Some old, Some new_ -> Sexp.equal old new_
   | _ -> false
 
-let scribe_prepare ~scry_path file =
-  let original = read "scribe" ~maximum:(1024 * 1024) file in
+(* The whole scribe pipeline over text: layout, then Scry's proof of the input and of the output, the IR law
+   and idempotence. Shared by the verb and by the language server, so their formatting cannot differ. *)
+let scribe_text ~scry_path ~file original =
   let formatted =
     match Scribe.format_source original with
     | Ok text -> text
@@ -1106,6 +1107,9 @@ let scribe_prepare ~scry_path file =
        | Ok again when String.equal again formatted -> ()
        | _ -> scribe_refuse file "layout-is-not-idempotent");
       (original, formatted))
+
+let scribe_prepare ~scry_path file =
+  scribe_text ~scry_path ~file (read "scribe" ~maximum:(1024 * 1024) file)
 
 let replace_atomically path bytes =
   let dir = Filename.dirname path in

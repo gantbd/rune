@@ -28,6 +28,7 @@ let usage =
       "  rune engrave OBJECT [-o OUTPUT]";
       "  rune engrave [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUTPUT]";
       "  rune engrave --list-targets";
+      "  rune augur";
       "  rune scribe FILE|DIR...";
       "  rune scribe --check FILE|DIR...";
       "  rune scribe -o OUTPUT FILE";
@@ -119,6 +120,8 @@ let () =
           exit
             (Composition_core.run_invoke
                ~scry_path:(Filename.concat build_root "scry.exe") arguments))
+  | "augur" ->
+      exit (Augur.run ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
   | "scribe" ->
       exit
         (Composition_core.run_scribe

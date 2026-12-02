@@ -53,11 +53,15 @@ rune augur            serve the Language Server Protocol over stdin and stdout
 
 1. **Never disagrees with Scry.** The diagnostics for a document are exactly Scry's verdict on its current text; an augur that reports clean on a source Scry refuses, or the reverse, fails the oracle.
 2. **Formatting is scribe.** The formatting result equals `rune scribe` on the same text byte for byte.
-3. **Read-only and hermetic.** No write to any file, no network, no process other than Scry's own library path; state is the open documents and nothing else, bounded in count and size.
+3. **Read-only on user paths, hermetic.** No document path, and no file beside one, is ever written; no network; no process other than Scry's executable. The one thing it writes is a copy of the open text inside a private scratch directory it creates and removes (Scry reads files), nothing else. State is the open documents and nothing else, bounded at 64 documents of 1 MiB.
 4. **Closed vocabulary.** Completion and hover draw only from the language's closed grammar and the open document; never from prose or a corpus.
 5. **Refuse, do not guess.** A request outside the supported list returns the protocol's method-not-found; a document too large for the bound returns an error and is not partially served.
 
 **Oracle.** A scripted LSP client over stdio replays recorded sessions: the diagnostics equal Scry's for every step; formatting equals scribe; mutants (diagnostic dropped, a stale document served, formatting differing by one byte, a write attempted) each caught; a test asserts the process opens no file for writing and no socket.
+
+### Status
+
+Implemented: `initialize`, full document sync, diagnostics, and formatting. Diagnostics carry Scry's own message and its position, converted from Scry's 1-based byte column to the protocol's UTF-16 columns; a refusal Scry gives no position for anchors to line 1. A ranged change (the server declares full sync) or an oversized or 65th document is refused with a diagnostic and never served, and a stale document refuses formatting. `run_augur_v1_tests.sh` drives a scripted client over every `.rune` in the repository (diagnostics equal `rune scry` for all 239, formatting equals `rune scribe` for all 183 that Scry accepts) and catches 7 server mutants. Hover, completion, outline, references and rename are not implemented and answer MethodNotFound.
 
 ## 3. Order
 
