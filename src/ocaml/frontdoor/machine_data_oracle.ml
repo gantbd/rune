@@ -34,6 +34,19 @@ let () =
       match Machine_data.admit ~entry (read_file ir) with
       | table -> print_string (Machine_data.plan_text table)
       | exception Machine_data.Refuse (ordinal, reason) -> Printf.printf "refused ordinal=%d reason=%s\n" ordinal reason; exit 3)
+  | [ "phases"; cat; rec_ ] ->
+      let rows, valid = Atom_catalogue.phases ~catalogue:(read_file cat) ~receipts:(read_file rec_) in
+      List.iter (fun (n, l, p, d) -> Printf.printf "phase %s %s %s %s\n" n l p d) rows;
+      List.iter (fun r -> Printf.printf "valid %s\n" r) valid
+  | "resolve" :: cat :: rec_ :: lowering :: names -> (
+      match Atom_catalogue.resolve ~catalogue:(read_file cat) ~receipts:(read_file rec_) ~lowering names with
+      | rs ->
+          List.iter
+            (fun (r : Atom_catalogue.resolved) ->
+              Printf.printf "resolved %s %s %s %s cost=%d in=%s out=%d\n" r.atom r.entry_digest r.receipt r.lowering r.cost
+                (String.concat "," (List.map string_of_int r.in_widths)) r.out_width)
+            rs
+      | exception Atom_catalogue.Refuse (kind, reason) -> Printf.printf "refused %s %s\n" kind reason; exit 3)
   | [ "plan"; obj ] -> print_string (Machine_data.plan_text (load obj))
   | [ "pack"; obj; ] -> ignore (load obj); print_endline ""
   | "pack" :: obj :: values ->

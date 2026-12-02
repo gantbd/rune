@@ -78,6 +78,7 @@ body rune-scry-limits-v3 RuneScryLimitsV3 limits-sealed held
 body rune-scry-data-forms-v1 RuneScryDataFormsV1 data-ir-sealed held
 body rune-product-step-v1 RuneProductStepV1 attempt-settled held
 body rune-atom-native-lowering-v1 RuneAtomNativeLoweringV1 handed-to-equivalence held
+body rune-weave-atom-resolution-v1 RuneWeaveAtomResolutionV1 resolution-sealed held
 body rune-atom-equivalence-v1 RuneAtomEquivalenceV1 receipt-recorded held
 body rune-product-denotation-v1 RuneProductDenotationV1 equivalence-sealed held
 

@@ -1,0 +1,342 @@
+(machine RuneWeaveAtomResolutionV1
+  (rosetta
+    (intent "resolve every atom use of one admitted machine against the closed lowering catalogue, recomputing every entry digest and every fidelity phase from receipts that can go stale, so that the object names only atoms whose lowering is proved equal to its schema")
+    (values exact-identity fail-closed bounded-composition independent-evidence)
+    (outcomes "an atom use resolves to one entry by name and recomputed digest, one valid receipt, one lowering of at least observable phase and one declared cost, or the weave refuses with a typed refusal and no object; nothing is trusted from the receipt that the Weave can recompute")
+    (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+    (what "the body that resolves atom uses against the catalogue and the receipts")
+    (when "after the scrutinees tile and before the certificate is sealed")
+    (where "the Weave boundary beside RuneAtomEquivalenceV1, which grants the receipts")
+    (why "a receipt is evidence only while what it was computed from is unchanged, and the object may claim an atom only if the same fold that qualification tests grants it")
+    (how "read the catalogue; recompute the entry digests; bind the receipts; fold the phase; check the uses; seal the resolution")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states resolution-sealed and held. See fsm/rune-lowering-catalogue-v1.config.rune and fsm/rune-atom-receipts-v1.config.rune")
+    (examples "add16c on vm resolves with its receipt and cost 2; add32 has no receipt so it refuses MissingLoweringImplementation; an edited schema makes the receipt stale and the same atom refuses; an operand of the wrong width refuses AtomMismatch"))
+  (initial resolution-requested)
+
+  (state resolution-requested
+    (rosetta
+      (intent "hold the atom uses of one admitted machine, the catalogue and receipts named for this weave, and the one lowering the object will use")
+      (values exact-input)
+      (outcomes "hold the atom uses of one admitted machine, the catalogue and receipts named for this weave, and the one lowering the object will use")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the atom uses of one admitted machine, the catalogue and receipts named for this weave, and the one lowering the object will use")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "resolution-requested")))
+
+  (state catalogue-read
+    (rosetta
+      (intent "hold the catalogue read as strict ascending entries, each with kind, type, cost and its lowerings, and its digest")
+      (values exact-input)
+      (outcomes "hold the catalogue read as strict ascending entries, each with kind, type, cost and its lowerings, and its digest")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the catalogue read as strict ascending entries, each with kind, type, cost and its lowerings, and its digest")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "catalogue-read")))
+
+  (state entries-recomputed
+    (rosetta
+      (intent "hold the entry digest of every used atom recomputed from the kind, type and schema clauses of its entry")
+      (values exact-input)
+      (outcomes "hold the entry digest of every used atom recomputed from the kind, type and schema clauses of its entry")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the entry digest of every used atom recomputed from the kind, type and schema clauses of its entry")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "entries-recomputed")))
+
+  (state receipts-bound
+    (rosetta
+      (intent "hold every receipt of a used entry kept only while its entry digest, its lowering source digest and its oracle digest equal the ones recomputed now")
+      (values exact-input)
+      (outcomes "hold every receipt of a used entry kept only while its entry digest, its lowering source digest and its oracle digest equal the ones recomputed now")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every receipt of a used entry kept only while its entry digest, its lowering source digest and its oracle digest equal the ones recomputed now")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "receipts-bound")))
+
+  (state phase-folded
+    (rosetta
+      (intent "hold the fidelity phase of each used lowering, computed as the meet over its grounds")
+      (values exact-input)
+      (outcomes "hold the fidelity phase of each used lowering, computed as the meet over its grounds")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the fidelity phase of each used lowering, computed as the meet over its grounds")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "phase-folded")))
+
+  (state uses-typed
+    (rosetta
+      (intent "hold every use checked against its entry: operand count, widths and literal amounts")
+      (values exact-input)
+      (outcomes "hold every use checked against its entry: operand count, widths and literal amounts")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every use checked against its entry: operand count, widths and literal amounts")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "uses-typed")))
+
+  (state resolution-sealed
+    (rosetta
+      (intent "hold the resolution as names, entry digests, receipt ids and costs, bound by one digest")
+      (values exact-input)
+      (outcomes "hold the resolution as names, entry digests, receipt ids and costs, bound by one digest")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the resolution as names, entry digests, receipt ids and costs, bound by one digest")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "resolution-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from resolution-requested)
+    (to catalogue-read)
+
+    (rosetta
+      (intent "read the catalogue")
+      (values exact-identity fail-closed)
+      (outcomes "read the catalogue")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "read the catalogue")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "resolution-requested to catalogue-read"))
+    (precondition "the catalogue and the receipts are Scry IR of a closed config, named by the caller, never found by search and never defaulted: a machine with an atom and no catalogue refuses UnknownAtom; entries are strictly ascending by name and each has a kind, a type, a cost that is a positive integer and at least one lowering; the digest of each input is recorded in the object"))
+
+  (edge
+    (from catalogue-read)
+    (to entries-recomputed)
+
+    (rosetta
+      (intent "recompute the entry digests")
+      (values exact-identity fail-closed)
+      (outcomes "recompute the entry digests")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "recompute the entry digests")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "catalogue-read to entries-recomputed"))
+    (precondition "the digest of an entry is sha256 of its canonical text over its kind, type and schema clauses in order (the cost, a design choice, is not part of it), recomputed in the Weave and never read from a receipt, and equal to the independent recomputation of the qualification oracle; an atom absent from the catalogue refuses UnknownAtom"))
+
+  (edge
+    (from entries-recomputed)
+    (to receipts-bound)
+
+    (rosetta
+      (intent "bind the receipts")
+      (values exact-identity fail-closed)
+      (outcomes "bind the receipts")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "bind the receipts")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "entries-recomputed to receipts-bound"))
+    (precondition "a receipt grounds one lowering of one entry and is valid only if its entry digest equals the recomputed one, its lowering source digest equals the digest the Weave binary was built with (the built-ins, or the native sequence, encoder and container) and its oracle digest equals the digest of the oracle sources it was built with; a receipt that fails any is stale and is dropped as if absent, never repaired"))
+
+  (edge
+    (from receipts-bound)
+    (to phase-folded)
+
+    (rosetta
+      (intent "fold the fidelity phase")
+      (values exact-identity fail-closed)
+      (outcomes "fold the fidelity phase")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "fold the fidelity phase")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "receipts-bound to phase-folded"))
+    (precondition "the phase of a lowering is the meet over its grounds: a valid receipt grounds observable, an absent or stale receipt grounds a quantum, a registered theorem an axiom and a choice a designed claim, and an empty ground list is a quantum; the lowering the object uses is the one the caller names, vm by default for Invoke, and its phase must be at least observable or the use refuses MissingLoweringImplementation; the fold is the one function that qualification tests, so no second reading of the receipts exists"))
+
+  (edge
+    (from phase-folded)
+    (to uses-typed)
+
+    (rosetta
+      (intent "check each use against its entry")
+      (values exact-identity fail-closed)
+      (outcomes "check each use against its entry")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "check each use against its entry")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "phase-folded to uses-typed"))
+    (precondition "the number of operands equals the entry inputs; an operand is a component whose type has exactly the input width, an integer literal inside the input range, or the symbol of the same width; the result is written to a component of exactly the output width, and a result of u1 into an enum is refused; a composition atom and a family entry (uN, amounts) are checked by the same rule at the widths and amounts they list; no use is nested"))
+
+  (edge
+    (from uses-typed)
+    (to resolution-sealed)
+
+    (rosetta
+      (intent "seal the resolution")
+      (values exact-identity fail-closed)
+      (outcomes "seal the resolution")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "seal the resolution")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "uses-typed to resolution-sealed"))
+    (precondition "the resolution lists, for every distinct atom used in ascending order, the name, the entry digest, the receipt id that grounds the lowering, the lowering name and the declared cost; the certificate cost bound uses these costs, and a digest over the resolution joins the plan digest so an inspector recomputes it and refuses any mismatch"))
+
+  (edge
+    (from resolution-requested)
+    (to held)
+
+    (rosetta
+      (intent "hold an unnamed catalogue")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unnamed catalogue")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a machine uses an atom and the weave names no catalogue or receipts, or the files are not Scry IR of the closed config"))
+
+  (edge
+    (from catalogue-read)
+    (to held)
+
+    (rosetta
+      (intent "hold an unreadable catalogue")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unreadable catalogue")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "entries are not strictly ascending, a cost is not a positive integer or a clause is outside the closed vocabulary"))
+
+  (edge
+    (from entries-recomputed)
+    (to held)
+
+    (rosetta
+      (intent "hold an unknown atom")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unknown atom")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an atom is not a catalogue entry and refuses UnknownAtom"))
+
+  (edge
+    (from receipts-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold an unreadable receipt")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unreadable receipt")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a receipt is not of the closed form or names an atom or a lowering the catalogue lacks"))
+
+  (edge
+    (from phase-folded)
+    (to held)
+
+    (rosetta
+      (intent "hold an unadmitted lowering")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unadmitted lowering")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the computed phase of the used lowering is below observable, so every lowering without a valid receipt refuses MissingLoweringImplementation"))
+
+  (edge
+    (from uses-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold an atom use that mismatches")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom resolution of the machine-data-v1 Weave, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an atom use that mismatches")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an operand count, width, amount or result width differs from the entry, and refuses AtomMismatch")))
