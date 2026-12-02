@@ -85,11 +85,11 @@
 
   (state effects-joined
     (rosetta
-      (intent "hold the declared effects of the joint edge as the join over its component edges, never performed")
+      (intent "hold the declared effect set of the joint edge, never performed")
       (values exact-input)
-      (outcomes "hold the declared effects of the joint edge as the join over its component edges, never performed")
+      (outcomes "hold the declared effect set of the joint edge, never performed")
       (who "the product step law of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
-      (what "hold the declared effects of the joint edge as the join over its component edges, never performed")
+      (what "hold the declared effect set of the joint edge, never performed")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -187,7 +187,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "instance-bound to joint-edge-selected"))
-    (precondition "the joint edges of the current state partition the states of one declared scrutinee, either one component (as sets or intervals) or the input symbol, so exactly one is compelled for every instance and the step is total; the scrutinee is read from the instance, so only an input symbol is a question, and a symbol the answers do not yet cover returns the residual MissingExchange and nothing else; no choose rung is admitted on the data rail and a nested decision is another control state"))
+    (precondition "the joint edges of the current state partition the states of one declared scrutinee, either one component or the input symbol, each edge holding a canonical list of closed intervals over the scrutinee value range, sorted, disjoint and merged, and together tiling the whole range, so exactly one is compelled for every instance and the step is total; the scrutinee is read from the instance, so only an input symbol is a question, and a symbol the answers do not yet cover returns the residual MissingExchange and nothing else; no choose rung is admitted on the data rail and a nested decision is another control state"))
 
   (edge
     (from joint-edge-selected)
@@ -205,7 +205,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "joint-edge-selected to atoms-applied"))
-    (precondition "every atom of the joint edge is a catalogue entry whose computed fidelity phase is at least observable for this lowering; its operands are slots of the pre-step tuple or the input symbol, so no atom reads anything this edge writes; operands and results have the declared widths; every atom is a total function, so none refuses on a value"))
+    (precondition "every atom of the joint edge is named in the object by catalogue name, version and entry digest and is that catalogue entry, a different digest refusing AtomMismatch, and its computed fidelity phase, recomputed from the receipts of that exact entry, is at least observable for this lowering; its operands are slots of the pre-step tuple or the input symbol, so no atom reads anything this edge writes; operands and results have the declared widths; every atom is a total function, so none refuses on a value"))
 
   (edge
     (from atoms-applied)
@@ -241,7 +241,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "components-stepped to effects-joined"))
-    (precondition "the effects of the joint edge are the join of the effects of its component entries and are returned as declared outputs of the edge that bears them; the kernel never performs them"))
+    (precondition "the effects of the joint edge are the sorted, unique effect set the edge declares, bounded by the capability of its scope, and are returned as declared outputs of the edge that bears them; the kernel never performs them (a join over paths belongs to refinement bodies, Level 2b)"))
 
   (edge
     (from effects-joined)
@@ -349,7 +349,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the table of the object is not a partition of one scrutinee (a gap, an overlap or a second scrutinee), which Weave must have refused: a fault of the object that is refused and never repaired"))
+    (precondition "the table of the object is not a canonical partition of one scrutinee (a gap, an overlap, an unsorted or adjacent interval, or a second scrutinee), which Weave must have refused: a fault of the object that is refused and never repaired"))
 
   (edge
     (from atoms-applied)
@@ -403,7 +403,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "the effect set of a component entry is outside the capability bound of its scope"))
+    (precondition "the effect set of the edge is outside the capability bound of its scope"))
 
   (edge
     (from next-instance-built)
