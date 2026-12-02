@@ -42,13 +42,30 @@ def render(f):
     return v
 
 class Refused(Exception): pass
-BOUND, DEPTH = 4095, 3
+BOUND, DEPTH, USE_DEPTH, ITERS = 4095, 3, 4, 16384
 
 def num(s):
     if not re.fullmatch(r'[0-9]{1,5}', s): raise Refused('literal')
     return int(s)
 
-def domain(it):
+def isform(f, name): return isinstance(f, list) and f and atom(f[0]) == name
+def isfor(f): return isform(f, 'for')
+def isuse(f): return isform(f, 'use')
+def isschema(f): return isform(f, 'schema')
+
+class State:
+    def __init__(self): self.defs = {}; self.forms = 0; self.iters = 0
+
+def dom(it, env):
+    """a range or set form, looking through a range or set parameter"""
+    if isinstance(it, tuple) and it[1].startswith('$') and len(it[1]) > 1:
+        v = env.get(it[1])
+        if not (isinstance(v, list)): raise Refused('not a domain')
+        return v
+    return it
+
+def domain_rows(it, env):
+    it = dom(it, env)
     if not isinstance(it, list) or not it: raise Refused('domain')
     h = atom(it[0])
     if h == 'range' and len(it) == 3:
@@ -60,85 +77,126 @@ def domain(it):
         if any(isinstance(x, list) or atom(x).startswith('$') for x in it[1:]): raise Refused('set element')
         return [(atom(x),) for x in it[1:]]
     if h == 'zip' and len(it) == 3:
-        a, b = domain(it[1]), domain(it[2])
-        if atom(it[1][0]) not in ('range', 'set') or atom(it[2][0]) not in ('range', 'set'): raise Refused('zip operand')
+        for side in (it[1], it[2]):
+            d = dom(side, env)
+            if not (isinstance(d, list) and d and atom(d[0]) in ('range', 'set')): raise Refused('zip operand')
+        a, b = domain_rows(it[1], env), domain_rows(it[2], env)
         if len(a) != len(b): raise Refused('zip sizes')
         return [x + y for x, y in zip(a, b)]
     raise Refused('domain')
 
-COUNTED = {'state', 'edge', 'gate', 'signal'}
-def isfor(f): return isinstance(f, list) and f and atom(f[0]) == 'for'
+def kind_of(f, st):
+    if isuse(f):
+        d = st.defs.get(atom(f[1]) if len(f) > 1 else None)
+        return d['kind'] if d else ''
+    if isinstance(f, list) and f and atom(f[0]): return atom(f[0])
+    return ''
 
-def weight(f, depth=0):
-    if isfor(f):
-        if depth + 1 > DEPTH: raise Refused('depth')
-        return len(domain(f[2])) * sum(weight(x, depth + 1) for x in f[3:])
-    if isinstance(f, list):
-        head = atom(f[0]) if f else None
-        return (1 if head in COUNTED else 0) + sum(weight(x, depth) for x in f[1:] if isinstance(x, list)) + (sum(weight(x, depth) for x in f[:1] if isinstance(x, list)))
-    return 0
+def kinds(f, st):
+    if isfor(f): return [k for y in f[3:] for k in kinds(y, st)]
+    return [kind_of(f, st)]
 
-def total(f):
-    if isfor(f): return weight(f)
-    if isinstance(f, list): return sum(total(x) for x in f)
-    return 0
-
-def ev(f, env, depth):
+def ev(f, env, st, depth, ud):
     if isinstance(f, tuple):
         v = f[1]
         if v.startswith('$') and len(v) > 1:
             if v not in env: raise Refused('unbound')
-            return ('a', env[v])
+            x = env[v]
+            if isinstance(x, list): raise Refused('domain used as a value')
+            return ('a', x)
         return f
     h = atom(f[0]) if f else None
     if h in ('add', 'sub') and len(f) == 3:
-        x = ev(f[1], env, depth)
+        x = ev(f[1], env, st, depth, ud)
         if isinstance(x, list): raise Refused('arith')
         r = num(x[1]) + num(atom(f[2])) if h == 'add' else num(x[1]) - num(atom(f[2]))
         if r < 0 or r > BOUND: raise Refused('arith range')
         return ('a', str(r))
     if h in ('name', 'text'):
         if len(f) < 2: raise Refused('empty builder')
-        parts = [ev(p, env, depth) for p in f[1:]]
+        parts = [ev(p, env, st, depth, ud) for p in f[1:]]
         if any(isinstance(p, list) for p in parts): raise Refused('builder part')
         s = [p[1] for p in parts]
         if h == 'name' and any(x == '' or re.search(r'[\s()"]', x) for x in s): raise Refused('name part')
         return ('a', ''.join(s))
-    return items(f, env, depth, True)
+    return items(f, env, st, depth, ud, True, False)
 
-def items(fs, env, depth, inside):
+def items(fs, env, st, depth, ud, inside, count):
     out = []
     for x in fs:
-        if isfor(x): out.extend(expand_for(x, env, depth))
-        elif inside: out.append(ev(x, env, depth))
-        elif isinstance(x, list): out.append(items(x, env, depth, False))
+        if isfor(x): out.extend(expand_for(x, env, st, depth, ud))
+        elif isuse(x): out.extend(expand_use(x, env, st, depth, ud))
+        elif isschema(x):
+            if inside: raise Refused('schema inside')
+            define(x, st)
+        elif inside:
+            if count:
+                if st.forms + 1 > BOUND: raise Refused('forms bound')
+                st.forms += 1
+            out.append(ev(x, env, st, depth, ud))
+        elif isinstance(x, list): out.append(items(x, env, st, depth, ud, False, False))
         else: out.append(x)
     return out
 
-def expand_for(f, env, depth):
+def expand_for(f, env, st, depth, ud):
     if depth + 1 > DEPTH: raise Refused('depth')
     pat = f[1]
     names = [atom(pat)] if isinstance(pat, tuple) else [atom(p) for p in pat]
     for k, v in enumerate(names):
         if not v.startswith('$') or len(v) < 2: raise Refused('var')
         if v in env or v in names[:k]: raise Refused('shadow')
-    def heads(x):
-        if isfor(x): return [h for y in x[3:] for h in heads(y)]
-        return [atom(x[0]) if isinstance(x, list) and x and atom(x[0]) else '']
-    if len({h for y in f[3:] for h in heads(y)}) != 1: raise Refused('mixed kinds')
-    rows = domain(f[2])
+    if len(set(k for y in f[3:] for k in kinds(y, st))) != 1: raise Refused('mixed kinds')
+    rows = domain_rows(f[2], env)
     if any(len(r) != len(names) for r in rows): raise Refused('arity')
+    if st.iters + len(rows) > ITERS: raise Refused('iterations')
+    st.iters += len(rows)
     out = []
     for r in rows:
-        e = dict(env); e.update(zip(names, r))
-        out.extend(items(f[3:], e, depth + 1, True))
+        e = dict(env); e.update(zip(names, [x for x in r]))
+        out.extend(items(f[3:], e, st, depth + 1, ud, True, True))
     return out
+
+def define(f, st):
+    if len(f) < 4 or not isinstance(f[1], tuple) or not isinstance(f[2], tuple) or not isinstance(f[3], list): raise Refused('malformed schema')
+    name, kind = f[1][1], f[2][1]
+    if name.startswith('$') or name == '' or name in st.defs: raise Refused('schema name')
+    params = [atom(p) for p in f[3]]
+    if any(p is None or not p.startswith('$') or len(p) < 2 for p in params) or len(set(params)) != len(params): raise Refused('params')
+    body = f[4:]
+    def used(x):
+        if isuse(x) and len(x) > 1 and isinstance(x[1], tuple) and x[1][1] not in st.defs: raise Refused('later schema')
+        if isinstance(x, list):
+            for y in x: used(y)
+    for b in body: used(b)
+    ks = [k for b in body for k in kinds(b, st)]
+    if set(ks) != {kind}: raise Refused('schema kind')
+    st.defs[name] = dict(kind=kind, params=params, body=body)
+
+def expand_use(f, env, st, depth, ud):
+    if ud + 1 > USE_DEPTH: raise Refused('use depth')
+    if len(f) < 2 or not isinstance(f[1], tuple): raise Refused('malformed use')
+    d = st.defs.get(f[1][1])
+    if d is None: raise Refused('no such schema')
+    args = f[2:]
+    if len(args) != len(d['params']): raise Refused('arity')
+    bound = {}
+    for p, a in zip(d['params'], args):
+        if isinstance(a, tuple) and a[1].startswith('$') and len(a[1]) > 1:
+            if a[1] not in env: raise Refused('unbound')
+            bound[p] = env[a[1]]
+        elif isinstance(a, list) and a and atom(a[0]) in ('range', 'set'):
+            domain_rows(a, env); bound[p] = a
+        elif isinstance(a, list) and a and atom(a[0]) == 'zip': raise Refused('zip arg')
+        else:
+            v = ev(a, env, st, depth, ud)
+            if isinstance(v, list): raise Refused('arg')
+            bound[p] = v[1]
+    return items(d['body'], bound, st, 0, ud + 1, True, True)
 
 def expand(text):
     f = parse(text)
-    if isfor(f): raise Refused('top')
-    if total(f) > BOUND: raise Refused('bound')
-    return render(items(f, {}, 0, False))
+    if isfor(f) or isuse(f) or isschema(f): raise Refused('top')
+    return render(items(f, {}, State(), 0, 0, False, False))
 
 if __name__ == '__main__':
     try: sys.stdout.write(expand(sys.stdin.read()) + '\n')

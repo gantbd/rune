@@ -32,6 +32,37 @@ def chain(n=5):
 '''
 
 # refusals: each must be refused by the oracle and by Scry (exit 3)
+
+def schemas(n=5):
+    """the same family written with first-order schemas: a chain, a row built from an earlier schema, and entries"""
+    return f'''(machine expand-schemas
+  {rosetta('"hold a generated chain"')}
+  (initial q0)
+  (schema chain-states state ($p $r)
+    (for $i $r
+      (state (name $p $i) {rosetta('(text "represent step " $i)')})))
+  (schema chain-edges edge ($p $r)
+    (for $i $r
+      (edge (from (name $p $i)) (to (name $p (add $i 1)))
+        {rosetta('(text "advance " $i " to " (add $i 1))')}
+        (precondition (text "step " $i " is complete")))))
+  (schema cell-state state ($c)
+    (state $c {rosetta('(text "cell " $c)')}))
+  (schema row state ($p $ks)
+    (for $k $ks
+      (use cell-state (name $p $k))))
+  (schema enter edge ($from $p $ks)
+    (for $k $ks
+      (edge (from $from) (to (name $p $k)) {rosetta('(text "enter " $p " " $k)')}
+        (precondition (text "choose " $p " " $k)))))
+  (use chain-states q (range 0 {n}))
+  (use row cellL (set a b))
+  (use row cellR (set a b c))
+  (use chain-edges q (range 0 {n - 1}))
+  (use enter q{n} cellL (set a b))
+  (use enter q{n} cellR (set a b c)))
+'''
+
 def swap(src, old, new):
     assert old in src, old
     return src.replace(old, new, 1)
@@ -46,6 +77,31 @@ def wrap(src, anchor, prefix, closers):
             if depth == 0: break
         k += 1
     return src[:i] + prefix + src[i:k + 1] + ')' * closers + src[k + 1:]
+
+def ladder(top):
+    """schemas l0..l<top>, each using the one before it"""
+    out = f'(schema l0 state ($c) (state $c {rosetta('"leaf"')}))\n  '
+    for i in range(1, top + 1):
+        out += f'(schema l{i} state ($c) (use l{i - 1} $c))\n  '
+    return out
+
+SCHEMA_REFUSALS = {
+    'use-of-a-later-schema': (lambda s: swap(s, '(schema chain-states', '(schema early state () (use cell-state x))\n  (schema chain-states'), 'not defined earlier'),
+    'self-use': (lambda s: swap(s, '(schema chain-states', '(schema loop-one state ($c) (use loop-one $c))\n  (schema chain-states'), 'not defined earlier'),
+    'use-of-an-undefined-schema': (lambda s: swap(s, '(use chain-states q', '(use nowhere q'), 'no such schema'),
+    'wrong-arity': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q)'), 'expected'),
+    'schema-passed-as-argument': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q chain-edges)'), 'not a range or a set'),
+    'scalar-where-a-domain-is-expected': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q 7)'), 'not a range or a set'),
+    'domain-used-as-a-value': (lambda s: swap(s, '(use row cellL (set a b))', '(use cell-state (range 0 2))'), 'it can only be iterated'),
+    'zip-as-an-argument': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q (zip (range 0 1) (range 0 1)))'), 'not an argument'),
+    'wrong-declared-kind': (lambda s: swap(s, '(schema chain-states', '(schema wrong edge () (state x))\n  (schema chain-states'), 'declares kind'),
+    'schema-defined-twice': (lambda s: swap(s, '(schema chain-states', '(schema cell-state state () (state y))\n  (schema chain-states'), 'defined twice'),
+    'schema-inside-a-generator': (lambda s: swap(s, '(use chain-states q', '(for $i (range 0 1) (schema s state () (state x)))\n  (use chain-states q'), 'only valid outside'),
+    'instantiation-too-deep': (lambda s: swap(swap(s, '(schema chain-states', ladder(5) + '(schema chain-states'), '(use enter q', '(use l5 deep)\n  (use enter q'), 'nested deeper'),
+    'forms-bound-across-uses': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q (range 0 4000))\n  (use chain-edges q (range 0 4000))'), 'would generate'),
+    'iterations-bound': (lambda s: swap(s, '(initial q0)', '(initial q0)\n  (for $a (range 0 200) (for $b (range 0 200) (for $c (set) (state x))))'), 'iterations'),
+    'two-kinds-in-one-schema': (lambda s: swap(s, '(schema chain-states', '(schema both state () (state x) (edge (from x) (to y)))\n  (schema chain-states'), 'declares kind'),
+}
 
 REFUSALS = {
     'range-reversed': (lambda s: swap(s, '(range 0 5)', '(range 5 0)'), 'lower bound exceeds'),

@@ -104,7 +104,7 @@ PY
 mutant "sections not in disclosure order (edge before state)" '| "state" | "machine" -> 5
   | "edge" -> 6' '| "state" | "machine" -> 6
   | "edge" -> 5'
-mutant "forms sorted inside a section"   'List.stable_sort (fun a b -> compare (rank a) (rank b)) children' 'List.stable_sort (fun a b -> compare (rank a, a) (rank b, b)) children'
+mutant "forms sorted inside a section"   'List.stable_sort (fun a b -> compare (rank kinds a) (rank kinds b)) children' 'List.stable_sort (fun a b -> compare (rank kinds a, a) (rank kinds b, b)) children'
 mutant "a string token loses its quotes" 'string_end false
           in
           string_end false' 'string_end false
