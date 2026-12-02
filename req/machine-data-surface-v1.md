@@ -1,6 +1,6 @@
 # Machine Data Surface v1 (schema and refinement syntax)
 
-Status: **revision 1.3 (variables are read as `(val x)`, no `$` sigil; `zip` is replaced by lockstep bindings). Levels 0 and 1 (section 9) are implemented in Scry and qualified** (`make test-expand`, `src/ocaml/rune_expand.ml`); Levels 2 and 3 remain design-only. The owner approved the review recommendations (2026-12-01): build Level 0 and then Level 1 before any profile work; `add` and `sub` with literals; `name` and `text` as the only string operations; atoms and wide products as designed here; keep the bound at 4095; the six-slot cell is a hypothesis until its first two falsifiers run; the VM starts at Path A. **Level 3 (atoms, products, joint edges) is a new profile with its own step law and an equivalence obligation (section 6); it is not built.** The Oracle stays at v7 (machine-data-v1 is Deferred there). Nothing here widens an Implemented profile.
+Status: **revision 1.4 (variables are read as `(val x)`; Level 2a refinement is a nested machine with `(exits ...)`). Levels 0, 1 and 2a (section 9) are implemented in Scry and qualified** (`make test-expand`, `make test-refine`, `src/ocaml/rune_expand.ml`); Levels 2b and 3 remain design-only. The owner approved the review recommendations (2026-12-01): build Level 0 and then Level 1 before any profile work; `add` and `sub` with literals; `name` and `text` as the only string operations; atoms and wide products as designed here; keep the bound at 4095; the six-slot cell is a hypothesis until its first two falsifiers run; the VM starts at Path A. **Level 3 (atoms, products, joint edges) is a new profile with its own step law and an equivalence obligation (section 6); it is not built.** The Oracle stays at v7 (machine-data-v1 is Deferred there). Nothing here widens an Implemented profile.
 
 ## 1. What the surface must do
 
@@ -45,8 +45,7 @@ Everything is an s-expression. Everything either expands (Scry-phase, before any
 (schema NAME KIND (P ...) FORM ...)  a first-order Reader arrow over a finite context; each P is a plain atom naming a parameter; KIND is the one head every generated form has
 (use NAME ARG ...)               instantiate; ARG is an atom, a (name ...) or (text ...) builder, a (val x), a range or a set (never a schema or a list); a schema may `use` only schemas defined EARLIER in the file
 (atom KIND ARG ...)              a reference to a closed catalogue primitive (add, rotr, xor, ...); never expanded
-(refine NODE (body MACHINE) (entry STATE)
-        (exits (EXIT -> COARSE-EDGE) ...) (rank (order STATE ...)))
+(machine NAME ... (exits (EXIT-STATE COARSE-DESTINATION) ...) ...)   a nested machine declares that it refines the state it stands for (section 7; Level 2a, implemented)
 ```
 
 Rules that keep it non-Turing and its halting calculable:
@@ -152,22 +151,32 @@ The woven `.rune.obj` is the portable program. It is loaded by a VM the way BEAM
   3. **A NIF**, only when Pies's recorded earn-condition fires.
 - **Nothing is built now.** This section only fixes where the cell lives and which contract the VM must meet.
 
-## 7. Refinement surface
+## 7. Refinement surface (Level 2, implemented as a Scry decision)
+
+A refinement needs no new kind of thing. A nested `(machine NAME ...)` is already a state of its parent that stands for a sub-FSM, so it **is** the refinement body of that state, and it declares what it promises with one clause:
 
 ```text
-(refine scry
-  (body RuneScryPhaseV1)
-  (entry request-received)
-  (exits (settled-ok -> ir-branch)
-         (refused-source -> held)
-         (refused-ir -> held))
-  (rank (order request-received source-read ir-built settled-ok refused-source refused-ir)))
+(machine scry-phase                      ; a state of the parent, and a sub-FSM
+  (rosetta ...)
+  (initial request-received)             ; the entry
+  (exits (settled-ok ir-branch)          ; (EXIT-STATE COARSE-DESTINATION): the body's terminal states and the
+         (refused-source held)           ;  parent's edges out of this state that each one realizes
+         (refused-ir held))
+  (state request-received ...) (state source-read ...) (state ir-built ...)
+  (state settled-ok ...) (state refused-source ...) (state refused-ir ...)
+  (edge ...) ...)
 ```
 
-- `body` names a machine in the same file or an earlier one (DAG); a body may not contain the node that refines it.
-- `exits` is the exit partition: a map from terminal states of the body to coarse edges of the refined node. Weave checks coverage and non-vacuity (profile section 3).
-- `rank` is a strict total order of states; **every edge of the body must go to a strictly later state**, so no cycle is possible. A bounded loop is a `for` over a counter, which produces exactly such an ordered chain.
-- There is **no syntax for writing through a view.** Absence is the enforcement: any attempt to name a body state as a coarse-edge destination or to assign across the boundary is an unknown form and refuses.
+- **The claim is decided, never trusted.** Scry checks it exactly over the finite graph and refuses with a typed message (`make test-refine`):
+  1. **Rank.** The authored order of the body's states is its rank, and every edge goes to a strictly later state. A cycle, a self loop or a back edge is refused, so every run halts within the number of its states.
+  2. **Exits.** The declared exits are exactly the terminal states of the body (every body state is reachable, which Scry already requires of every nested machine). An undeclared terminal state, an exit that is not terminal, an exit that names no state and an exit declared twice are each refused.
+  3. **Coverage.** Every exit names a coarse destination: the parent must have an edge from this state to it.
+  4. **No vacuity.** Every coarse edge out of this state is named by some exit, so it has a realizing path; two coarse edges to the same destination make the map ambiguous and are refused.
+  5. **Read only.** A body edge can only name a state of the body (the existing endpoint check), and the body carries states and plain edges: gates, signals, relations, conditions, finite input, and an effect, invoke, gate or precondition on a body edge are **Deferred** and refused. A root machine may not declare `exits`.
+- **Nothing is woven from the body.** Exactly as for any nested machine today, the typed IR lists the nested machine as a state of its parent, so Weave encodes the **coarse** machine and a refined source weaves under `machine-kernel-v1` unchanged. The refinement informs and never authorizes (a lossy view, exit-exact, with no write-through). Binding the body into an object (a quotient digest, the effect join over paths and the work bound over the longest path) is Level 2b and belongs to `machine-data-v1`, which is **Deferred**.
+- **Simplifications from the first draft**, all recorded: the body is the nested machine itself (no `(body NAME)` reference and no cross-file bodies, so there is no second namespace); the entry is the body's `initial`; the rank is the authored state order (as `RuneEngraveTargetLayersV1` already does) so there is no `(rank (order ...))` list that could disagree with the state list; exits are pairs, not arrows.
+- **No syntax for writing through a view.** Absence is the enforcement: a body edge cannot name a parent state, and an unknown clause refuses.
+- **Laws.** The paths of the body form the free category and a coarse edge is the composite of a path, so the exit map is the decided image of a free-category functor. The exit-exact check is a bisimulation up to silent steps over a finite acyclic graph, and rank makes the body a recursive coalgebra, so halting is calculable without a variant search. The refinement is a DAG by construction (a machine cannot contain itself).
 
 ## 8. IR and provenance
 
@@ -179,7 +188,8 @@ Expansion happens in Scry and its output is ordinary IR. **No new IR field and n
 | --- | --- | --- | --- | --- |
 | 0 | `range`, `set`, `for` (lockstep bindings), `val`, `add`, `sub`, `name`, `text` (**implemented**) | **Scry only** (output is ordinary IR) | none: existing Weave, Invoke, Engrave unchanged | independent Python expander; expanded IR equals the hand-written chain; injected faults |
 | 1 | `schema`, `use` (**implemented**) | Scry only | none | same oracle (independent Python expander, IR byte-equal at five sizes, 15 refusal cases, injected faults); DAG, kind, arity, first-order and bound refusals |
-| 2 | `refine`, `rank`, `exits`; `input` admission | Scry + machine-data-v1 Weave | machine-data-v1 | independent checker, rank and exit-exactness faults |
+| 2a | nested machine with `(exits ...)` (**implemented**) | Scry only (the claim is decided; the coarse machine is woven as before) | none | independent decision procedure; 600 generated claims agree with Scry; 10 injected faults |
+| 2b | bind the body into an object: quotient digest, effect join, work bound, `input` admission | Scry + machine-data-v1 Weave | machine-data-v1 | **Deferred** |
 | 3 | `atom`, `joint`, product constructor | Scry + Weave + lowering catalogue | machine-data-v1 + catalogue | exhaustive generator checks, projection checks |
 
 Levels 0 and 1 change **only Scry's grammar** (Oracle L04 and L14 for Scry) and nothing downstream. They can be built, qualified, and used to write the profile's own Runes shorter (the two design FSMs are currently generated by a script outside the repo; Level 0 would let them be authored as source).

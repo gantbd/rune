@@ -976,6 +976,7 @@ type n_body =
       n_relations : reldecl list;
       n_conditions : conddecl list;
       n_input : finite_input option;
+      n_exits : (string * string) list option;
     }
 and node = {
   n_name : string;
@@ -1901,6 +1902,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
           [ "rosetta"; "permits"; "ref"; "initial"; "state"; "machine"; "gate";
             "signal"; "edge"; "relation"; "condition"; "criteria";
             "input-symbol"; "input-stream"; "input-cost";
+            "exits";
             (* ADR-0260: verb-rune may declare a recursive ensemble fold over
                role-rosettas (worker / validator / auditor / security /
                governance / reviewer …). Surface-grammar only; semantic
@@ -1967,6 +1969,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
     in
     let has_compound_clause =
       section "initial" rest <> None
+      || find_clause "exits" rest <> None
       || List.exists
            (function Sexp.List (Sexp.Atom ("state" | "machine" | "gate" | "signal" | "edge") :: _) -> true | _ -> false)
            rest
@@ -2015,8 +2018,24 @@ and parse_node (s : Sexp.t) : (node, error) result =
          in
          conds [] (List.filter (function Sexp.List (Sexp.Atom "condition" :: _) -> true | _ -> false) rest)
        in
+       (* Level 2 of the machine-data surface: a nested machine may declare that it REFINES the state it
+          stands for in its parent: (exits (EXIT-STATE COARSE-DESTINATION) ...). The claim is decided by
+          check_refinement below, never trusted. *)
+       let* n_exits =
+         match find_clause "exits" rest with
+         | None -> Ok None
+         | Some pairs ->
+           let rec go acc = function
+             | [] -> Ok (Some (List.rev acc))
+             | Sexp.List [ Sexp.Atom s; Sexp.Atom d ] :: tl -> go ((s, d) :: acc) tl
+             | _ ->
+               Error (Node_error_at
+                        (Printf.sprintf "machine '%s': (exits …) takes pairs (EXIT-STATE COARSE-DESTINATION)" n_name, n_name))
+           in
+           go [] pairs
+       in
        Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria;
-            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions; n_input } })
+            n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions; n_input; n_exits } })
   | _ -> Error (Node_error "expected (machine|state|gate|signal NAME (rosetta …) …)")
 
 (* the effect lattice (ADR-0191 §2a): a capability is a verb-set; None is the
@@ -2043,6 +2062,78 @@ let ivo_missing (r : n_rosetta) : string list =
 let rosetta_missing (r : n_rosetta) : string list =
   ivo_missing r
   @ List.filter (fun k -> not (List.mem_assoc k r.n_narrative)) narrative_keys
+
+(* Level 2 of the machine-data surface (req/machine-data-surface-v1.md): a nested machine that declares
+   (exits (EXIT-STATE COARSE-DESTINATION) ...) claims to REFINE the state it stands for in its parent: the
+   parent's edges out of that state are big steps, each standing for a complete run of the body from its
+   entry (the body's `initial`) to an exit. The claim is DECIDED here, exactly, over the finite graph:
+
+     rank       the authored order of the body's states is its rank, and every edge goes to a strictly
+                later state, so the body is acyclic and every run halts within the number of its states;
+     exits      the declared exits are exactly the terminal states of the body (all of them reachable from
+                the entry, which Scry's own check of every nested machine already requires), so every
+                path from the entry ends at a declared exit;
+     coverage   every exit names a coarse edge of the parent (this state to that destination);
+     no vacuity every coarse edge out of this state is named by some exit, so it has a realizing path;
+     read only  a body edge can only name a state of the body (the existing endpoint check), and the
+                body carries states and plain edges only (gates, signals, effects and the rest are Deferred).
+
+   It is a view that informs and never authorizes: the coarse machine is what Weave encodes, exactly as
+   before, and the body is checked, not woven. A failed claim is a typed refusal. *)
+let check_refinement ~(parent_edges : n_edge list) (child : node) (add : error -> unit) : unit =
+  match child.n_body with
+  | NAtom -> ()
+  | NCompound b -> (
+    match b.n_exits with
+    | None -> ()
+    | Some exits ->
+      let name = child.n_name in
+      let err at fmt =
+        Printf.ksprintf (fun m -> add (Node_error_at (Printf.sprintf "refinement '%s': %s" name m, at))) fmt
+      in
+      if b.n_gates <> [] || b.n_signals <> [] || b.n_relations <> [] || b.n_conditions <> [] || b.n_input <> None then
+        err name "a refinement body carries states and edges only (gates, signals, relations, conditions and finite input are Deferred)";
+      List.iter
+        (fun (e : n_edge) ->
+          if e.e_effects <> [] || e.e_gate <> None || e.e_invoke <> None || e.e_precondition <> None then
+            err e.e_from "edge %s to %s carries a gate, an invoke, an effect or a precondition; the edges of a refinement body are plain (Deferred)" e.e_from e.e_to)
+        b.n_edges;
+      let states = List.map (fun (s : node) -> s.n_name) b.n_states in
+      let rank s =
+        let rec go i = function [] -> -1 | x :: tl -> if String.equal x s then i else go (i + 1) tl in
+        go 0 states
+      in
+      List.iter
+        (fun (e : n_edge) ->
+          if rank e.e_from >= 0 && rank e.e_to >= 0 && rank e.e_to <= rank e.e_from then
+            err e.e_from "edge %s to %s does not go to a strictly later state in the authored order (a cycle or a back edge)" e.e_from e.e_to)
+        b.n_edges;
+      let has_out s = List.exists (fun (e : n_edge) -> String.equal e.e_from s) b.n_edges in
+      (* every body state is reachable from the entry: Scry's own check refuses an unreachable one *)
+      let sinks = List.filter (fun s -> not (has_out s)) states in
+      let declared = List.map fst exits in
+      List.iteri
+        (fun i (s, d) ->
+          if List.exists (String.equal s) (List.filteri (fun j _ -> j < i) declared) then
+            err s "exit %s is declared twice" s
+          else if not (List.mem s states) then err s "exit %s is not a state of the body" s
+          else if not (List.mem s sinks) then err s "exit %s is not a terminal state of the body" s;
+          if not (List.exists (fun (e : n_edge) -> String.equal e.e_from name && String.equal e.e_to d) parent_edges) then
+            err s "exit %s maps to %s but the parent has no edge %s to %s" s d name d)
+        exits;
+      List.iter
+        (fun s ->
+          if not (List.mem s declared) then
+            err s "terminal state %s is not a declared exit, so a path would leave the refinement undeclared" s)
+        sinks;
+      let coarse = List.filter (fun (e : n_edge) -> String.equal e.e_from name) parent_edges in
+      List.iteri
+        (fun i (e : n_edge) ->
+          if List.exists (fun (f : n_edge) -> String.equal f.e_to e.e_to) (List.filteri (fun j _ -> j < i) coarse) then
+            err e.e_to "two coarse edges %s to %s make the exit map ambiguous" name e.e_to;
+          if not (List.exists (fun (_, d) -> String.equal d e.e_to) exits) then
+            err e.e_to "coarse edge %s to %s is named by no exit, so it has no realizing path (vacuous)" name e.e_to)
+        coarse)
 
 (* Core validation (ADR-0186/0188/0191): structural closedness + reachability;
    the effect lattice (edge effects ⊆ the meet-folded permits of enclosing
@@ -2271,6 +2362,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
       collect_node_errors ~inherited:machine_bound ~relations:in_scope_relations
         ~conditions:in_scope_conditions (path ^ "/" ^ child.n_name) child add
     in
+    List.iter (fun child -> check_refinement ~parent_edges:c.n_edges child add) c.n_states;
     List.iter recurse c.n_states;
     List.iter recurse c.n_gates;
     List.iter recurse c.n_signals
@@ -2280,6 +2372,10 @@ let validate_node (s : Sexp.t) : (node, error list) result =
   | Error e -> Error [ e ]
   | Ok n ->
     let errs = ref [] in
+    (match n.n_body with
+     | NCompound { n_exits = Some _; _ } ->
+       errs := Node_error_at (Printf.sprintf "machine '%s': (exits …) belongs to a nested machine, which refines the state it stands for in its parent" n.n_name, n.n_name) :: !errs
+     | _ -> ());
     collect_node_errors ~inherited:None ~relations:[] ~conditions:[] n.n_name n (fun e -> errs := e :: !errs);
     (match List.rev !errs with [] -> Ok n | es -> Error es)
 

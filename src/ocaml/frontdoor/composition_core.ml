@@ -1068,6 +1068,12 @@ let scribe_ir_agree old_ir new_ir =
       in
       let old_src, old_rest = split old_items and new_src, new_rest = split new_items in
       let head = function Sexp.List (Sexp.Atom h :: _) -> Scribe.rank_of_head h | _ -> Scribe.rank_of_head "" in
+      (* the printer sorts the sections of every machine, nested ones included, so the same sort is applied at every depth *)
+      let rec disclosure = function
+        | Sexp.List (Sexp.Atom "machine" :: n :: children) ->
+            Sexp.List (Sexp.Atom "machine" :: n :: List.stable_sort (fun a b -> compare (head a) (head b)) (List.map disclosure children))
+        | x -> x
+      in
       let sections = function
         | [ Sexp.List [ Sexp.Atom "rune-source"; Sexp.List (Sexp.Atom "machine" :: n :: children) ] ] -> Some (n, children)
         | _ -> None
@@ -1075,7 +1081,7 @@ let scribe_ir_agree old_ir new_ir =
       Sexp.equal name name' && List.equal Sexp.equal old_rest new_rest
       && (match (sections old_src, sections new_src) with
           | Some (n, old_children), Some (n', new_children) ->
-              Sexp.equal n n' && List.equal Sexp.equal (List.stable_sort (fun a b -> compare (head a) (head b)) old_children) new_children
+              Sexp.equal n n' && List.equal Sexp.equal (List.stable_sort (fun a b -> compare (head a) (head b)) (List.map disclosure old_children)) new_children
           | None, None -> old_src = [] && new_src = []
           | _ -> false)
   | Some old, Some new_ -> Sexp.equal old new_
