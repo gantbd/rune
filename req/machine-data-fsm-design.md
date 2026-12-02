@@ -28,9 +28,12 @@ This is the step versus run distinction of profile section 4. A machine that is 
 | `rune-weave-phase-v1` (`RuneWeavePhaseV1`) | body | the Weave dispatcher: a lookup in the closed profile table, the profile body does the work, encode, bind lineage, publish atomically | the Weave phase | `output-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-engrave-phase-v1` (`RuneEngravePhaseV1`) | body | the Engrave dispatcher: a lookup in the closed target table, the target body does the work, publish atomically | the Engrave phase | `image-published`, `held` | Scry, Weave, engraved, walked, rank and exits checked |
 | `rune-oracle-parity-v1` (`RuneOracleParityV1`) | **daemon** | the **eternal oracle**: on every change to either side, both toolchains run the corpus, outputs and refusals must be equal, and every injected fault must still be caught; a disagreement or a blind oracle is held until the human decides | the qualification boundary between Rune and OCaml | none (`held` is the broken-parity state) | Scry, Weave, engraved, walked |
+| `rune-product-step-v1` (`RuneProductStepV1`) | body | **Level 3, the step law of a product instance**: bind the instance, select the one compelled joint edge by exact meet, step each component, apply each atom, join the declared effects, build the next instance, check the certificate, settle | the attempt law of machine-data-v1, beside `machine-kernel-v1` | `attempt-settled`, `held` | Scry, Weave, engraved, walked |
+| `rune-atom-equivalence-v1` (`RuneAtomEquivalenceV1`) | body | the oracle that grounds a catalogue atom: expand its schema offline, compare every lowering on every row, check composition and coordinate maps, inject faults, record the receipt | qualification of the lowering catalogue | `receipt-recorded`, `held` | Scry, Weave, engraved, walked |
+| `rune-product-denotation-v1` (`RuneProductDenotationV1`) | body | the equivalence obligation of L10: the product step equals the step of its expanded denotation wherever enumerable, the chunked replay law holds, and equality at every width follows from the components | qualification of the product step law | `equivalence-sealed`, `held` | Scry, Weave, engraved, walked |
 | `rune-instance-lifecycle-v1` (`RuneInstanceLifecycleV1`) | **daemon** | one instance of a woven object in the BEAM-like VM: inspect, create, attempt, park, resume, settle, checkpoint | the VM host, under the Invoke contract | none (`held` on fault) | Scry, Weave, engraved, walked through park, resume, advance, refuse, fault |
 
-`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the other twelve. The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
+`make test-machine-data-design` checks the first two; `make test-machine-data-fsms` checks the others (the product step law and its two qualification bodies among them). The checks read the typed IR through `machine_walk.py`, independent of Weave and of the OCaml tables, and each rule can fail: a back edge, an undeclared exit, an unreachable state, a missing hold edge, and an acyclic daemon are each refused.
 
 ## 3. The refinement hierarchy (as designed)
 
@@ -46,6 +49,7 @@ Rune lifecycle (parent v6)
  |     +-- RuneEngraveMachineDataV1            (body: the Mach-O exit)
  +-- Invoke phase, hosted in the VM
  |     +-- RuneInstanceLifecycleV1             (daemon: one instance)
+ |     +-- RuneProductStepV1                   (body: one attempt over a product instance, Level 3)
  +-- Identity layer
  |     +-- RuneSha256V1                        (body: message level)
  |           +-- RuneSha256CompressV1          (body: refines hash-initialized -> blocks-folded)
@@ -55,6 +59,8 @@ Rune lifecycle (parent v6)
  |     +-- RuneBootstrapV1                     (body: OCaml authority -> self-hosted, custody shape of byte-chunk-materialize-v2)
  +-- Qualification
        +-- RuneMachineDataV1Tests              (body: the oracles)
+       +-- RuneAtomEquivalenceV1               (body: an atom equals its schema, by an oracle that can fail)
+       +-- RuneProductDenotationV1             (body: a product step equals its denotation; replay law)
 ```
 
 Each arrow is a read-only, exit-exact refinement in the sense of profile section 3 once `refine` exists in the surface. Until then the relation is recorded here and in each FSM's rosetta, and the mechanical checks apply the rank and exit rules directly.

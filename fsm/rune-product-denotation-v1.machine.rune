@@ -1,0 +1,342 @@
+(machine RuneProductDenotationV1
+  (rosetta
+    (intent "decide that the step of a product instance equals the step of its expanded denotation wherever that table is enumerable, that the chunked replay law holds, and that equality at every width follows from the components, and seal the receipt")
+    (values exact-identity fail-closed independent-evidence bounded-composition)
+    (outcomes "a product profile is admitted only with a receipt that the product step and the machine-kernel-v1 step of its denotation return equal replies and refusals on every instance and stream, that every chunking agrees with the whole run, and that each atom and component is qualified")
+    (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+    (what "the body that qualifies one product against its denotation")
+    (when "before the machine-data-v1 profile admits products, and again on every change to a product, an atom or the step law")
+    (where "the qualification boundary beside RuneMachineDataV1Tests")
+    (why "the product step law is a second implementation of the one attempt law, so it is lawful only under the equivalence law (L10) and must be shown to fail when it is wrong")
+    (how "expand the denotation; enumerate instances and streams; compare the steps; check the replay law; hold the compositional argument; seal the receipt")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states equivalence-sealed and held. See req/machine-data-surface-v1.md section 6")
+    (examples "a product with a wrong carry in one atom differs on a row and refuses; a duplicated chunk is a transcript fault; a dropped component edge is caught"))
+  (initial product-selected)
+
+  (state product-selected
+    (rosetta
+      (intent "hold one product machine whose components, joint edges and atoms are admitted")
+      (values exact-input)
+      (outcomes "hold one product machine whose components, joint edges and atoms are admitted")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold one product machine whose components, joint edges and atoms are admitted")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "product-selected")))
+
+  (state denotation-expanded
+    (rosetta
+      (intent "hold the product expanded to its table, the denotation of the canonical form")
+      (values exact-input)
+      (outcomes "hold the product expanded to its table, the denotation of the canonical form")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the product expanded to its table, the denotation of the canonical form")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "denotation-expanded")))
+
+  (state instances-enumerated
+    (rosetta
+      (intent "hold every instance of the table and every answer stream of the corpus enumerated")
+      (values exact-input)
+      (outcomes "hold every instance of the table and every answer stream of the corpus enumerated")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every instance of the table and every answer stream of the corpus enumerated")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "instances-enumerated")))
+
+  (state steps-compared
+    (rosetta
+      (intent "hold the product step and the step of the denotation proved byte equal on every instance and stream")
+      (values exact-input)
+      (outcomes "hold the product step and the step of the denotation proved byte equal on every instance and stream")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the product step and the step of the denotation proved byte equal on every instance and stream")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "steps-compared")))
+
+  (state replay-law-checked
+    (rosetta
+      (intent "hold the chunked replay law proved for the product step in every chunking, with faults caught")
+      (values exact-input)
+      (outcomes "hold the chunked replay law proved for the product step in every chunking, with faults caught")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the chunked replay law proved for the product step in every chunking, with faults caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "replay-law-checked")))
+
+  (state compositional-argument-held
+    (rosetta
+      (intent "hold the argument that equality of each component step and of the product law gives equality at every width")
+      (values exact-input)
+      (outcomes "hold the argument that equality of each component step and of the product law gives equality at every width")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the argument that equality of each component step and of the product law gives equality at every width")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "compositional-argument-held")))
+
+  (state equivalence-sealed
+    (rosetta
+      (intent "seal one receipt binding the product, its denotation and the corpus")
+      (values exact-input)
+      (outcomes "seal one receipt binding the product, its denotation and the corpus")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "seal one receipt binding the product, its denotation and the corpus")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "equivalence-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from product-selected)
+    (to denotation-expanded)
+
+    (rosetta
+      (intent "expand the denotation")
+      (values exact-identity fail-closed)
+      (outcomes "expand the denotation")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "expand the denotation")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "product-selected to denotation-expanded"))
+    (precondition "the product is expanded to its machine-kernel-v1 table at a width inside the expansion bound; the expansion is performed by the independent expander and its digest is recorded; a product above the bound is qualified at its enumerable projections and by the compositional argument, never by sampling alone"))
+
+  (edge
+    (from denotation-expanded)
+    (to instances-enumerated)
+
+    (rosetta
+      (intent "enumerate instances and streams")
+      (values exact-identity fail-closed)
+      (outcomes "enumerate instances and streams")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "enumerate instances and streams")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "denotation-expanded to instances-enumerated"))
+    (precondition "every instance of the expanded table and every answer stream of the shipped corpora (1,007 and 1,749 streams today) are enumerated, split at every offset and at random multiple offsets"))
+
+  (edge
+    (from instances-enumerated)
+    (to steps-compared)
+
+    (rosetta
+      (intent "compare the two steps")
+      (values exact-identity fail-closed)
+      (outcomes "compare the two steps")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "compare the two steps")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "instances-enumerated to steps-compared"))
+    (precondition "the product step and the machine-kernel-v1 step of the denotation return byte equal replies and equal refusals for every instance and stream, in the reference Invoke and in the engraved image"))
+
+  (edge
+    (from steps-compared)
+    (to replay-law-checked)
+
+    (rosetta
+      (intent "check the chunked replay law")
+      (values exact-identity fail-closed)
+      (outcomes "check the chunked replay law")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "check the chunked replay law")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "steps-compared to replay-law-checked"))
+    (precondition "replaying a stream in any chunking through any suspensions equals replaying it whole and every residual names the question the whole run would ask next; a dropped, reordered, duplicated or stale chunk is a transcript fault"))
+
+  (edge
+    (from replay-law-checked)
+    (to compositional-argument-held)
+
+    (rosetta
+      (intent "hold the compositional argument")
+      (values exact-identity fail-closed)
+      (outcomes "hold the compositional argument")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the compositional argument")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "replay-law-checked to compositional-argument-held"))
+    (precondition "a joint edge is a tuple of component edges, so a morphism into the product is determined by its components (the product in the category of transition systems); equality at every enumerable projection and of each atom therefore gives equality at every width"))
+
+  (edge
+    (from compositional-argument-held)
+    (to equivalence-sealed)
+
+    (rosetta
+      (intent "seal the receipt")
+      (values exact-identity fail-closed)
+      (outcomes "seal the receipt")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "seal the receipt")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "compositional-argument-held to equivalence-sealed"))
+    (precondition "the receipt binds the product digest, the denotation digest, the corpus identity and the receipts of its atoms; a profile that admits products is admitted only with this receipt"))
+
+  (edge
+    (from product-selected)
+    (to held)
+
+    (rosetta
+      (intent "hold an unadmitted product")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unadmitted product")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a component, joint edge or atom is outside the admitted catalogue"))
+
+  (edge
+    (from denotation-expanded)
+    (to held)
+
+    (rosetta
+      (intent "hold an unexpandable denotation")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unexpandable denotation")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the table exceeds the expansion bound with no enumerable projection, or two expanders disagree on its digest"))
+
+  (edge
+    (from instances-enumerated)
+    (to held)
+
+    (rosetta
+      (intent "hold an unenumerable corpus")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unenumerable corpus")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a stream of the corpus is not a complete answer stream for the table"))
+
+  (edge
+    (from steps-compared)
+    (to held)
+
+    (rosetta
+      (intent "hold a step that differs")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold a step that differs")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a reply or a refusal differs on some instance or stream"))
+
+  (edge
+    (from replay-law-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold a replay law that fails")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold a replay law that fails")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a chunking changes the result or a fault is not refused as a transcript fault"))
+
+  (edge
+    (from compositional-argument-held)
+    (to held)
+
+    (rosetta
+      (intent "hold an unproved composition")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the product qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unproved composition")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a component step differs from its denotation at an enumerable projection")))

@@ -74,6 +74,9 @@ body rune-scry-phase-v1 RuneScryPhaseV1 ir-sealed held
 body rune-weave-phase-v1 RuneWeavePhaseV1 output-published held
 body rune-engrave-phase-v1 RuneEngravePhaseV1 image-published held
 body rune-engrave-target-layers-v1 RuneEngraveTargetLayersV1 image-published held
+body rune-product-step-v1 RuneProductStepV1 attempt-settled held
+body rune-atom-equivalence-v1 RuneAtomEquivalenceV1 receipt-recorded held
+body rune-product-denotation-v1 RuneProductDenotationV1 equivalence-sealed held
 
 # the daemon
 base=rune-instance-lifecycle-v1

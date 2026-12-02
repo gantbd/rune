@@ -1,0 +1,342 @@
+(machine RuneAtomEquivalenceV1
+  (rosetta
+    (intent "decide that every lowering of one catalogue atom equals its canonical schema, by an oracle that can fail, and record the receipt that grounds its fidelity")
+    (values exact-identity fail-closed independent-evidence)
+    (outcomes "an atom is admitted for a lowering only with a receipt of an exhaustive comparison against its expanded schema, or by composition from atoms that have one; a lowering that differs on one row refuses; an oracle that misses an injected fault grounds nothing")
+    (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+    (what "the body that qualifies one entry of the lowering catalogue")
+    (when "before any lowering of the entry is admitted to a profile or a target")
+    (where "the qualification boundary beside RuneMachineDataV1Tests")
+    (why "a catalogue atom is irreducible above the expansion bound, so the claim that the native instruction equals the schema is only as strong as the oracle that checks it, and that oracle must be shown able to fail")
+    (how "expand the schema offline; evaluate every lowering; compare every row; check composition and coordinate maps; inject faults; record the receipt")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states receipt-recorded and held. See fsm/rune-lowering-catalogue-v1.config.rune")
+    (examples "add16c is compared on 2 to the 33 rows; add32 is the ripple of two add16c stages; a rotate with the wrong amount is caught"))
+  (initial atom-selected)
+
+  (state atom-selected
+    (rosetta
+      (intent "hold one catalogue entry naming an atom, its operand and result types, its canonical schema and its lowerings")
+      (values exact-input)
+      (outcomes "hold one catalogue entry naming an atom, its operand and result types, its canonical schema and its lowerings")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold one catalogue entry naming an atom, its operand and result types, its canonical schema and its lowerings")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "atom-selected")))
+
+  (state schema-expanded
+    (rosetta
+      (intent "hold the canonical schema of the atom expanded offline to its table")
+      (values exact-input)
+      (outcomes "hold the canonical schema of the atom expanded offline to its table")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the canonical schema of the atom expanded offline to its table")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "schema-expanded")))
+
+  (state lowerings-evaluated
+    (rosetta
+      (intent "hold every lowering of the atom evaluated on the same operands")
+      (values exact-input)
+      (outcomes "hold every lowering of the atom evaluated on the same operands")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every lowering of the atom evaluated on the same operands")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "lowerings-evaluated")))
+
+  (state exhaustively-compared
+    (rosetta
+      (intent "hold every lowering proved equal to the canonical schema on every row")
+      (values exact-input)
+      (outcomes "hold every lowering proved equal to the canonical schema on every row")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold every lowering proved equal to the canonical schema on every row")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "exhaustively-compared")))
+
+  (state composition-checked
+    (rosetta
+      (intent "hold a wider atom proved equal to the composition of its generator atoms")
+      (values exact-input)
+      (outcomes "hold a wider atom proved equal to the composition of its generator atoms")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold a wider atom proved equal to the composition of its generator atoms")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "composition-checked")))
+
+  (state faults-caught
+    (rosetta
+      (intent "hold the oracle proved able to fail: every injected fault in a lowering is detected")
+      (values exact-input)
+      (outcomes "hold the oracle proved able to fail: every injected fault in a lowering is detected")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold the oracle proved able to fail: every injected fault in a lowering is detected")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "faults-caught")))
+
+  (state receipt-recorded
+    (rosetta
+      (intent "record one receipt that makes the computed fidelity phase of the entry observable")
+      (values exact-input)
+      (outcomes "record one receipt that makes the computed fidelity phase of the entry observable")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "record one receipt that makes the computed fidelity phase of the entry observable")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "receipt-recorded")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from atom-selected)
+    (to schema-expanded)
+
+    (rosetta
+      (intent "expand the canonical schema offline")
+      (values exact-identity fail-closed)
+      (outcomes "expand the canonical schema offline")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "expand the canonical schema offline")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "atom-selected to schema-expanded"))
+    (precondition "the schema is expanded by an expander independent of Weave and of the lowerings; Weave never expands an atom; the row count is within the offline budget of the oracle (2 to the 33 rows for add16c) and is recorded"))
+
+  (edge
+    (from schema-expanded)
+    (to lowerings-evaluated)
+
+    (rosetta
+      (intent "evaluate every lowering")
+      (values exact-identity fail-closed)
+      (outcomes "evaluate every lowering")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "evaluate every lowering")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "schema-expanded to lowerings-evaluated"))
+    (precondition "the VM builtin and each target instruction named by the entry are evaluated on the same operand set; an entry with no lowering for a target refuses MissingLoweringImplementation for that target"))
+
+  (edge
+    (from lowerings-evaluated)
+    (to exhaustively-compared)
+
+    (rosetta
+      (intent "compare every lowering with the schema")
+      (values exact-identity fail-closed)
+      (outcomes "compare every lowering with the schema")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "compare every lowering with the schema")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "lowerings-evaluated to exhaustively-compared"))
+    (precondition "every row of the table equals the result of every lowering, with equal carry and width and no signedness difference; the comparison is exhaustive for a generator atom and never sampled"))
+
+  (edge
+    (from exhaustively-compared)
+    (to composition-checked)
+
+    (rosetta
+      (intent "check composition and coordinate atoms")
+      (values exact-identity fail-closed)
+      (outcomes "check composition and coordinate atoms")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "check composition and coordinate atoms")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "exhaustively-compared to composition-checked"))
+    (precondition "a composition atom equals the ripple of its generators by the universal property of the free composition and the receipt of those generators; a pointwise atom is natural over the product and a rotate or shift is a fixed permutation of coordinates, each checked by its index map at every width"))
+
+  (edge
+    (from composition-checked)
+    (to faults-caught)
+
+    (rosetta
+      (intent "inject faults into the lowerings")
+      (values exact-identity fail-closed)
+      (outcomes "inject faults into the lowerings")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "inject faults into the lowerings")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "composition-checked to faults-caught"))
+    (precondition "each injected fault (a wrong carry, a wrong rotate amount, a signedness error, a dropped coordinate) is detected by the comparison; an oracle that cannot fail grounds nothing"))
+
+  (edge
+    (from faults-caught)
+    (to receipt-recorded)
+
+    (rosetta
+      (intent "record the receipt")
+      (values exact-identity fail-closed)
+      (outcomes "record the receipt")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "record the receipt")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "faults-caught to receipt-recorded"))
+    (precondition "the receipt binds the atom, the digest of its schema, the lowering identities, the row counts and the oracle identity; the fidelity phase of the entry is then computed as the meet over its grounds and is never stamped"))
+
+  (edge
+    (from atom-selected)
+    (to held)
+
+    (rosetta
+      (intent "hold an unreadable entry")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unreadable entry")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the entry is not in the closed catalogue or its schema cannot be read"))
+
+  (edge
+    (from schema-expanded)
+    (to held)
+
+    (rosetta
+      (intent "hold an unexpandable schema")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unexpandable schema")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the table exceeds the offline budget or the expander disagrees with a second expander on the digest"))
+
+  (edge
+    (from lowerings-evaluated)
+    (to held)
+
+    (rosetta
+      (intent "hold an unevaluable lowering")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unevaluable lowering")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a lowering cannot be evaluated on some operand"))
+
+  (edge
+    (from exhaustively-compared)
+    (to held)
+
+    (rosetta
+      (intent "hold a lowering that differs")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold a lowering that differs")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "some row differs from the canonical schema"))
+
+  (edge
+    (from composition-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold an unproved composition")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an unproved composition")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a generator has no receipt, or an index map differs from the composition"))
+
+  (edge
+    (from faults-caught)
+    (to held)
+
+    (rosetta
+      (intent "hold an oracle that cannot fail")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the atom qualification of the machine-data-v1 profile, Level 3 of req/machine-data-surface-v1.md")
+      (what "hold an oracle that cannot fail")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an injected fault is not detected")))
