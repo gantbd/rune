@@ -72,6 +72,7 @@ type entry = {
   family : bool;           (* has (widths ...) or (amounts ...): not a fixed generator *)
   cost : int;
   digest : string;         (* recomputed here from the kind, type and schema clauses *)
+  clauses : string;        (* the canonical text the digest is taken over, which an object carries *)
   grounds : ground list;
   lowerings : (string * ground list) list;
 }
@@ -131,8 +132,9 @@ let read_catalogue text =
                 | _ -> ())
               fields;
             if !cost = 0 then refuse "InvalidCatalogue" (Printf.sprintf "the atom %s has no cost" name);
-            let digest = sha (show (L (A "atom" :: A name :: List.rev !clauses))) in
-            Some { name; kind = !kind; ins = !ins; outs = !outs; family = !family; cost = !cost; digest;
+            let text = show (L (A "atom" :: A name :: List.rev !clauses)) in
+            let digest = sha text in
+            Some { name; kind = !kind; ins = !ins; outs = !outs; family = !family; cost = !cost; digest; clauses = text;
                    grounds = !grounds; lowerings = List.rev !lowerings }
         | _ -> None)
       cfg
@@ -230,6 +232,7 @@ let builtin name : (int list -> int) option =
 type resolved = {
   atom : string;
   entry_digest : string;
+  clauses : string;        (* the entry as the digest was taken over it: an object is read without the catalogue *)
   receipt : string;
   lowering : string;
   cost : int;
@@ -270,7 +273,7 @@ let resolve ~catalogue ~receipts ~lowering names =
        | _ -> refuse "AtomMismatch" (Printf.sprintf "%s has %d results and a use writes one component" name (List.length e.outs)));
       if lowering = "vm" && builtin name = None then
         refuse "MissingLoweringImplementation" (Printf.sprintf "the VM has no single-result built-in for %s" name);
-      { atom = name; entry_digest = e.digest; receipt; lowering; cost = e.cost;
+      { atom = name; entry_digest = e.digest; clauses = e.clauses; receipt; lowering; cost = e.cost;
         in_widths = List.map width_of e.ins; out_width = width_of (List.hd e.outs) })
     (List.sort_uniq String.compare names)
 
@@ -287,3 +290,21 @@ let phases ~catalogue ~receipts =
       cat.entries
   in
   (rows, List.map (fun r -> r.rid) valid)
+
+(* An object carries the clauses of each atom it uses. They must hash to its entry digest and must say what the object
+   relies on: the name, and the operand and result widths. Nothing outside the object is read. *)
+let clauses_ok (r : resolved) =
+  r.entry_digest = sha r.clauses
+  &&
+  match parse r.clauses with
+  | exception Refuse _ -> false
+  | L (A "atom" :: A name :: fields) when name = r.atom -> (
+      match List.find_map (function L (A "type" :: parts) -> Some parts | _ -> None) fields with
+      | None -> false
+      | Some parts ->
+          let tys key = List.find_map (function L (A k :: ts) when k = key -> Some (List.map (function A t -> t | _ -> "?") ts) | _ -> None) parts in
+          (match tys "in", tys "out" with
+           | Some i, Some o -> (
+               try List.map width_of i = r.in_widths && List.map width_of o = [ r.out_width ] with Refuse _ -> false)
+           | _ -> false))
+  | _ -> false

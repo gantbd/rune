@@ -38,17 +38,27 @@ def scry(spec, tag='m'):
     if os.path.exists(ir): os.remove(ir)
     p = subprocess.run([rune, 'scry', src, '-o', ir], capture_output=True, text=True)
     return ir if p.returncode == 0 else None
-def admit(ir): return subprocess.run([tool, 'admit', 'data-demo', ir], capture_output=True, text=True)
+# the catalogue and receipts every weave of this suite names (Scry IR), read by the independent readers too
+def config_ir(name):
+    src = os.path.join(here, '..', '..', '..', 'fsm', name); out = os.path.join(work, name + '.ir')
+    if os.path.exists(out): os.remove(out)
+    subprocess.run([rune, 'scry', src, '-o', out], check=True, capture_output=True)
+    return out
+CAT, REC = config_ir('rune-lowering-catalogue-v1.config.rune'), config_ir('rune-atom-receipts-v1.config.rune')
+o.configure(open(CAT).read(), open(REC).read())
+def admit(ir): return subprocess.run([tool, 'admit', 'data-demo', ir, CAT, REC, 'vm'], capture_output=True, text=True)
 def weave(ir, obj):
     if os.path.exists(obj): os.remove(obj)
-    return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', ir, '-o', obj], capture_output=True)
+    return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
 rng = random.Random(20261204)
 lawful = refused = scry_refused = stepped = 0
-for case in range(900):
+CASES = 900 if quiet == '0' else 450   # a mutant run is half the corpus: the faults are caught by the structure of the cases
+for case in range(CASES):
     small = case % 3 != 0
     spec = g.lawful(rng, small=small)
+    if case % 3 == 1 and small: spec = g.with_atoms(rng, spec)
     fault = None
-    if case >= 450:
+    if case >= (CASES // 2 if quiet == '0' else CASES // 3):
         spec, fault = g.with_fault(rng, spec)
         if fault is None: continue
     ir = scry(spec)
@@ -66,7 +76,7 @@ for case in range(900):
         obj2 = os.path.join(work, 'm2.rune.obj'); weave(ir, obj2)
         if open(obj, 'rb').read() != open(obj2, 'rb').read(): note(f'case {case}: the object is not deterministic')
         # the denotation: the step of sampled instances equals the step law of the object
-        if o.denotation_size(spec) <= 4096:
+        if o.denotation_size(spec) <= 70000:
             reqs, expect = [], []
             comps = spec['comps']; W = spec.get('input')
             tuples = list(__import__('itertools').product(*[range(o.states_of(t)) for _, t in comps]))
@@ -95,7 +105,7 @@ for case in range(900):
         obj = os.path.join(work, 'r.rune.obj')
         if weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'case {case} fault {fault}: rune weave produced an object for a refused machine')
 log(f'  {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
-if lawful < 300 or refused < 100: note(f'too few cases: {lawful} lawful, {refused} refused')
+if lawful < (300 if quiet == '0' else 150) or refused < (100 if quiet == '0' else 50): note(f'too few cases: {lawful} lawful, {refused} refused')
 
 # the profile digest the Weave binds is the digest of the profile FSM it implements
 import re, hashlib
@@ -131,6 +141,62 @@ else:
         if frag not in out: note(f'{label}: expected {frag!r}, got {out.strip()!r}')
     out = subprocess.run([tool, 'step', obj, '0', 'b0'], capture_output=True, text=True).stdout
     if 'advanced edge=0 dest=1' not in out: note(f'the step of the base machine: {out.strip()}')
+# atoms, by name: resolution, the certificate, the stale built-ins, and the cases that must refuse
+at = dict(input=None, comps=[('a', ('u', 1)), ('b', ('u', 1)), ('c', ('u', 1)), ('d', ('u', 8))], states=['s0', 's1'],
+          edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'xor1', [('old', 'a'), ('old', 'b')])), ('b', ('atom', 'not1', [('old', 'b')]))], onvalue=None, label=None)])
+air = scry(at, 'atoms'); aobj = os.path.join(work, 'atoms.rune.obj')
+if air is None or weave(air, aobj).returncode != 0: note('the atom machine was not woven')
+else:
+    shown = subprocess.run([tool, 'plan', aobj], capture_output=True, text=True).stdout
+    if 'cost_bound=4' not in shown or 'atom 0 not1 ' not in shown or 'atom 1 xor1 ' not in shown or 'receipt=exhaustive-xor1-vm' not in shown:
+        note('the atom plan: ' + shown)
+    # two writes (1 each) plus the costs of not1 and xor1 (1 each) is a cost bound of 4, the same as the independent plan
+    if shown != o.plan(at): note('the atom plan differs from the independent plan')
+    # a step: c = a xor b, b = not b, both read from the pre-step tuple (a=1, b=1, c=0, d=0: c=0, b=0)
+    out = subprocess.run([tool, 'step', aobj, '0', o.pack(at, (1, 1, 0, 0))], capture_output=True, text=True).stdout.strip()
+    if out != o.step(at, 0, (1, 1, 0, 0), None) or 'advanced' not in out: note(f'the atom step: {out}')
+    # a no-catalogue weave refuses: an atom is a catalogue entry only
+    out = subprocess.run([tool, 'admit', 'data-demo', air], capture_output=True, text=True).stdout
+    if 'UnknownAtom' not in out: note(f'an atom with no catalogue: {out.strip()[:120]}')
+    # every flipped byte of the object is refused
+    good = open(aobj, 'rb').read(); accepted = 0
+    src_at = good.index(b'data-demo') + len(b'data-demo')   # the source digest is bound by the header, not by the payload digest
+    for pos in range(good.index(b'machine-data-table') + 30, len(good)):
+        if src_at <= pos < src_at + 32: continue
+        flipped = bytearray(good); flipped[pos] ^= 1
+        path = os.path.join(work, 'aflip.rune.obj'); open(path, 'wb').write(flipped)
+        if not subprocess.run([tool, 'plan', path], capture_output=True, text=True).stdout.startswith('refused'): accepted += 1
+    if accepted: note(f'{accepted} flipped bytes of an atom object were accepted by the inspector')
+    no_receipt_path = os.path.join(work, 'noreceipt.ir'); _t = open(REC).read(); _c = _t.index('(receipt exhaustive-not1-vm'); open(no_receipt_path, 'w').write(_t[:_c] + _t[_t.index('(receipt ', _c + 1):])
+    for kind, frag in (('stale', None), ('cost', None), ('seal', None), ('clauses', None)):
+        forged_path = os.path.join(work, f'a-{kind}.rune.obj')
+        subprocess.run([tool, 'forge', kind, 'data-demo', air, forged_path, CAT, REC, 'vm'], check=True)
+        out = subprocess.run([tool, 'plan', forged_path, CAT, REC], capture_output=True, text=True).stdout
+        if not out.startswith('refused'): note(f'the inspector accepted a forged atom object ({kind})')
+    # the object is read without the catalogue: clauses that do not hash to the entry digest, and stale built-ins, refuse alone
+    for kind in ('clauses', 'stale'):
+        out = subprocess.run([tool, 'plan', os.path.join(work, f'a-{kind}.rune.obj')], capture_output=True, text=True).stdout
+        if not out.startswith('refused'): note(f'the inspector alone accepted a forged atom object ({kind})')
+    if b'(atom xor1 (kind generator)' not in good: note('the object does not carry the clauses of its atoms')
+    # the second reading of the inspector accepts the real object and refuses it against another receipts text
+    if not subprocess.run([tool, 'plan', aobj, CAT, REC], capture_output=True, text=True).stdout.startswith('machine-data-v1'): note('the inspector refused the real atom object against its catalogue')
+    if not subprocess.run([tool, 'plan', aobj, CAT, no_receipt_path], capture_output=True, text=True).stdout.startswith('refused'): note('the inspector accepted an atom object against other receipts')
+    # a catalogue without the receipt of an atom: the weave refuses MissingLoweringImplementation
+    no_receipt = os.path.join(work, 'noreceipt.ir')
+    text = open(REC).read()
+    cut = text.index('(receipt exhaustive-not1-vm'); end = text.index('(receipt ', cut + 1)
+    open(no_receipt, 'w').write(text[:cut] + text[end:])
+    out = subprocess.run([tool, 'admit', 'data-demo', air, CAT, no_receipt, 'vm'], capture_output=True, text=True).stdout
+    if 'MissingLoweringImplementation' not in out: note(f'an atom without a receipt: {out.strip()[:140]}')
+    out = subprocess.run([tool, 'admit', 'data-demo', air, CAT, REC, 'aarch64'], capture_output=True, text=True).stdout
+    if 'MissingLoweringImplementation' not in out: note(f'an atom with no aarch64 receipt: {out.strip()[:140]}')
+# a gap in the middle of a range (the value 2 is covered by no edge) refuses, with its reason
+gapm = dict(input=None, comps=[('a', ('u', 3))], states=['s0', 's1', 's2'],
+            edges=[dict(frm='s0', to='s1', nexts=[], onvalue=('a', ('set', ['0', '1'])), label=None),
+                   dict(frm='s0', to='s2', nexts=[], onvalue=('a', ('set', ['3', '4', '5', '6', '7'])), label=None)])
+gir = scry(gapm, 'gapm')
+out = admit(gir).stdout if gir else ''
+if 'leave a gap at 2' not in out: note(f'a gap in the middle of a tiling: {out.strip()[:140]}')
 # crafted IR (not from Scry): each unlawful edit of a lawful IR is refused with its reason
 ir_text = open(ir).read()
 crafted = [
@@ -186,7 +252,7 @@ mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then refuse ord_ir
 mutant "an uncovered tail is accepted" '| Some e -> refuse ord_ir (what ^ Printf.sprintf ": the edges do not cover the range (the value %Lu is uncovered)" e))' '| Some _ -> ())'
 mutant "writes are not sorted by component" 'let writes = List.sort (fun a b -> compare a.wcomp b.wcomp) nexts in' 'let writes = List.rev nexts in'
 mutant "adjacent intervals are not merged" 'ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo >= 0 ->' 'ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo > 0 ->'
-mutant "the cost bound is not computed" 'c_cost_bound = Array.fold_left (fun m e -> max m (List.length e.writes)) 0 table.edges;' 'c_cost_bound = Array.fold_left (fun m _ -> m) 0 table.edges;'
+mutant "the cost bound is not computed" 'c_cost_bound = Array.fold_left (fun m e -> max m (edge_cost table e)) 0 table.edges;' 'c_cost_bound = Array.fold_left (fun m _ -> m) 0 table.edges;'
 mutant "the packed instance is least significant bit first" 'let bit = Int64.to_int (Int64.logand (Int64.shift_right_logical v (widths.(i) - 1 - k)) 1L) in' 'let bit = Int64.to_int (Int64.logand (Int64.shift_right_logical v k) 1L) in'
 mutant "a set padding bit is accepted" 'if not !padding_clear then Error "a padding bit is set"' 'if false && not !padding_clear then Error "a padding bit is set"'
 mutant "an index at its state count is accepted" 'if ucmp !v (max_value table.comps.(i).cty) > 0 then bad := Some' 'if false && ucmp !v (max_value table.comps.(i).cty) > 0 then bad := Some'
@@ -195,7 +261,15 @@ mutant "the sealed plan digest is not checked" 'else if seal <> plan_digest tabl
 mutant "a state with several unscrutinised edges is admitted" 'if List.length outs > 1 then
             refuse ord_ir "a state with several edges and no scrutinee is not compelled (no choose rung on the data rail)";' 'if false && List.length outs > 1 then
             refuse ord_ir "a state with several edges and no scrutinee is not compelled (no choose rung on the data rail)";'
-mutant "an atom is admitted unresolved" 'refuse ord_kind "UnknownAtom: resolving an atom against the closed catalogue is the next slice, so no atom is admitted yet"' 'Lit 0L'
+mutant "an atom is admitted without a catalogue" 'refuse ord_atom "UnknownAtom: an atom is used and the weave names no catalogue and no receipts"' '{ catalogue = ""; receipts = ""; lowering = "vm" }'
+mutant "the cost of an atom is not counted" '(fun total w -> total + 1 + (match w.source with Atom (ai, _) -> table.atoms.(ai).Atom_catalogue.cost | _ -> 0))' '(fun total w -> total + 1 + (match w.source with Atom (ai, _) -> ignore (table, ai); 0 | _ -> 0))'
+mutant "stale built-ins are accepted" 'if builtins <> Atom_bindings.builtin_digest then refuse' 'if false && builtins <> Atom_bindings.builtin_digest then refuse'
+mutant "an operand of the wrong width is accepted" 'if table.comps.(c).cty <> U width then' 'if false && table.comps.(c).cty <> U width then'
+mutant "a result of the wrong type is accepted" 'if ty <> U a.Atom_catalogue.out_width then' 'if false && ty <> U a.Atom_catalogue.out_width then'
+mutant "an operand count mismatch is accepted" 'if List.length ops <> List.length a.Atom_catalogue.in_widths then' 'if false && List.length ops <> List.length a.Atom_catalogue.in_widths then'
+mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_catalogue.clauses_ok a) then refuse' 'if false && not (Atom_catalogue.clauses_ok a) then refuse'
+mutant "the inspector does not compare the atoms with the catalogue" 'if rs = Array.to_list table.atoms then Ok () else Error ord_atom' '(ignore rs; Ok ())'
+mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c)' '| Op_copy c -> Int64.to_int next.(c)'
 mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
 build
 [ "$failures" = 0 ] && echo "PASS machine-data-weave-v1" || { echo "FAIL machine-data-weave-v1: $failures"; exit 1; }

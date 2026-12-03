@@ -41,6 +41,7 @@ let ord_entry = 7
 let ord_identity = 8
 let ord_profile_digest = 9
 let ord_bound = 10
+let ord_atom = 11
 let ord_digest = 14
 
 exception Refuse of int * string
@@ -56,7 +57,9 @@ type cty = U of int | Enum of string array
 type comp = { cname : string; cty : cty }
 
 (* a value written to a component *)
-type source = Lit of int64 | Copy of int | Symbol
+type operand = Op_lit of int64 | Op_copy of int | Op_symbol
+
+type source = Lit of int64 | Copy of int | Symbol | Atom of int * operand list   (* an index into the atoms of the table *)
 
 type write = { wcomp : int; source : source }
 
@@ -79,6 +82,8 @@ type table = {
   symbol_width : int option;         (* bytes, 0 to 8 *)
   stream_max : int;                  (* the declared bound on the symbols of one stream; 0 without input *)
   edges : edge array;
+  atoms : Atom_catalogue.resolved array;   (* ascending by name; empty when no edge uses an atom *)
+  binding : (string * string * string) option;   (* catalogue sha, receipts sha, built-in digest: set exactly when atoms exist *)
 }
 
 let ucmp = Int64.unsigned_compare
@@ -191,9 +196,47 @@ let validate table =
               (match table.symbol_width with
                | None -> refuse ord_ir "the symbol is read in a machine without input"
                | Some w ->
-                   if ty <> U (8 * w) then refuse ord_ir "the symbol is written to a component of another type"))
+                   if ty <> U (8 * w) then refuse ord_ir "the symbol is written to a component of another type")
+          | Atom (ai, ops) ->
+              if ai < 0 || ai >= Array.length table.atoms then refuse ord_atom "AtomMismatch: a use names an atom outside the table";
+              let a = table.atoms.(ai) in
+              if List.length ops <> List.length a.Atom_catalogue.in_widths then
+                refuse ord_atom (Printf.sprintf "AtomMismatch: %s takes %d operands" a.Atom_catalogue.atom (List.length a.Atom_catalogue.in_widths));
+              if ty <> U a.Atom_catalogue.out_width then
+                refuse ord_atom (Printf.sprintf "AtomMismatch: the result of %s is u%d and its component is another type" a.Atom_catalogue.atom a.Atom_catalogue.out_width);
+              List.iter2
+                (fun op width ->
+                  match op with
+                  | Op_lit v ->
+                      if ucmp v (max_value (U width)) > 0 then
+                        refuse ord_atom (Printf.sprintf "AtomMismatch: a literal operand of %s is outside u%d" a.Atom_catalogue.atom width)
+                  | Op_copy c ->
+                      if c < 0 || c >= ncomp then refuse ord_ir "an operand names a component outside the table";
+                      if table.comps.(c).cty <> U width then
+                        refuse ord_atom (Printf.sprintf "AtomMismatch: an operand of %s is not a u%d component" a.Atom_catalogue.atom width)
+                  | Op_symbol ->
+                      (match table.symbol_width with
+                       | Some sw when 8 * sw = width -> ()
+                       | _ -> refuse ord_atom (Printf.sprintf "AtomMismatch: the symbol is not a u%d operand of %s" width a.Atom_catalogue.atom)))
+                ops a.Atom_catalogue.in_widths)
         e.writes)
     table.edges;
+  (* atoms are bound to the built-ins this binary runs: an object built against others is stale *)
+  (match Array.length table.atoms, table.binding with
+   | 0, None -> ()
+   | 0, Some _ -> refuse ord_atom "an object without atoms carries an atom binding"
+   | _, None -> refuse ord_atom "an object with atoms carries no atom binding"
+   | _, Some (_, _, builtins) ->
+       if builtins <> Atom_bindings.builtin_digest then refuse ord_atom "the built-ins of the object differ from the built-ins of this binary (stale)");
+  let rec ascending = function a :: (b :: _ as r) -> String.compare a.Atom_catalogue.atom b.Atom_catalogue.atom < 0 && ascending r | _ -> true in
+  if not (ascending (Array.to_list table.atoms)) then refuse ord_atom "the atoms are not strictly ascending by name";
+  Array.iter
+    (fun (a : Atom_catalogue.resolved) ->
+      if Atom_catalogue.builtin a.Atom_catalogue.atom = None then refuse ord_atom (a.Atom_catalogue.atom ^ " has no built-in in this binary");
+      if a.Atom_catalogue.lowering <> "vm" && a.Atom_catalogue.lowering <> "aarch64" then refuse ord_atom "an atom names a lowering outside the closed list";
+      if not (Atom_catalogue.clauses_ok a) then refuse ord_atom (a.Atom_catalogue.atom ^ ": the clauses the object carries do not hash to its entry digest or disagree with its widths");
+      if a.Atom_catalogue.cost < 1 then refuse ord_atom "an atom costs at least one")
+    table.atoms;
   (* the scrutinee of each control state, and the tiling of its range by its edges (one sorted sweep) *)
   Array.iteri
     (fun s scrut ->
@@ -284,7 +327,10 @@ let parse_hex_literal ~width text =
           Int64.logor (Int64.shift_left acc 4) (Int64.of_int d))
         0L hex
 
-let admit ~entry ir =
+(* the catalogue, the receipts and the lowering a weave resolves its atoms against: named by the caller, never defaulted *)
+type atom_inputs = { catalogue : string; receipts : string; lowering : string }
+
+let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
   if String.length ir > max_ir then refuse ord_bound "the IR exceeds the profile bound";
   let sexp = match Parsexp.Single.parse_string ir with Ok v -> v | Error _ -> refuse ord_ir "the IR is not an S-expression" in
   let name, items =
@@ -298,6 +344,7 @@ let admit ~entry ir =
   if not (no_duplicates heads) then refuse ord_ir "a clause is repeated";
   if not (String.equal entry name) then refuse ord_entry "the entry names no machine of the IR";
   if not (legal_identifier name) then refuse ord_identity "the machine name is not a legal identifier";
+  let use_order : (string * int) list ref = ref [] in
   let state_ids = atoms (match clause "states" items with Some r -> r | None -> refuse ord_ir "no states") in
   let initial_id = match clause "initial" items with Some [ Sexp.Atom a ] -> a | _ -> refuse ord_ir "no initial state" in
   if state_ids = [] || not (no_duplicates state_ids) then refuse ord_ir "the states are empty or repeated";
@@ -417,8 +464,23 @@ let admit ~entry ir =
                         | Sexp.Atom lit -> Lit (value_of_literal ty lit)
                         | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c2 ] -> Copy (comp_index c2)
                         | Sexp.List [ Sexp.Atom "symbol" ] -> Symbol
-                        | Sexp.List (Sexp.Atom "atom" :: _) ->
-                            refuse ord_kind "UnknownAtom: resolving an atom against the closed catalogue is the next slice, so no atom is admitted yet"
+                        | Sexp.List (Sexp.Atom "atom" :: Sexp.Atom aname :: operands) ->
+                            if not (legal_identifier aname) then refuse ord_atom "an atom name is not a legal identifier";
+                            let ops =
+                              List.map
+                                (function
+                                  | Sexp.Atom lit -> Op_lit (parse_u64 lit)
+                                  | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c2 ] -> Op_copy (comp_index c2)
+                                  | Sexp.List [ Sexp.Atom "symbol" ] -> Op_symbol
+                                  | _ -> refuse ord_ir "an atom operand is a literal, (old C) or (symbol)")
+                                operands
+                            in
+                            (* provisional index: the order of first use, rewritten below to the ascending order of the table *)
+                            let k = match List.assoc_opt aname !use_order with
+                              | Some k -> k
+                              | None -> let k = List.length !use_order in use_order := !use_order @ [ (aname, k) ]; k
+                            in
+                            Atom (k, ops)
                         | _ -> refuse ord_ir "a write is a literal, (old C), (symbol) or (atom …)"
                       in
                       (ov, { wcomp = ci; source } :: ns)
@@ -467,9 +529,52 @@ let admit ~entry ir =
            { src; dst; intervals; is_end; writes })
          parsed)
   in
-  let table = { name; comps; states = Array.of_list state_ids; initial; scruts; symbol_width; stream_max; edges } in
+  (* resolve the atoms against the closed catalogue; the table indexes them in ascending order of name *)
+  let resolved, binding, edges =
+    match !use_order with
+    | [] -> ([||], None, edges)
+    | uses ->
+        let inputs = match atom_inputs with
+          | Some i -> i
+          | None -> refuse ord_atom "UnknownAtom: an atom is used and the weave names no catalogue and no receipts"
+        in
+        let rs =
+          try Atom_catalogue.resolve ~catalogue:inputs.catalogue ~receipts:inputs.receipts ~lowering:inputs.lowering (List.map fst uses)
+          with Atom_catalogue.Refuse (kind, reason) -> refuse ord_atom (kind ^ ": " ^ reason)
+        in
+        let rs = Array.of_list rs in
+        let final name = let rec go i = if rs.(i).Atom_catalogue.atom = name then i else go (i + 1) in go 0 in
+        let remap = List.map (fun (name, k) -> (k, final name)) uses in
+        let edges =
+          Array.map
+            (fun e ->
+              { e with
+                writes =
+                  List.map (fun w -> match w.source with Atom (k, ops) -> { w with source = Atom (List.assoc k remap, ops) } | _ -> w) e.writes })
+            edges
+        in
+        (rs, Some (Atom_catalogue.catalogue_digest inputs.catalogue, Atom_catalogue.catalogue_digest inputs.receipts, Atom_bindings.builtin_digest), edges)
+  in
+  let table = { name; comps; states = Array.of_list state_ids; initial; scruts; symbol_width; stream_max; edges; atoms = resolved; binding } in
   validate table;
   table
+
+(* The inspector's second reading: with the catalogue and the receipts the object names, every atom of the object must be
+   what resolution gives now (entry digest, receipt, cost, widths) and the binding must name those very texts. An object
+   resolved against another catalogue, or whose receipts have since gone stale, is refused. *)
+let verify_atoms table (inputs : atom_inputs) =
+  if Array.length table.atoms = 0 then Ok ()
+  else
+    match table.binding with
+    | None -> Error ord_atom
+    | Some (c, r, _) ->
+        if c <> Atom_catalogue.catalogue_digest inputs.catalogue || r <> Atom_catalogue.catalogue_digest inputs.receipts then Error ord_atom
+        else (
+          let lowering = table.atoms.(0).Atom_catalogue.lowering in
+          match Atom_catalogue.resolve ~catalogue:inputs.catalogue ~receipts:inputs.receipts ~lowering
+                  (Array.to_list (Array.map (fun (a : Atom_catalogue.resolved) -> a.Atom_catalogue.atom) table.atoms)) with
+          | exception Atom_catalogue.Refuse _ -> Error ord_atom
+          | rs -> if rs = Array.to_list table.atoms then Ok () else Error ord_atom)
 
 (* ---- the certificate and the plan ---------------------------------------------------------------- *)
 
@@ -483,19 +588,29 @@ type certificate = {
   c_stream_max : int;       (* the declared bound on the symbols of one stream *)
 }
 
+(* one per component written, plus the declared cost of every atom of the edge (sequence adds, choice takes the maximum) *)
+let edge_cost table e =
+  List.fold_left
+    (fun total w -> total + 1 + (match w.source with Atom (ai, _) -> table.atoms.(ai).Atom_catalogue.cost | _ -> 0))
+    0 e.writes
+
 let certificate table =
   let _, _, total = layout table in
   { c_width_bits = total; c_components = Array.length table.comps; c_states = Array.length table.states;
     c_edges = Array.length table.edges;
-    c_cost_bound = Array.fold_left (fun m e -> max m (List.length e.writes)) 0 table.edges;
+    c_cost_bound = Array.fold_left (fun m e -> max m (edge_cost table e)) 0 table.edges;
     c_question_bound = (match table.symbol_width with Some _ -> 1 | None -> 0);
     c_stream_max = table.stream_max }
 
 let ty_text = function U n -> Printf.sprintf "u%d" n | Enum names -> "enum:" ^ String.concat "," (Array.to_list names)
 let scrut_text table = function
   | No_scrut -> "none" | Symbol_scrut -> "symbol" | Comp_scrut c -> "component:" ^ table.comps.(c).cname
+let operand_text table = function
+  | Op_lit v -> Printf.sprintf "lit:%Lu" v | Op_copy c -> "copy:" ^ table.comps.(c).cname | Op_symbol -> "symbol"
 let source_text table = function
   | Lit v -> Printf.sprintf "lit:%Lu" v | Copy c -> "copy:" ^ table.comps.(c).cname | Symbol -> "symbol"
+  | Atom (ai, ops) ->
+      Printf.sprintf "atom:%s(%s)" table.atoms.(ai).Atom_catalogue.atom (String.concat ";" (List.map (operand_text table) ops))
 
 let plan_text table =
   let b = Buffer.create 512 in
@@ -509,6 +624,16 @@ let plan_text table =
     (fun i comp -> Buffer.add_string b (Printf.sprintf "component %d %s %s offset=%d bits=%d\n" i comp.cname (ty_text comp.cty) offsets.(i) widths.(i)))
     table.comps;
   (match table.symbol_width with Some w -> Buffer.add_string b (Printf.sprintf "input symbol bytes=%d\n" w) | None -> ());
+  Array.iteri
+    (fun i (a : Atom_catalogue.resolved) ->
+      Buffer.add_string b
+        (Printf.sprintf "atom %d %s entry=%s receipt=%s lowering=%s cost=%d in=%s out=%d\n" i a.Atom_catalogue.atom a.Atom_catalogue.entry_digest
+           a.Atom_catalogue.receipt a.Atom_catalogue.lowering a.Atom_catalogue.cost
+           (String.concat "," (List.map string_of_int a.Atom_catalogue.in_widths)) a.Atom_catalogue.out_width))
+    table.atoms;
+  (match table.binding with
+   | Some (c, r, bi) -> Buffer.add_string b (Printf.sprintf "binding catalogue=%s receipts=%s builtins=%s\n" c r bi)
+   | None -> ());
   Array.iteri
     (fun i s -> Buffer.add_string b (Printf.sprintf "state %d %s%s scrutinee=%s\n" i s (if i = table.initial then " initial" else "") (scrut_text table table.scruts.(i))))
     table.states;
@@ -536,14 +661,35 @@ let scrut_bytes table = function
   | Symbol_scrut -> (match table.symbol_width with Some w -> w | None -> 0)
   | Comp_scrut c -> bytes_of_bits (bits_of table.comps.(c).cty)
 
+(* a receipt id is an identifier, or "-" when the phase is held by a theorem or a derivation alone *)
+let put_text b text = Weave_core.add_u16 b (String.length text); Buffer.add_string b text
+
 let encode_payload ?seal table =
   let b = Buffer.create 1024 in
   Weave_core.add_u16 b (Array.length table.comps);
   Weave_core.add_u16 b (Array.length table.states);
   Weave_core.add_u16 b table.initial;
   Weave_core.add_u16 b (Array.length table.edges);
-  Weave_core.add_u16 b 0;  (* atoms: none in this slice *)
+  Weave_core.add_u16 b (Array.length table.atoms);
   (match table.symbol_width with None -> Weave_core.add_u8 b 0xff | Some w -> Weave_core.add_u8 b w; Weave_core.add_u16 b table.stream_max);
+  (* the atoms, ascending by name: the entry digest recomputed by the Weave, the receipt, the lowering, the declared cost
+     and the widths; then the binding (the catalogue, the receipts and the built-ins this object was resolved against) *)
+  Array.iter
+    (fun (a : Atom_catalogue.resolved) ->
+      Weave_core.add_identifier b a.Atom_catalogue.atom;
+      Buffer.add_string b (Weave_core.digest_of_hex a.Atom_catalogue.entry_digest);
+      Weave_core.add_u32 b (Int32.of_int (String.length a.Atom_catalogue.clauses));
+      Buffer.add_string b a.Atom_catalogue.clauses;
+      put_text b a.Atom_catalogue.receipt;
+      Weave_core.add_identifier b a.Atom_catalogue.lowering;
+      Weave_core.add_u32 b (Int32.of_int a.Atom_catalogue.cost);
+      Weave_core.add_u8 b (List.length a.Atom_catalogue.in_widths);
+      List.iter (Weave_core.add_u8 b) a.Atom_catalogue.in_widths;
+      Weave_core.add_u8 b a.Atom_catalogue.out_width)
+    table.atoms;
+  (match table.binding with
+   | Some (c, r, bi) -> List.iter (fun h -> Buffer.add_string b (Weave_core.digest_of_hex h)) [ c; r; bi ]
+   | None -> ());
   Array.iter
     (fun c ->
       Weave_core.add_identifier b c.cname;
@@ -578,7 +724,18 @@ let encode_payload ?seal table =
           match w.source with
           | Lit v -> Weave_core.add_u8 b 0; put_value b ~bytes:vb v
           | Copy c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
-          | Symbol -> Weave_core.add_u8 b 2)
+          | Symbol -> Weave_core.add_u8 b 2
+          | Atom (ai, ops) ->
+              Weave_core.add_u8 b 3;
+              Weave_core.add_u16 b ai;
+              Weave_core.add_u8 b (List.length ops);
+              List.iter2
+                (fun op width ->
+                  match op with
+                  | Op_lit v -> Weave_core.add_u8 b 0; put_value b ~bytes:(bytes_of_bits width) v
+                  | Op_copy c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
+                  | Op_symbol -> Weave_core.add_u8 b 2)
+                ops table.atoms.(ai).Atom_catalogue.in_widths)
         e.writes)
     table.edges;
   let c = certificate table in
@@ -641,10 +798,46 @@ let decode_payload ~name payload =
   let initial = u16 () in
   let nedge = u16 () in
   let natom = u16 () in
-  if natom <> 0 then raise Malformed;
   let sw = u8 () in
   let symbol_width = if sw = 0xff then None else if sw <= max_symbol_bytes then Some sw else raise Malformed in
   let stream_max = if symbol_width = None then 0 else u16 () in
+  let raw32 () = need 32; let v = String.sub payload !pos 32 in pos := !pos + 32; v in
+  let text () =
+    let n = u16 () in
+    if n < 1 || n > max_identifier then raise Malformed;
+    need n;
+    let v = String.sub payload !pos n in
+    pos := !pos + n;
+    if v <> "-" && not (legal_identifier v) then raise Malformed;
+    v
+  in
+  let atoms =
+    Array.init natom (fun _ ->
+        let atom = ident () in
+        let entry_digest = Finite_input_sha256.hex (raw32 ()) in
+        let clause_length = u32 () in
+        if clause_length < 1 || clause_length > 65_536 then raise Malformed;
+        need clause_length;
+        let clauses = String.sub payload !pos clause_length in
+        pos := !pos + clause_length;
+        let receipt = text () in
+        let lowering = ident () in
+        let cost = u32 () in
+        let nin = u8 () in
+        let in_widths = repeat nin (fun () -> let w = u8 () in if w > 64 then raise Malformed; w) in
+        let out_width = u8 () in
+        if out_width > 64 then raise Malformed;
+        { Atom_catalogue.atom; entry_digest; clauses; receipt; lowering; cost; in_widths; out_width })
+  in
+  let binding =
+    if natom = 0 then None
+    else begin
+      let c = Finite_input_sha256.hex (raw32 ()) in
+      let r = Finite_input_sha256.hex (raw32 ()) in
+      let bi = Finite_input_sha256.hex (raw32 ()) in
+      Some (c, r, bi)
+    end
+  in
   let comps =
     Array.init ncomp (fun _ ->
         let cname = ident () in
@@ -663,7 +856,7 @@ let decode_payload ~name payload =
         (scruts.(i) <- (match u8 () with 0 -> No_scrut | 1 -> let c = u16 () in Comp_scrut c | 2 -> Symbol_scrut | _ -> raise Malformed));
         s)
   in
-  let table0 = { name; comps; states; initial; scruts; symbol_width; stream_max; edges = [||] } in
+  let table0 = { name; comps; states; initial; scruts; symbol_width; stream_max; edges = [||]; atoms; binding } in
   let edges =
     Array.init nedge (fun _ ->
         let src = u16 () in
@@ -684,6 +877,23 @@ let decode_payload ~name payload =
                 | 0 -> Lit (value ~bytes:vb)
                 | 1 -> Copy (u16 ())
                 | 2 -> Symbol
+                | 3 ->
+                    let ai = u16 () in
+                    if ai >= natom then raise Malformed;
+                    let widths = atoms.(ai).Atom_catalogue.in_widths in
+                    let nops = u8 () in
+                    if nops <> List.length widths then raise Malformed;
+                    let ops =
+                      List.map
+                        (fun width ->
+                          match u8 () with
+                          | 0 -> Op_lit (value ~bytes:(bytes_of_bits width))
+                          | 1 -> Op_copy (u16 ())
+                          | 2 -> Op_symbol
+                          | _ -> raise Malformed)
+                        widths
+                    in
+                    Atom (ai, ops)
                 | _ -> raise Malformed
               in
               { wcomp; source })
@@ -817,7 +1027,20 @@ let step table ~state ~(tuple : int64 array) ~input =
             (match w.source with
              | Lit v -> v
              | Copy c -> tuple.(c)
-             | Symbol -> (match input with Symbol_value v -> v | _ -> failed := Some "the symbol is read on an edge that has none"; 0L)))
+             | Symbol -> (match input with Symbol_value v -> v | _ -> failed := Some "the symbol is read on an edge that has none"; 0L)
+             | Atom (ai, ops) -> (
+                 (* the operands are read from the pre-step tuple and the symbol; the atom is a total built-in *)
+                 let args =
+                   List.map
+                     (function
+                       | Op_lit v -> Int64.to_int v
+                       | Op_copy c -> Int64.to_int tuple.(c)
+                       | Op_symbol -> (match input with Symbol_value v -> Int64.to_int v | _ -> failed := Some "the symbol is read on an edge that has none"; 0))
+                     ops
+                 in
+                 match Atom_catalogue.builtin table.atoms.(ai).Atom_catalogue.atom with
+                 | Some f -> Int64.of_int (f args)
+                 | None -> failed := Some "an atom has no built-in"; 0L)))
         e.writes;
       match !failed with Some m -> Refused m | None -> Advanced { edge = i; dest = e.dst; tuple = next }
     in
@@ -845,10 +1068,25 @@ let profile_digest_hex = "2e709b736d630b340219ebb4445496e1b27cc5834021bd2f0d412d
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 
 let parse_command = function
-  | [ "--profile"; profile; "--entry"; entry; "-o"; path; typed_ir ] ->
+  | "--profile" :: profile :: "--entry" :: entry :: "-o" :: path :: rest ->
+      (* optional atom inputs, then the IR: --catalogue C --receipts R [--lowering L] *)
+      let rec options acc = function
+        | [ typed_ir ] -> Some (acc, typed_ir)
+        | "--catalogue" :: c :: more when not (List.mem_assoc "catalogue" acc) -> options (("catalogue", c) :: acc) more
+        | "--receipts" :: r :: more when not (List.mem_assoc "receipts" acc) -> options (("receipts", r) :: acc) more
+        | "--lowering" :: l :: more when not (List.mem_assoc "lowering" acc) -> options (("lowering", l) :: acc) more
+        | _ -> None
+      in
       if profile <> profile_id then Error ord_profile
       else if path = "" || path = "-" || String.length path > Weave_core.max_path then Error 1
-      else Ok (entry, typed_ir, path)
+      else (
+        match options [] rest with
+        | None -> Error 1
+        | Some (opts, typed_ir) -> (
+            match List.assoc_opt "catalogue" opts, List.assoc_opt "receipts" opts with
+            | None, None when not (List.mem_assoc "lowering" opts) -> Ok (entry, typed_ir, path, None)
+            | Some c, Some r -> Ok (entry, typed_ir, path, Some (c, r, (match List.assoc_opt "lowering" opts with Some l -> l | None -> "vm")))
+            | _ -> Error 1))
   | _ -> Error 1
 
 (* work and memory of one weave, bounded by the profile's own limits (an IR, a payload and an object are each at most 16 MiB) *)
@@ -865,7 +1103,7 @@ let execute arguments =
     (match tool with Ok _ -> () | Error (_, ordinal) -> refuse_with ordinal);
     match parse_command arguments with
     | Error ordinal -> refuse_with ordinal
-    | Ok (entry, typed_ir_path, destination) ->
+    | Ok (entry, typed_ir_path, destination, atom_files) ->
         Observation.advance "profile-resolved";
         if Weave_core.preflight_destination destination <> Ok () then refuse_with 1;
         if not (legal_identifier entry) then refuse_with ord_identity;
@@ -879,7 +1117,14 @@ let execute arguments =
         let source_sha = digest typed_ir in
         context := { !context with Weave_core.typed_ir = source_sha };
         Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
-        let table = try admit ~entry typed_ir with Refuse (ordinal, _) -> refuse_with ordinal in
+        let atoms =
+          match atom_files with
+          | None -> None
+          | Some (c, r, lowering) ->
+              let read_atom_file path = match Weave_core.read_file ~maximum:max_ir path with Ok b -> b | Error `Bound -> refuse_with ord_bound | exception _ -> refuse_with 1 in
+              Some { catalogue = read_atom_file c; receipts = read_atom_file r; lowering }
+        in
+        let table = try admit ?atoms ~entry typed_ir with Refuse (ordinal, _) -> refuse_with ordinal in
         Observation.advance "machine-admitted";
         Observation.use ~name:"states" ~used:(Array.length table.states) ~maximum:max_states;
         Observation.use ~name:"edges" ~used:(Array.length table.edges) ~maximum:max_edges;

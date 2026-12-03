@@ -1,7 +1,7 @@
 (* The test tool of the machine-data-v1 profile (never linked into rune). It shows what the Weave decides and what the step
    law returns, so an independent oracle can compare them:
 
-     machine_data_oracle admit ENTRY TYPED.rune.ir          the plan of the admitted table, or  refused ordinal=N reason=TEXT
+     machine_data_oracle admit ENTRY TYPED.rune.ir [CAT REC LOWERING]  the plan of the admitted table, or  refused ordinal=N reason=TEXT
      machine_data_oracle plan OBJECT.rune.obj               the plan the inspector recomputes from an object, or  refused ordinal=N
      machine_data_oracle step OBJECT STATE TUPLEHEX [S HEX|end]   one step of the reference step law, or its refusal
      machine_data_oracle pack OBJECT V0 V1 ...              the packed instance of a tuple of decimal values, as hex
@@ -30,8 +30,14 @@ let load path =
 
 let () =
   match List.tl (Array.to_list Sys.argv) with
-  | [ "admit"; entry; ir ] -> (
-      match Machine_data.admit ~entry (read_file ir) with
+  | "admit" :: entry :: ir :: atom_args -> (
+      let atoms =
+        match atom_args with
+        | [] -> None
+        | [ cat; rec_; lowering ] -> Some { Machine_data.catalogue = read_file cat; receipts = read_file rec_; lowering }
+        | _ -> die "usage: admit ENTRY IR [CATALOGUE RECEIPTS LOWERING]"
+      in
+      match Machine_data.admit ?atoms ~entry (read_file ir) with
       | table -> print_string (Machine_data.plan_text table)
       | exception Machine_data.Refuse (ordinal, reason) -> Printf.printf "refused ordinal=%d reason=%s\n" ordinal reason; exit 3)
   | [ "phases"; cat; rec_ ] ->
@@ -48,6 +54,11 @@ let () =
             rs
       | exception Atom_catalogue.Refuse (kind, reason) -> Printf.printf "refused %s %s\n" kind reason; exit 3)
   | [ "plan"; obj ] -> print_string (Machine_data.plan_text (load obj))
+  | [ "plan"; obj; cat; rec_ ] -> (
+      let table = load obj in
+      match Machine_data.verify_atoms table { Machine_data.catalogue = read_file cat; receipts = read_file rec_; lowering = "vm" } with
+      | Ok () -> print_string (Machine_data.plan_text table)
+      | Error ordinal -> Printf.printf "refused ordinal=%d\n" ordinal; exit 3)
   | [ "pack"; obj; ] -> ignore (load obj); print_endline ""
   | "pack" :: obj :: values ->
       let table = load obj in
@@ -71,17 +82,31 @@ let () =
           | Machine_data.Missing_symbol -> print_endline "missing-symbol"
           | Machine_data.No_edge -> print_endline "no-edge"
           | Machine_data.Refused m -> Printf.printf "refused reason=%s\n" m))
-  | [ "forge"; kind; entry; ir; out ] ->
-      (* an object whose payload digest is right but whose sealed certificate lies: the inspector must refuse it *)
-      let table = Machine_data.admit ~entry (read_file ir) in
+  | "forge" :: kind :: entry :: ir :: out :: atom_args ->
+      (* an object whose payload digest is right but which lies: the inspector must refuse it *)
+      let atoms =
+        match atom_args with
+        | [ cat; rec_; lowering ] -> Some { Machine_data.catalogue = read_file cat; receipts = read_file rec_; lowering }
+        | _ -> None
+      in
+      let table = Machine_data.admit ?atoms ~entry (read_file ir) in
       let source_sha = Machine_data.digest (read_file ir) in
-      let c = Machine_data.certificate table in
-      let table = match kind with "width" -> table | _ -> table in
-      ignore c;
       let bytes =
         match kind with
         | "seal" -> Machine_data.encode_object ~seal:(String.make 32 '\000') ~profile_digest:Machine_data.profile_digest ~source_sha ~table ()
-        | _ -> die "forge: seal"
+        | "stale" ->
+            (* sealed correctly, but resolved against other built-ins than this binary runs *)
+            let table = { table with Machine_data.binding = (match table.Machine_data.binding with Some (c, r, _) -> Some (c, r, String.make 64 '0') | None -> None) } in
+            Machine_data.encode_object ~profile_digest:Machine_data.profile_digest ~source_sha ~table ()
+        | "cost" ->
+            (* an atom whose declared cost is changed after resolution: the certificate no longer matches *)
+            let atoms = Array.map (fun (a : Atom_catalogue.resolved) -> { a with Atom_catalogue.cost = a.Atom_catalogue.cost + 1 }) table.Machine_data.atoms in
+            Machine_data.encode_object ~profile_digest:Machine_data.profile_digest ~source_sha ~table:{ table with Machine_data.atoms } ()
+        | "clauses" ->
+            (* the clauses of an atom are changed and its entry digest is not: the object does not describe what it names *)
+            let atoms = Array.map (fun (a : Atom_catalogue.resolved) -> { a with Atom_catalogue.clauses = a.Atom_catalogue.clauses ^ " " }) table.Machine_data.atoms in
+            Machine_data.encode_object ~profile_digest:Machine_data.profile_digest ~source_sha ~table:{ table with Machine_data.atoms } ()
+        | _ -> die "forge: seal | stale | cost | clauses"
       in
       let oc = open_out_bin out in output_string oc bytes; close_out oc
   | [ "steps"; obj ] ->

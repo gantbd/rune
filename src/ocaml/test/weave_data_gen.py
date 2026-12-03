@@ -78,10 +78,32 @@ def lawful(rng, small=True):
             edges.append(dict(frm=s, to=to, nexts=nexts, onvalue=onv[k], label=labels[k]))
     return dict(comps=comps, states=states, edges=edges, input=W)
 
+def with_atoms(rng, spec):
+    """add two u1 components and a u8 component and write some of them with catalogue atoms (the six single-result generators)"""
+    sp = copy.deepcopy(spec)
+    used = {c for c, _ in sp['comps']}
+    if {'p1', 'p2', 'q8'} & used: return sp
+    sp['comps'] = sp['comps'] + [('p1', ('u', 1)), ('p2', ('u', 1)), ('q8', ('u', 8))]
+    bit = lambda: ('old', rng.choice(['p1', 'p2'])) if rng.random() < .7 else ('lit', str(rng.randrange(2)))
+    byte = lambda: ('old', 'q8') if rng.random() < .6 else ('lit', str(rng.randrange(256)))
+    for e in sp['edges']:
+        if rng.random() < .35: continue
+        taken = {c for c, _ in e['nexts']}
+        for target in ('p1', 'p2'):
+            if target in taken or rng.random() < .4: continue
+            r = rng.random()
+            sym = e.get('label') is not None and e['label'][0] in ('any', 'lit') and sp['input'] == 1
+            if sym and r < .3: ex = ('atom', rng.choice(['eq8', 'lt8']), [('symbol',), byte()])
+            elif r < .45: ex = ('atom', 'not1', [bit()])
+            elif r < .65: ex = ('atom', rng.choice(['eq8', 'lt8']), [byte(), byte()])
+            else: ex = ('atom', rng.choice(['and1', 'or1', 'xor1']), [bit(), bit()])
+            e['nexts'].append((target, ex))
+    return sp
+
 def with_fault(rng, spec):
     """one fault that Scry accepts and Weave must refuse; returns (spec, name) or (spec, None) when it does not apply"""
     sp = copy.deepcopy(spec); edges = sp['edges']; comps = sp['comps']
-    fault = rng.choice(['gap', 'overlap', 'two-edges-no-scrutinee', 'reading-literal-only', 'two-end-edges', 'wide-symbol', 'atom-write', 'literal-width', 'reading-end-only'])
+    fault = rng.choice(['gap', 'overlap', 'two-edges-no-scrutinee', 'reading-literal-only', 'two-end-edges', 'wide-symbol', 'atom-write', 'literal-width', 'reading-end-only', 'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-unknown'])
     scr = [e for e in edges if e['onvalue'] is not None]
     if fault == 'gap':
         if not scr: return spec, None
@@ -120,6 +142,18 @@ def with_fault(rng, spec):
     elif fault == 'atom-write':
         e = pick(rng, edges); c, ty = pick(rng, comps)
         e['nexts'] = [n for n in e['nexts'] if n[0] != c] + [(c, ('atom', 'add16c', [('old', pick(rng, comps)[0]), ('lit', '1')]))]
+    elif fault in ('atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target'):
+        e = pick(rng, edges); taken = {c for c, _ in e['nexts']}
+        free = [c for c, _ in comps if c not in taken and c != 'sym']
+        if not free: return spec, None
+        t = pick(rng, free); names_ = [c for c, _ in comps if c != 'sym']
+        e['nexts'] = [n for n in e['nexts'] if n[0] != t]
+        if fault == 'atom-unknown': ex = ('atom', 'nosuch', [('lit', '1')])
+        elif fault == 'atom-width': ex = ('atom', 'xor1', [('old', pick(rng, names_)), ('lit', '1')])
+        elif fault == 'atom-arity': ex = ('atom', 'not1', [('lit', '1'), ('lit', '0')])
+        elif fault == 'atom-literal': ex = ('atom', 'and1', [('lit', '2'), ('lit', '1')])
+        else: ex = ('atom', 'eq8', [('lit', '1'), ('lit', '2')])
+        e['nexts'].append((t, ex))
     elif fault == 'literal-width':
         lab = [e for e in edges if e.get('label') is not None and e['label'][0] in ('any',)]
         if sp['input'] is None or sp['input'] < 2 or not lab: return spec, None

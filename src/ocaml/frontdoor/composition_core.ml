@@ -245,11 +245,18 @@ let scratch_path destination =
   Sys.remove path;
   path
 
+(* the catalogue, receipts and lowering a machine-data-v1 weave resolves its atoms against (rune weave --catalogue C --receipts R
+   [--lowering L]); empty for every other weave, and refused by every other profile *)
+let weave_atom_arguments : string list ref = ref []
+
 let weave_to_path ~profile ~entry ir destination =
   let scratch = scratch_path destination in
   let cleanup () = try Sys.remove scratch with _ -> () in
   Fun.protect ~finally:cleanup (fun () ->
-      let arguments = [ "--profile"; profile; "--entry"; entry; "-o"; scratch; ir ] in
+      let extra = !weave_atom_arguments in
+      if extra <> [] && not (String.equal profile Machine_data.profile_id) then
+        error "weave" "InvocationMalformed" "atom-inputs-belong-to-machine-data-v1";
+      let arguments = [ "--profile"; profile; "--entry"; entry; "-o"; scratch ] @ extra @ [ ir ] in
       let phase =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.execute arguments
         else if String.equal profile Machine_data.profile_id then Machine_data.execute arguments
@@ -284,7 +291,16 @@ let run_scry ~scry_path arguments =
   ignore (scry_to_path ~scry_path ~form source path);
   { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
-let parse_weave = function
+let parse_weave arguments =
+  let rec strip acc = function
+    | ("--catalogue" | "--receipts" | "--lowering" as flag) :: value :: rest when value <> "" && not (List.mem_assoc flag acc) ->
+        strip ((flag, value) :: acc) rest
+    | x :: rest -> let found, others = strip acc rest in (found, x :: others)
+    | [] -> (acc, [])
+  in
+  let found, others = strip [] arguments in
+  weave_atom_arguments := List.concat_map (fun (f, v) -> [ f; v ]) (List.sort compare found);
+  match others with
   | [ "--profile"; profile; "--entry"; entry; input ]
     when profile <> "" && entry <> "" ->
       (profile, entry, input, None)

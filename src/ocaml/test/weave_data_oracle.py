@@ -3,7 +3,52 @@ fsm/rune-product-step-v1), written from the specification and not from machine_d
 (comps, states, edges, input W, label, onvalue, nexts) and must have been accepted by Scry. It computes the plan Weave must
 print (layout, tiling as canonical interval lists, certificate), whether Weave must refuse, and the denotation: the step of
 every instance (state, tuple, input), by brute force over the whole product when it is small."""
-import itertools
+import itertools, hashlib
+import atom_receipts as ar, evidence_fold as ef
+
+# the catalogue the Weave resolves against, read here by the independent readers (atom_receipts, evidence_fold)
+ATOMS = {}      # name -> dict(ins=[widths], out=width, cost, receipt, entry)
+BINDING = None  # (catalogue sha, receipts sha, builtins digest)
+SEMANTICS = {'and1': lambda a, b: a & b, 'or1': lambda a, b: a | b, 'xor1': lambda a, b: a ^ b, 'not1': lambda a: a ^ 1,
+             'eq8': lambda a, b: int(a == b), 'lt8': lambda a, b: int(a < b)}
+
+def configure(cat_ir, rec_ir):
+    """the atoms a vm weave may use: a generator with one result and a valid receipt, at least observable"""
+    global BINDING
+    entries, theorems = ef.load(cat_ir)
+    valid, _ = ar.valid(rec_ir, cat_ir)
+    phases = ef.fold(entries, theorems, valid)
+    cfg = ef.parse(cat_ir)
+    ATOMS.clear()
+    for c in cfg[2:]:
+        if ef.head(c) != 'atom' or (c[1], 'vm') not in phases or ef.RANK[phases[(c[1], 'vm')]] < ef.RANK['observable']: continue
+        ty = [x for x in c[2:] if ef.head(x) == 'type'][0]
+        ins = [int(t[1:]) for t in [x for x in ty[1:] if ef.head(x) == 'in'][0][1:]]
+        outs = [int(t[1:]) for t in [x for x in ty[1:] if ef.head(x) == 'out'][0][1:]]
+        if len(outs) != 1 or c[1] not in SEMANTICS: continue
+        rid = [g[1] for low in c[2:] if ef.head(low) == 'lowering' and low[1] == 'vm'
+               for gi in low[2:] if ef.head(gi) == 'grounds-in' for g in gi[1:] if g[0] == 'receipt'][0]
+        ATOMS[c[1]] = dict(ins=ins, out=outs[0], cost=int([x for x in c[2:] if ef.head(x) == 'cost'][0][1]), receipt=rid,
+                           entry=ar.entry_digest(cat_ir, c[1]))
+    BINDING = (hashlib.sha256(cat_ir.encode()).hexdigest(), hashlib.sha256(rec_ir.encode()).hexdigest(), ar.builtin_digest())
+
+def used_atoms(spec):
+    return sorted({ex[1] for e in spec['edges'] for _, ex in e['nexts'] if ex[0] == 'atom'})
+
+def atom_ok(spec, target_ty, ex, label):
+    """whether one atom use is lawful: a catalogue generator of one result, of the right operand count and widths"""
+    a = ATOMS.get(ex[1])
+    if a is None or len(ex[2]) != len(a['ins']) or target_ty != ('u', a['out']): return False
+    comps = dict(spec['comps']); W = spec.get('input')
+    for o, w in zip(ex[2], a['ins']):
+        if o[0] == 'lit':
+            if not o[1].isdigit() or int(o[1]) >= 2 ** w: return False
+        elif o[0] == 'old':
+            if comps.get(o[1]) != ('u', w): return False
+        elif o[0] == 'symbol':
+            if W is None or 8 * W != w or label is None or label[0] == 'end': return False
+        else: return False
+    return True
 
 def bits(ty):
     if ty[0] == 'u': return ty[1]
@@ -47,7 +92,7 @@ def refusal(spec):
     if sum(bits(t) for _, t in spec['comps']) > 1_048_576: return 'width'
     for e in spec['edges']:
         for c, ex in e['nexts']:
-            if ex[0] == 'atom': return 'atom'
+            if ex[0] == 'atom' and not atom_ok(spec, comps[c], ex, e.get('label')): return 'atom'
         lab = e.get('label')
         if lab is not None and lab[0] == 'lit' and lab[1] != W: return 'literal width'
     for s in spec['states']:
@@ -75,7 +120,8 @@ def plan(spec):
     comps = spec['comps']; W = spec.get('input')
     offs, off = [], 0
     for _, t in comps: offs.append(off); off += bits(t)
-    cost = max([len(e['nexts']) for e in spec['edges']] + [0])
+    names_used = used_atoms(spec)
+    cost = max([sum(1 + (ATOMS[ex[1]]['cost'] if ex[0] == 'atom' else 0) for _, ex in e['nexts']) for e in spec['edges']] + [0])
     lines = ['machine-data-v1 data-demo',
              f'certificate width_bits={off} components={len(comps)} states={len(spec["states"])} edges={len(spec["edges"])} '
              f'cost_bound={cost} question_bound={1 if W is not None else 0} stream_max={8 if W is not None else 0}']
@@ -83,6 +129,10 @@ def plan(spec):
         tt = f'u{t[1]}' if t[0] == 'u' else 'enum:' + ','.join(t[1])
         lines.append(f'component {i} {n} {tt} offset={offs[i]} bits={bits(t)}')
     if W is not None: lines.append(f'input symbol bytes={W}')
+    for i, n in enumerate(names_used):
+        a = ATOMS[n]
+        lines.append(f'atom {i} {n} entry={a["entry"]} receipt={a["receipt"]} lowering=vm cost={a["cost"]} in={",".join(map(str, a["ins"]))} out={a["out"]}')
+    if names_used: lines.append('binding catalogue=%s receipts=%s builtins=%s' % BINDING)
     for i, s in enumerate(spec['states']):
         sc = scrutinee(spec, s)
         scs = 'none' if sc == ('none',) else 'symbol' if sc == ('symbol',) else 'component:' + sc[1]
@@ -97,6 +147,9 @@ def plan(spec):
             ty = dict(comps)[c]
             if ex[0] == 'lit': ws.append(f'{c}=lit:{value(ty, ex[1])}')
             elif ex[0] == 'old': ws.append(f'{c}=copy:{ex[1]}')
+            elif ex[0] == 'atom':
+                ops = ';'.join('lit:' + o[1] if o[0] == 'lit' else 'copy:' + o[1] if o[0] == 'old' else 'symbol' for o in ex[2])
+                ws.append(f'{c}=atom:{ex[1]}({ops})')
             else: ws.append(f'{c}=symbol')
         lines.append(f'edge {i} {e["frm"]}->{e["to"]} {kind} intervals={ivs} writes={",".join(ws)}')
     return '\n'.join(lines) + '\n'
@@ -139,5 +192,9 @@ def step(spec, s, tuple_, inp):
     nxt = list(tuple_)
     for c, ex in e['nexts']:
         ty = dict(comps)[c]
-        nxt[idx[c]] = value(ty, ex[1]) if ex[0] == 'lit' else tuple_[idx[ex[1]]] if ex[0] == 'old' else inp
+        if ex[0] == 'atom':
+            args = [int(o[1]) if o[0] == 'lit' else tuple_[idx[o[1]]] if o[0] == 'old' else inp for o in ex[2]]
+            nxt[idx[c]] = SEMANTICS[ex[1]](*args)
+        else:
+            nxt[idx[c]] = value(ty, ex[1]) if ex[0] == 'lit' else tuple_[idx[ex[1]]] if ex[0] == 'old' else inp
     return f'advanced edge={i} dest={spec["states"].index(e["to"])} tuple={pack(spec, nxt)}'
