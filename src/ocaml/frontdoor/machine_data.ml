@@ -961,6 +961,22 @@ let inspect_object ~profile_digest bytes =
                          else if seal <> plan_digest table then Error ord_digest
                          else Ok (table, source_sha)))
 
+(* the profile an object names in its own header, read without trusting the rest of it: how Invoke and Engrave choose a runtime *)
+let header_profile bytes =
+  let length = String.length bytes in
+  let identifier offset =
+    if offset + 2 > length then None
+    else
+      let size = Weave_core.get_u16 bytes offset in
+      if size < 1 || size > max_identifier || offset + 2 + size > length then None
+      else Some (String.sub bytes (offset + 2) size, offset + 2 + size)
+  in
+  if length < 12 || String.sub bytes 0 8 <> Weave_core.object_magic then None
+  else
+    match identifier 10 with
+    | Some (_, offset) when offset + 2 <= length -> Option.map fst (identifier (offset + 2))
+    | _ -> None
+
 (* ---- instances: the one canonical packed encoding ------------------------------------------------------ *)
 
 let instance_bytes table = bytes_of_bits (width_bits table)
@@ -1060,6 +1076,69 @@ let step table ~state ~(tuple : int64 array) ~input =
             match List.find_opt (fun (_, e) -> (not e.is_end) && in_intervals v e.intervals) outs with
             | Some x -> advance x
             | None -> Refused "no edge covers the symbol (the table is not tiled)"))
+
+(* ---- one attempt, as the runtimes reply to it ---------------------------------------------------------
+
+   The reply is the closed encoding of the machine-kernel-v1 attempt law, so every runtime (Invoke, an engraved image) says the
+   same bytes, and the exit status is its class:
+     00 EDGE:u16 DEST:u16 INSTANCE     advanced: the next packed instance, at the width of the certificate
+     01 00                            refused NoEligibleTransition: the state has no edge for this (a terminal state, or no end edge)
+     02 00 06 00 00 00                transcript fault MissingExchange: the question is the input symbol (kind 6), answered by the host
+     02 01                            transcript fault SurplusExchange: an input was given to a state that does not read
+     02 05                            transcript fault MalformedCodec: a state outside the table, an instance of the wrong length, a set
+                                       padding bit or an index at its state count, or a symbol of the wrong width *)
+
+type request_input = Nothing | Symbol_bytes of string | End
+
+let reply_advanced ~edge ~dest instance =
+  let b = Buffer.create (5 + String.length instance) in
+  Weave_core.add_u8 b 0; Weave_core.add_u16 b edge; Weave_core.add_u16 b dest; Buffer.add_string b instance;
+  Buffer.contents b
+
+let attempt table ~state ~instance ~input =
+  let malformed = "\002\005" in
+  if state < 0 || state >= Array.length table.states then malformed
+  else
+    match unpack table instance with
+    | Error _ -> malformed
+    | Ok tuple -> (
+        let reads = table.scruts.(state) = Symbol_scrut in
+        match input, reads with
+        | Nothing, true -> "\002\000\006\000\000\000"
+        | (Symbol_bytes _ | End), false -> "\002\001"
+        | _, _ -> (
+            let step_input =
+              match input with
+              | Nothing -> Some No_input
+              | End -> Some End_of_input
+              | Symbol_bytes bytes -> (
+                  match table.symbol_width with
+                  | Some w when String.length bytes = w ->
+                      let v = ref 0L in
+                      String.iter (fun c -> v := Int64.logor (Int64.shift_left !v 8) (Int64.of_int (Char.code c))) bytes;
+                      Some (Symbol_value !v)
+                  | _ -> None)
+            in
+            match step_input with
+            | None -> malformed
+            | Some input -> (
+                match step table ~state ~tuple ~input with
+                | Advanced { edge; dest; tuple } -> reply_advanced ~edge ~dest (pack table tuple)
+                | No_edge -> "\001\000"
+                | Missing_symbol -> "\002\000\006\000\000\000"
+                | Refused _ -> malformed)))
+
+let describe_reply table reply =
+  let b i = Char.code reply.[i] in
+  let w i = (b i lsl 8) lor b (i + 1) in
+  match b 0 with
+  | 0 -> Printf.sprintf "advanced edge=%d state=%d name=%s" (w 1) (w 3) table.states.(w 3)
+  | 1 -> "refused NoEligibleTransition"
+  | _ -> (
+      match b 1 with
+      | 0 -> "transcript-refused MissingExchange needs=symbol id=0 index=0"
+      | 1 -> "transcript-refused SurplusExchange"
+      | _ -> "transcript-refused MalformedCodec")
 
 (* ---- the Weave route -------------------------------------------------------------------------------------- *)
 

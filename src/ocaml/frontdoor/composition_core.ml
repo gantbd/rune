@@ -1223,10 +1223,67 @@ let observed phase arguments action =
 
 let run_scry ~scry_path arguments = observed "scry" arguments (fun () -> run_scry ~scry_path arguments)
 let run_weave ~scry_path arguments = observed "weave" arguments (fun () -> run_weave ~scry_path arguments)
+(* Invoke over a machine-data-v1 object. The object names its own profile in its header, so no profile word is given:
+     rune invoke OBJ --plan
+     rune invoke OBJ --state N --instance HEX [--symbol HEX | --end]
+   One attempt: the reply bytes (Machine_data.attempt) as one hex line, then a decoded description; the exit status is the
+   reply class. Invoke never judges the object beyond the one inspector, and it never keeps an instance. *)
+let run_invoke_data arguments =
+  let hex_bytes what text =
+    let n = String.length text in
+    if n mod 2 <> 0 || n > 16384 then error "invoke" "InvocationMalformed" (what ^ "-is-even-length-hex-within-the-argument-bound");
+    if n = 0 then ""
+    else
+      match Byte_chunk_materialize_v4.of_hex text with
+      | Ok bytes -> bytes
+      | Error _ -> error "invoke" "InvocationMalformed" (what ^ "-is-lowercase-hex")
+  in
+  let number text =
+    if text <> "" && String.length text <= 5 && String.for_all (fun c -> c >= '0' && c <= '9') text then int_of_string text
+    else error "invoke" "InvocationMalformed" "state-is-a-decimal-number"
+  in
+  match arguments with
+  | object_path :: rest ->
+      let bytes = read "invoke" ~maximum:Machine_data.max_object object_path in
+      let table, source_sha =
+        match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest bytes with
+        | Ok value -> value
+        | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-data-object"
+      in
+      Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+      (match rest with
+       | [ "--plan" ] -> { status = 0; stdout_bytes = Machine_data.plan_text table; stderr_bytes = "" }
+       | "--state" :: state :: "--instance" :: instance :: input ->
+           let state = number state and instance = hex_bytes "instance" instance in
+           let input =
+             match input with
+             | [] -> Machine_data.Nothing
+             | [ "--end" ] -> Machine_data.End
+             | [ "--symbol"; symbol ] -> Machine_data.Symbol_bytes (hex_bytes "symbol" symbol)
+             | _ -> error "invoke" "InvocationMalformed" "input-is-symbol-hex-or-end"
+           in
+           let reply = Machine_data.attempt table ~state ~instance ~input in
+           let hex = String.concat "" (List.init (String.length reply) (fun i -> Printf.sprintf "%02x" (Char.code reply.[i]))) in
+           { status = Char.code reply.[0];
+             stdout_bytes = hex ^ "\n" ^ Machine_data.describe_reply table reply ^ "\n";
+             stderr_bytes = "" }
+       | _ -> error "invoke" "InvocationMalformed" "provide-plan-or-state-and-instance")
+  | [] -> error "invoke" "InvocationMalformed" "provide-an-object"
+
+(* the profile a given object path names in its own header, when it is a readable object *)
+let object_profile path =
+  match classify path with
+  | Some Neutral_object -> (
+      match read "invoke" ~maximum:Machine_data.max_object path with
+      | bytes -> Machine_data.header_profile bytes
+      | exception _ -> None)
+  | _ -> None
+
 let run_invoke ~scry_path arguments =
   observed "invoke" arguments (fun () ->
       match arguments with
       | "machine-kernel-v1" :: _ -> run_invoke_machine arguments
+      | path :: _ :: _ when object_profile path = Some Machine_data.profile_id -> run_invoke_data arguments
       | _ -> run_invoke ~scry_path arguments)
 let run_engrave ~scry_path arguments = observed "engrave" arguments (fun () -> run_engrave ~scry_path arguments)
 let run_scribe ~scry_path arguments = observed "scribe" arguments (fun () -> run_scribe ~scry_path arguments)
