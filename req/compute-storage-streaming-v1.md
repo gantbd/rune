@@ -73,7 +73,7 @@ output, in Invoke and in the image.
 
 | # | Decision | Taken |
 | --- | --- | --- |
-| 1 | four bytes as one word | a read-only **view** over four u8 components (`fsm/rune-data-word-atoms-v1`) |
+| 1 | four bytes as one word | a read-only **view** over four u8 components (`fsm/rune-data-word-atoms-v1`). **Implemented (profile version 3):** the atom operand `(view C0 C1 C2 C3)`, four distinct u8 components read big endian (first component most significant, the product encoding order), only as an operand of a 32 bit atom and never a write target; Scry checks the components, Weave the types, the distinctness and the width; sealed in the object as operand tag 3 and in the plan as `view:C0,C1,C2,C3` |
 | 2 | two-result atoms | **composition atoms** (`add32`); no projection form until a need names one |
 | 3 | native lowerings | `add32`, `rotr32`, `shr32`, `xor` and the pointwise family, as **fixed finite entries**. The catalogue already declares them as families with a closed `(amounts ...)` or `(widths ...)` set, and a use of a family refuses today (`a family entry has no fixed widths`), so they become one entry per member, names strictly ascending (`rotr32-02`) |
 | 4 | the 4095 generated-form bound | **measure first**; raise only as a derived row |

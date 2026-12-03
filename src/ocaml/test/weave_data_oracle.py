@@ -51,6 +51,8 @@ def atom_ok(spec, target_ty, ex, label):
             if not o[1].isdigit() or int(o[1]) >= 2 ** w: return False
         elif o[0] == 'old':
             if comps.get(o[1]) != ('u', w): return False
+        elif o[0] == 'view':
+            if w != 32 or len(o[1]) != 4 or len(set(o[1])) != 4 or any(comps.get(v) != ('u', 8) for v in o[1]): return False
         elif o[0] == 'symbol':
             if W is None or 8 * W != w or label is None or label[0] == 'end': return False
         else: return False
@@ -187,7 +189,7 @@ def plan(spec):
             if ex[0] == 'lit': ws.append(f'{c}=lit:{value(ty, ex[1])}')
             elif ex[0] == 'old': ws.append(f'{c}=copy:{ex[1]}')
             elif ex[0] == 'atom':
-                ops = ';'.join('lit:' + o[1] if o[0] == 'lit' else 'copy:' + o[1] if o[0] == 'old' else 'symbol' for o in ex[2])
+                ops = ';'.join('lit:' + o[1] if o[0] == 'lit' else 'copy:' + o[1] if o[0] == 'old' else 'view:' + ','.join(o[1]) if o[0] == 'view' else 'symbol' for o in ex[2])
                 ws.append(f'{c}=atom:{ex[1]}({ops})')
             else: ws.append(f'{c}=symbol')
         lines.append(f'edge {i} {e["frm"]}->{e["to"]} {kind} intervals={ivs} writes={",".join(ws)}')
@@ -232,7 +234,7 @@ def step(spec, s, tuple_, inp):
     for c, ex in e['nexts']:
         ty = dict(comps)[c]
         if ex[0] == 'atom':
-            args = [int(o[1]) if o[0] == 'lit' else tuple_[idx[o[1]]] if o[0] == 'old' else inp for o in ex[2]]
+            args = [int(o[1]) if o[0] == 'lit' else tuple_[idx[o[1]]] if o[0] == 'old' else int.from_bytes(bytes(tuple_[idx[v]] for v in o[1]), 'big') if o[0] == 'view' else inp for o in ex[2]]
             nxt[idx[c]] = SEMANTICS[ex[1]](*args)
         else:
             nxt[idx[c]] = value(ty, ex[1]) if ex[0] == 'lit' else tuple_[idx[ex[1]]] if ex[0] == 'old' else inp

@@ -17,7 +17,7 @@
 module Sexp = Sexplib0.Sexp
 
 let profile_id = "machine-data-v1"
-let profile_version = 2   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1) *)
+let profile_version = 3   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1); 3: an atom operand may be a view of four u8 components (fsm/rune-data-word-atoms-v1) *)
 let payload_kind = "machine-data-table"
 
 (* the limits of this profile, derived and not borrowed from another profile (req/machine-data-profile-v1.md,
@@ -57,7 +57,7 @@ type cty = U of int | Enum of string array
 type comp = { cname : string; cty : cty }
 
 (* a value written to a component *)
-type operand = Op_lit of int64 | Op_copy of int | Op_symbol
+type operand = Op_lit of int64 | Op_copy of int | Op_symbol | Op_view of int array   (* a view: four u8 components read as one big endian u32, never written *)
 
 type source = Lit of int64 | Copy of int | Symbol | Atom of int * operand list   (* an index into the atoms of the table *)
 
@@ -255,7 +255,16 @@ let validate table =
                   | Op_symbol ->
                       (match table.symbol_width with
                        | Some sw when 8 * sw = width -> ()
-                       | _ -> refuse ord_atom (Printf.sprintf "AtomMismatch: the symbol is not a u%d operand of %s" width a.Atom_catalogue.atom)))
+                       | _ -> refuse ord_atom (Printf.sprintf "AtomMismatch: the symbol is not a u%d operand of %s" width a.Atom_catalogue.atom))
+                  | Op_view cs ->
+                      if width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view is a u32 operand and %s reads u%d here" a.Atom_catalogue.atom width);
+                      if Array.length cs <> 4 then refuse ord_atom "a view names four components";
+                      Array.iter
+                        (fun c ->
+                          if c < 0 || c >= ncomp then refuse ord_ir "a view names a component outside the table";
+                          if table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components")
+                        cs;
+                      if List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then refuse ord_atom "a view names four distinct components")
                 ops a.Atom_catalogue.in_widths)
         e.writes)
     table.edges;
@@ -513,7 +522,9 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
                                   | Sexp.Atom lit -> Op_lit (parse_u64 lit)
                                   | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c2 ] -> Op_copy (comp_index c2)
                                   | Sexp.List [ Sexp.Atom "symbol" ] -> Op_symbol
-                                  | _ -> refuse ord_ir "an atom operand is a literal, (old C) or (symbol)")
+                                  | Sexp.List [ Sexp.Atom "view"; Sexp.Atom c0; Sexp.Atom c1; Sexp.Atom c2; Sexp.Atom c3 ] ->
+                                      Op_view [| comp_index c0; comp_index c1; comp_index c2; comp_index c3 |]
+                                  | _ -> refuse ord_ir "an atom operand is a literal, (old C), (symbol) or (view C C C C)")
                                 operands
                             in
                             (* provisional index: the order of first use, rewritten below to the ascending order of the table *)
@@ -652,6 +663,7 @@ let scrut_text table = function
   | No_scrut -> "none" | Symbol_scrut -> "symbol" | Comp_scrut c -> "component:" ^ table.comps.(c).cname
 let operand_text table = function
   | Op_lit v -> Printf.sprintf "lit:%Lu" v | Op_copy c -> "copy:" ^ table.comps.(c).cname | Op_symbol -> "symbol"
+  | Op_view cs -> "view:" ^ String.concat "," (Array.to_list (Array.map (fun c -> table.comps.(c).cname) cs))
 let source_text table = function
   | Lit v -> Printf.sprintf "lit:%Lu" v | Copy c -> "copy:" ^ table.comps.(c).cname | Symbol -> "symbol"
   | Atom (ai, ops) ->
@@ -782,7 +794,8 @@ let encode_payload ?seal table =
                   match op with
                   | Op_lit v -> Weave_core.add_u8 b 0; put_value b ~bytes:(bytes_of_bits width) v
                   | Op_copy c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
-                  | Op_symbol -> Weave_core.add_u8 b 2)
+                  | Op_symbol -> Weave_core.add_u8 b 2
+                  | Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) cs)
                 ops table.atoms.(ai).Atom_catalogue.in_widths)
         e.writes)
     table.edges;
@@ -940,6 +953,7 @@ let decode_payload ~name payload =
                           | 0 -> Op_lit (value ~bytes:(bytes_of_bits width))
                           | 1 -> Op_copy (u16 ())
                           | 2 -> Op_symbol
+                          | 3 -> let c0 = u16 () in let c1 = u16 () in let c2 = u16 () in let c3 = u16 () in Op_view [| c0; c1; c2; c3 |]
                           | _ -> raise Malformed)
                         widths
                     in
@@ -1104,7 +1118,8 @@ let step table ~state ~(tuple : int64 array) ~input =
                      (function
                        | Op_lit v -> Int64.to_int v
                        | Op_copy c -> Int64.to_int tuple.(c)
-                       | Op_symbol -> (match input with Symbol_value v -> Int64.to_int v | _ -> failed := Some "the symbol is read on an edge that has none"; 0))
+                       | Op_symbol -> (match input with Symbol_value v -> Int64.to_int v | _ -> failed := Some "the symbol is read on an edge that has none"; 0)
+                       | Op_view cs -> Array.fold_left (fun acc c -> (acc lsl 8) lor Int64.to_int tuple.(c)) 0 cs)
                      ops
                  in
                  match Atom_catalogue.builtin table.atoms.(ai).Atom_catalogue.atom with

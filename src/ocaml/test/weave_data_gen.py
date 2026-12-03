@@ -108,10 +108,15 @@ def with_words(rng, spec):
     sp = copy.deepcopy(spec)
     used = {c for c, _ in sp['comps']}
     if {'wa', 'wb', 'wc'} & used: return sp
-    sp['comps'] = sp['comps'] + [('wa', ('u', 32)), ('wb', ('u', 32)), ('wc', ('u', 32))]
-    word = lambda: ('old', rng.choice(['wa', 'wb', 'wc'])) if rng.random() < .7 else ('lit', str(rng.choice([0, 1, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.randrange(1 << 32)])))
+    VB = ['vb0', 'vb1', 'vb2', 'vb3']
+    if set(VB) & used: return sp
+    sp['comps'] = sp['comps'] + [('wa', ('u', 32)), ('wb', ('u', 32)), ('wc', ('u', 32))] + [(v, ('u', 8)) for v in VB]
+    word = lambda: ('view', list(VB)) if rng.random() < .25 else ('old', rng.choice(['wa', 'wb', 'wc'])) if rng.random() < .7 else ('lit', str(rng.choice([0, 1, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.randrange(1 << 32)])))
     for e in sp['edges']:
         if rng.random() < .3: continue
+        taken = {c for c, _ in e['nexts']}
+        for v in VB:
+            if rng.random() < .25: e['nexts'].append((v, ('lit', str(rng.randrange(256)))))
         taken = {c for c, _ in e['nexts']}
         for target in ('wa', 'wb', 'wc'):
             if target in taken or rng.random() < .35: continue
@@ -127,7 +132,7 @@ def with_words(rng, spec):
 def with_fault(rng, spec):
     """one fault that Scry accepts and Weave must refuse; returns (spec, name) or (spec, None) when it does not apply"""
     sp = copy.deepcopy(spec); edges = sp['edges']; comps = sp['comps']
-    fault = rng.choice(['gap', 'overlap', 'two-edges-no-scrutinee', 'reading-literal-only', 'two-end-edges', 'wide-symbol', 'atom-write', 'literal-width', 'reading-end-only', 'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-unknown', 'compute-cycle', 'compute-cycle'])
+    fault = rng.choice(['gap', 'overlap', 'two-edges-no-scrutinee', 'reading-literal-only', 'two-end-edges', 'wide-symbol', 'atom-write', 'literal-width', 'reading-end-only', 'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-unknown', 'compute-cycle', 'compute-cycle', 'view-duplicate', 'view-wide', 'view-narrow'])
     scr = [e for e in edges if e['onvalue'] is not None]
     if fault == 'gap':
         if not scr: return spec, None
@@ -178,6 +183,13 @@ def with_fault(rng, spec):
         elif fault == 'atom-literal': ex = ('atom', 'and1', [('lit', '2'), ('lit', '1')])
         else: ex = ('atom', 'eq8', [('lit', '1'), ('lit', '2')])
         e['nexts'].append((t, ex))
+    elif fault in ('view-duplicate', 'view-wide', 'view-narrow'):
+        uses = [o for e in edges for _, ex in e['nexts'] if ex[0] == 'atom' for o in ex[2] if o[0] == 'view']
+        if not uses: return spec, None
+        o = pick(rng, uses)
+        if fault == 'view-duplicate': o[1][3] = o[1][0]
+        elif fault == 'view-wide': o[1][rng.randrange(4)] = 'wa'
+        else: o[1].pop()
     elif fault == 'compute-cycle':
         plain = [e for e in edges if e['onvalue'] is None and e.get('label') is None]
         if not plain: return spec, None

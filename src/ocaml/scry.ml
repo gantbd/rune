@@ -2267,8 +2267,10 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
         | Sexp.List [ Sexp.Atom "symbol" ] -> ignore (symbol_ok ())
         | Sexp.Atom l -> if not (is_dec l) then err at "%s: an atom operand is an integer literal (an enum value is a (next …) literal, not an operand)" where
         | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty at c3)
+        | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
+          List.iter (fun v -> ignore (comp_ty at v)) [ v0; v1; v2; v3 ]
         | Sexp.List (Sexp.Atom "atom" :: _) -> err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where
-        | _ -> err at "%s: an atom operand is a literal or (old COMPONENT)" where
+        | _ -> err at "%s: an atom operand is a literal, (old COMPONENT), (symbol) or (view COMPONENT COMPONENT COMPONENT COMPONENT)" where
       in
       List.iter
         (function

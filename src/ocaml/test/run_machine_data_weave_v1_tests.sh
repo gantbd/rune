@@ -50,7 +50,7 @@ def weave(ir, obj):
     if os.path.exists(obj): os.remove(obj)
     return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
 rng = random.Random(20261204)
-lawful = refused = scry_refused = stepped = word_machines = 0
+lawful = refused = scry_refused = stepped = word_machines = view_machines = 0
 full = quiet == '0' and not os.environ.get('MUTANT_SKIP')
 CASES = 900 if full else 450   # a mutant run, and a MUTANT_SKIP run (make test-fast), is half the corpus: the faults are caught by the structure of the cases
 for case in range(CASES):
@@ -69,6 +69,7 @@ for case in range(CASES):
     if why is None:
         lawful += 1
         if any(ex[0] == 'atom' and ('32' in ex[1]) for e in spec['edges'] for _, ex in e['nexts']): word_machines += 1
+        if any(o[0] == 'view' for e in spec['edges'] for _, ex in e['nexts'] if ex[0] == 'atom' for o in ex[2]): view_machines += 1
         want = o.plan(spec)
         if a.stdout != want: note(f'case {case}: the plan differs\n--- oracle\n{want}--- weave\n{a.stdout}'); continue
         obj = os.path.join(work, 'm.rune.obj')
@@ -107,7 +108,8 @@ for case in range(CASES):
         obj = os.path.join(work, 'r.rune.obj')
         if weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'case {case} fault {fault}: rune weave produced an object for a refused machine')
 if word_machines < (30 if full else 15): note(f'too few machines use the 32 bit word atoms: {word_machines}')
-log(f'  {word_machines} of them use 32 bit word atoms; {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
+if view_machines < (10 if full else 5): note(f'too few machines read a view: {view_machines}')
+log(f'  {word_machines} of them use 32 bit word atoms, {view_machines} read a view of four bytes; {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
 if lawful < (300 if full else 150) or refused < (100 if full else 50): note(f'too few cases: {lawful} lawful, {refused} refused')
 
 # the profile digest the Weave binds is the digest of the profile FSM it implements
@@ -280,6 +282,11 @@ mutant "the run bound forgets the chain after the last symbol" '((table.stream_m
 mutant "the run bound ignores the stream bound" '((table.stream_max + 1) * (l + 1)) + l)' '(l + 1) + l)'
 mutant "a state chain ignores the chain after its successor" 'max m (1 + chain.(t))' 'max m chain.(t)'
 mutant "the inspector does not compare the run bound" '|| c.c_steps_per_symbol <> steps || c.c_run_bound <> run then' '|| (ignore (steps, run); false) then'
+mutant "a view reads its bytes least significant first" 'Array.fold_left (fun acc c -> (acc lsl 8) lor Int64.to_int tuple.(c)) 0 cs)' 'Array.fold_right (fun c acc -> (acc lsl 8) lor Int64.to_int tuple.(c)) cs 0)'
+mutant "a view over a component that is not u8 is admitted" 'if table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components"' 'if false && table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components"'
+mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then' 'if false && List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then'
+mutant "a view is admitted where the atom reads fewer than 32 bits" 'if width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view' 'if false && width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view'
+mutant "the object forgets the order of a view" 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) cs)' 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) (let r = Array.copy cs in Array.sort compare r; r))'
 mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-weave-v1" || { echo "FAIL machine-data-weave-v1: $failures"; exit 1; }

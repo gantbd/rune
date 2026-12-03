@@ -6,6 +6,7 @@ def render_expr(ex):
     if ex[0] == 'lit': return ex[1]
     if ex[0] == 'old': return f'(old {ex[1]})'
     if ex[0] == 'symbol': return '(symbol)'
+    if ex[0] == 'view': return '(view ' + ' '.join(ex[1]) + ')'
     if ex[0] == 'atom': return '(atom ' + ex[1] + ''.join(' ' + render_expr(o) for o in ex[2]) + ')'
     return '(frob 1)'                                         # ('other',)
 

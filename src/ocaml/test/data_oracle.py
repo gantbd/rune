@@ -49,6 +49,8 @@ def violations(spec):
                 if not is_dec(o[1]): out.add('operand-literal')
             elif o[0] == 'old':
                 if ty_of(o[1]) is None: out.add('undeclared')
+            elif o[0] == 'view':
+                if len(o[1]) != 4 or any(ty_of(v) is None for v in o[1]): out.add('undeclared')
             elif o[0] == 'atom': out.add('atom-nested')
             else: out.add('operand-form')
         for c, ex in e['nexts']:
@@ -112,7 +114,7 @@ FRAGMENTS = {
     'edge-two-scrut': 'are two scrutinees', 'scrut-mix': 'is scrutinised by both the input symbol and a component',
     'label-mixed': 'with and without an input label', 'any-overlap': 'beside another symbol edge', 'atom-nested': 'an atom is not nested', 'atom-noop': 'has no operand',
     'atom-name': 'an atom name is a plain identifier', 'operand-literal': 'an atom operand is an integer literal',
-    'operand-form': 'an atom operand is a literal or (old COMPONENT)', 'next-form': 'the value of (next',
+    'operand-form': 'an atom operand is a literal, (old COMPONENT)', 'next-form': 'the value of (next',
     'set-empty': 'takes at least one plain value', 'scrut-range': 'is outside the range of the component',
     'set-dup': 'repeats a value', 'range-range': ') is outside the range of component', 'range-order': 'lower bound above its upper bound',
     'range-enum': 'an enum has no order', 'scrut-form': 'the scrutinee is (on-value COMPONENT (set',
