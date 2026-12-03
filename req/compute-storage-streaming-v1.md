@@ -68,3 +68,18 @@ output, in Invoke and in the image.
 - The chunk bound and `emit_bound` values: derive them from the milestone-2 corpus as `rune-scry-limits-v3` did; do not guess.
 - Whether a view of four bytes as one word is a source form, a catalogue coordinate map, or an atom.
 - Whether `ComputeCycle` should also be reported by Scry (an earlier phase) or only by Weave.
+
+## 6. Decisions taken (2026-12-03)
+
+| # | Decision | Taken |
+| --- | --- | --- |
+| 1 | four bytes as one word | a read-only **view** over four u8 components (`fsm/rune-data-word-atoms-v1`) |
+| 2 | two-result atoms | **composition atoms** (`add32`); no projection form until a need names one |
+| 3 | native lowerings | `add32`, `rotr32`, `shr32`, `xor` and the pointwise family, as **fixed finite entries**. The catalogue already declares them as families with a closed `(amounts ...)` or `(widths ...)` set, and a use of a family refuses today (`a family entry has no fixed widths`), so they become one entry per member, names strictly ascending (`rotr32-02`) |
+| 4 | the 4095 generated-form bound | **measure first**; raise only as a derived row |
+| 5 | arrays | power-of-two length with a full-width index |
+| 6 | stream | stateless chunks; the instance on stdin; chunk and emit bounds derived from the Scribe corpus |
+| 7 | `ComputeCycle` | **Weave** only |
+| 8 | steps per symbol | **per state**: every `state` line of the plan carries `chain=N`, the longest chain of compute edges that starts there; the certificate keeps the maximum (implemented) |
+| 9 | dearest-chain cost | not sealed until a runner enforces a budget |
+| 10 | profile versioning | the id stays `machine-data-v1`, the header version is 2 |

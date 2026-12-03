@@ -1,0 +1,342 @@
+(machine RuneDataWordAtomsV1
+  (rosetta
+    (intent "give machine-data the word layer an unrolled SHA-256 needs: a 32 bit word as a read-only view of four bytes, and the 32 bit atoms as fixed finite entries of the catalogue, each grounded by composition or by its coordinate map and bound to a straight-line aarch64 lowering")
+    (values exact-identity fail-closed honest-capability independent-evidence holofractal-preservation)
+    (outcomes "a word is a view and never a copy; an atom is a fixed finite function with its own digest, cost and receipt; a family is a generator of fixed entries and never a use; add32 is derived by composition and rotate, shift and pointwise entries by their index maps; every entry an unrolled SHA-256 uses is observable or better on vm and on aarch64")
+    (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+    (what "the body that types words and instantiates, grounds and lowers the 32 bit atoms")
+    (when "before an unrolled SHA-256 is written, after the run bound is sealed")
+    (where "the catalogue and its receipts, beside RuneAtomEquivalenceV1 and RuneAtomNativeLoweringV1")
+    (why "SHA-256 needs add, rotate, shift and exclusive or on 32 bit words and none has a receipt, and the catalogue declares rotr32, shr32, xor and the other pointwise entries as families, which a use refuses (a family entry has no fixed widths). Rune never decides a table it cannot enumerate: a larger entry is grounded by theorem and checked by index map")
+    (how "type the view; instantiate the families; derive the compositions; check the coordinate maps; bind the lowerings; settle")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. It changes the catalogue and its receipts (new entry digests) and the Weave use rules for views; it does not change the step law. See req/compute-storage-streaming-v1.md and fsm/rune-lowering-catalogue-v1.config.rune")
+    (examples "a word w3 is the view of b12 b13 b14 b15; (atom add32 w3 w4) is one write of a u32 component; (atom rotr32-07 w9) rotates by seven; (atom rotr32-08 w9) refuses UnknownAtom because 8 is not a SHA-256 amount; (atom xor32 a b) is thirty-two pointwise exclusive ors"))
+  (initial word-need-named)
+
+  (state word-need-named
+    (rosetta
+      (intent "hold the words a bounded algorithm needs: a 32 bit word that is four bytes of a stream, and add, rotate right, shift right, exclusive or, and, or and not on 32 bit words")
+      (values exact-input)
+      (outcomes "hold the words a bounded algorithm needs: a 32 bit word that is four bytes of a stream, and add, rotate right, shift right, exclusive or, and, or and not on 32 bit words")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold the words a bounded algorithm needs: a 32 bit word that is four bytes of a stream, and add, rotate right, shift right, exclusive or, and, or and not on 32 bit words")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "word-need-named")))
+
+  (state view-typed
+    (rosetta
+      (intent "hold a word as a read-only view over four u8 components, in the order of the product encoding, with no copy and no atom")
+      (values exact-input)
+      (outcomes "hold a word as a read-only view over four u8 components, in the order of the product encoding, with no copy and no atom")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a word as a read-only view over four u8 components, in the order of the product encoding, with no copy and no atom")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "view-typed")))
+
+  (state family-instantiated
+    (rosetta
+      (intent "hold each family entry of the catalogue made into fixed entries, one finite function each, named by a width or an amount from a closed set")
+      (values exact-input)
+      (outcomes "hold each family entry of the catalogue made into fixed entries, one finite function each, named by a width or an amount from a closed set")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold each family entry of the catalogue made into fixed entries, one finite function each, named by a width or an amount from a closed set")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "family-instantiated")))
+
+  (state compositions-derived
+    (rosetta
+      (intent "hold each composition entry grounded by the free-composition theorem over generators that already have receipts")
+      (values exact-input)
+      (outcomes "hold each composition entry grounded by the free-composition theorem over generators that already have receipts")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold each composition entry grounded by the free-composition theorem over generators that already have receipts")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "compositions-derived")))
+
+  (state coordinate-maps-checked
+    (rosetta
+      (intent "hold each rotate, shift and pointwise entry grounded by its index map, checked coordinate by coordinate against the schema, with the amount set closed")
+      (values exact-input)
+      (outcomes "hold each rotate, shift and pointwise entry grounded by its index map, checked coordinate by coordinate against the schema, with the amount set closed")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold each rotate, shift and pointwise entry grounded by its index map, checked coordinate by coordinate against the schema, with the amount set closed")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "coordinate-maps-checked")))
+
+  (state lowerings-bound
+    (rosetta
+      (intent "hold each fixed entry bound to a straight-line aarch64 lowering proved by the existing four-form decoder and its own receipt")
+      (values exact-input)
+      (outcomes "hold each fixed entry bound to a straight-line aarch64 lowering proved by the existing four-form decoder and its own receipt")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold each fixed entry bound to a straight-line aarch64 lowering proved by the existing four-form decoder and its own receipt")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "lowerings-bound")))
+
+  (state words-settled
+    (rosetta
+      (intent "settle the word layer: every entry used by an unrolled SHA-256 has a receipt at observable or better on vm and on aarch64")
+      (values exact-input)
+      (outcomes "settle the word layer: every entry used by an unrolled SHA-256 has a receipt at observable or better on vm and on aarch64")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "settle the word layer: every entry used by an unrolled SHA-256 has a receipt at observable or better on vm and on aarch64")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "words-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from word-need-named)
+    (to view-typed)
+
+    (rosetta
+      (intent "type the view")
+      (values exact-identity fail-closed)
+      (outcomes "type the view")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "type the view")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "word-need-named to view-typed"))
+    (precondition "a view of width 32 names four consecutive u8 components of one product; the product encoding is the concatenation of its components, most significant bit first, so the view is the identity on the bits of those components and its value is their big endian reading; a view is read only, it may be an operand of an atom or of a copy, and no edge can write through it (absence is the enforcement, as for a refinement view)"))
+
+  (edge
+    (from view-typed)
+    (to family-instantiated)
+
+    (rosetta
+      (intent "instantiate the families")
+      (values exact-identity fail-closed)
+      (outcomes "instantiate the families")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "instantiate the families")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "view-typed to family-instantiated"))
+    (precondition "a use names a fixed entry and never a family: a family entry (a width list or an amount list) is replaced by one entry per member, with names strictly ascending (a two digit amount, so rotr32-02 precedes rotr32-11), each with its own entry digest, cost and receipt; the member set is the closed set the family declared, so a rotate by an amount outside it refuses UnknownAtom; the entries are written by a generator in the catalogue source and read after Scry expands it"))
+
+  (edge
+    (from family-instantiated)
+    (to compositions-derived)
+
+    (rosetta
+      (intent "derive the compositions")
+      (values exact-identity fail-closed)
+      (outcomes "derive the compositions")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "derive the compositions")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "family-instantiated to compositions-derived"))
+    (precondition "add32 is the ripple composition of two add16c stages, low half first, the final carry dropped; its receipt grounds DERIVED by the free-composition theorem and the receipt of add16c, an exhaustive table of 2 to the 64 rows being refused by the offline budget of 2 to the 33; the composition is also run on a corpus of rows that includes every carry boundary, as evidence beside the derivation and not instead of it"))
+
+  (edge
+    (from compositions-derived)
+    (to coordinate-maps-checked)
+
+    (rosetta
+      (intent "check the coordinate maps")
+      (values exact-identity fail-closed)
+      (outcomes "check the coordinate maps")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "check the coordinate maps")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "compositions-derived to coordinate-maps-checked"))
+    (precondition "the index map of rotr32 and shr32 is checked coordinate by coordinate for every member amount against the schema by two independent expanders (a 32 entry map each); a pointwise entry over 32 coordinates is the product of 32 copies of its generator and is checked as that product; each of these grounds DERIVED or AXIOM through a registered theorem, and an entry with neither a receipt nor a theorem is QUANTUM and refused"))
+
+  (edge
+    (from coordinate-maps-checked)
+    (to lowerings-bound)
+
+    (rosetta
+      (intent "bind the lowerings")
+      (values exact-identity fail-closed)
+      (outcomes "bind the lowerings")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "bind the lowerings")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "coordinate-maps-checked to lowerings-bound"))
+    (precondition "each fixed entry has a straight-line sequence in the closed encoder (add, ror, lsr, eor, and, orr, mvn on 32 bit registers), at most the length bound of the straight-line proof, with a register contract; the image of the entry is run on a row corpus against the schema and a fault in the sequence, the encoder or the harness is seen"))
+
+  (edge
+    (from lowerings-bound)
+    (to words-settled)
+
+    (rosetta
+      (intent "settle the word layer")
+      (values exact-identity fail-closed)
+      (outcomes "settle the word layer")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "settle the word layer")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "lowerings-bound to words-settled"))
+    (precondition "the phase of every entry an unrolled SHA-256 uses is the meet over its grounds, recomputed, and at least observable on vm and on aarch64; the object that uses them is then engravable and its replies equal Invoke; a stale receipt makes the entry refuse again"))
+
+  (edge
+    (from word-need-named)
+    (to held)
+
+    (rosetta
+      (intent "hold a need the layer cannot meet")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a need the layer cannot meet")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the algorithm needs a word operation that is not a closed catalogue entry, or a width above 64"))
+
+  (edge
+    (from view-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold a view that is not four adjacent bytes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a view that is not four adjacent bytes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the view names components that are not consecutive u8 components of one product, or it is written through"))
+
+  (edge
+    (from family-instantiated)
+    (to held)
+
+    (rosetta
+      (intent "hold a family that is not instantiated")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a family that is not instantiated")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a use names a family entry, or an amount or width outside the closed set, or the generated names are not strictly ascending"))
+
+  (edge
+    (from compositions-derived)
+    (to held)
+
+    (rosetta
+      (intent "hold a composition without its ground")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a composition without its ground")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a composition names a generator without a valid receipt, or its stages are not in the declared order"))
+
+  (edge
+    (from coordinate-maps-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold a map that differs from its schema")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a map that differs from its schema")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a coordinate of a rotate, shift or pointwise entry differs from the schema in either expander, or the two disagree"))
+
+  (edge
+    (from lowerings-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a lowering that is not straight-line or differs from the schema")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the word layer of the machine-data Weave and the lowering catalogue, Level 3")
+      (what "hold a lowering that is not straight-line or differs from the schema")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a sequence leaves the four admitted forms, reads before it writes, or its image differs from the schema on any row")))

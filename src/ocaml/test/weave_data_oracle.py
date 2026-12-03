@@ -92,8 +92,8 @@ def compute_graph(spec):
         if scrutinee(spec, e['frm']) != ('symbol',): g[e['frm']].append(e['to'])
     return g
 
-def longest_chain(spec):
-    """None when the compute graph has a cycle, else its longest path in edges (a depth first search with memo, independent of Weave's order)"""
+def chains(spec):
+    """None when the compute graph has a cycle, else {state: the longest path in edges that starts there} (a depth first search with memo, independent of Weave's order)"""
     g = compute_graph(spec); memo = {}; on_path = set()
     def go(s):
         if s in memo: return memo[s]
@@ -102,8 +102,12 @@ def longest_chain(spec):
         best = max([1 + go(t) for t in g[s]] + [0])
         on_path.discard(s); memo[s] = best
         return best
-    try: return max(go(s) for s in spec['states'])
+    try: return {s: go(s) for s in spec['states']}
     except RecursionError: return None
+
+def longest_chain(spec):
+    c = chains(spec)
+    return None if c is None else max(c.values())
 
 def run_bounds(spec):
     """(steps_per_symbol, run_bound) as the design fsm/rune-data-run-bound-v1 states them; None when there is a compute cycle"""
@@ -165,7 +169,7 @@ def plan(spec):
     for i, s in enumerate(spec['states']):
         sc = scrutinee(spec, s)
         scs = 'none' if sc == ('none',) else 'symbol' if sc == ('symbol',) else 'component:' + sc[1]
-        lines.append(f'state {i} {s}{" initial" if i == 0 else ""} scrutinee={scs}')
+        lines.append(f'state {i} {s}{" initial" if i == 0 else ""} scrutinee={scs} chain={chains(spec)[s]}')
     idx = {n: i for i, (n, _) in enumerate(comps)}
     for i, e in enumerate(spec['edges']):
         iv = edge_intervals(spec, e)

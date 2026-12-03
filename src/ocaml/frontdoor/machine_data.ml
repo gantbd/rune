@@ -171,27 +171,28 @@ let check_tiling ~what ~top edges_intervals =
 (* An edge is consuming when its state reads the input symbol or the end, compute otherwise. The compute edges must be acyclic: a cycle
    of them is an unbounded computation inside one symbol. Kahn's order over the compute edges ranks the states, and the longest chain
    of compute edges follows by one pass. Ok (longest chain) or Error of the number of states a cycle keeps out of the order. *)
-let longest_compute_chain table =
+let chains table =
   let n = Array.length table.states in
   let compute e = table.scruts.(e.src) <> Symbol_scrut in
   let indeg = Array.make n 0 and out = Array.make n [] in
   Array.iter (fun e -> if compute e then (indeg.(e.dst) <- indeg.(e.dst) + 1; out.(e.src) <- e.dst :: out.(e.src))) table.edges;
-  let depth = Array.make n 0 in
-  let queue = Queue.create () in
+  let queue = Queue.create () and order = ref [] in
   Array.iteri (fun s d -> if d = 0 then Queue.add s queue) indeg;
-  let seen = ref 0 and longest = ref 0 in
   while not (Queue.is_empty queue) do
     let s = Queue.pop queue in
-    incr seen;
-    longest := max !longest depth.(s);
-    List.iter
-      (fun t ->
-        depth.(t) <- max depth.(t) (depth.(s) + 1);
-        indeg.(t) <- indeg.(t) - 1;
-        if indeg.(t) = 0 then Queue.add t queue)
-      out.(s)
+    order := s :: !order;
+    List.iter (fun t -> indeg.(t) <- indeg.(t) - 1; if indeg.(t) = 0 then Queue.add t queue) out.(s)
   done;
-  if !seen = n then Ok !longest else Error (n - !seen)
+  if List.length !order <> n then Error (n - List.length !order)
+  else begin
+    (* !order is the reverse topological order, so every successor of a state is settled before it *)
+    let chain = Array.make n 0 in
+    List.iter (fun s -> chain.(s) <- List.fold_left (fun m t -> max m (1 + chain.(t))) 0 out.(s)) !order;
+    Ok chain
+  end
+
+let longest_compute_chain table =
+  match chains table with Error k -> Error k | Ok c -> Ok (Array.fold_left max 0 c)
 
 (* the most steps between two symbols (the compute chain and the consuming step that ends it) and the most steps of a whole run: the
    symbols of the longest stream and the end each follow a chain, and a chain may follow the last. Without input there is only the chain. *)
@@ -678,8 +679,11 @@ let plan_text table =
   (match table.binding with
    | Some (c, r, bi) -> Buffer.add_string b (Printf.sprintf "binding catalogue=%s receipts=%s builtins=%s\n" c r bi)
    | None -> ());
+  let chain = match chains table with Ok c -> c | Error _ -> Array.make (Array.length table.states) 0 in
   Array.iteri
-    (fun i s -> Buffer.add_string b (Printf.sprintf "state %d %s%s scrutinee=%s\n" i s (if i = table.initial then " initial" else "") (scrut_text table table.scruts.(i))))
+    (fun i s ->
+      Buffer.add_string b
+        (Printf.sprintf "state %d %s%s scrutinee=%s chain=%d\n" i s (if i = table.initial then " initial" else "") (scrut_text table table.scruts.(i)) chain.(i)))
     table.states;
   Array.iteri
     (fun i e ->

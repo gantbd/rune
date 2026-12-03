@@ -208,6 +208,9 @@ else:
     # the longest chain of edges that read nothing is 3 (s1 to s2 to s3 to s0), so 4 steps per symbol, and 9 symbols and ends each follow a chain, one chain follows the last
     if 'steps_per_symbol=4 run_bound=39' not in shown: note('the run bound of the reading loop: ' + shown.splitlines()[1])
     if shown != o.plan(reads): note('the run-bound plan differs from the independent plan')
+    # each control state names the longest chain of compute edges that starts there (a reading state starts none)
+    for want in ('state 0 s0 initial scrutinee=symbol chain=0', 'state 1 s1 scrutinee=none chain=3', 'state 2 s2 scrutinee=none chain=2', 'state 3 s3 scrutinee=none chain=1'):
+        if want not in shown: note(f'the plan lacks {want!r}')
 for label, spec in (('a self loop that reads nothing', dict(input=None, comps=[('a', ('u', 2))], states=['s0'], edges=[plain('s0', 's0')])),
                     ('two states that cycle without reading', dict(input=None, comps=[('a', ('u', 2))], states=['s0', 's1'], edges=[plain('s0', 's1'), plain('s1', 's0')])),
                     ('a cycle of compute edges beside a reading state', dict(input=1, comps=[('a', ('u', 2))], states=['s0', 's1', 's2'],
@@ -272,6 +275,7 @@ mutant "a state that reads is counted as a compute state" 'let compute e = table
 mutant "steps per symbol omits the consuming step" '| Some _ -> Ok (l + 1, ' '| Some _ -> Ok (l, '
 mutant "the run bound forgets the chain after the last symbol" '((table.stream_max + 1) * (l + 1)) + l)' '((table.stream_max + 1) * (l + 1)))'
 mutant "the run bound ignores the stream bound" '((table.stream_max + 1) * (l + 1)) + l)' '(l + 1) + l)'
+mutant "a state chain ignores the chain after its successor" 'max m (1 + chain.(t))' 'max m chain.(t)'
 mutant "the inspector does not compare the run bound" '|| c.c_steps_per_symbol <> steps || c.c_run_bound <> run then' '|| (ignore (steps, run); false) then'
 mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
 run_mutants
