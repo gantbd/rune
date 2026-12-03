@@ -51,7 +51,8 @@ def weave(ir, obj):
     return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
 rng = random.Random(20261204)
 lawful = refused = scry_refused = stepped = 0
-CASES = 900 if quiet == '0' else 450   # a mutant run is half the corpus: the faults are caught by the structure of the cases
+full = quiet == '0' and not os.environ.get('MUTANT_SKIP')
+CASES = 900 if full else 450   # a mutant run, and a MUTANT_SKIP run (make test-fast), is half the corpus: the faults are caught by the structure of the cases
 for case in range(CASES):
     small = case % 3 != 0
     spec = g.lawful(rng, small=small)
@@ -104,7 +105,7 @@ for case in range(CASES):
         obj = os.path.join(work, 'r.rune.obj')
         if weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'case {case} fault {fault}: rune weave produced an object for a refused machine')
 log(f'  {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
-if lawful < (300 if quiet == '0' else 150) or refused < (100 if quiet == '0' else 50): note(f'too few cases: {lawful} lawful, {refused} refused')
+if lawful < (300 if full else 150) or refused < (100 if full else 50): note(f'too few cases: {lawful} lawful, {refused} refused')
 
 # the profile digest the Weave binds is the digest of the profile FSM it implements
 import re, hashlib
