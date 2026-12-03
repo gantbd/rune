@@ -11,13 +11,11 @@ root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
 tool="$ocaml/_build/default/frontdoor/machine_data_oracle.exe"
-mod="$ocaml/frontdoor/machine_data.ml"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/md.orig"
-restore() { cp "$tmp/md.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }   # a mutant child builds only in its own clone
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
@@ -32,6 +30,7 @@ log = (lambda m: None) if quiet == '1' else print
 bad = 0
 def note(m):
     global bad; bad += 1; print('  ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
 def scry(spec, tag='m'):
     src = os.path.join(work, tag + '.rune'); ir = src + '.ir'
     open(src, 'w').write(f.source(spec))
@@ -219,34 +218,9 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-if suite 0; then echo "  PASS machine-data-v1 Weave: the independent plan, the denotation step, the inspector, the canonical instance and the refusals agree"; else fail "the machine-data-v1 Weave suite"; fi
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe"; modrel=src/ocaml/frontdoor/machine_data.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS machine-data-v1 Weave: the independent plan, the denotation step, the inspector, the canonical instance and the refusals agree"; else fail "the machine-data-v1 Weave suite"; fi; fi
 
-mutant() { # DESCRIPTION OLD NEW
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, old, new = sys.argv[1:]
-s = open(p).read()
-assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-open(p, 'w').write(s.replace(old, new, 1))
-PY
-  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
-mutant2() { # DESCRIPTION OLD1 NEW1 OLD2 NEW2: a check that is made twice is removed in both places
-  python3 - "$mod" "$2" "$3" "$4" "$5" <<'PY'
-import sys
-p, o1, n1, o2, n2 = sys.argv[1:]
-s = open(p).read()
-for old, new in ((o1, n1), (o2, n2)):
-    assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-    s = s.replace(old, new, 1)
-open(p, 'w').write(s)
-PY
-  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
 mutant "a gap in a tiling is accepted" 'else if ucmp lo e > 0 then refuse ord_ir (what ^ Printf.sprintf ": the edges leave a gap at %Lu" e)' 'else if false && ucmp lo e > 0 then refuse ord_ir (what ^ Printf.sprintf ": the edges leave a gap at %Lu" e)'
 mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then refuse ord_ir (what ^ ": two edges overlap")' 'if false && ucmp lo e < 0 then refuse ord_ir (what ^ ": two edges overlap")'
 mutant "an uncovered tail is accepted" '| Some e -> refuse ord_ir (what ^ Printf.sprintf ": the edges do not cover the range (the value %Lu is uncovered)" e))' '| Some _ -> ())'
@@ -271,5 +245,5 @@ mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_
 mutant "the inspector does not compare the atoms with the catalogue" 'if rs = Array.to_list table.atoms then Ok () else Error ord_atom' '(ignore rs; Ok ())'
 mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c)' '| Op_copy c -> Int64.to_int next.(c)'
 mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
-build
+run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-weave-v1" || { echo "FAIL machine-data-weave-v1: $failures"; exit 1; }

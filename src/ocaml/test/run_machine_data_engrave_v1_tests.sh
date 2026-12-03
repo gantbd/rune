@@ -11,13 +11,11 @@ here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
-mod="$ocaml/frontdoor/native_data_image.ml"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/md.orig"
-restore() { cp "$tmp/md.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }   # a mutant child builds only in its own clone
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
@@ -32,6 +30,7 @@ log = (lambda m: None) if quiet == '1' else print
 bad = 0
 def note(m):
     global bad; bad += 1; print('  ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
 def scry(spec, tag='m'):
     src = os.path.join(work, tag + '.rune'); ir = src + '.ir'
     open(src, 'w').write(f.source(spec))
@@ -135,20 +134,9 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-if suite 0; then echo "  PASS machine-data-v1 Engrave: the image answers what Invoke answers, byte for byte and class for class"; else fail "the machine-data-v1 Engrave suite"; fi
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe"; modrel=src/ocaml/frontdoor/native_data_image.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS machine-data-v1 Engrave: the image answers what Invoke answers, byte for byte and class for class"; else fail "the machine-data-v1 Engrave suite"; fi; fi
 
-mutant() { # DESCRIPTION OLD NEW
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, old, new = sys.argv[1:]
-s = open(p).read()
-assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-open(p, 'w').write(s.replace(old, new, 1))
-PY
-  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
 mutant "a set padding bit is accepted" 'w (A.and_ ~rd:14 ~rn:14 ~rm:11); emit (A.Cbnz (14, "malformed"));' 'w (A.and_ ~rd:14 ~rn:14 ~rm:11); emit (A.Cbnz (14, "pad_ok"));'
 mutant "a value above its largest is accepted" 'w (A.cmp_reg ~rn:15 ~rm:14); emit (A.Bcond (A.hi, "malformed"));' 'w (A.cmp_reg ~rn:15 ~rm:15); emit (A.Bcond (A.hi, "malformed"));'
 mutant "a state at the count is accepted" 'ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hs, "malformed"));' 'ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hi, "malformed"));'
@@ -163,5 +151,5 @@ mutant "the upper bound of an interval is exclusive" 'w (A.cmp_reg ~rn:8 ~rm:16)
 mutant "the largest value of a component is not carried" 'u64 (M.max_value c.M.cty); pad 8)' 'ignore c; u64 (-1L); pad 8)'
 mutant "the end flag of an edge is not carried" 'u16 (if e.M.is_end then 1 else 0);' 'u16 0;'
 mutant "the destination is not replied" 'w (A.ldrh_off ~rt:4 ~rn:1 ~imm:2); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8);' 'w (A.ldrh_off ~rt:4 ~rn:1 ~imm:0); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8);'
-build
+run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }

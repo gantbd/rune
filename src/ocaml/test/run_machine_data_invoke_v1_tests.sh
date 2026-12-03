@@ -9,13 +9,11 @@ here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
-mod="$ocaml/frontdoor/machine_data.ml"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/md.orig"
-restore() { cp "$tmp/md.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }   # a mutant child builds only in its own clone
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
@@ -30,6 +28,7 @@ log = (lambda m: None) if quiet == '1' else print
 bad = 0
 def note(m):
     global bad; bad += 1; print('  ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
 def scry(spec, tag='m'):
     src = os.path.join(work, tag + '.rune'); ir = src + '.ir'
     open(src, 'w').write(f.source(spec))
@@ -127,20 +126,9 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-if suite 0; then echo "  PASS machine-data-v1 Invoke: header dispatch, the reply bytes and their classes equal the independent denotation"; else fail "the machine-data-v1 Invoke suite"; fi
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe"; modrel=src/ocaml/frontdoor/machine_data.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS machine-data-v1 Invoke: header dispatch, the reply bytes and their classes equal the independent denotation"; else fail "the machine-data-v1 Invoke suite"; fi; fi
 
-mutant() { # DESCRIPTION OLD NEW
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, old, new = sys.argv[1:]
-s = open(p).read()
-assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-open(p, 'w').write(s.replace(old, new, 1))
-PY
-  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
 mutant "an input is accepted by a state that does not read" '| (Symbol_bytes _ | End), false -> "\002\001"' '| (Symbol_bytes _ | End), false when false -> "\002\001"'
 mutant "a symbol of the wrong width is accepted" 'Some w when String.length bytes = w ->' 'Some w when String.length bytes >= 0 && w >= 0 ->'
 mutant "a symbol is read little endian" 'v := Int64.logor (Int64.shift_left !v 8) (Int64.of_int (Char.code c))) bytes;' 'v := Int64.logor !v (Int64.shift_left (Int64.of_int (Char.code c)) (8 * (String.length bytes - 1 - (Int64.to_int !v land 0)))) ) bytes;'
@@ -148,5 +136,5 @@ mutant "a missing symbol is a refusal" '| Nothing, true -> "\002\000\006\000\000
 mutant "the class of no transition is wrong" '| No_edge -> "\001\000"' '| No_edge -> "\001\001"'
 mutant "the next instance is not packed" '| Advanced { edge; dest; tuple } -> reply_advanced ~edge ~dest (pack table tuple)' '| Advanced { edge; dest; tuple } -> ignore tuple; reply_advanced ~edge ~dest instance'
 mutant "a state outside the table is stepped" 'if state < 0 || state >= Array.length table.states then malformed' 'if state < 0 then malformed'
-build
+run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-invoke-v1" || { echo "FAIL machine-data-invoke-v1: $failures"; exit 1; }

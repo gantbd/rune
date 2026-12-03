@@ -13,11 +13,10 @@ scry="$ocaml/_build/default/scry.exe"
 mod="$ocaml/scry.ml"
 facade="$ocaml/frontdoor/composition_core.ml"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/scry.ml.orig"; cp "$facade" "$tmp/facade.ml.orig"
-restore() { cp "$tmp/scry.ml.orig" "$mod"; cp "$tmp/facade.ml.orig" "$facade"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./scry.exe ./frontdoor/rune.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
@@ -32,6 +31,7 @@ SOURCE, IR, STRING, ATOM, LISTS, ATOMS, DEPTH = 8_388_608, 16_777_216, 524_288, 
 bad = 0
 def note(m):
     global bad; bad += 1; print('  ' + m, file=sys.stderr)
+    if __import__('os').environ.get('MUTANT_CHILD'): sys.exit(1)   # a mutant run ends at the first difference
 def run(text, name='t.rune'):
     path = os.path.join(work, name)
     with open(path, 'w') as f: f.write(text)
@@ -102,21 +102,9 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-if suite full; then echo "  PASS limits v3: every limit accepts itself and refuses itself plus one; a machine of exactly 8 MiB is accepted within reason; the IR cap refuses an expansion past it"; else fail "the limits suite"; fi
+. "$here/mutant_lib.sh"; mut_targets="./scry.exe ./frontdoor/rune.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite full; then echo "  PASS limits v3: every limit accepts itself and refuses itself plus one; a machine of exactly 8 MiB is accepted within reason; the IR cap refuses an expansion past it"; else fail "the limits suite"; fi; fi
 
-mutant() { # DESCRIPTION OLD NEW MODE [FILE]
-  target=${5:-$mod}
-  python3 - "$target" "$2" "$3" <<'PY'
-import sys
-p, old, new = sys.argv[1:]
-s = open(p).read()
-assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-open(p, 'w').write(s.replace(old, new, 1))
-PY
-  if build; then if suite "$4" >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
 mutant "the source cap is one low" 'let limit_source = 8_388_608' 'let limit_source = 8_388_607' edges
 mutant "the source cap is one high" 'let limit_source = 8_388_608' 'let limit_source = 8_388_609' edges
 mutant "the source cap is back at its v1 value" 'let limit_source = 8_388_608' 'let limit_source = 131_072' edges
@@ -136,5 +124,5 @@ mutant "the IR cap is doubled" 'let limit_ir = 16_777_216' 'let limit_ir = 33_55
 mutant "the IR bound is not checked" 'if String.length bytes > public_ir_limit then begin' 'if false && String.length bytes > public_ir_limit then begin' full
 mutant "the front door captures only the v1 IR size" 'let scry_ir_limit = 16_777_216' 'let scry_ir_limit = 131_072' full "$facade"
 mutant "the front door differs from Scry on the source cap" 'let scry_source_limit = 8_388_608' 'let scry_source_limit = 1_048_576' edges "$facade"
-build
+run_mutants
 [ "$failures" = 0 ] && echo "PASS scry-limits-v3" || { echo "FAIL scry-limits-v3: $failures"; exit 1; }

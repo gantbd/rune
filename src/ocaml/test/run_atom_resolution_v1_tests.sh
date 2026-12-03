@@ -11,15 +11,13 @@ root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 tool="$ocaml/_build/default/frontdoor/machine_data_oracle.exe"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
-mod="$ocaml/frontdoor/atom_catalogue.ml"
 cat_src="$root/fsm/rune-lowering-catalogue-v1.config.rune"
 rec_src="$root/fsm/rune-atom-receipts-v1.config.rune"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/ac.orig"
-restore() { cp "$tmp/ac.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }   # a mutant child builds only in its own clone
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
@@ -34,6 +32,7 @@ log = (lambda m: None) if quiet == '1' else print
 bad = 0
 def note(m):
     global bad; bad += 1; print('  ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
 
 def scry(text, tag):
     src = os.path.join(work, tag + '.config.rune'); ir = src + '.ir'
@@ -158,20 +157,9 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-if suite 0; then :; else fail "the atom resolution suite"; fi
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe"; modrel=src/ocaml/frontdoor/atom_catalogue.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then :; else fail "the atom resolution suite"; fi; fi
 
-mutant() { # DESCRIPTION OLD NEW
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, old, new = sys.argv[1:]
-s = open(p).read()
-assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-open(p, 'w').write(s.replace(old, new, 1))
-PY
-  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
 mutant "the schema is left out of the entry digest" 'Some ("kind" | "type" | "schema") -> clauses' 'Some ("kind" | "type") -> clauses'
 mutant "a receipt is valid for any entry digest" 'r.rentry = e.digest && source_ok' '(ignore e.digest; true) && source_ok'
 mutant "the source digest of a receipt is not checked" 'else r.rbuiltin = Some Atom_bindings.builtin_digest' 'else true'
@@ -184,5 +172,5 @@ mutant "an unlisted atom is a mismatch" 'refuse "UnknownAtom" (Printf.sprintf' '
 mutant "an atom of two results is admitted" '| _ -> refuse "AtomMismatch" (Printf.sprintf "%s has %d results' '| _ -> () (* *) ; ignore (Printf.sprintf "%s has %d results'
 mutant "an atom is resolved once for every use" '(List.sort_uniq String.compare names)' '(List.sort String.compare names)'
 mutant "the entries need not be ascending" 'if not (ascending entries) then' 'if false && not (ascending entries) then'
-build
+run_mutants
 [ "$failures" = 0 ] && echo "PASS atom-resolution-v1" || { echo "FAIL atom-resolution-v1: $failures"; exit 1; }

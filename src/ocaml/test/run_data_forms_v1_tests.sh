@@ -12,13 +12,11 @@ root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 scry="$ocaml/_build/default/scry.exe"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
-mod="$ocaml/scry.ml"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/scry.ml.orig"
-restore() { cp "$tmp/scry.ml.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./scry.exe ./frontdoor/rune.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
@@ -37,6 +35,7 @@ def run(src, name=None):
 bad = 0
 def note(msg):
     global bad; bad += 1; print('  ' + msg, file=sys.stderr)
+    if __import__('os').environ.get('MUTANT_CHILD'): sys.exit(1)   # a mutant run ends at the first difference
 log = (lambda m: None) if quiet == '1' else print
 # 1. the generated machines: the oracle decides the law set, Scry must name exactly those laws
 rng = random.Random(20261203)
@@ -128,20 +127,9 @@ sys.exit(1 if bad else 0)
 PY
 }
 
-if suite 0; then echo "  PASS data forms: Scry and the independent oracle name the same laws on 1600 generated machines; named cases, Scribe and the closed Weave refusals hold"; else fail "the data forms suite"; fi
+. "$here/mutant_lib.sh"; mut_targets="./scry.exe ./frontdoor/rune.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS data forms: Scry and the independent oracle name the same laws on 1600 generated machines; named cases, Scribe and the closed Weave refusals hold"; else fail "the data forms suite"; fi; fi
 
-mutant() { # DESCRIPTION OLD NEW
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, old, new = sys.argv[1:]
-s = open(p).read()
-assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
-open(p, 'w').write(s.replace(old, new, 1))
-PY
-  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
-  restore
-  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
-}
 mutant "N may be 100" 'int_of_string n <= 64 then' 'int_of_string n <= 100 then'
 mutant "the range of a u N is off by one" 'let r = List.rev (dec1 digits) in' 'let r = List.rev (ignore dec1; digits) in'
 mutant "no literal is range checked" 'match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names' 'match ty with CU _ -> is_dec s && (ignore pow2m1_dec; true) | CEnum names -> List.mem s names'
@@ -164,5 +152,5 @@ mutant "an enum may take a range" '| Sexp.List (Sexp.Atom "range" :: _), CEnum _
 mutant "(symbol) is never accepted" '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->' '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] when false ->'
 mutant "a nested machine may carry components" 'NCompound cb when cb.n_components <> [] ||' 'NCompound cb when false && cb.n_components <> [] ||'
 mutant "a component may take a state name" 'if List.mem name state_names || List.mem name other_names then err name' 'if false && (List.mem name state_names || List.mem name other_names) then err name'
-build
+run_mutants
 [ "$failures" = 0 ] && echo "PASS data-forms-v1" || { echo "FAIL data-forms-v1: $failures"; exit 1; }
