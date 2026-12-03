@@ -78,9 +78,16 @@ Status uses the closed vocabulary Implemented, Held, and Deferred (Oracle L14):
 | Weave `--target rust` over `domain-test` IR: digest-verified subject plus its cases as Rust tests (`rust-domain-test-v1`) | Implemented |
 | Invoke: finite-input-v1, Actor Profile v1, BCM4 over a `.rune.obj` | Implemented |
 | Engrave: LiteralStatic BCM4 `.rune.obj` → arm64 executable (`--target aarch64-apple-darwin-bcm4-literal-v1`) | Implemented |
+| Weave `machine-kernel-v1` and `domain-native-v1`; Invoke of the former; Engrave of each to a signed arm64 executable | Implemented |
+| Scry data forms: typed components, `(next …)`, `(on-value …)`, `(atom …)`, input symbol (`make test-data-forms`, `make test-scry-limits`) | Implemented |
+| Weave `--profile machine-data-v1` (bounded data machines, atoms resolved against the lowering catalogue, self-describing object with a sealed certificate) | Implemented |
+| Invoke of a `machine-data-v1` object, by the profile in the object's own header (`rune invoke OBJ --state N --instance HEX …`) | Implemented |
+| Engrave of a `machine-data-v1` object without atoms, to `aarch64-apple-darwin-machine-data-v1`, equal to Invoke on every request tested | Implemented |
+| Engrave of a `machine-data-v1` object with an atom | Held: no aarch64 lowering has a receipt yet |
 | Engrave: every other target or object, and untargeted Engrave | Held |
 | Weave other language targets | Deferred |
-| General Invoke, VM, backend breadth, release, self-hosting | Deferred |
+| General Invoke, VM, backend breadth, release | Deferred |
+| Self-hosting: Rune-written compiler components regenerating the toolchain | Deferred (see [`req/self-hosting-path-v1.md`](req/self-hosting-path-v1.md)) |
 
 `rune weave` without `--target` requires an explicit `--profile` and `--entry` and
 emits the neutral `.rune.obj`. With `--target rust` the target names its own closed
@@ -89,7 +96,7 @@ profile and Weave needs `--out-dir` instead; it writes `<machine>.rs` and
 compiles under `rustc -D warnings`. `rune engrave` requires an exact `--target`;
 nothing is ever inferred.
 
-Engrave is Implemented for exactly one cell: `--target aarch64-apple-darwin-bcm4-literal-v1` on a
+Engrave is Implemented for the cells in the table above. The BCM4 cell, `--target aarch64-apple-darwin-bcm4-literal-v1` on a
 LiteralStatic BCM4 object, which emits an exact 33025-byte arm64 Mach-O with
 evidence (`make test-lifecycle`). Everywhere else Engrave is Held: untargeted Engrave
 refuses `MissingObjectEngraveImplementation` after the intermediates settle, and a

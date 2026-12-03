@@ -84,8 +84,8 @@ PY
   restore; echo "  caught: $1"
 }
 mutant "kernel and domain images swapped"  '[ ("domain-native-v1", "aarch64-apple-darwin-domain-native-v1");
-          ("machine-kernel-v1", "aarch64-apple-darwin-machine-kernel-v1") ]' '[ ("domain-native-v1", "aarch64-apple-darwin-machine-kernel-v1");
-          ("machine-kernel-v1", "aarch64-apple-darwin-domain-native-v1") ]'
+          ("machine-kernel-v1", "aarch64-apple-darwin-machine-kernel-v1");' '[ ("domain-native-v1", "aarch64-apple-darwin-machine-kernel-v1");
+          ("machine-kernel-v1", "aarch64-apple-darwin-domain-native-v1");'
 mutant "host os not mapped to darwin"       'let host_os = function "macosx" -> "darwin" | other -> other' 'let host_os = function "macosx" -> "macosx" | other -> other'
 mutant "linux row claims implemented"      'triple = "x86-64-unknown-linux"; readiness = Designed' 'triple = "x86-64-unknown-linux"; readiness = Implemented'
 mutant "unknown pair resolved as darwin"    '  | None -> Error Unknown_target' '  | None -> Error Missing_implementation'

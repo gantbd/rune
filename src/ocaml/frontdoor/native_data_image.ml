@@ -1,0 +1,369 @@
+(* Engrave cell for machine-data-v1 (fsm/rune-engrave-machine-data-v1): one signed aarch64 Mach-O executable whose only
+   behavior is one attempt of the product step law over the table of one verified object. Pure: bytes in, bytes out. No host
+   tool, compiler or fallback runs.
+
+   The executable answers exactly what `rune invoke OBJ --state N --instance HEX [--symbol HEX | --end]` answers. Its request
+   is read from stdin until end of input:
+     u16be state, u8 mode (0 no input, 1 a symbol, 2 end of stream), u8 symbol length, the symbol bytes, the packed instance.
+   Its reply is Machine_data.attempt's reply, written to stdout, and the exit status is the class byte of the reply. A
+   request that is too short, whose mode is not 0, 1 or 2, or that gives a symbol length with mode 0 or 2, is a malformed
+   codec (02 05), as is any request Invoke would call malformed.
+
+   Atoms: this slice engraves objects without atoms. An atom is engraved only through a native lowering with a valid receipt
+   (the catalogue), and none of the single-result atoms has one yet, so an object with an atom refuses
+   MissingLoweringImplementation.
+
+   The table is little endian, in the constant data of the image, reached from x24:
+     header 96 bytes of u64: ncomp, nstate, nedge, symbol width (all ones when the machine reads no input), width in bits,
+       instance bytes, then the offsets of the sections: components, states, edges, intervals, writes
+     component 32 bytes: u64 bit offset, u64 bit width, u64 largest value, 8 bytes unused
+     state 8 bytes: u16 scrutinee kind (0 none, 1 component, 2 symbol), u16 component
+     edge 32 bytes: u16 source, u16 destination, u16 is-end, u16 interval count, u64 first interval, u64 write count, u64 first write
+     interval 16 bytes: u64 low, u64 high
+     write 16 bytes: u16 component, u16 kind (0 literal, 1 copy of a component, 2 the symbol), 4 unused, u64 argument
+   Register use (callee saved, none changes across a host call): x19 request length, x20 state, x21 mode, x22 symbol value,
+   x23 instance in the request, x24 table, x25 current values, x26 next values, x27 reply buffer, x28 frame. *)
+module A = Aarch64
+module M = Machine_data
+
+let target = "aarch64-apple-darwin-machine-data-v1"
+let identity = "rune.machine-data.v1"
+
+(* sha256 of fsm/rune-engrave-machine-data-v1.machine.rune; tests recompute it. *)
+let fsm_digest_hex = "618e2ea02dd89205717a8f70224c7ac8b9a9f8abbe87329544b68ad03b3d6925"
+
+(* the bounds of this image: the frame is on the stack, sized from the certificate *)
+let max_width_bits = 32_768
+let max_components = 1_024
+let max_image = 4 * 16384 + 1024
+
+type refusal = Atoms | Too_wide | Too_many_components
+
+let refusal_text = function
+  | Atoms -> "an atom has no native lowering with a valid receipt: MissingLoweringImplementation"
+  | Too_wide -> "the product is wider than this image's frame"
+  | Too_many_components -> "more components than this image's frame"
+
+let eligible (t : M.table) =
+  if Array.length t.M.atoms > 0 then Some Atoms
+  else if M.width_bits t > max_width_bits then Some Too_wide
+  else if Array.length t.M.comps > max_components then Some Too_many_components
+  else None
+
+(* ---- the table ---------------------------------------------------------------------------------------- *)
+
+let table_bytes (t : M.table) =
+  let b = Buffer.create 1024 in
+  let u64 v = for i = 0 to 7 do Buffer.add_char b (Char.chr (Int64.to_int (Int64.logand (Int64.shift_right_logical v (8 * i)) 0xffL))) done in
+  let u16 v = Buffer.add_char b (Char.chr (v land 0xff)); Buffer.add_char b (Char.chr ((v lsr 8) land 0xff)) in
+  let pad n = Buffer.add_string b (String.make n '\000') in
+  let ncomp = Array.length t.M.comps and nstate = Array.length t.M.states and nedge = Array.length t.M.edges in
+  let offsets, widths, total = M.layout t in
+  let ivs = Array.to_list t.M.edges |> List.concat_map (fun e -> e.M.intervals) in
+  let nwrites = Array.fold_left (fun n e -> n + List.length e.M.writes) 0 t.M.edges in
+  let comps_off = 96 in
+  let states_off = comps_off + (32 * ncomp) in
+  let edges_off = states_off + (8 * nstate) in
+  let ivs_off = edges_off + (32 * nedge) in
+  let writes_off = ivs_off + (16 * List.length ivs) in
+  ignore nwrites;
+  u64 (Int64.of_int ncomp); u64 (Int64.of_int nstate); u64 (Int64.of_int nedge);
+  u64 (match t.M.symbol_width with Some w -> Int64.of_int w | None -> -1L);
+  u64 (Int64.of_int total); u64 (Int64.of_int (M.bytes_of_bits total));
+  List.iter (fun o -> u64 (Int64.of_int o)) [ comps_off; states_off; edges_off; ivs_off; writes_off ];
+  pad (96 - Buffer.length b);
+  Array.iteri
+    (fun i c ->
+      u64 (Int64.of_int offsets.(i)); u64 (Int64.of_int widths.(i)); u64 (M.max_value c.M.cty); pad 8)
+    t.M.comps;
+  Array.iter
+    (fun s -> match s with
+       | M.No_scrut -> u16 0; u16 0; pad 4
+       | M.Comp_scrut c -> u16 1; u16 c; pad 4
+       | M.Symbol_scrut -> u16 2; u16 0; pad 4)
+    t.M.scruts;
+  let first_iv = ref 0 and first_w = ref 0 in
+  Array.iter
+    (fun e ->
+      u16 e.M.src; u16 e.M.dst; u16 (if e.M.is_end then 1 else 0); u16 (List.length e.M.intervals);
+      u64 (Int64.of_int !first_iv); u64 (Int64.of_int (List.length e.M.writes)); u64 (Int64.of_int !first_w);
+      first_iv := !first_iv + List.length e.M.intervals;
+      first_w := !first_w + List.length e.M.writes)
+    t.M.edges;
+  List.iter (fun (lo, hi) -> u64 lo; u64 hi) ivs;
+  Array.iter
+    (fun e ->
+      List.iter
+        (fun w ->
+          u16 w.M.wcomp;
+          (match w.M.source with
+           | M.Lit v -> u16 0; pad 4; u64 v
+           | M.Copy c -> u16 1; pad 4; u64 (Int64.of_int c)
+           | M.Symbol -> u16 2; pad 4; u64 0L
+           | M.Atom _ -> invalid_arg "an atom is refused before the table is built"))
+        e.M.writes)
+    t.M.edges;
+  Buffer.contents b
+
+(* ---- the program ---------------------------------------------------------------------------------------- *)
+
+let round16 n = (n + 15) / 16 * 16
+
+let program_sites (t : M.table) =
+  let ncomp = Array.length t.M.comps in
+  let inst_bytes = M.bytes_of_bits (M.width_bits t) in
+  let cap = inst_bytes + 4 + 8 + 1 in                      (* the request, and one byte more to see an excess *)
+  let req_size = round16 cap in
+  let values_off = req_size in
+  let next_off = values_off + round16 (8 * ncomp) in
+  let reply_off = next_off + round16 (8 * ncomp) in
+  let frame = round16 (reply_off + round16 (5 + inst_bytes) + 16) in
+  let items = ref [] and pos = ref 0 and got = ref [] and table_site = ref (-1) in
+  let emit i = items := i :: !items; (match i with A.Label _ -> () | _ -> incr pos) in
+  let w x = emit (A.I x) in
+  let lbl n = emit (A.Label n) in
+  let got_call slot =
+    got := !pos :: !got;
+    w (A.adrp_placeholder ~rd:16); w (A.ldr_got ~rt:16 ~rn:16 ~slot); w (A.blr ~rn:16)
+  in
+  (* a constant of up to 32 bits *)
+  let imm ~rd v =
+    if v < 0 || v > 0xFFFFFFFF then invalid_arg "imm";
+    w (A.movz ~rd ~imm:(v land 0xFFFF) ~shift:0);
+    if v > 0xFFFF then w (A.movk ~rd ~imm:(v lsr 16) ~shift:16)
+  in
+  let add_big ~rd ~rn n =
+    (* rd = rn + n for a constant n, in steps of at most 4080 *)
+    let first = ref true in
+    let rest = ref n in
+    if n = 0 then w (A.add_imm ~rd ~rn ~imm:0);
+    while !rest > 0 do
+      let step = min !rest 4080 in
+      w (A.add_imm ~rd ~rn:(if !first then rn else rd) ~imm:step);
+      first := false; rest := !rest - step
+    done
+  in
+  let times n ~rd ~rn =   (* rd = rn * 2^n by doubling *)
+    w (A.add_reg_lsl ~rd ~rn ~rm:rn ~amount:0);
+    for _ = 2 to n do w (A.add_reg_lsl ~rd ~rn:rd ~rm:rd ~amount:0) done
+  in
+  let ldtab ~rt ~off = w (A.ldur ~rt ~rn:24 ~imm:off) in
+  let reply_byte ~off v = imm ~rd:0 v; w (A.sturb ~rt:0 ~rn:27 ~imm:off) in
+  let finish ~len = imm ~rd:3 len; emit (A.B "send") in
+  (* ---- main ---- *)
+  w A.stp_fp_lr_push; w A.mov_fp_sp;
+  let q = frame / 4080 and r = frame mod 4080 in
+  for _ = 1 to q do w (A.sub_sp ~imm:4080) done;
+  if r > 0 then w (A.sub_sp ~imm:r);
+  w (A.add_imm ~rd:28 ~rn:31 ~imm:0);
+  table_site := !pos;
+  (* the container patches the pair that addresses the table, and it does so in x7 *)
+  w (A.adrp_placeholder ~rd:7); w (A.add_imm ~rd:7 ~rn:7 ~imm:0); w (A.mov ~rd:24 ~rm:7);
+  add_big ~rd:25 ~rn:28 values_off; add_big ~rd:26 ~rn:28 next_off; add_big ~rd:27 ~rn:28 reply_off;
+  (* read the request until end of input or a full buffer *)
+  imm ~rd:19 0;
+  lbl "rd";
+  imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); emit (A.Cbz (2, "rd_done"));
+  w (A.add_reg_lsl ~rd:1 ~rn:28 ~rm:19 ~amount:0); imm ~rd:0 0;
+  got_call 0;
+  emit (A.Cbz (0, "rd_done"));
+  imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); w (A.cmp_reg ~rn:0 ~rm:2); emit (A.Bcond (A.hi, "malformed"));
+  w (A.add_reg_lsl ~rd:19 ~rn:19 ~rm:0 ~amount:0); emit (A.B "rd");
+  lbl "rd_done";
+  (* parse: state, mode, symbol length *)
+  w (A.cmp_imm ~rn:19 ~imm:4); emit (A.Bcond (A.lo, "malformed"));
+  w (A.ldurb ~rt:3 ~rn:28 ~imm:0); w (A.ldurb ~rt:4 ~rn:28 ~imm:1); w (A.orr_lsl ~rd:20 ~rn:4 ~rm:3 ~amount:8);
+  w (A.ldurb ~rt:21 ~rn:28 ~imm:2); w (A.ldurb ~rt:5 ~rn:28 ~imm:3);
+  ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hs, "malformed"));
+  w (A.cmp_imm ~rn:21 ~imm:2); emit (A.Bcond (A.hi, "malformed"));
+  w (A.cmp_imm ~rn:21 ~imm:1); emit (A.Bcond (A.eq, "has_symbol")); emit (A.Cbnz (5, "malformed"));
+  lbl "has_symbol";
+  w (A.add_imm ~rd:6 ~rn:5 ~imm:4); w (A.cmp_reg ~rn:19 ~rm:6); emit (A.Bcond (A.lo, "malformed"));
+  w (A.add_reg_lsl ~rd:23 ~rn:28 ~rm:6 ~amount:0);
+  w (A.sub_reg ~rd:7 ~rn:19 ~rm:6); ldtab ~rt:8 ~off:40; w (A.cmp_reg ~rn:7 ~rm:8); emit (A.Bcond (A.ne, "malformed"));
+  (* the symbol, big endian *)
+  imm ~rd:22 0;
+  w (A.cmp_imm ~rn:21 ~imm:1); emit (A.Bcond (A.ne, "padding"));
+  imm ~rd:9 0;
+  lbl "sym_loop";
+  w (A.cmp_reg ~rn:9 ~rm:5); emit (A.Bcond (A.hs, "padding"));
+  w (A.add_reg_lsl ~rd:11 ~rn:28 ~rm:9 ~amount:0); w (A.ldurb ~rt:10 ~rn:11 ~imm:4);
+  w (A.orr_lsl ~rd:22 ~rn:10 ~rm:22 ~amount:8);
+  w (A.add_imm ~rd:9 ~rn:9 ~imm:1); emit (A.B "sym_loop");
+  (* the padding bits of the last byte are clear *)
+  lbl "padding";
+  ldtab ~rt:8 ~off:40; ldtab ~rt:9 ~off:32; emit (A.Cbz (8, "pad_ok"));
+  times 3 ~rd:10 ~rn:8; w (A.sub_reg ~rd:10 ~rn:10 ~rm:9); emit (A.Cbz (10, "pad_ok"));
+  imm ~rd:11 0;
+  lbl "mask_loop";
+  w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:11 ~amount:0); w (A.add_imm ~rd:11 ~rn:11 ~imm:1);
+  w (A.sub_imm ~rd:10 ~rn:10 ~imm:1); emit (A.Cbnz (10, "mask_loop"));
+  w (A.sub_imm ~rd:13 ~rn:8 ~imm:1); w (A.add_reg_lsl ~rd:13 ~rn:23 ~rm:13 ~amount:0);
+  w (A.ldurb ~rt:14 ~rn:13 ~imm:0); w (A.and_ ~rd:14 ~rn:14 ~rm:11); emit (A.Cbnz (14, "malformed"));
+  lbl "pad_ok";
+  (* unpack every component into x25, refusing a value above its largest *)
+  imm ~rd:9 0; ldtab ~rt:10 ~off:0;
+  lbl "uloop";
+  w (A.cmp_reg ~rn:9 ~rm:10); emit (A.Bcond (A.hs, "unpacked"));
+  ldtab ~rt:11 ~off:48; w (A.add_reg_lsl ~rd:11 ~rn:24 ~rm:11 ~amount:0);
+  times 5 ~rd:12 ~rn:9; w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:12 ~amount:0);
+  w (A.ldur ~rt:12 ~rn:11 ~imm:0); w (A.ldur ~rt:13 ~rn:11 ~imm:8); w (A.ldur ~rt:14 ~rn:11 ~imm:16);
+  w (A.lsr_w ~rd:1 ~rn:12 ~amount:3);                       (* x1 = byte index of the first bit *)
+  times 3 ~rd:2 ~rn:1; w (A.sub_reg ~rd:2 ~rn:12 ~rm:2);     (* x2 = bit index within the byte *)
+  imm ~rd:3 0x80;                                          (* x3 = mask of the first bit *)
+  lbl "mask_shift"; emit (A.Cbz (2, "mask_done"));
+  w (A.lsr_w ~rd:3 ~rn:3 ~amount:1); w (A.sub_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "mask_shift");
+  lbl "mask_done";
+  imm ~rd:15 0; imm ~rd:2 0;                               (* x15 = value, x2 = bits read *)
+  lbl "bit_loop";
+  w (A.cmp_reg ~rn:2 ~rm:13); emit (A.Bcond (A.hs, "bits_done"));
+  w (A.add_reg_lsl ~rd:4 ~rn:23 ~rm:1 ~amount:0); w (A.ldurb ~rt:5 ~rn:4 ~imm:0);
+  w (A.and_ ~rd:5 ~rn:5 ~rm:3); w (A.cmp_imm ~rn:5 ~imm:0); w (A.cset ~rd:5 ~cond:A.ne);
+  w (A.add_reg_lsl ~rd:15 ~rn:15 ~rm:15 ~amount:0); w (A.orr ~rd:15 ~rn:15 ~rm:5);
+  w (A.lsr_w ~rd:3 ~rn:3 ~amount:1); emit (A.Cbnz (3, "bit_next"));
+  imm ~rd:3 0x80; w (A.add_imm ~rd:1 ~rn:1 ~imm:1);
+  lbl "bit_next";
+  w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "bit_loop");
+  lbl "bits_done";
+  w (A.cmp_reg ~rn:15 ~rm:14); emit (A.Bcond (A.hi, "malformed"));
+  times 3 ~rd:4 ~rn:9; w (A.add_reg_lsl ~rd:4 ~rn:25 ~rm:4 ~amount:0); w (A.stur ~rt:15 ~rn:4 ~imm:0);
+  w (A.add_imm ~rd:9 ~rn:9 ~imm:1); emit (A.B "uloop");
+  lbl "unpacked";
+  (* the scrutinee of the state *)
+  ldtab ~rt:11 ~off:56; w (A.add_reg_lsl ~rd:11 ~rn:24 ~rm:11 ~amount:0);
+  times 3 ~rd:12 ~rn:20; w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:12 ~amount:0);
+  w (A.ldrh_off ~rt:13 ~rn:11 ~imm:0); w (A.ldrh_off ~rt:14 ~rn:11 ~imm:2);   (* x13 kind, x14 component *)
+  emit (A.Cbnz (21, "has_input"));
+  w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.eq, "question")); emit (A.B "input_ok");
+  lbl "has_input";
+  w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "surplus"));
+  lbl "input_ok";
+  w (A.cmp_imm ~rn:21 ~imm:1); emit (A.Bcond (A.ne, "scan"));
+  ldtab ~rt:6 ~off:24; w (A.ldurb ~rt:5 ~rn:28 ~imm:3); w (A.cmp_reg ~rn:5 ~rm:6); emit (A.Bcond (A.ne, "malformed"));
+  (* the value the intervals are tested against *)
+  lbl "scan";
+  imm ~rd:16 0;                                            (* x16 = value tested (none: unused) *)
+  w (A.cmp_imm ~rn:13 ~imm:1); emit (A.Bcond (A.ne, "scan_value_symbol"));
+  times 3 ~rd:4 ~rn:14; w (A.add_reg_lsl ~rd:4 ~rn:25 ~rm:4 ~amount:0); w (A.ldur ~rt:16 ~rn:4 ~imm:0);
+  emit (A.B "scan_edges");
+  lbl "scan_value_symbol"; w (A.mov ~rd:16 ~rm:22);
+  lbl "scan_edges";
+  ldtab ~rt:15 ~off:64; w (A.add_reg_lsl ~rd:15 ~rn:24 ~rm:15 ~amount:0);   (* x15 edges *)
+  ldtab ~rt:6 ~off:72; w (A.add_reg_lsl ~rd:6 ~rn:24 ~rm:6 ~amount:0);      (* x6 intervals *)
+  ldtab ~rt:10 ~off:16; imm ~rd:9 0;                                         (* x10 nedge, x9 e *)
+  lbl "escan";
+  w (A.cmp_reg ~rn:9 ~rm:10); emit (A.Bcond (A.hs, "no_edge"));
+  times 5 ~rd:1 ~rn:9; w (A.add_reg_lsl ~rd:1 ~rn:15 ~rm:1 ~amount:0);        (* x1 = edge record *)
+  w (A.ldrh_off ~rt:2 ~rn:1 ~imm:0); w (A.cmp_reg ~rn:2 ~rm:20); emit (A.Bcond (A.ne, "enext"));
+  w (A.ldrh_off ~rt:7 ~rn:1 ~imm:4);                                         (* x7 is-end *)
+  w (A.cmp_imm ~rn:13 ~imm:0); emit (A.Bcond (A.eq, "selected"));
+  w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "test_intervals"));
+  w (A.cmp_imm ~rn:21 ~imm:2); emit (A.Bcond (A.ne, "test_symbol_edge"));
+  emit (A.Cbnz (7, "selected")); emit (A.B "enext");
+  lbl "test_symbol_edge"; emit (A.Cbnz (7, "enext"));
+  lbl "test_intervals";
+  w (A.ldrh_off ~rt:2 ~rn:1 ~imm:6); w (A.ldur ~rt:3 ~rn:1 ~imm:8); imm ~rd:4 0;   (* x2 count, x3 first, x4 j *)
+  lbl "iloop";
+  w (A.cmp_reg ~rn:4 ~rm:2); emit (A.Bcond (A.hs, "enext"));
+  w (A.add_reg_lsl ~rd:5 ~rn:3 ~rm:4 ~amount:0); times 4 ~rd:5 ~rn:5; w (A.add_reg_lsl ~rd:5 ~rn:6 ~rm:5 ~amount:0);
+  w (A.ldur ~rt:7 ~rn:5 ~imm:0); w (A.ldur ~rt:8 ~rn:5 ~imm:8);
+  w (A.cmp_reg ~rn:16 ~rm:7); emit (A.Bcond (A.lo, "inext"));
+  w (A.cmp_reg ~rn:8 ~rm:16); emit (A.Bcond (A.lo, "inext"));
+  emit (A.B "selected");
+  lbl "inext"; w (A.add_imm ~rd:4 ~rn:4 ~imm:1); emit (A.B "iloop");
+  lbl "enext"; w (A.add_imm ~rd:9 ~rn:9 ~imm:1); emit (A.B "escan");
+  (* no edge: a state with no scrutinee, or the end of the stream, has no transition; otherwise the table is not tiled *)
+  lbl "no_edge";
+  w (A.cmp_imm ~rn:13 ~imm:0); emit (A.Bcond (A.eq, "no_transition"));
+  w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "malformed"));
+  w (A.cmp_imm ~rn:21 ~imm:2); emit (A.Bcond (A.ne, "malformed"));
+  lbl "no_transition";
+  reply_byte ~off:0 1; reply_byte ~off:1 0; finish ~len:2;
+  (* the selected edge x1, number x9: the next values read from the pre-step values *)
+  lbl "selected";
+  ldtab ~rt:10 ~off:0; imm ~rd:2 0;
+  lbl "copy_loop";
+  w (A.cmp_reg ~rn:2 ~rm:10); emit (A.Bcond (A.hs, "copied"));
+  times 3 ~rd:3 ~rn:2; w (A.add_reg_lsl ~rd:4 ~rn:25 ~rm:3 ~amount:0); w (A.ldur ~rt:5 ~rn:4 ~imm:0);
+  w (A.add_reg_lsl ~rd:4 ~rn:26 ~rm:3 ~amount:0); w (A.stur ~rt:5 ~rn:4 ~imm:0);
+  w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "copy_loop");
+  lbl "copied";
+  w (A.ldur ~rt:2 ~rn:1 ~imm:16); w (A.ldur ~rt:3 ~rn:1 ~imm:24); imm ~rd:4 0;     (* x2 writes, x3 first, x4 j *)
+  ldtab ~rt:7 ~off:80; w (A.add_reg_lsl ~rd:7 ~rn:24 ~rm:7 ~amount:0);              (* x7 writes *)
+  lbl "wloop";
+  w (A.cmp_reg ~rn:4 ~rm:2); emit (A.Bcond (A.hs, "written"));
+  w (A.add_reg_lsl ~rd:5 ~rn:3 ~rm:4 ~amount:0); times 4 ~rd:5 ~rn:5; w (A.add_reg_lsl ~rd:5 ~rn:7 ~rm:5 ~amount:0);
+  w (A.ldrh_off ~rt:11 ~rn:5 ~imm:0); w (A.ldrh_off ~rt:12 ~rn:5 ~imm:2); w (A.ldur ~rt:13 ~rn:5 ~imm:8);
+  w (A.cmp_imm ~rn:12 ~imm:0); emit (A.Bcond (A.eq, "w_value"));
+  w (A.cmp_imm ~rn:12 ~imm:1); emit (A.Bcond (A.ne, "w_symbol"));
+  times 3 ~rd:14 ~rn:13; w (A.add_reg_lsl ~rd:14 ~rn:25 ~rm:14 ~amount:0); w (A.ldur ~rt:13 ~rn:14 ~imm:0); emit (A.B "w_value");
+  lbl "w_symbol"; w (A.mov ~rd:13 ~rm:22);
+  lbl "w_value";
+  times 3 ~rd:14 ~rn:11; w (A.add_reg_lsl ~rd:14 ~rn:26 ~rm:14 ~amount:0); w (A.stur ~rt:13 ~rn:14 ~imm:0);
+  w (A.add_imm ~rd:4 ~rn:4 ~imm:1); emit (A.B "wloop");
+  lbl "written";
+  (* the reply: 00, the edge number, the destination, then the packed next values *)
+  ldtab ~rt:8 ~off:40; add_big ~rd:8 ~rn:8 5; imm ~rd:2 0;
+  lbl "zero_loop";
+  w (A.cmp_reg ~rn:2 ~rm:8); emit (A.Bcond (A.hs, "zeroed"));
+  w (A.add_reg_lsl ~rd:3 ~rn:27 ~rm:2 ~amount:0); w (A.sturb ~rt:31 ~rn:3 ~imm:0);
+  w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "zero_loop");
+  lbl "zeroed";
+  w (A.sturb ~rt:31 ~rn:27 ~imm:0);
+  w (A.lsr_w ~rd:3 ~rn:9 ~amount:8); w (A.sturb ~rt:3 ~rn:27 ~imm:1); w (A.sturb ~rt:9 ~rn:27 ~imm:2);
+  w (A.ldrh_off ~rt:4 ~rn:1 ~imm:2); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8); w (A.sturb ~rt:3 ~rn:27 ~imm:3); w (A.sturb ~rt:4 ~rn:27 ~imm:4);
+  (* pack component by component, from the last bit of each to the first *)
+  imm ~rd:9 0; ldtab ~rt:10 ~off:0;
+  lbl "ploop";
+  w (A.cmp_reg ~rn:9 ~rm:10); emit (A.Bcond (A.hs, "packed"));
+  ldtab ~rt:11 ~off:48; w (A.add_reg_lsl ~rd:11 ~rn:24 ~rm:11 ~amount:0);
+  times 5 ~rd:12 ~rn:9; w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:12 ~amount:0);
+  w (A.ldur ~rt:12 ~rn:11 ~imm:0); w (A.ldur ~rt:13 ~rn:11 ~imm:8);                 (* x12 offset, x13 width *)
+  times 3 ~rd:4 ~rn:9; w (A.add_reg_lsl ~rd:4 ~rn:26 ~rm:4 ~amount:0); w (A.ldur ~rt:14 ~rn:4 ~imm:0);   (* x14 value *)
+  emit (A.Cbz (13, "pnext"));
+  w (A.add_reg_lsl ~rd:5 ~rn:12 ~rm:13 ~amount:0); w (A.sub_imm ~rd:5 ~rn:5 ~imm:1);   (* x5 = last bit position *)
+  w (A.lsr_w ~rd:1 ~rn:5 ~amount:3); times 3 ~rd:2 ~rn:1; w (A.sub_reg ~rd:2 ~rn:5 ~rm:2);   (* x1 byte, x2 bit in byte *)
+  imm ~rd:3 0x80;
+  lbl "pmask"; emit (A.Cbz (2, "pmask_done"));
+  w (A.lsr_w ~rd:3 ~rn:3 ~amount:1); w (A.sub_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "pmask");
+  lbl "pmask_done";
+  imm ~rd:6 1; imm ~rd:2 0;                                                         (* x6 = value bit mask, x2 = bits done *)
+  lbl "pbit";
+  w (A.cmp_reg ~rn:2 ~rm:13); emit (A.Bcond (A.hs, "pnext"));
+  w (A.and_ ~rd:7 ~rn:14 ~rm:6); emit (A.Cbz (7, "pzero"));
+  w (A.add_reg_lsl ~rd:4 ~rn:27 ~rm:1 ~amount:0); w (A.ldurb ~rt:8 ~rn:4 ~imm:5); w (A.orr ~rd:8 ~rn:8 ~rm:3); w (A.sturb ~rt:8 ~rn:4 ~imm:5);
+  lbl "pzero";
+  w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:6 ~amount:0);
+  w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:3 ~amount:0); w (A.cmp_imm ~rn:3 ~imm:0x100 ); emit (A.Bcond (A.ne, "pstep"));
+  imm ~rd:3 1; w (A.sub_imm ~rd:1 ~rn:1 ~imm:1);
+  lbl "pstep"; w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "pbit");
+  lbl "pnext"; w (A.add_imm ~rd:9 ~rn:9 ~imm:1); emit (A.B "ploop");
+  lbl "packed";
+  ldtab ~rt:3 ~off:40; add_big ~rd:3 ~rn:3 5; emit (A.B "send");
+  (* the fixed replies *)
+  lbl "malformed"; reply_byte ~off:0 2; reply_byte ~off:1 5; finish ~len:2;
+  lbl "surplus"; reply_byte ~off:0 2; reply_byte ~off:1 1; finish ~len:2;
+  lbl "question";
+  reply_byte ~off:0 2; reply_byte ~off:1 0; reply_byte ~off:2 6; reply_byte ~off:3 0; reply_byte ~off:4 0; reply_byte ~off:5 0;
+  finish ~len:6;
+  (* write the reply (x3 bytes at x27), then exit with its class *)
+  lbl "send";
+  w (A.mov ~rd:13 ~rm:27); w (A.mov ~rd:14 ~rm:3);
+  lbl "wr";
+  emit (A.Cbz (14, "wr_done"));
+  imm ~rd:0 1; w (A.mov ~rd:1 ~rm:13); w (A.mov ~rd:2 ~rm:14);
+  got_call 1;
+  w (A.cmp_imm ~rn:0 ~imm:0); emit (A.Bcond (A.eq, "wr_bad"));
+  w (A.cmp_reg ~rn:0 ~rm:14); emit (A.Bcond (A.hi, "wr_bad"));
+  w (A.add_reg_lsl ~rd:13 ~rn:13 ~rm:0 ~amount:0); w (A.sub_reg ~rd:14 ~rn:14 ~rm:0); emit (A.B "wr");
+  lbl "wr_bad"; imm ~rd:0 64; got_call 2; w A.brk;
+  lbl "wr_done";
+  w (A.ldurb ~rt:0 ~rn:27 ~imm:0);
+  got_call 2; w A.brk;
+  (A.assemble (List.rev !items), List.rev !got, !table_site)
+
+let encode (t : M.table) ~object_sha ~fsm_digest =
+  (match eligible t with Some r -> invalid_arg (refusal_text r) | None -> ());
+  let program, got_adrps, table_site = program_sites t in
+  Macho_container.build ~identity ~program ~got_adrps ~table_patch:(Some (table_site, table_site + 1))
+    ~const:(table_bytes t ^ "rune machine-data engrave\000" ^ object_sha ^ fsm_digest)

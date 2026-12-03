@@ -1,0 +1,167 @@
+#!/bin/sh
+# machine-data-v1, Engrave (fsm/rune-engrave-machine-data-v1): rune engrave OBJ -o EXE writes a signed aarch64 Mach-O whose reply to a
+# request on stdin (u16be state, u8 mode, u8 symbol length, the symbol, the packed instance) equals `rune invoke` for the same
+# attempt, byte for byte, and whose exit status is the same class. Generated machines are woven, engraved and run on sampled valid
+# and malformed requests (a wrong length, a set padding bit, an index at its count, a state outside the table, a symbol of the wrong
+# width, an input to a state that does not read); the image is deterministic; an object with an atom refuses; each check, removed, is
+# caught.
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+mod="$ocaml/frontdoor/native_data_image.ml"
+tmp=$(mktemp -d)
+cp "$mod" "$tmp/md.orig"
+restore() { cp "$tmp/md.orig" "$mod"; }
+trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe 2>/dev/null); }
+build || { echo "FAIL build" >&2; exit 1; }
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
+
+suite() { # QUIET
+  python3 - "$rune" "$tmp/w" "$here" "$1" <<'PY'
+import sys, os, random, subprocess, shutil
+rune, work, here, quiet = sys.argv[1:]
+sys.path.insert(0, here)
+import data_fixtures as f, weave_data_gen as g, weave_data_oracle as o
+shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+log = (lambda m: None) if quiet == '1' else print
+bad = 0
+def note(m):
+    global bad; bad += 1; print('  ' + m, file=sys.stderr)
+def scry(spec, tag='m'):
+    src = os.path.join(work, tag + '.rune'); ir = src + '.ir'
+    open(src, 'w').write(f.source(spec))
+    if os.path.exists(ir): os.remove(ir)
+    p = subprocess.run([rune, 'scry', src, '-o', ir], capture_output=True, text=True)
+    return ir if p.returncode == 0 else None
+def config_ir(name):
+    src = os.path.join(here, '..', '..', '..', 'fsm', name); out = os.path.join(work, name + '.ir')
+    if os.path.exists(out): os.remove(out)
+    subprocess.run([rune, 'scry', src, '-o', out], check=True, capture_output=True)
+    return out
+CAT, REC = config_ir('rune-lowering-catalogue-v1.config.rune'), config_ir('rune-atom-receipts-v1.config.rune')
+o.configure(open(CAT).read(), open(REC).read())
+def weave(ir, obj):
+    if os.path.exists(obj): os.remove(obj)
+    return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
+def engrave(obj, exe):
+    if os.path.exists(exe): os.remove(exe)
+    return subprocess.run([rune, 'engrave', obj, '-o', exe], capture_output=True)
+def invoke(obj, state, instance_hex, mode, symbol_hex):
+    args = ['--state', str(state), '--instance', instance_hex]
+    if mode == 1: args += ['--symbol', symbol_hex]
+    if mode == 2: args += ['--end']
+    p = subprocess.run([rune, 'invoke', obj, *args], capture_output=True)
+    first = p.stdout.decode('utf-8', 'replace').split('\n')[0]
+    return p.returncode, first
+def image(exe, state, instance_hex, mode, symbol_hex, split=False):
+    sym = bytes.fromhex(symbol_hex) if mode == 1 else b''
+    req = state.to_bytes(2, 'big') + bytes([mode, len(sym)]) + sym + bytes.fromhex(instance_hex)
+    p = subprocess.run([exe], input=req, capture_output=True)
+    return p.returncode, p.stdout.hex()
+
+rng = random.Random(20261206)
+machines = compared = 0
+CASES = 110 if quiet == '0' else 50
+for case in range(CASES):
+    spec = g.lawful(rng, small=(case % 4 != 0))
+    ir = scry(spec)
+    if ir is None or o.refusal(spec) is not None: continue
+    obj = os.path.join(work, 'm.rune.obj'); exe = os.path.join(work, 'm.exe')
+    if weave(ir, obj).returncode != 0: note(f'case {case}: a lawful machine was not woven'); continue
+    if o.width_over(spec) if hasattr(o, 'width_over') else False: continue
+    if engrave(obj, exe).returncode != 0 or not os.path.exists(exe): note(f'case {case}: an atom-free machine was not engraved'); continue
+    machines += 1
+    exe2 = os.path.join(work, 'm2.exe'); engrave(obj, exe2)
+    if open(exe, 'rb').read() != open(exe2, 'rb').read(): note(f'case {case}: the image is not deterministic')
+    comps = spec['comps']; W = spec.get('input')
+    nstate = len(spec['states'])
+    for si in list(range(nstate)) + [nstate, 200]:
+        for _ in range(3):
+            tp = tuple(rng.randrange(o.states_of(t)) for _, t in comps)
+            inst = '' if o.pack(spec, tp) == '-' else o.pack(spec, tp)
+            variants = [(0, ''), (2, '')]
+            if W is not None and W > 0:
+                variants += [(1, '%0*x' % (2 * W, rng.randrange(256 ** W))), (1, '%0*x' % (2 * W, 0)), (1, 'ff' * W), (1, '00' * (W + 1)), (1, '')]
+            elif W == 0: variants += [(1, '')]
+            for mode, sym in variants:
+                a, b = invoke(obj, si, inst, mode, sym), image(exe, si, inst, mode, sym)
+                compared += 1
+                if a != b: note(f'case {case} state {si} mode {mode} symbol {sym!r}: Invoke {a}, the image {b}'); break
+            # an instance that is not canonical: a wrong length, a set padding bit, an index at its count
+            if inst:
+                for bad_inst in (inst + '00', inst[:-2], inst[:-2] + '%02x' % (int(inst[-2:], 16) ^ 0xff), 'ff' * len(inst) // 1 if False else 'ff' * (len(inst) // 2)):
+                    a, b = invoke(obj, si, bad_inst, 0, ''), image(exe, si, bad_inst, 0, '')
+                    compared += 1
+                    if a != b: note(f'case {case} state {si} instance {bad_inst}: Invoke {a}, the image {b}'); break
+log(f'  {machines} machines woven and engraved, {compared} attempts equal between Invoke and the image')
+if machines < (40 if quiet == '0' else 15): note(f'too few machines: {machines}')
+
+# named: a malformed request, an atom, and the default target of an object
+rd = dict(input=1, comps=[('a', ('u', 3)), ('sym', ('u', 8))], states=['s0', 's1'],
+          edges=[dict(frm='s0', to='s1', nexts=[('sym', ('symbol',))], onvalue=None, label=('any',)),
+                 dict(frm='s0', to='s1', nexts=[], onvalue=None, label=('end',))])
+ir = scry(rd, 'rd'); obj = os.path.join(work, 'rd.rune.obj'); exe = os.path.join(work, 'rd.exe')
+if ir is None or weave(ir, obj).returncode != 0 or engrave(obj, exe).returncode != 0: note('the reading machine was not engraved')
+else:
+    for name, raw in (('an empty request', b''), ('a short request', b'\x00\x00\x00'), ('a mode above 2', b'\x00\x00\x03\x00\x00\x00'),
+                      ('a symbol length with no symbol mode', b'\x00\x00\x00\x01\x00\x00\x00'), ('a request with excess bytes', b'\x00\x00\x00\x00' + bytes.fromhex(o.pack(rd, (2, 0))) + b'\x00')):
+        p = subprocess.run([exe], input=raw, capture_output=True)
+        if p.stdout != b'\x02\x05' or p.returncode != 2: note(f'{name}: {p.stdout.hex()} exit {p.returncode}')
+    # a request delivered in pieces equals the same request in one piece
+    import time
+    req = b'\x00\x00\x01\x01\x07' + bytes.fromhex(o.pack(rd, (2, 0)))
+    whole = subprocess.run([exe], input=req, capture_output=True)
+    pr = subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    for piece in (req[:2], req[2:4], req[4:]):
+        pr.stdin.write(piece); pr.stdin.flush(); time.sleep(0.05)
+    pr.stdin.close(); out = pr.stdout.read(); pr.wait()
+    if out != whole.stdout or pr.returncode != whole.returncode: note(f'a request in pieces: {out.hex()} against {whole.stdout.hex()}')
+    if not whole.stdout: note('the image answered nothing')
+# an atom is engraved only through a native lowering with a receipt: none exists, so the engrave refuses and writes nothing
+at = dict(input=None, comps=[('a', ('u', 1)), ('b', ('u', 1)), ('c', ('u', 1))], states=['s0', 's1'],
+          edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'xor1', [('old', 'a'), ('old', 'b')]))], onvalue=None, label=None)])
+air = scry(at, 'atoms'); aobj = os.path.join(work, 'atoms.rune.obj'); aexe = os.path.join(work, 'atoms.exe')
+if air is None or weave(air, aobj).returncode != 0: note('the atom machine was not woven')
+else:
+    p = engrave(aobj, aexe)
+    if p.returncode == 0 or os.path.exists(aexe): note('an object with an atom was engraved')
+    if b'MissingLoweringImplementation' not in p.stderr: note(f'the refusal of an atom: {p.stderr[:120]!r}')
+sys.exit(1 if bad else 0)
+PY
+}
+
+if suite 0; then echo "  PASS machine-data-v1 Engrave: the image answers what Invoke answers, byte for byte and class for class"; else fail "the machine-data-v1 Engrave suite"; fi
+
+mutant() { # DESCRIPTION OLD NEW
+  python3 - "$mod" "$2" "$3" <<'PY'
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read()
+assert s.count(old) == 1, f'mutation does not apply exactly once ({s.count(old)}): {old}'
+open(p, 'w').write(s.replace(old, new, 1))
+PY
+  if build; then if suite 1 >/dev/null 2>&1; then r=0; else r=1; fi; else r=build; fi
+  restore
+  if [ "$r" = 1 ]; then echo "  PASS caught: $1"; else fail "mutant not caught: $1 ($r)"; fi
+}
+mutant "a set padding bit is accepted" 'w (A.and_ ~rd:14 ~rn:14 ~rm:11); emit (A.Cbnz (14, "malformed"));' 'w (A.and_ ~rd:14 ~rn:14 ~rm:11); emit (A.Cbnz (14, "pad_ok"));'
+mutant "a value above its largest is accepted" 'w (A.cmp_reg ~rn:15 ~rm:14); emit (A.Bcond (A.hi, "malformed"));' 'w (A.cmp_reg ~rn:15 ~rm:15); emit (A.Bcond (A.hi, "malformed"));'
+mutant "a state at the count is accepted" 'ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hs, "malformed"));' 'ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hi, "malformed"));'
+mutant "an input to a state that does not read is accepted" 'w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "surplus"));' 'w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "input_ok"));'
+mutant "a missing symbol is not a question" 'emit (A.Bcond (A.eq, "question")); emit (A.B "input_ok");' 'emit (A.Bcond (A.eq, "input_ok")); emit (A.B "input_ok");'
+mutant "a symbol of the wrong width is accepted" 'w (A.cmp_reg ~rn:5 ~rm:6); emit (A.Bcond (A.ne, "malformed"));' 'w (A.cmp_reg ~rn:5 ~rm:6); emit (A.Bcond (A.ne, "scan"));'
+mutant "a symbol is read little endian" 'w (A.orr_lsl ~rd:22 ~rn:10 ~rm:22 ~amount:8);' 'w (A.orr_lsl ~rd:22 ~rn:10 ~rm:22 ~amount:7);'
+mutant "a copy reads the half-updated values" 'w (A.add_reg_lsl ~rd:14 ~rn:25 ~rm:14 ~amount:0); w (A.ldur ~rt:13 ~rn:14 ~imm:0); emit (A.B "w_value");' 'w (A.add_reg_lsl ~rd:14 ~rn:26 ~rm:14 ~amount:0); w (A.ldur ~rt:13 ~rn:14 ~imm:0); emit (A.B "w_value");'
+mutant "the next values are packed from the wrong bit" 'w (A.sub_imm ~rd:5 ~rn:5 ~imm:1);   (* x5 = last bit position *)' 'w (A.sub_imm ~rd:5 ~rn:5 ~imm:0);   (* x5 = last bit position *)'
+mutant "a state with no edge is malformed" 'w (A.cmp_imm ~rn:13 ~imm:0); emit (A.Bcond (A.eq, "no_transition"));' 'w (A.cmp_imm ~rn:13 ~imm:0); emit (A.Bcond (A.ne, "no_transition"));'
+mutant "the upper bound of an interval is exclusive" 'w (A.cmp_reg ~rn:8 ~rm:16); emit (A.Bcond (A.lo, "inext"));' 'w (A.cmp_reg ~rn:8 ~rm:16); emit (A.Bcond (A.ls, "inext"));'
+mutant "the largest value of a component is not carried" 'u64 (M.max_value c.M.cty); pad 8)' 'ignore c; u64 (-1L); pad 8)'
+mutant "the end flag of an edge is not carried" 'u16 (if e.M.is_end then 1 else 0);' 'u16 0;'
+mutant "the destination is not replied" 'w (A.ldrh_off ~rt:4 ~rn:1 ~imm:2); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8);' 'w (A.ldrh_off ~rt:4 ~rn:1 ~imm:0); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8);'
+build
+[ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }

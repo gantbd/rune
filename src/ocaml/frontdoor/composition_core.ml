@@ -891,8 +891,62 @@ let run_native_domain_engrave ~scry_path command =
   Observation.advance "image-settled";
   { status = 0; stdout_bytes = ""; stderr_bytes = pre_stderr }
 
+(* Engrave over a machine-data-v1 object (fsm/rune-engrave-machine-data-v1). The object is verified by the one inspector; the
+   executable is a pure function of its table, and answers what `rune invoke` answers. An object with an atom refuses until the
+   atom has a native lowering with a valid receipt. *)
+let run_native_data_engrave ~scry_path command =
+  let kind =
+    match classify command.native_input with
+    | Some kind -> kind
+    | None -> error "engrave" "InputSuffixMismatch" "use-rune-ir-or-object-input"
+  in
+  let object_path, pre_stderr =
+    match (kind, command.native_profile, command.native_entry) with
+    | (Source | Typed_ir as input_kind), Some profile, Some entry ->
+        if profile <> Machine_data.profile_id then
+          error "engrave" "UnsupportedProfileOrEntry" "use-machine-data-v1";
+        let ir = ensure_ir ~scry_path command.native_input input_kind in
+        let object_path = derive_object ir in
+        (object_path, weave_to_path ~profile ~entry ir object_path)
+    | Neutral_object, None, None -> (command.native_input, "")
+    | (Source | Typed_ir), _, _ ->
+        error "engrave" "InvocationMalformed" "provide-profile-and-entry"
+    | Neutral_object, _, _ ->
+        error "engrave" "InvocationMalformed" "object-is-self-bound"
+  in
+  let destination =
+    match command.native_output with
+    | Some path -> path
+    | None -> derive_final command.native_input kind
+  in
+  if destination = "" || destination = "-" || String.length destination > 4096 then
+    error "engrave" "OutputSuffixMismatch" "use-file-output";
+  let bytes = read "engrave" ~maximum:Machine_data.max_object object_path in
+  let table, source_sha =
+    match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest bytes with
+    | Ok value -> value
+    | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-machine-data-object"
+  in
+  Observation.advance "object-verified";
+  Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+  Observation.use ~name:"edges" ~used:(Array.length table.Machine_data.edges) ~maximum:Machine_data.max_edges;
+  (match Native_data_image.eligible table with
+   | Some Native_data_image.Atoms -> error "engrave" "MissingLoweringImplementation" "atom-has-no-native-lowering"
+   | Some Native_data_image.Too_wide | Some Native_data_image.Too_many_components ->
+       error "engrave" "BoundExceeded" "product-exceeds-the-image-frame"
+   | None -> ());
+  let image =
+    Native_data_image.encode table ~object_sha:(Finite_input_sha256.digest bytes)
+      ~fsm_digest:(Weave_core.digest_of_hex Native_data_image.fsm_digest_hex)
+  in
+  Observation.advance "image-built";
+  publish_executable_or_reuse "engrave" ~maximum:Native_data_image.max_image destination image;
+  Observation.advance "image-settled";
+  { status = 0; stdout_bytes = ""; stderr_bytes = pre_stderr }
+
 let run_native_engrave ~scry_path arguments =
   let command = parse_native_engrave arguments in
+  if command.native_target = Native_data_image.target then run_native_data_engrave ~scry_path command else
   if command.native_target = Native_machine_image.target then
     run_native_machine_engrave ~scry_path command
   else if command.native_target = Domain_native.target then

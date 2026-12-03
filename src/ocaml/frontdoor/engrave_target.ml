@@ -18,7 +18,8 @@ let rows =
   [ { os = "darwin"; arch = "arm64"; triple = "aarch64-apple-darwin"; readiness = Implemented;
       profiles =
         [ ("domain-native-v1", "aarch64-apple-darwin-domain-native-v1");
-          ("machine-kernel-v1", "aarch64-apple-darwin-machine-kernel-v1") ] };
+          ("machine-kernel-v1", "aarch64-apple-darwin-machine-kernel-v1");
+          ("machine-data-v1", "aarch64-apple-darwin-machine-data-v1") ] };
     { os = "darwin"; arch = "amd64"; triple = "x86-64-apple-darwin"; readiness = Designed;
       profiles = [ ("machine-kernel-v1", "") ] };
     { os = "linux"; arch = "amd64"; triple = "x86-64-unknown-linux"; readiness = Designed;
