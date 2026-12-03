@@ -1,0 +1,292 @@
+(machine RuneDataStreamV1
+  (rosetta
+    (intent "give machine-data a bounded stream interface: an instance carried on standard input, a chunk of input symbols consumed per request, and a bounded declared output returned in the reply, with the driver owning every file, so that a stateless engraved step can process a source of any size")
+    (values exact-identity fail-closed calculable-halting honest-capability holofractal-preservation)
+    (outcomes "a request carries an instance, a chunk and the end flag and the reply carries the symbols consumed, the stopping class, the next instance and the emitted bytes; running a chunk equals running its symbols one at a time; input and output are owned by the driver; the output of a step is bounded before the run, so no output exhaustion can happen inside a reply")
+    (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+    (what "the body that bounds a chunk, consumes it, collects the output and settles against the replay")
+    (when "on every request to an object that declares an input stream")
+    (where "the Invoke and Engrave boundary, beside RuneProductStepV1")
+    (why "today one process runs for one symbol and the instance travels as at most 8 KiB of hex in one argument, so a reader over a real source is neither fast nor possible, and Rune has no output but the next instance. A compiler needs the stream in and the stream out")
+    (how "bound the chunk; consume symbol by symbol under the single step law; collect the declared output; build the reply; settle against the replay")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. It is a wire revision of machine-data-v2 and leaves machine-data-v1 frozen; the finite-input tags 06 and 08 are not reused (the question kinds stay those of machine-kernel-v1). See req/compute-storage-streaming-v1.md")
+    (examples "a request of 4096 symbols of a source returns the instance after them and 12 emitted bytes; the 100th symbol of a chunk matches no edge so the reply says 99 consumed with NoEligibleTransition; the same stream in chunks of 1, 7 and 4096 gives the same final instance and the same output"))
+  (initial stream-requested)
+
+  (state stream-requested
+    (rosetta
+      (intent "hold one machine-data object, an instance, a chunk of at most the chunk bound of input symbols and the end flag, and the request for the next reply")
+      (values exact-input)
+      (outcomes "hold one machine-data object, an instance, a chunk of at most the chunk bound of input symbols and the end flag, and the request for the next reply")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold one machine-data object, an instance, a chunk of at most the chunk bound of input symbols and the end flag, and the request for the next reply")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stream-requested")))
+
+  (state chunk-bound
+    (rosetta
+      (intent "hold the chunk proved to fit its object, its stream bound and the chunk bound")
+      (values exact-input)
+      (outcomes "hold the chunk proved to fit its object, its stream bound and the chunk bound")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold the chunk proved to fit its object, its stream bound and the chunk bound")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "chunk-bound")))
+
+  (state symbols-consumed
+    (rosetta
+      (intent "hold the chunk consumed one symbol per step, each step the single attempt law, stopping at the first attempt that does not advance")
+      (values exact-input)
+      (outcomes "hold the chunk consumed one symbol per step, each step the single attempt law, stopping at the first attempt that does not advance")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold the chunk consumed one symbol per step, each step the single attempt law, stopping at the first attempt that does not advance")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "symbols-consumed")))
+
+  (state output-collected
+    (rosetta
+      (intent "hold the symbols emitted by the steps taken, in step order, as declared output bytes within the output bound")
+      (values exact-input)
+      (outcomes "hold the symbols emitted by the steps taken, in step order, as declared output bytes within the output bound")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold the symbols emitted by the steps taken, in step order, as declared output bytes within the output bound")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "output-collected")))
+
+  (state reply-built
+    (rosetta
+      (intent "hold the reply: the settlement class, the number of symbols consumed, the next instance and the emitted bytes, in the closed encoding")
+      (values exact-input)
+      (outcomes "hold the reply: the settlement class, the number of symbols consumed, the next instance and the emitted bytes, in the closed encoding")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold the reply: the settlement class, the number of symbols consumed, the next instance and the emitted bytes, in the closed encoding")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "reply-built")))
+
+  (state stream-settled
+    (rosetta
+      (intent "settle the chunk reply equal to the single-symbol replay in every chunking")
+      (values exact-input)
+      (outcomes "settle the chunk reply equal to the single-symbol replay in every chunking")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "settle the chunk reply equal to the single-symbol replay in every chunking")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stream-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from stream-requested)
+    (to chunk-bound)
+
+    (rosetta
+      (intent "bound the chunk")
+      (values exact-identity fail-closed)
+      (outcomes "bound the chunk")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "bound the chunk")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "stream-requested to chunk-bound"))
+    (precondition "the request is the instance in the packed encoding, a count of symbols and the symbols; the instance is carried on standard input and not as a hex argument, so its size is bounded by the product width of the certificate (at most 32768 bits) and not by an argument limit; the count is at most the chunk bound of the profile and at most stream_max"))
+
+  (edge
+    (from chunk-bound)
+    (to symbols-consumed)
+
+    (rosetta
+      (intent "consume the chunk")
+      (values exact-identity fail-closed)
+      (outcomes "consume the chunk")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "consume the chunk")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "chunk-bound to symbols-consumed"))
+    (precondition "each symbol is one attempt of the single step law, from the instance the previous attempt returned; consumption stops at the first attempt that is not an advance, so the reply names the symbols consumed and the class of the stopping attempt; running a chunk equals running its symbols one at a time (the chunked replay law, a monoid action of the symbol list on the instance)"))
+
+  (edge
+    (from symbols-consumed)
+    (to output-collected)
+
+    (rosetta
+      (intent "collect the output")
+      (values exact-identity fail-closed)
+      (outcomes "collect the output")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "collect the output")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "symbols-consumed to output-collected"))
+    (precondition "an emit is a declared output that the step carries, never performed by Rune; the reply carries the emitted symbols, so the driver, which owns the files, appends them in order; a step emits at most emit_bound symbols, sealed in the certificate, so the reply is at most the chunk bound times the emit bound; there is no output exhaustion inside a reply because the bound is certified before the run"))
+
+  (edge
+    (from output-collected)
+    (to reply-built)
+
+    (rosetta
+      (intent "build the reply")
+      (values exact-identity fail-closed)
+      (outcomes "build the reply")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "build the reply")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "output-collected to reply-built"))
+    (precondition "the reply is the closed reply encoding of the single step, then the count consumed as u16, then the emitted bytes preceded by their count as u16, with the next instance at exactly the certificate width; the settlement class is the exit status"))
+
+  (edge
+    (from reply-built)
+    (to stream-settled)
+
+    (rosetta
+      (intent "settle against the single-symbol replay")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the single-symbol replay")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "settle against the single-symbol replay")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "reply-built to stream-settled"))
+    (precondition "for every instance, stream and chunking of the corpus the final instance, the emitted bytes and the stopping class equal those of one symbol per request, in Invoke and in the image, and the chunk of one symbol equals the single step reply of machine-data-v1 up to the framing; a mismatch refuses and publishes nothing"))
+
+  (edge
+    (from stream-requested)
+    (to held)
+
+    (rosetta
+      (intent "hold a request that is not well formed")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold a request that is not well formed")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the request is truncated, names an unknown object or carries a count larger than the symbols present"))
+
+  (edge
+    (from chunk-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a chunk beyond the bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold a chunk beyond the bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the count exceeds the chunk bound or stream_max, or the instance width differs from the certificate"))
+
+  (edge
+    (from symbols-consumed)
+    (to held)
+
+    (rosetta
+      (intent "hold a symbol that is not accepted")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold a symbol that is not accepted")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an attempt returns NoEligibleTransition, MissingExchange or MalformedCodec; the reply names the symbols consumed so far and the class, and the instance is the last advanced one, never a partial step"))
+
+  (edge
+    (from output-collected)
+    (to held)
+
+    (rosetta
+      (intent "hold an output beyond its bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold an output beyond its bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a step emits more than the certified emit bound, which Weave must have refused"))
+
+  (edge
+    (from reply-built)
+    (to held)
+
+    (rosetta
+      (intent "hold a reply that cannot be encoded or differs from the replay")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the stream interface of Invoke and the machine-data Engrave target, a Level 3 successor")
+      (what "hold a reply that cannot be encoded or differs from the replay")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the reply does not fit its closed encoding at the certified widths, or differs from the single-symbol replay in any chunking, in Invoke or in the image")))

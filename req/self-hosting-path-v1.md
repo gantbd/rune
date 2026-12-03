@@ -60,3 +60,9 @@ forms); table-driven control whose scrutinees tile exactly.
 Progress is the number of closed executable loops, not the number of specifications: a component whose algorithm lives entirely in Rune,
 produces its successor through the real toolchain, and reproduces identical output on the next generation, with behavioural tests that
 are independent of the component. Every FSM-first design in this repository is a means to that, and none counts as one.
+
+## 6. Update 2026-12-03
+
+Sections 3.1, 3.2 and 3.4 are now decided as designs in `req/compute-storage-streaming-v1.md` (three FSMs, one profile revision
+`machine-data-v2`). One consequence corrects section 4: **SHA-256 does not need indexed storage** (unrolled, statically named words), so
+the order is run bound, atoms, SHA-256, then arrays and streaming, then the reader. Nothing here is implemented.

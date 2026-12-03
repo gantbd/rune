@@ -1,0 +1,65 @@
+# Compute cycles, indexed storage and streaming: requirements record v1
+
+Status: **design decisions, not an implementation or a qualification result.** Written 2026-12-03 as the three design FSMs
+`fsm/rune-data-run-bound-v1`, `fsm/rune-data-indexed-storage-v1` and `fsm/rune-data-stream-v1` (confirmed by Scry, woven, engraved and
+walked by `make test-machine-data-fsms`). It answers items 3.4, 3.1 and 3.2 of `req/self-hosting-path-v1.md`, which asked for them to be
+decided together. All three change what an object means, so they arrive as **one profile revision, `machine-data-v2`**; `machine-data-v1`
+stays frozen and engraved. Growth rule: the named need is milestones 1 and 2 of the self-hosting path; each is total with a bound; the
+profile version is v2; the oracles that can fail are named per section.
+
+## 1. Compute cycles (decision)
+
+An edge is **consuming** when its guard reads a symbol or the end, **compute** otherwise. Decision:
+
+- the compute edges form an **acyclic graph** (Weave ranks them); every cycle of a machine passes through a consuming edge;
+- Weave computes `steps_per_symbol` (the longest chain of compute edges) and `run_bound = (stream_max + 1) x steps_per_symbol`, both
+  sealed in the certificate and recomputed by every runner; a compute cycle refuses `ComputeCycle`;
+- a loop that reads nothing is written **unrolled over a counter with `for`**, as the profile already says.
+
+Why: finite state does not bound a loop; this is the finite-input law (every continue consumes) made into a computed certificate field, so
+halting stays calculable without running anything. Today Weave accepts a compute cycle and bounds only a single attempt; v2 closes that.
+Oracle that can fail: an independent Python rank checker; a machine with a counter that cycles without reading must refuse.
+
+## 2. Indexed storage (decision)
+
+An **array** of N cells (N a power of two, 2..1024) is a product of N components. Its **index is a component of exactly log2 N bits**, so
+every index value names a cell and there is no out-of-range case to define. A read is an N-way case over the index (the tiling Weave
+already checks); a write sets one cell and keeps the others, so every component still takes exactly one value. The encoding is the
+concatenation of the cells (the product monoid), so the step equals the machine with N separate components, **checked wherever that
+machine is enumerable**; the image computes a bit offset and loads or stores that field. Read and write cost one each. Oracle that can
+fail: the expanded-denotation equality, a not-power-of-two length, a wrong index width, a double write, a case that does not tile.
+
+## 3. Streaming (decision)
+
+Keep the **stateless step**; change what one request carries. The instance moves from a hex argument to **standard input**; a request
+carries up to the chunk bound of symbols and the reply returns the symbols consumed, the stopping class, the next instance and the
+**emitted bytes**. A chunk equals its symbols one at a time (the chunked replay law). `emit` is a declared output that the reply carries;
+**the driver owns every file** and performs the I/O, so Rune still performs no effect. A step emits at most a certified `emit_bound`, so
+output exhaustion cannot happen inside a reply; input exhaustion is the mandatory `on-end` edge and `MissingExchange`. The finite-input
+tags 06 and 08 are **not reused**: the question kinds stay those of `machine-kernel-v1` (kind 6, the input symbol), and the stream is a
+framing around the same attempts. Oracle that can fail: the same stream in chunks of 1, 7 and the bound gives one final instance and one
+output, in Invoke and in the image.
+
+## 4. Findings that change the order
+
+1. **SHA-256 does not need indexed storage.** Its words are named by an unrolled `for` with literal offsets, `(name w (sub (val t) 2))`,
+   and `K[t]` is a literal. About 72 words of 32 bits is about 2.3 Kbit of the 32 Kbit product bound. So the first closed loop needs
+   **the run bound (section 1), atoms (add32, rotr32, shr32, xor, with native receipts) and an answer to how four byte components read as
+   one word** (a view over four u8 components if atoms may read views, else a pack atom), and nothing from sections 2 and 3. Indexed
+   storage and streaming are the prerequisites of **the reader** (milestone 2), not of milestone 1. Recorded order: run bound, atoms,
+   SHA-256 unrolled, then arrays and streaming, then the reader.
+2. **An estimate, not a measurement:** one round is about ten sequential edges (every atom reads the pre-step tuple, so chains need steps),
+   so 64 rounds plus the 48 schedule words are about 1,000 edges and states, close to the 4095 generated-form bound once overhead is
+   counted. Measure it before relying on it; raising the bound is a derived change (`rune-scry-limits-v3`).
+3. **A compiler stage cannot hold its data in 32 Kbit.** Scry's IR is up to 16 MiB. A Rune stage is a bounded stream transducer; a compiler
+   is a **cascade of transducers** (reader, expander, checker, printer), composition being the monoid. Scribe (canonical emission with an
+   indentation stack of bounded depth, an array) is the realistic first component. Stages that need random access to a large structure
+   are outside this design until the product bound is raised by a version.
+4. **Two-result atoms** (`add16c`) still cannot be used by a one-write edge; a result projection or composition atom is open.
+
+## 5. Open questions (for the review)
+
+- Whether `machine-data-v2` should keep `steps_per_symbol` per control state in the plan (more precise) or only the maximum (smaller).
+- The chunk bound and `emit_bound` values: derive them from the milestone-2 corpus as `rune-scry-limits-v3` did; do not guess.
+- Whether a view of four bytes as one word is a source form, a catalogue coordinate map, or an atom.
+- Whether `ComputeCycle` should also be reported by Scry (an earlier phase) or only by Weave.

@@ -81,6 +81,9 @@ body rune-atom-native-lowering-v1 RuneAtomNativeLoweringV1 handed-to-equivalence
 body rune-weave-atom-resolution-v1 RuneWeaveAtomResolutionV1 resolution-sealed held
 body rune-atom-equivalence-v1 RuneAtomEquivalenceV1 receipt-recorded held
 body rune-product-denotation-v1 RuneProductDenotationV1 equivalence-sealed held
+body rune-data-run-bound-v1 RuneDataRunBoundV1 run-bound-sealed held
+body rune-data-indexed-storage-v1 RuneDataIndexedStorageV1 storage-settled held
+body rune-data-stream-v1 RuneDataStreamV1 stream-settled held
 
 # the daemon
 base=rune-instance-lifecycle-v1

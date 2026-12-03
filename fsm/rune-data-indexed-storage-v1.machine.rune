@@ -1,0 +1,292 @@
+(machine RuneDataIndexedStorageV1
+  (rosetta
+    (intent "add indexed storage to machine-data: an array component of a power of two length whose read and write at a component index are total by construction, defined as a case over the index so that the step law, the denotation and the image stay one law")
+    (values exact-identity fail-closed calculable-halting holofractal-preservation)
+    (outcomes "an array is exactly N components in one canonical encoding; an index has exactly the bits to name every cell so there is no out-of-range case; a read is an N-way tiling case, a write sets one cell and keeps the rest; the step equals the separate-component machine wherever enumerable")
+    (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+    (what "the body that types, expands, counts and settles an array component")
+    (when "when a machine declares an array, before the certificate is sealed")
+    (where "the Weave boundary and the Engrave image")
+    (why "a reader, a symbol table and an indentation stack need slot N of a vector chosen at run time, and a product of named components cannot name it. SHA-256 does not need it: its words are named by an unrolled for, so this is the prerequisite of the reader and not of the first closed loop")
+    (how "declare the array; type the index; expand the read as a case; expand the write as one value and the rest kept; count; settle against the denotation")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. It is a language feature of machine-data-v2 and changes the source grammar, which Scry must read as typed plain data. See req/compute-storage-streaming-v1.md")
+    (examples "a 64 entry indentation stack of u16 is 1024 bits; push writes cell depth and increments the depth component; a read of cell 5 and a write of cell 5 are branches of one index case; an index of 7 bits into 64 cells is refused"))
+  (initial array-declared)
+
+  (state array-declared
+    (rosetta
+      (intent "hold one array component declared with its element type and a power of two length, as a product of that many cells")
+      (values exact-input)
+      (outcomes "hold one array component declared with its element type and a power of two length, as a product of that many cells")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold one array component declared with its element type and a power of two length, as a product of that many cells")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "array-declared")))
+
+  (state index-typed
+    (rosetta
+      (intent "hold the index of a read or a write typed as an unsigned component of exactly log2 of the length bits, so every index value names a cell")
+      (values exact-input)
+      (outcomes "hold the index of a read or a write typed as an unsigned component of exactly log2 of the length bits, so every index value names a cell")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold the index of a read or a write typed as an unsigned component of exactly log2 of the length bits, so every index value names a cell")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "index-typed")))
+
+  (state read-expanded
+    (rosetta
+      (intent "hold a read at an index as a case over the index, one branch per cell, which tiles the index range exactly")
+      (values exact-input)
+      (outcomes "hold a read at an index as a case over the index, one branch per cell, which tiles the index range exactly")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold a read at an index as a case over the index, one branch per cell, which tiles the index range exactly")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "read-expanded")))
+
+  (state write-expanded
+    (rosetta
+      (intent "hold a write at an index as one value for the selected cell and its old value for every other cell, so every cell takes exactly one value")
+      (values exact-input)
+      (outcomes "hold a write at an index as one value for the selected cell and its old value for every other cell, so every cell takes exactly one value")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold a write at an index as one value for the selected cell and its old value for every other cell, so every cell takes exactly one value")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "write-expanded")))
+
+  (state bounds-sealed
+    (rosetta
+      (intent "hold the array width counted into the product width and the cost of a read and a write, proved inside the certificate")
+      (values exact-input)
+      (outcomes "hold the array width counted into the product width and the cost of a read and a write, proved inside the certificate")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold the array width counted into the product width and the cost of a read and a write, proved inside the certificate")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bounds-sealed")))
+
+  (state storage-settled
+    (rosetta
+      (intent "settle the array into the object, equal to its denotation at every length where the table is enumerable")
+      (values exact-input)
+      (outcomes "settle the array into the object, equal to its denotation at every length where the table is enumerable")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "settle the array into the object, equal to its denotation at every length where the table is enumerable")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "storage-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from array-declared)
+    (to index-typed)
+
+    (rosetta
+      (intent "type the index")
+      (values exact-identity fail-closed)
+      (outcomes "type the index")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "type the index")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "array-declared to index-typed"))
+    (precondition "the length N is a power of two from 2 to 1024 and the element type is a closed cell type; the denotation of the array is N components of the element type in index order, so its canonical encoding is the concatenation of its cells (the monoid homomorphism of the product) and its width is N times the element width"))
+
+  (edge
+    (from index-typed)
+    (to read-expanded)
+
+    (rosetta
+      (intent "expand the read")
+      (values exact-identity fail-closed)
+      (outcomes "expand the read")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "expand the read")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "index-typed to read-expanded"))
+    (precondition "the index operand is a component of exactly log2 N bits, so there is no out-of-range value and no behaviour at the bound to define; the read is an N-way case over the index whose branches are exact singleton intervals that tile 0 to N minus 1, the very tiling Weave already checks for scrutinees"))
+
+  (edge
+    (from read-expanded)
+    (to write-expanded)
+
+    (rosetta
+      (intent "expand the write")
+      (values exact-identity fail-closed)
+      (outcomes "expand the write")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "expand the write")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "read-expanded to write-expanded"))
+    (precondition "a write at an index gives the selected cell the new value and every other cell its own old value, read from the pre-step tuple, so the rule that every component takes exactly one value holds and no cell is written twice; a write of two cells in one edge at two indexes is a second write and is refused unless the edge names two distinct arrays"))
+
+  (edge
+    (from write-expanded)
+    (to bounds-sealed)
+
+    (rosetta
+      (intent "count the bounds")
+      (values exact-identity fail-closed)
+      (outcomes "count the bounds")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "count the bounds")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "write-expanded to bounds-sealed"))
+    (precondition "the array width is part of the product width and is at most the profile bound (32768 bits, 1024 components in the denotation); a read costs one and a write costs one, declared in the object, not a catalogue atom; the index width and the length are in the certificate"))
+
+  (edge
+    (from bounds-sealed)
+    (to storage-settled)
+
+    (rosetta
+      (intent "settle against the denotation")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the denotation")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "settle against the denotation")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bounds-sealed to storage-settled"))
+    (precondition "for every length at which the denotation has at most 2^16 control states times instances the step of the array machine equals the step of the machine with N separate components, on every instance and stream; the native image computes the bit offset index times element width and loads or stores that field; at the larger lengths the image equals Invoke on the corpus"))
+
+  (edge
+    (from array-declared)
+    (to held)
+
+    (rosetta
+      (intent "hold an array that is not a power of two")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold an array that is not a power of two")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the length is not a power of two between 2 and 1024, or the element type is not a closed cell type"))
+
+  (edge
+    (from index-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold an index of the wrong width")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold an index of the wrong width")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the index is not a component of exactly log2 N bits, or it is a computed value wider than that"))
+
+  (edge
+    (from read-expanded)
+    (to held)
+
+    (rosetta
+      (intent "hold a read that does not tile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold a read that does not tile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the cases over the index do not tile 0 to N minus 1 exactly"))
+
+  (edge
+    (from write-expanded)
+    (to held)
+
+    (rosetta
+      (intent "hold a double write")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold a double write")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "one edge writes two cells of the same array, or a cell takes no value or two"))
+
+  (edge
+    (from bounds-sealed)
+    (to held)
+
+    (rosetta
+      (intent "hold an array beyond the profile or unequal to its denotation")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the indexed storage of the machine-data Weave and Engrave, a Level 3 successor")
+      (what "hold an array beyond the profile or unequal to its denotation")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the product width, the component count of the denotation or the cost of an edge exceeds the profile bound, or any step of the array machine differs from the step of its separate components, or the image differs from Invoke")))

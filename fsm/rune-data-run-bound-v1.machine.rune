@@ -1,0 +1,292 @@
+(machine RuneDataRunBoundV1
+  (rosetta
+    (intent "decide the compute-state cycle semantics of machine-data: the edges that read no symbol form an acyclic graph, every cycle of a machine passes through an edge that consumes a symbol, and the longest compute chain and the run bound are computed by Weave and sealed in the certificate")
+    (values exact-identity fail-closed calculable-halting bounded-composition)
+    (outcomes "steps per symbol and run bound are functions of the table alone, recomputed by every runner; a machine with a compute cycle refuses ComputeCycle; a loop that reads nothing is written unrolled; halting stays calculable without running the machine, as the longest compute chain times the symbols of the longest stream plus one")
+    (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+    (what "the body that ranks the compute graph and seals the work bounds")
+    (when "after the scrutinees tile and the atoms resolve, before the certificate is sealed")
+    (where "the Weave boundary, beside RuneWeaveAtomResolutionV1")
+    (why "finite state does not bound a loop by itself: a cycle of compute edges is an unbounded computation inside one symbol, which is Turing complete in the limit. The finite-input law already forbids it (every continue consumes); this makes it a computed certificate field")
+    (how "mark the edges; take the compute graph; rank it; measure the longest chain; bound the run; seal")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. It adds steps_per_symbol and run_bound to the certificate, which is a profile revision (machine-data-v2, with indexed storage and streaming), and machine-data-v1 stays frozen. See req/compute-storage-streaming-v1.md")
+    (examples "a SHA-256 round chain of 640 compute edges between block bytes has steps_per_symbol 640; a counter that cycles without reading a symbol refuses ComputeCycle; a byte loop that reads each symbol cycles legally"))
+  (initial machine-admitted)
+
+  (state machine-admitted
+    (rosetta
+      (intent "hold one machine-data machine whose edges are admitted and whose scrutinees tile, with each edge marked consuming (it reads a symbol or the end) or compute (it reads none)")
+      (values exact-input)
+      (outcomes "hold one machine-data machine whose edges are admitted and whose scrutinees tile, with each edge marked consuming (it reads a symbol or the end) or compute (it reads none)")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold one machine-data machine whose edges are admitted and whose scrutinees tile, with each edge marked consuming (it reads a symbol or the end) or compute (it reads none)")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "machine-admitted")))
+
+  (state compute-graph-taken
+    (rosetta
+      (intent "hold the compute edges alone as a directed graph over the control states, the consuming edges set aside")
+      (values exact-input)
+      (outcomes "hold the compute edges alone as a directed graph over the control states, the consuming edges set aside")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold the compute edges alone as a directed graph over the control states, the consuming edges set aside")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "compute-graph-taken")))
+
+  (state compute-ranked
+    (rosetta
+      (intent "hold a rank of the control states in which every compute edge strictly increases, which exists exactly when the compute graph is acyclic")
+      (values exact-input)
+      (outcomes "hold a rank of the control states in which every compute edge strictly increases, which exists exactly when the compute graph is acyclic")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold a rank of the control states in which every compute edge strictly increases, which exists exactly when the compute graph is acyclic")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "compute-ranked")))
+
+  (state steps-per-symbol-computed
+    (rosetta
+      (intent "hold the length of the longest chain of compute edges, the most steps the machine can take between two symbols, with the cost of the dearest such chain")
+      (values exact-input)
+      (outcomes "hold the length of the longest chain of compute edges, the most steps the machine can take between two symbols, with the cost of the dearest such chain")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold the length of the longest chain of compute edges, the most steps the machine can take between two symbols, with the cost of the dearest such chain")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "steps-per-symbol-computed")))
+
+  (state run-bound-computed
+    (rosetta
+      (intent "hold the bound on a whole run, the steps per symbol times the symbols of the longest stream plus one, and its cost")
+      (values exact-input)
+      (outcomes "hold the bound on a whole run, the steps per symbol times the symbols of the longest stream plus one, and its cost")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold the bound on a whole run, the steps per symbol times the symbols of the longest stream plus one, and its cost")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "run-bound-computed")))
+
+  (state run-bound-sealed
+    (rosetta
+      (intent "settle the two bounds into the certificate, to be recomputed by every runner")
+      (values exact-input)
+      (outcomes "settle the two bounds into the certificate, to be recomputed by every runner")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "settle the two bounds into the certificate, to be recomputed by every runner")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "run-bound-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from machine-admitted)
+    (to compute-graph-taken)
+
+    (rosetta
+      (intent "take the compute edges")
+      (values exact-identity fail-closed)
+      (outcomes "take the compute edges")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "take the compute edges")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "machine-admitted to compute-graph-taken"))
+    (precondition "an edge is consuming when its guard names a symbol or the end and compute otherwise; the partition is a function of the table alone; a machine with no input has only compute edges"))
+
+  (edge
+    (from compute-graph-taken)
+    (to compute-ranked)
+
+    (rosetta
+      (intent "rank the compute graph")
+      (values exact-identity fail-closed)
+      (outcomes "rank the compute graph")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "rank the compute graph")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "compute-graph-taken to compute-ranked"))
+    (precondition "the rank is computed by a topological order of the control states over compute edges alone; a cycle, a self loop or a back edge among compute edges has no rank; a cycle that passes through a consuming edge is not a compute cycle and is allowed, because the stream position strictly increases round it"))
+
+  (edge
+    (from compute-ranked)
+    (to steps-per-symbol-computed)
+
+    (rosetta
+      (intent "measure the longest compute chain")
+      (values exact-identity fail-closed)
+      (outcomes "measure the longest compute chain")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "measure the longest compute chain")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "compute-ranked to steps-per-symbol-computed"))
+    (precondition "the longest chain is the maximum over states of the number of compute edges on a path of increasing rank, computed in time linear in the edges; the cost of the dearest chain is the maximum of the sums of the edge costs, each edge costing one per component written plus each atom declared cost"))
+
+  (edge
+    (from steps-per-symbol-computed)
+    (to run-bound-computed)
+
+    (rosetta
+      (intent "bound the whole run")
+      (values exact-identity fail-closed)
+      (outcomes "bound the whole run")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "bound the whole run")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "steps-per-symbol-computed to run-bound-computed"))
+    (precondition "a run takes at most (stream_max + 1) times steps_per_symbol steps, since at most stream_max symbols and one end are consumed and at most steps_per_symbol compute steps precede each; a machine with no input takes at most steps_per_symbol steps; the cost bound is the same product with the dearest chain"))
+
+  (edge
+    (from run-bound-computed)
+    (to run-bound-sealed)
+
+    (rosetta
+      (intent "seal the bounds")
+      (values exact-identity fail-closed)
+      (outcomes "seal the bounds")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "seal the bounds")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "run-bound-computed to run-bound-sealed"))
+    (precondition "steps_per_symbol and run_bound enter the certificate beside width, cost, question and stream_max, under the sealed plan digest; Invoke and every Engrave target recompute them from the table and refuse a mismatch; a loop that consumes nothing is written unrolled over a counter with a for, never as a cycle"))
+
+  (edge
+    (from machine-admitted)
+    (to held)
+
+    (rosetta
+      (intent "hold an edge that cannot be marked")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold an edge that cannot be marked")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an edge names both a symbol and a compute guard, or the table is not the tiling that Weave already requires"))
+
+  (edge
+    (from compute-graph-taken)
+    (to held)
+
+    (rosetta
+      (intent "hold a compute cycle")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold a compute cycle")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the compute edges contain a cycle or a self loop, so the steps between two symbols have no bound; refused ComputeCycle with the states of the cycle, and nothing is woven"))
+
+  (edge
+    (from compute-ranked)
+    (to held)
+
+    (rosetta
+      (intent "hold an unrankable graph")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold an unrankable graph")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the rank cannot be computed or differs from the independent rank checker"))
+
+  (edge
+    (from steps-per-symbol-computed)
+    (to held)
+
+    (rosetta
+      (intent "hold a bound beyond the profile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold a bound beyond the profile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "steps_per_symbol exceeds the profile bound of 4095 steps, or the chain cost exceeds the cost bound"))
+
+  (edge
+    (from run-bound-computed)
+    (to held)
+
+    (rosetta
+      (intent "hold a run beyond the profile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
+      (what "hold a run beyond the profile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the product of the stream bound and the steps per symbol exceeds the run bound of the profile")))
