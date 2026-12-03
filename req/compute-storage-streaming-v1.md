@@ -1,10 +1,11 @@
 # Compute cycles, indexed storage and streaming: requirements record v1
 
-Status: **design decisions, not an implementation or a qualification result.** Written 2026-12-03 as the three design FSMs
+Status: **design decisions; section 1 (the run bound) is implemented and qualified by the Weave suite, sections 2 and 3 are not.** Written 2026-12-03 as the three design FSMs
 `fsm/rune-data-run-bound-v1`, `fsm/rune-data-indexed-storage-v1` and `fsm/rune-data-stream-v1` (confirmed by Scry, woven, engraved and
 walked by `make test-machine-data-fsms`). It answers items 3.4, 3.1 and 3.2 of `req/self-hosting-path-v1.md`, which asked for them to be
-decided together. All three change what an object means, so they arrive as **one profile revision, `machine-data-v2`**; `machine-data-v1`
-stays frozen and engraved. Growth rule: the named need is milestones 1 and 2 of the self-hosting path; each is total with a bound; the
+decided together. All three change what an object means, so they arrive as revisions of the profile **version in the object header** (the id stays
+`machine-data-v1`; `profile_version` 1 becomes 2 with the run bound, and later slices bump it again as they land). No v1-version object
+exists outside the tests, so a version 1 object is simply refused (a profile mismatch), not kept alive. Growth rule: the named need is milestones 1 and 2 of the self-hosting path; each is total with a bound; the
 profile version is v2; the oracles that can fail are named per section.
 
 ## 1. Compute cycles (decision)
@@ -12,12 +13,16 @@ profile version is v2; the oracles that can fail are named per section.
 An edge is **consuming** when its guard reads a symbol or the end, **compute** otherwise. Decision:
 
 - the compute edges form an **acyclic graph** (Weave ranks them); every cycle of a machine passes through a consuming edge;
-- Weave computes `steps_per_symbol` (the longest chain of compute edges) and `run_bound = (stream_max + 1) x steps_per_symbol`, both
-  sealed in the certificate and recomputed by every runner; a compute cycle refuses `ComputeCycle`;
+- Weave computes the longest chain L of compute edges and seals, in the certificate, `steps_per_symbol` (L + 1 with input: the chain and
+  the consuming step that ends it; L without) and `run_bound` (with input `(stream_max + 1) x (L + 1) + L`: every symbol and the end follow
+  a chain, and one more chain may follow the last; without input L). Every runner recomputes them. A compute cycle refuses
+  `ComputeCycle` (receipt ordinal 10, the bound). The cost of the dearest chain is not sealed in this version;
 - a loop that reads nothing is written **unrolled over a counter with `for`**, as the profile already says.
 
 Why: finite state does not bound a loop; this is the finite-input law (every continue consumes) made into a computed certificate field, so
-halting stays calculable without running anything. Today Weave accepts a compute cycle and bounds only a single attempt; v2 closes that.
+halting stays calculable without running anything. Before profile version 2 Weave accepted a compute cycle and bounded only a single attempt. **Implemented 2026-12-03** (`machine_data.ml`
+`longest_compute_chain`, `run_bounds`, checked by `validate`, so Weave and the inspector refuse alike); the independent oracle is
+`weave_data_oracle.py` (a memoised depth first search, not Kahn's order) and the named cases are in `run_machine_data_weave_v1_tests.sh`.
 Oracle that can fail: an independent Python rank checker; a machine with a counter that cycles without reading must refuse.
 
 ## 2. Indexed storage (decision)

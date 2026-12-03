@@ -65,7 +65,7 @@ def image(exe, state, instance_hex, mode, symbol_hex, split=False):
 
 rng = random.Random(20261206)
 machines = compared = 0
-CASES = 110 if quiet == '0' else 50
+CASES = 110 if quiet == '0' else 80
 for case in range(CASES):
     spec = g.lawful(rng, small=(case % 4 != 0))
     ir = scry(spec)

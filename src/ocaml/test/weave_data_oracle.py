@@ -85,6 +85,33 @@ def scrutinee(spec, s):
         if e['onvalue'] is not None: return ('component', e['onvalue'][0])
     return ('none',)
 
+def compute_graph(spec):
+    """state -> successors over the edges that read no symbol (a state reads when any edge of it has a label)"""
+    g = {s: [] for s in spec['states']}
+    for e in spec['edges']:
+        if scrutinee(spec, e['frm']) != ('symbol',): g[e['frm']].append(e['to'])
+    return g
+
+def longest_chain(spec):
+    """None when the compute graph has a cycle, else its longest path in edges (a depth first search with memo, independent of Weave's order)"""
+    g = compute_graph(spec); memo = {}; on_path = set()
+    def go(s):
+        if s in memo: return memo[s]
+        if s in on_path: raise RecursionError
+        on_path.add(s)
+        best = max([1 + go(t) for t in g[s]] + [0])
+        on_path.discard(s); memo[s] = best
+        return best
+    try: return max(go(s) for s in spec['states'])
+    except RecursionError: return None
+
+def run_bounds(spec):
+    """(steps_per_symbol, run_bound) as the design fsm/rune-data-run-bound-v1 states them; None when there is a compute cycle"""
+    L = longest_chain(spec)
+    if L is None: return None
+    if spec.get('input') is None: return (L, L)
+    return (L + 1, (8 + 1) * (L + 1) + L)
+
 def refusal(spec):
     """None when Weave must admit, else a short reason"""
     comps = dict(spec['comps']); W = spec.get('input')
@@ -113,6 +140,7 @@ def refusal(spec):
             if lo != expect: return 'gap' if lo > expect else 'overlap'
             expect = hi + 1
         if expect != top_v + 1: return 'gap'
+    if longest_chain(spec) is None: return 'compute cycle'
     return None
 
 def plan(spec):
@@ -124,7 +152,8 @@ def plan(spec):
     cost = max([sum(1 + (ATOMS[ex[1]]['cost'] if ex[0] == 'atom' else 0) for _, ex in e['nexts']) for e in spec['edges']] + [0])
     lines = ['machine-data-v1 data-demo',
              f'certificate width_bits={off} components={len(comps)} states={len(spec["states"])} edges={len(spec["edges"])} '
-             f'cost_bound={cost} question_bound={1 if W is not None else 0} stream_max={8 if W is not None else 0}']
+             f'cost_bound={cost} question_bound={1 if W is not None else 0} stream_max={8 if W is not None else 0} '
+             f'steps_per_symbol={run_bounds(spec)[0]} run_bound={run_bounds(spec)[1]}']
     for i, (n, t) in enumerate(comps):
         tt = f'u{t[1]}' if t[0] == 'u' else 'enum:' + ','.join(t[1])
         lines.append(f'component {i} {n} {tt} offset={offs[i]} bits={bits(t)}')

@@ -2,15 +2,15 @@
   (rosetta
     (intent "decide the compute-state cycle semantics of machine-data: the edges that read no symbol form an acyclic graph, every cycle of a machine passes through an edge that consumes a symbol, and the longest compute chain and the run bound are computed by Weave and sealed in the certificate")
     (values exact-identity fail-closed calculable-halting bounded-composition)
-    (outcomes "steps per symbol and run bound are functions of the table alone, recomputed by every runner; a machine with a compute cycle refuses ComputeCycle; a loop that reads nothing is written unrolled; halting stays calculable without running the machine, as the longest compute chain times the symbols of the longest stream plus one")
+    (outcomes "steps per symbol and run bound are functions of the table alone, recomputed by every runner; a machine with a compute cycle refuses ComputeCycle; a loop that reads nothing is written unrolled; halting stays calculable without running the machine, as the longest compute chain and the symbols of the longest stream")
     (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
     (what "the body that ranks the compute graph and seals the work bounds")
     (when "after the scrutinees tile and the atoms resolve, before the certificate is sealed")
     (where "the Weave boundary, beside RuneWeaveAtomResolutionV1")
     (why "finite state does not bound a loop by itself: a cycle of compute edges is an unbounded computation inside one symbol, which is Turing complete in the limit. The finite-input law already forbids it (every continue consumes); this makes it a computed certificate field")
     (how "mark the edges; take the compute graph; rank it; measure the longest chain; bound the run; seal")
-    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. It adds steps_per_symbol and run_bound to the certificate, which is a profile revision (machine-data-v2, with indexed storage and streaming), and machine-data-v1 stays frozen. See req/compute-storage-streaming-v1.md")
-    (examples "a SHA-256 round chain of 640 compute edges between block bytes has steps_per_symbol 640; a counter that cycles without reading a symbol refuses ComputeCycle; a byte loop that reads each symbol cycles legally"))
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. It adds steps_per_symbol and run_bound to the certificate, which is a revision of the profile (version 2 of the header, with indexed storage and streaming to follow in the same family). See req/compute-storage-streaming-v1.md")
+    (examples "a chain of 3 compute edges after a read has steps_per_symbol 4 and, for a stream of 8 symbols, a run bound of 9 times 4 plus 3, which is 39; a counter that cycles without reading a symbol refuses ComputeCycle; a byte loop that reads each symbol cycles legally"))
   (initial machine-admitted)
 
   (state machine-admitted
@@ -57,11 +57,11 @@
 
   (state steps-per-symbol-computed
     (rosetta
-      (intent "hold the length of the longest chain of compute edges, the most steps the machine can take between two symbols, with the cost of the dearest such chain")
+      (intent "hold the length of the longest chain of compute edges, and with the consuming step that ends it the most steps the machine can take between two symbols")
       (values exact-input)
-      (outcomes "hold the length of the longest chain of compute edges, the most steps the machine can take between two symbols, with the cost of the dearest such chain")
+      (outcomes "hold the length of the longest chain of compute edges, and with the consuming step that ends it the most steps the machine can take between two symbols")
       (who "the run bound of the machine-data Weave, a Level 3 successor to req/machine-data-surface-v1.md")
-      (what "hold the length of the longest chain of compute edges, the most steps the machine can take between two symbols, with the cost of the dearest such chain")
+      (what "hold the length of the longest chain of compute edges, and with the consuming step that ends it the most steps the machine can take between two symbols")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
@@ -163,7 +163,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "compute-ranked to steps-per-symbol-computed"))
-    (precondition "the longest chain is the maximum over states of the number of compute edges on a path of increasing rank, computed in time linear in the edges; the cost of the dearest chain is the maximum of the sums of the edge costs, each edge costing one per component written plus each atom declared cost"))
+    (precondition "the longest chain L is the maximum over states of the number of compute edges on a path of increasing rank, computed in time linear in the edges; with input steps_per_symbol is L plus one, the consuming step that ends the chain, and without input it is L. The cost of the dearest chain is not sealed in this version (cost_bound stays per edge)"))
 
   (edge
     (from steps-per-symbol-computed)
@@ -181,7 +181,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "steps-per-symbol-computed to run-bound-computed"))
-    (precondition "a run takes at most (stream_max + 1) times steps_per_symbol steps, since at most stream_max symbols and one end are consumed and at most steps_per_symbol compute steps precede each; a machine with no input takes at most steps_per_symbol steps; the cost bound is the same product with the dearest chain"))
+    (precondition "with input a run takes at most (stream_max + 1) times steps_per_symbol plus L steps, since at most stream_max symbols and one end are consumed, each preceded by a chain and its consuming step, and one more chain may follow the last; a machine with no input takes at most L steps"))
 
   (edge
     (from run-bound-computed)
@@ -271,7 +271,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "steps_per_symbol exceeds the profile bound of 4095 steps, or the chain cost exceeds the cost bound"))
+    (precondition "steps_per_symbol exceeds the profile bound of 4095 steps"))
 
   (edge
     (from run-bound-computed)

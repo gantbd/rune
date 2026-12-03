@@ -17,7 +17,7 @@
 module Sexp = Sexplib0.Sexp
 
 let profile_id = "machine-data-v1"
-let profile_version = 1
+let profile_version = 2   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1) *)
 let payload_kind = "machine-data-table"
 
 (* the limits of this profile, derived and not borrowed from another profile (req/machine-data-profile-v1.md,
@@ -166,6 +166,43 @@ let check_tiling ~what ~top edges_intervals =
   in
   sweep (Some 0L) all
 
+(* ---- the run bound (fsm/rune-data-run-bound-v1) ------------------------------------------------------------ *)
+
+(* An edge is consuming when its state reads the input symbol or the end, compute otherwise. The compute edges must be acyclic: a cycle
+   of them is an unbounded computation inside one symbol. Kahn's order over the compute edges ranks the states, and the longest chain
+   of compute edges follows by one pass. Ok (longest chain) or Error of the number of states a cycle keeps out of the order. *)
+let longest_compute_chain table =
+  let n = Array.length table.states in
+  let compute e = table.scruts.(e.src) <> Symbol_scrut in
+  let indeg = Array.make n 0 and out = Array.make n [] in
+  Array.iter (fun e -> if compute e then (indeg.(e.dst) <- indeg.(e.dst) + 1; out.(e.src) <- e.dst :: out.(e.src))) table.edges;
+  let depth = Array.make n 0 in
+  let queue = Queue.create () in
+  Array.iteri (fun s d -> if d = 0 then Queue.add s queue) indeg;
+  let seen = ref 0 and longest = ref 0 in
+  while not (Queue.is_empty queue) do
+    let s = Queue.pop queue in
+    incr seen;
+    longest := max !longest depth.(s);
+    List.iter
+      (fun t ->
+        depth.(t) <- max depth.(t) (depth.(s) + 1);
+        indeg.(t) <- indeg.(t) - 1;
+        if indeg.(t) = 0 then Queue.add t queue)
+      out.(s)
+  done;
+  if !seen = n then Ok !longest else Error (n - !seen)
+
+(* the most steps between two symbols (the compute chain and the consuming step that ends it) and the most steps of a whole run: the
+   symbols of the longest stream and the end each follow a chain, and a chain may follow the last. Without input there is only the chain. *)
+let run_bounds table =
+  match longest_compute_chain table with
+  | Error k -> Error k
+  | Ok l ->
+      (match table.symbol_width with
+       | None -> Ok (l, l)
+       | Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l))
+
 let validate table =
   let ncomp = Array.length table.comps and nstate = Array.length table.states in
   if ncomp > max_components || nstate > max_states || Array.length table.edges > max_edges then
@@ -261,7 +298,10 @@ let validate table =
           if symbols = [] then refuse ord_ir "a reading state has no symbol edge, so it does not tile the symbol range";
           check_tiling ~what:(Printf.sprintf "state %s" table.states.(s)) ~top:(symbol_max w)
             (List.map (fun (i, e) -> (i, e.intervals)) symbols))
-    table.scruts
+    table.scruts;
+  (match run_bounds table with
+   | Error k -> refuse ord_bound (Printf.sprintf "ComputeCycle: %d states lie on a cycle of edges that read no symbol, so the steps between two symbols have no bound" k)
+   | Ok _ -> ())
 
 (* ---- admission of the canonical Scry IR --------------------------------------------------------- *)
 
@@ -586,6 +626,8 @@ type certificate = {
   c_cost_bound : int;       (* the maximum over every joint edge: one per component written, plus the atom costs (none yet) *)
   c_question_bound : int;   (* the symbol, when the machine reads input *)
   c_stream_max : int;       (* the declared bound on the symbols of one stream *)
+  c_steps_per_symbol : int; (* the most steps between two symbols (the longest compute chain plus the consuming step); the chain alone without input *)
+  c_run_bound : int;        (* the most steps of one whole run *)
 }
 
 (* one per component written, plus the declared cost of every atom of the edge (sequence adds, choice takes the maximum) *)
@@ -600,7 +642,9 @@ let certificate table =
     c_edges = Array.length table.edges;
     c_cost_bound = Array.fold_left (fun m e -> max m (edge_cost table e)) 0 table.edges;
     c_question_bound = (match table.symbol_width with Some _ -> 1 | None -> 0);
-    c_stream_max = table.stream_max }
+    c_stream_max = table.stream_max;
+    c_steps_per_symbol = (match run_bounds table with Ok (a, _) -> a | Error _ -> 0);
+    c_run_bound = (match run_bounds table with Ok (_, b) -> b | Error _ -> 0) }
 
 let ty_text = function U n -> Printf.sprintf "u%d" n | Enum names -> "enum:" ^ String.concat "," (Array.to_list names)
 let scrut_text table = function
@@ -617,8 +661,8 @@ let plan_text table =
   let c = certificate table in
   Buffer.add_string b (Printf.sprintf "machine-data-v1 %s\n" table.name);
   Buffer.add_string b
-    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d\n"
-       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max);
+    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d steps_per_symbol=%d run_bound=%d\n"
+       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max c.c_steps_per_symbol c.c_run_bound);
   let offsets, widths, _ = layout table in
   Array.iteri
     (fun i comp -> Buffer.add_string b (Printf.sprintf "component %d %s %s offset=%d bits=%d\n" i comp.cname (ty_text comp.cty) offsets.(i) widths.(i)))
@@ -742,6 +786,8 @@ let encode_payload ?seal table =
   Weave_core.add_u32 b (Int32.of_int c.c_width_bits);
   Weave_core.add_u32 b (Int32.of_int c.c_cost_bound);
   Weave_core.add_u16 b c.c_question_bound;
+  Weave_core.add_u32 b (Int32.of_int c.c_steps_per_symbol);
+  Weave_core.add_u32 b (Int32.of_int c.c_run_bound);
   Buffer.add_string b (match seal with Some d -> d | None -> plan_digest table);
   Buffer.contents b
 
@@ -904,11 +950,13 @@ let decode_payload ~name payload =
   let width = u32 () in
   let cost = u32 () in
   let questions = u16 () in
+  let steps = u32 () in
+  let run = u32 () in
   need 32;
   let seal = String.sub payload !pos 32 in
   pos := !pos + 32;
   if !pos <> length then raise Malformed;
-  (table, width, cost, questions, seal)
+  (table, width, cost, questions, steps, run, seal)
 
 let inspect_object ~profile_digest bytes =
   let length = String.length bytes in
@@ -951,13 +999,14 @@ let inspect_object ~profile_digest bytes =
               else
                 (match decode_payload ~name payload with
                  | exception Malformed -> Error ord_kind
-                 | table, width, cost, questions, seal -> (
+                 | table, width, cost, questions, steps, run, seal -> (
                      (* an inspector recomputes everything and refuses any mismatch *)
                      match validate table with
                      | exception Refuse (ordinal, _) -> Error ordinal
                      | () ->
                          let c = certificate table in
-                         if c.c_width_bits <> width || c.c_cost_bound <> cost || c.c_question_bound <> questions then Error ord_digest
+                         if c.c_width_bits <> width || c.c_cost_bound <> cost || c.c_question_bound <> questions
+                            || c.c_steps_per_symbol <> steps || c.c_run_bound <> run then Error ord_digest
                          else if seal <> plan_digest table then Error ord_digest
                          else Ok (table, source_sha)))
 

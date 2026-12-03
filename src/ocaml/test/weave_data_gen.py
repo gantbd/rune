@@ -48,9 +48,10 @@ def lawful(rng, small=True):
     edges = []
     for i, s in enumerate(states):
         outs = [states[i + 1]] if i + 1 < len(states) else []
-        if i > 0 and rng.random() < .3: outs.append(states[rng.randrange(i)])
-        if not outs: continue
         reading = W is not None and rng.random() < .5
+        # a back edge is a cycle, and a cycle must read a symbol: only a reading state may have one (fsm/rune-data-run-bound-v1)
+        if i > 0 and reading and rng.random() < .3: outs.append(states[rng.randrange(i)])
+        if not outs: continue
         labels = [None] * len(outs); onv = [None] * len(outs)
         if reading:
             labels = [('any',)] + [('end',)] * (len(outs) - 1)
@@ -103,7 +104,7 @@ def with_atoms(rng, spec):
 def with_fault(rng, spec):
     """one fault that Scry accepts and Weave must refuse; returns (spec, name) or (spec, None) when it does not apply"""
     sp = copy.deepcopy(spec); edges = sp['edges']; comps = sp['comps']
-    fault = rng.choice(['gap', 'overlap', 'two-edges-no-scrutinee', 'reading-literal-only', 'two-end-edges', 'wide-symbol', 'atom-write', 'literal-width', 'reading-end-only', 'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-unknown'])
+    fault = rng.choice(['gap', 'overlap', 'two-edges-no-scrutinee', 'reading-literal-only', 'two-end-edges', 'wide-symbol', 'atom-write', 'literal-width', 'reading-end-only', 'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-unknown', 'compute-cycle', 'compute-cycle'])
     scr = [e for e in edges if e['onvalue'] is not None]
     if fault == 'gap':
         if not scr: return spec, None
@@ -154,6 +155,10 @@ def with_fault(rng, spec):
         elif fault == 'atom-literal': ex = ('atom', 'and1', [('lit', '2'), ('lit', '1')])
         else: ex = ('atom', 'eq8', [('lit', '1'), ('lit', '2')])
         e['nexts'].append((t, ex))
+    elif fault == 'compute-cycle':
+        plain = [e for e in edges if e['onvalue'] is None and e.get('label') is None]
+        if not plain: return spec, None
+        e = pick(rng, plain); e['to'] = e['frm']
     elif fault == 'literal-width':
         lab = [e for e in edges if e.get('label') is not None and e['label'][0] in ('any',)]
         if sp['input'] is None or sp['input'] < 2 or not lab: return spec, None

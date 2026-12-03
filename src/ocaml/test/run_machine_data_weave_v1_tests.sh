@@ -197,6 +197,28 @@ gapm = dict(input=None, comps=[('a', ('u', 3))], states=['s0', 's1', 's2'],
 gir = scry(gapm, 'gapm')
 out = admit(gir).stdout if gir else ''
 if 'leave a gap at 2' not in out: note(f'a gap in the middle of a tiling: {out.strip()[:140]}')
+# the run bound (fsm/rune-data-run-bound-v1), by name: a loop that reads a symbol is lawful and a loop that reads none is a ComputeCycle
+def plain(a, b): return dict(frm=a, to=b, nexts=[], onvalue=None, label=None)
+reads = dict(input=1, comps=[('a', ('u', 2))], states=['s0', 's1', 's2', 's3'],
+             edges=[dict(frm='s0', to='s1', nexts=[], onvalue=None, label=('any',)), plain('s1', 's2'), plain('s2', 's3'), plain('s3', 's0')])
+rir = scry(reads, 'reads'); robj = os.path.join(work, 'reads.rune.obj')
+if rir is None or weave(rir, robj).returncode != 0: note('a cycle through a reading state was not woven')
+else:
+    shown = subprocess.run([tool, 'plan', robj], capture_output=True, text=True).stdout
+    # the longest chain of edges that read nothing is 3 (s1 to s2 to s3 to s0), so 4 steps per symbol, and 9 symbols and ends each follow a chain, one chain follows the last
+    if 'steps_per_symbol=4 run_bound=39' not in shown: note('the run bound of the reading loop: ' + shown.splitlines()[1])
+    if shown != o.plan(reads): note('the run-bound plan differs from the independent plan')
+for label, spec in (('a self loop that reads nothing', dict(input=None, comps=[('a', ('u', 2))], states=['s0'], edges=[plain('s0', 's0')])),
+                    ('two states that cycle without reading', dict(input=None, comps=[('a', ('u', 2))], states=['s0', 's1'], edges=[plain('s0', 's1'), plain('s1', 's0')])),
+                    ('a cycle of compute edges beside a reading state', dict(input=1, comps=[('a', ('u', 2))], states=['s0', 's1', 's2'],
+                     edges=[dict(frm='s0', to='s1', nexts=[], onvalue=None, label=('any',)), plain('s1', 's2'), plain('s2', 's1')]))):
+    cir = scry(spec, 'cyc')
+    out = admit(cir).stdout if cir else ''
+    if 'ComputeCycle' not in out: note(f'{label}: expected ComputeCycle, got {out.strip()[:140]}')
+free = dict(input=None, comps=[('a', ('u', 2))], states=['s0', 's1', 's2'], edges=[plain('s0', 's1'), plain('s1', 's2')])
+fir = scry(free, 'free'); fobj = os.path.join(work, 'free.rune.obj')
+if fir is None or weave(fir, fobj).returncode != 0: note('a chain without input was not woven')
+elif 'steps_per_symbol=2 run_bound=2' not in subprocess.run([tool, 'plan', fobj], capture_output=True, text=True).stdout: note('the run bound of a chain without input')
 # crafted IR (not from Scry): each unlawful edit of a lawful IR is refused with its reason
 ir_text = open(ir).read()
 crafted = [
@@ -245,6 +267,12 @@ mutant "an operand count mismatch is accepted" 'if List.length ops <> List.lengt
 mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_catalogue.clauses_ok a) then refuse' 'if false && not (Atom_catalogue.clauses_ok a) then refuse'
 mutant "the inspector does not compare the atoms with the catalogue" 'if rs = Array.to_list table.atoms then Ok () else Error ord_atom' '(ignore rs; Ok ())'
 mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c)' '| Op_copy c -> Int64.to_int next.(c)'
+mutant "a cycle of compute edges is admitted" '| Error k -> refuse ord_bound (Printf.sprintf "ComputeCycle' '| Error k -> if k < 0 then refuse ord_bound (Printf.sprintf "ComputeCycle'
+mutant "a state that reads is counted as a compute state" 'let compute e = table.scruts.(e.src) <> Symbol_scrut in' 'let compute _ = true in'
+mutant "steps per symbol omits the consuming step" '| Some _ -> Ok (l + 1, ' '| Some _ -> Ok (l, '
+mutant "the run bound forgets the chain after the last symbol" '((table.stream_max + 1) * (l + 1)) + l)' '((table.stream_max + 1) * (l + 1)))'
+mutant "the run bound ignores the stream bound" '((table.stream_max + 1) * (l + 1)) + l)' '(l + 1) + l)'
+mutant "the inspector does not compare the run bound" '|| c.c_steps_per_symbol <> steps || c.c_run_bound <> run then' '|| (ignore (steps, run); false) then'
 mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-weave-v1" || { echo "FAIL machine-data-weave-v1: $failures"; exit 1; }
