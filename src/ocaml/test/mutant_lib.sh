@@ -51,6 +51,8 @@ PY
 }
 run_mutants() {
   [ "$mut_mode" = one ] && mut_run_one "$mut_target"
+  # MUTANT_SKIP=1 (make test-fast): the baseline checks only; the mutants are named, not run, and never reported as caught
+  if [ -n "${MUTANT_SKIP:-}" ]; then echo "  SKIP $mut_n mutants (MUTANT_SKIP set): the mutation checks did not run"; return 0; fi
   : >"$tmp/results"
   seq 1 "$mut_n" | xargs -P "${MUTANT_JOBS:-6}" -I{} sh -c 'sh "$0" --mutant {} >/dev/null 2>&1; echo "{} $?" >>"$1"' "$script" "$tmp/results"
   i=1
