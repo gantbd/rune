@@ -1,6 +1,6 @@
 # Test harness v1: the mutation engine
 
-Status: **implemented for six suites; ten suites still use the older in-place pattern.** Written 2026-12-03.
+Status: **implemented for nine suites; seven suites still use the older in-place pattern.** Written 2026-12-03.
 
 ## Need
 
@@ -38,9 +38,22 @@ suite and restore it. Four faults followed from that, and each occurred in this 
 | atom resolution | 12 | several min | 50 s |
 | data forms | 22 | several min | 1 min 27 s |
 | Scry limits v3 | 19 | several min | 1 min 28 s |
+| atom receipts | 17 | 7 min 56 s | 8 min 10 s (no gain: every check already uses all cores) |
+| Scribe | 6 | 2 min 19 s | 2 min 28 s (the baseline dominates) |
+| Augur | 7 | 2 min | 2 min 13 s (the baseline dominates) |
+
+## Findings
+
+- **False passes.** The in-place pattern `if build; then if check; then fail; fi; fi; restore; echo caught` counts a mutant that does not
+  build as caught. Two mutants (Scribe's "blank line before the first child", Augur's "diagnostics dropped") had never built, so they had
+  caught nothing; the engine reports "did not build" and both were rewritten to compile. The engrave-targets, weave-targets and x86-64
+  encoder suites had the same pattern and now fail on a mutant that does not build (every mutant in them does build).
+- **Speed is not uniform.** The engine pays where the mutant runs are the cost (Weave, Engrave, Invoke, data forms, Scry limits). It does
+  not where the baseline is the cost (Scribe, Augur) or where one check already saturates the cores (atom receipts).
 
 ## Not done
 
-Ten suites still mutate in place and keep the old pattern: atom receipts, Augur, engrave targets, expand, ISA subset, refine, Scribe,
-target table, weave targets and the x86-64 encoder. The rule against running two of those at once stands until they move. Targeted
-checks per mutant (a named case instead of the corpus) remain a further step where a fail-fast corpus run is still too slow.
+Seven suites keep their own pattern: engrave targets, expand, ISA subset, refine, target table, weave targets and the x86-64 encoder. Each
+runs in under 40 s, so the rule against running two of them at once is cheap to keep. The two largest remaining costs are the baselines of
+the machine-data Weave suite (900 generated machines) and the atom receipts (every table, exhaustively). Targeted checks per mutant (a named
+case instead of the corpus) and a `make test-fast` that runs the baselines only remain further steps.

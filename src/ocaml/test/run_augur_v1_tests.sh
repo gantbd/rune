@@ -9,14 +9,15 @@ here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
-mod="$ocaml/frontdoor/augur.ml"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/augur.ml.orig"
-restore() { cp "$tmp/augur.ml.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
 
+if [ "${1:-}" != "--suite" ] && [ "${1:-}" != "--mutant" ]; then
 PYTHONPATH="$here" python3 - "$rune" "$root" "$tmp/full" <<'PY'
 import sys, os, glob, augur_client as a
 rune, root, work = sys.argv[1:]; os.makedirs(work)
@@ -26,6 +27,8 @@ print(f'  corpus: {len(files)} documents: diagnostics equal rune scry for all, f
 a.behaviour_check(rune, root, os.path.join(work, 'b'))
 print('  behaviour: lifecycle, UTF-16 positions, closed method list, parse errors, stale and bounded documents, user paths untouched, scratch removed')
 PY
+
+fi
 
 sample() {
   PYTHONPATH="$here" python3 - "$rune" "$root" "$tmp/m" <<'PY'
@@ -38,17 +41,9 @@ a.corpus_check(rune, root, work, files)
 a.behaviour_check(rune, root, os.path.join(work, 'b'))
 PY
 }
-mutant() { # name, old, new
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, 'anchor missing: ' + a; open(p, 'w').write(s.replace(a, b, 1))
-PY
-  if build; then
-    if sample >/dev/null 2>&1; then restore; echo "FAIL mutant survived: $1" >&2; exit 1; fi
-  fi
-  restore; echo "  caught: $1"
-}
-mutant "diagnostics dropped"            'let diagnostics = scry_diagnostics ~scry_path uri text in' 'let diagnostics = [] in'
+suite() { if sample >/dev/null 2>&1; then return 0; else return 1; fi; }   # a mutant is caught when the sample fails
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/augur.ml; mutant_init "$@"
+mutant "diagnostics dropped"            'let diagnostics = scry_diagnostics ~scry_path uri text in' 'let diagnostics = ignore (scry_path, uri, text); [] in'
 mutant "an edit is not applied (stale text served)" '| None, Some text when String.length text <= max_document ->
                       Hashtbl.replace state.documents uri text;' '| None, Some text when String.length text <= max_document ->
                       ignore text;'
@@ -57,5 +52,6 @@ mutant "a user path is written"         'let diagnostics = scry_diagnostics ~scr
 mutant "an unknown method is answered"  '| _ -> respond_error id (-32601) ("method not found: " ^ meth))' '| _ -> respond id J.Null)'
 mutant "columns left as bytes"          'utf16_length (String.sub l 0 byte_col)' 'byte_col'
 mutant "scratch directory not removed"  '~finally:(fun () -> try Array.iter (fun x -> Sys.remove (Filename.concat dir x)) (Sys.readdir dir); Unix.rmdir dir with _ -> ())' '~finally:(fun () -> ())'
-build
+run_mutants
+[ "$failures" = 0 ] || { echo "FAIL augur v1: $failures failure(s)" >&2; exit 1; }
 echo "PASS augur v1: diagnostics equal rune scry, formatting equals rune scribe, nothing else served, bounded, hermetic, 7 server mutants caught"

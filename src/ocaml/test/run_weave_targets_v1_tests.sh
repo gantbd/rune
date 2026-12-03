@@ -63,6 +63,7 @@ p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, 'anchor missing: ' + 
 PY
   if build; then
     if check >/dev/null 2>&1; then restore; echo "FAIL mutant survived: $1" >&2; exit 1; fi
+  else restore; echo "FAIL mutant did not build: $1" >&2; exit 1
   fi
   restore; echo "  caught: $1"
 }

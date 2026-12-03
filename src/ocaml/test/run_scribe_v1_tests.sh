@@ -9,18 +9,17 @@ here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
-mod="$ocaml/frontdoor/scribe.ml"
 golden="$here/scribe_golden_v1.sha256"
 tmp=$(mktemp -d)
-cp "$mod" "$tmp/scribe.ml.orig"
-restore() { cp "$tmp/scribe.ml.orig" "$mod"; }
-trap 'restore; rm -rf "$tmp"' EXIT HUP INT TERM
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
 build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null); }
-build || { echo "FAIL build" >&2; exit 1; }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 failures=0
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
+if [ "${1:-}" != "--suite" ] && [ "${1:-}" != "--mutant" ]; then
 # 1. the whole corpus
 mkdir "$tmp/corpus"
 PYTHONPATH="$here" python3 - "$rune" "$root" "$tmp/corpus" <<'PY' || failures=$((failures + 1))
@@ -75,6 +74,8 @@ cmp -s "$tmp/now" "$golden" || fail "layout differs from the pinned golden hashe
 
 [ "$failures" = 0 ] || { echo "FAIL scribe: $failures failure(s)" >&2; exit 1; }
 
+fi
+
 # 4. mutants of the printer, each caught by the corpus sample, the behaviour checks or the golden layout
 sample() {
   PYTHONPATH="$here" python3 - "$rune" "$root" "$tmp/m" <<'PY'
@@ -91,16 +92,8 @@ PY
   done
   cmp -s "$now" "$golden"
 }
-mutant() { # name, old, new
-  python3 - "$mod" "$2" "$3" <<'PY'
-import sys
-p, a, b = sys.argv[1:]; s = open(p).read(); assert a in s, 'anchor missing: ' + a; open(p, 'w').write(s.replace(a, b, 1))
-PY
-  if build; then
-    if sample >/dev/null 2>&1; then restore; echo "FAIL mutant survived: $1" >&2; exit 1; fi
-  fi
-  restore; echo "  caught: $1"
-}
+suite() { if sample >/dev/null 2>&1; then return 0; else return 1; fi; }   # a mutant is caught when the sample fails
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/scribe.ml; mutant_init "$@"
 mutant "sections not in disclosure order (edge before state)" '| "state" | "machine" -> 5
   | "edge" -> 6' '| "state" | "machine" -> 6
   | "edge" -> 5'
@@ -114,6 +107,7 @@ mutant "a section is dropped"            'List.iteri
             (fun i child ->' 'List.iteri
             (fun i child -> if i = 2 then () else'
 mutant "layout width changed"            'let width = 96' 'let width = 60'
-mutant "blank line before the first child" 'if i > 0 && String.contains text' 'if String.contains text'
-build
+mutant "blank line before the first child" 'if i > 0 && String.contains text' 'if i >= 0 && String.contains text'
+run_mutants
+[ "$failures" = 0 ] || { echo "FAIL scribe: $failures failure(s)" >&2; exit 1; }
 echo "PASS scribe v1: corpus laws hold, behaviour as designed, layout pinned, 6 printer mutants caught"
