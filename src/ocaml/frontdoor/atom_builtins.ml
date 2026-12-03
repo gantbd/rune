@@ -20,3 +20,14 @@ let not1 a = a lxor 1
 (* two bytes: equal, and strictly below as unsigned integers *)
 let eq8 a b = if a = b then 1 else 0
 let lt8 a b = if a < b then 1 else 0
+
+(* 32 bit words: the pointwise entries, the sum modulo 2^32, and the rotate and shift by an amount the catalogue names (an entry each) *)
+let rotr32_amounts = [ 2; 6; 7; 11; 13; 17; 18; 19; 22; 25 ]
+let shr32_amounts = [ 3; 10 ]
+let mask32 = 0xFFFFFFFF
+let and32 a b = a land b
+let xor32 a b = a lxor b
+let not32 a = a lxor mask32
+let add32 a b = (a + b) land mask32
+let rotr32 k a = ((a lsr k) lor (a lsl (32 - k))) land mask32
+let shr32 k a = a lsr k

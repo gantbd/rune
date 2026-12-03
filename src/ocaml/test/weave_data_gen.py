@@ -101,6 +101,29 @@ def with_atoms(rng, spec):
             e['nexts'].append((target, ex))
     return sp
 
+WORD_ROTS = [2, 6, 7, 11, 13, 17, 18, 19, 22, 25]; WORD_SHIFTS = [3, 10]
+
+def with_words(rng, spec):
+    """add three u32 components and write some of them with the 32 bit word atoms of the catalogue (one entry per rotate and shift amount)"""
+    sp = copy.deepcopy(spec)
+    used = {c for c, _ in sp['comps']}
+    if {'wa', 'wb', 'wc'} & used: return sp
+    sp['comps'] = sp['comps'] + [('wa', ('u', 32)), ('wb', ('u', 32)), ('wc', ('u', 32))]
+    word = lambda: ('old', rng.choice(['wa', 'wb', 'wc'])) if rng.random() < .7 else ('lit', str(rng.choice([0, 1, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.randrange(1 << 32)])))
+    for e in sp['edges']:
+        if rng.random() < .3: continue
+        taken = {c for c, _ in e['nexts']}
+        for target in ('wa', 'wb', 'wc'):
+            if target in taken or rng.random() < .35: continue
+            r = rng.random()
+            if r < .2: ex = ('atom', 'add32', [word(), word()])
+            elif r < .4: ex = ('atom', rng.choice(['and32', 'xor32']), [word(), word()])
+            elif r < .5: ex = ('atom', 'not32', [word()])
+            elif r < .8: ex = ('atom', 'rotr32-%02d' % rng.choice(WORD_ROTS), [word()])
+            else: ex = ('atom', 'shr32-%02d' % rng.choice(WORD_SHIFTS), [word()])
+            e['nexts'].append((target, ex))
+    return sp
+
 def with_fault(rng, spec):
     """one fault that Scry accepts and Weave must refuse; returns (spec, name) or (spec, None) when it does not apply"""
     sp = copy.deepcopy(spec); edges = sp['edges']; comps = sp['comps']

@@ -50,13 +50,14 @@ def weave(ir, obj):
     if os.path.exists(obj): os.remove(obj)
     return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
 rng = random.Random(20261204)
-lawful = refused = scry_refused = stepped = 0
+lawful = refused = scry_refused = stepped = word_machines = 0
 full = quiet == '0' and not os.environ.get('MUTANT_SKIP')
 CASES = 900 if full else 450   # a mutant run, and a MUTANT_SKIP run (make test-fast), is half the corpus: the faults are caught by the structure of the cases
 for case in range(CASES):
     small = case % 3 != 0
     spec = g.lawful(rng, small=small)
     if case % 3 == 1 and small: spec = g.with_atoms(rng, spec)
+    if case % 3 == 2 and small: spec = g.with_words(rng, spec)
     fault = None
     if case >= (CASES // 2 if quiet == '0' else CASES // 3):
         spec, fault = g.with_fault(rng, spec)
@@ -67,6 +68,7 @@ for case in range(CASES):
     a = admit(ir)
     if why is None:
         lawful += 1
+        if any(ex[0] == 'atom' and ('32' in ex[1]) for e in spec['edges'] for _, ex in e['nexts']): word_machines += 1
         want = o.plan(spec)
         if a.stdout != want: note(f'case {case}: the plan differs\n--- oracle\n{want}--- weave\n{a.stdout}'); continue
         obj = os.path.join(work, 'm.rune.obj')
@@ -104,7 +106,8 @@ for case in range(CASES):
             note(f'case {case} fault {fault}: the oracle refuses ({why}) but Weave admitted'); continue
         obj = os.path.join(work, 'r.rune.obj')
         if weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'case {case} fault {fault}: rune weave produced an object for a refused machine')
-log(f'  {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
+if word_machines < (30 if full else 15): note(f'too few machines use the 32 bit word atoms: {word_machines}')
+log(f'  {word_machines} of them use 32 bit word atoms; {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
 if lawful < (300 if full else 150) or refused < (100 if full else 50): note(f'too few cases: {lawful} lawful, {refused} refused')
 
 # the profile digest the Weave binds is the digest of the profile FSM it implements

@@ -225,7 +225,20 @@ let builtin name : (int list -> int) option =
   | "not1" -> Some (function [ a ] -> Atom_builtins.not1 a | _ -> 0)
   | "eq8" -> Some (function [ a; b ] -> Atom_builtins.eq8 a b | _ -> 0)
   | "lt8" -> Some (function [ a; b ] -> Atom_builtins.lt8 a b | _ -> 0)
-  | _ -> None
+  | "and32" -> Some (function [ a; b ] -> Atom_builtins.and32 a b | _ -> 0)
+  | "xor32" -> Some (function [ a; b ] -> Atom_builtins.xor32 a b | _ -> 0)
+  | "not32" -> Some (function [ a ] -> Atom_builtins.not32 a | _ -> 0)
+  | "add32" -> Some (function [ a; b ] -> Atom_builtins.add32 a b | _ -> 0)
+  | _ ->
+      (* one entry per amount: rotr32-07 is the rotate by seven, and only the amounts the catalogue names exist *)
+      let amount prefix =
+        let n = String.length prefix in
+        if String.length name = n + 2 && String.sub name 0 n = prefix then int_of_string_opt (String.sub name n 2) else None
+      in
+      (match amount "rotr32-", amount "shr32-" with
+       | Some k, _ when List.mem k Atom_builtins.rotr32_amounts -> Some (function [ a ] -> Atom_builtins.rotr32 k a | _ -> 0)
+       | _, Some k when List.mem k Atom_builtins.shr32_amounts -> Some (function [ a ] -> Atom_builtins.shr32 k a | _ -> 0)
+       | _ -> None)
 
 (* ---- resolution ---- *)
 

@@ -39,6 +39,16 @@ let builtin_atom id : atom =
       | "not1" -> fun i buf pos -> put_be buf pos 1 (B.not1 i)
       | "eq8" -> fun i buf pos -> put_be buf pos 1 (B.eq8 (i lsr 8) (i land 0xFF))
       | "lt8" -> fun i buf pos -> put_be buf pos 1 (B.lt8 (i lsr 8) (i land 0xFF))
+      | "and32" -> fun i buf pos -> let a, b = corpus i in put_be buf pos 32 (B.and32 a b)
+      | "xor32" -> fun i buf pos -> let a, b = corpus i in put_be buf pos 32 (B.xor32 a b)
+      | "not32" -> fun i buf pos -> let a, _ = corpus i in put_be buf pos 32 (B.not32 a)
+      | "add32" -> fun i buf pos -> let a, b = corpus i in put_be buf pos 32 (B.add32 a b)
+      | _ when String.length id = 9 && String.sub id 0 6 = "rotr32" ->
+          let k = int_of_string (String.sub id 7 2) in
+          fun i buf pos -> let a, _ = corpus i in put_be buf pos 32 (B.rotr32 k a)
+      | _ when String.length id = 8 && String.sub id 0 5 = "shr32" ->
+          let k = int_of_string (String.sub id 6 2) in
+          fun i buf pos -> let a, _ = corpus i in put_be buf pos 32 (B.shr32 k a)
       | _ -> die "no built-in for %s" id
     in
     { a with write }
@@ -74,6 +84,24 @@ let faulty (a : atom) fault : atom =
     | "lt8", "signed" -> fun i buf pos ->
         let sg v = if v >= 128 then v - 256 else v in
         put_be buf pos 1 (if sg (i lsr 8) < sg (i land 0xFF) then 1 else 0)
+    | "and32", "or-instead" -> fun i buf pos -> let x, y = corpus i in put_be buf pos 32 (x lor y)
+    | "xor32", "or-instead" -> fun i buf pos -> let x, y = corpus i in put_be buf pos 32 (x lor y)
+    | "not32", "identity" -> fun i buf pos -> let x, _ = corpus i in put_be buf pos 32 x
+    | "not32", "low-half" -> fun i buf pos -> let x, _ = corpus i in put_be buf pos 32 (x lxor 0xFFFF)
+    | "add32", "carry-dropped" -> fun i buf pos ->
+        let x, y = corpus i in put_be buf pos 32 ((((x lsr 16) + (y lsr 16)) land 0xFFFF) lsl 16 lor ((x + y) land 0xFFFF))
+    | "add32", "saturate" -> fun i buf pos -> let x, y = corpus i in put_be buf pos 32 (min (x + y) 0xFFFFFFFF)
+    | _, "rotate-left" when String.length a.id = 9 && String.sub a.id 0 6 = "rotr32" -> fun i buf pos ->
+        let k = int_of_string (String.sub a.id 7 2) and x, _ = corpus i in
+        put_be buf pos 32 (((x lsl k) lor (x lsr (32 - k))) land 0xFFFFFFFF)
+    | _, "amount-plus-one" when String.length a.id = 9 && String.sub a.id 0 6 = "rotr32" -> fun i buf pos ->
+        let k = int_of_string (String.sub a.id 7 2) + 1 and x, _ = corpus i in put_be buf pos 32 (B.rotr32 k x)
+    | _, "rotate-instead" when String.length a.id = 8 && String.sub a.id 0 5 = "shr32" -> fun i buf pos ->
+        let k = int_of_string (String.sub a.id 6 2) and x, _ = corpus i in put_be buf pos 32 (B.rotr32 k x)
+    | _, "arithmetic" when String.length a.id = 8 && String.sub a.id 0 5 = "shr32" -> fun i buf pos ->
+        let k = int_of_string (String.sub a.id 6 2) and x, _ = corpus i in
+        let signed = if x >= 0x80000000 then x - 0x100000000 else x in
+        put_be buf pos 32 ((signed asr k) land 0xFFFFFFFF)
     | _ -> die "no fault %s for %s" fault a.id
   in
   { a with write }

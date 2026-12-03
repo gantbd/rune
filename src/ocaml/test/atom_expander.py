@@ -42,12 +42,49 @@ def s_lt8(i):
     a, b = i >> np.uint64(8), i & np.uint64(0xFF)
     return [((a < b).astype(np.uint64), 1)]
 
+# ---- the 32 bit word atoms over the corpus rune-word-corpus-v1 (written from its description in frontdoor/atom_schema.ml, with python integers) ----
+MASK = (1 << 32) - 1
+def corpus_pair(j):
+    if j < 128:
+        i, c = divmod(j, 4)
+        return ((c // 2) << i, (c % 2) << i)
+    if j < 160:
+        A = [0, 1, 0xFFFF, 0x10000, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, 0xFFFF0000]; B = [0, 1, 0xFFFFFFFF, 0x10000]
+        return (A[(j - 128) // 4], B[(j - 128) % 4])
+    z = (0x52554E45 + (j - 160 + 1) * 0x9E3779B97F4A7C15) % (1 << 64)
+    z = ((z ^ (z // (1 << 30))) * 0xBF58476D1CE4E5B9) % (1 << 64)
+    z = ((z ^ (z // (1 << 27))) * 0x94D049BB133111EB) % (1 << 64)
+    z = z ^ (z // (1 << 31))
+    return (z % (1 << 32), z // (1 << 32))
+
+def word_schema(f):
+    def schema(i):
+        pairs = [corpus_pair(int(j)) for j in i]
+        return [(np.array([f(a, b) for a, b in pairs], dtype=np.uint64), 32)]
+    return schema
+
+def bits32(v): return [(v >> k) % 2 for k in range(32)]
+def from_bits(bs): return sum(b << k for k, b in enumerate(bs))
+def w_and(a, b): return from_bits([x * y for x, y in zip(bits32(a), bits32(b))])
+def w_xor(a, b): return (a + b - 2 * w_and(a, b)) % (1 << 32)
+def w_not(a, b): return MASK - a
+def w_add(a, b): return (a + b) % (1 << 32)
+def w_rotr(k): return lambda a, b: (a // (1 << k) + (a % (1 << k)) * (1 << (32 - k)))
+def w_shr(k): return lambda a, b: a // (1 << k)
+
+WORDS = {'and32': ('in:u32,u32;out:u32', w_and), 'xor32': ('in:u32,u32;out:u32', w_xor), 'not32': ('in:u32;out:u32', w_not), 'add32': ('in:u32,u32;out:u32', w_add)}
+for k in (2, 6, 7, 11, 13, 17, 18, 19, 22, 25): WORDS[f'rotr32-{k:02d}'] = ('in:u32;out:u32', w_rotr(k))
+for k in (3, 10): WORDS[f'shr32-{k:02d}'] = ('in:u32;out:u32', w_shr(k))
+
 ATOMS = {
     'add16c': (33, 'in:u16,u16,u1;out:u16,u1', s_add16c),
     'and1': (2, 'in:u1,u1;out:u1', s_and1), 'or1': (2, 'in:u1,u1;out:u1', s_or1), 'xor1': (2, 'in:u1,u1;out:u1', s_xor1),
     'not1': (1, 'in:u1;out:u1', s_not1),
     'eq8': (16, 'in:u8,u8;out:u1', s_eq8), 'lt8': (16, 'in:u8,u8;out:u1', s_lt8),
 }
+
+for _name, (_ty, _f) in WORDS.items():
+    ATOMS[_name] = (12, _ty + ';corpus:rune-word-corpus-v1', word_schema(_f))
 
 def chunk(args):
     name, k = args

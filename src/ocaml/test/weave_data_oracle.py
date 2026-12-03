@@ -10,7 +10,13 @@ import atom_receipts as ar, evidence_fold as ef
 ATOMS = {}      # name -> dict(ins=[widths], out=width, cost, receipt, entry)
 BINDING = None  # (catalogue sha, receipts sha, builtins digest)
 SEMANTICS = {'and1': lambda a, b: a & b, 'or1': lambda a, b: a | b, 'xor1': lambda a, b: a ^ b, 'not1': lambda a: a ^ 1,
-             'eq8': lambda a, b: int(a == b), 'lt8': lambda a, b: int(a < b)}
+             'eq8': lambda a, b: int(a == b), 'lt8': lambda a, b: int(a < b),
+             # the 32 bit words, from their meaning in integers (never the built-ins' bit operations)
+             'and32': lambda a, b: sum(((a >> k) % 2) * ((b >> k) % 2) << k for k in range(32)),
+             'xor32': lambda a, b: sum((((a >> k) + (b >> k)) % 2) << k for k in range(32)),
+             'not32': lambda a: 4294967295 - a, 'add32': lambda a, b: (a + b) % 4294967296}
+for _k in (2, 6, 7, 11, 13, 17, 18, 19, 22, 25): SEMANTICS[f'rotr32-{_k:02d}'] = (lambda k: lambda a: a // 2 ** k + (a % 2 ** k) * 2 ** (32 - k))(_k)
+for _k in (3, 10): SEMANTICS[f'shr32-{_k:02d}'] = (lambda k: lambda a: a // 2 ** k)(_k)
 
 def configure(cat_ir, rec_ir):
     """the atoms a vm weave may use: a generator with one result and a valid receipt, at least observable"""

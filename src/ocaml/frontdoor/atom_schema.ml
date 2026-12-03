@@ -66,7 +66,62 @@ let compare8 i =
 let eq8 = { id = "eq8"; typestr = "in:u8,u8;out:u1"; n = 16; widths = [ 1 ]; write = (fun i buf pos -> put_be buf pos 1 (if compare8 i = 0 then 1 else 0)) }
 let lt8 = { id = "lt8"; typestr = "in:u8,u8;out:u1"; n = 16; widths = [ 1 ]; write = (fun i buf pos -> put_be buf pos 1 (if compare8 i < 0 then 1 else 0)) }
 
-let atoms = [ add16c; and1; eq8; lt8; not1; or1; xor1 ]
+(* ---- the 32 bit word atoms: a table of 2^64 rows cannot be enumerated, so the domain is a fixed corpus of 4096 operand pairs
+   (rune-word-corpus-v1), the same in both expanders: rows 0..127 set one coordinate in each operand (coordinate i = row / 4,
+   the four combinations of the two bits), rows 128..159 are the carry boundaries (a from 8 values, b from 4), and the rest are
+   the splitmix64 stream seeded with 0x52554E45, a the low and b the high half of each output. The schema of each atom is its
+   meaning coordinate by coordinate; the grounds of the theorem (a pointwise entry is natural over the product, a rotate or a shift
+   is a fixed index map) carry the rest. *)
+let corpus_a = [| 0; 1; 0xFFFF; 0x10000; 0x7FFFFFFF; 0x80000000; 0xFFFFFFFF; 0xFFFF0000 |]
+let corpus_b = [| 0; 1; 0xFFFFFFFF; 0x10000 |]
+
+let corpus j =
+  if j < 128 then
+    let i = j lsr 2 and c = j land 3 in
+    (((c lsr 1) land 1) lsl i, (c land 1) lsl i)
+  else if j < 160 then (corpus_a.((j - 128) lsr 2), corpus_b.((j - 128) land 3))
+  else begin
+    let open Int64 in
+    let z = add 0x52554E45L (mul (of_int (j - 160 + 1)) 0x9E3779B97F4A7C15L) in
+    let z = mul (logxor z (shift_right_logical z 30)) 0xBF58476D1CE4E5B9L in
+    let z = mul (logxor z (shift_right_logical z 27)) 0x94D049BB133111EBL in
+    let z = logxor z (shift_right_logical z 31) in
+    (to_int (logand z 0xFFFFFFFFL), to_int (shift_right_logical z 32))
+  end
+
+let bit v k = (v lsr k) land 1
+
+(* a u32 built from its 32 coordinates, the least significant first *)
+let of_coords f = let v = ref 0 in for k = 0 to 31 do v := !v lor (f k lsl k) done; !v
+
+let word id typestr arity f =
+  { id; typestr = typestr ^ ";corpus:rune-word-corpus-v1"; n = 12; widths = [ 32 ];
+    write = (fun i buf pos -> let a, b = corpus i in put_be buf pos 32 (f a (if arity = 2 then b else 0))) }
+
+let and32 = word "and32" "in:u32,u32;out:u32" 2 (fun a b -> of_coords (fun k -> bit a k * bit b k))
+let xor32 = word "xor32" "in:u32,u32;out:u32" 2 (fun a b -> of_coords (fun k -> (bit a k + bit b k) mod 2))
+let not32 = word "not32" "in:u32;out:u32" 1 (fun a _ -> of_coords (fun k -> 1 - bit a k))
+(* the ripple of two add16c stages, low half first, the carry of the low stage the carry in of the high, the last carry dropped *)
+let add32 =
+  word "add32" "in:u32,u32;out:u32" 2 (fun a b ->
+      let stage x y cin =
+        let sum = ref 0 and carry = ref cin in
+        for k = 0 to 15 do
+          let p = bit x k and q = bit y k in
+          sum := !sum lor ((p lxor q lxor !carry) lsl k);
+          carry := (p land q) lor (!carry land (p lxor q))
+        done;
+        (!sum, !carry)
+      in
+      let lo, c = stage (a land 0xFFFF) (b land 0xFFFF) 0 in
+      let hi, _ = stage (a lsr 16) (b lsr 16) c in
+      lo lor (hi lsl 16))
+let rotr32 k = word (Printf.sprintf "rotr32-%02d" k) "in:u32;out:u32" 1 (fun a _ -> of_coords (fun i -> bit a ((i + k) mod 32)))
+let shr32 k = word (Printf.sprintf "shr32-%02d" k) "in:u32;out:u32" 1 (fun a _ -> of_coords (fun i -> if i + k < 32 then bit a (i + k) else 0))
+
+let atoms =
+  [ add16c; add32; and1; and32; eq8; lt8; not1; not32; or1; xor1; xor32 ]
+  @ List.map rotr32 Atom_builtins.rotr32_amounts @ List.map shr32 Atom_builtins.shr32_amounts
 let find id = List.find_opt (fun a -> a.id = id) atoms
 
 (* ---- the digest, shared by the schema mode and the built-in mode of the harness ---- *)

@@ -50,6 +50,16 @@ mutant 'xor1 is an or' 'let xor1 a b = a lxor b' 'let xor1 a b = a lor b' 'xor1|
 mutant 'not1 is the identity' 'let not1 a = a lxor 1' 'let not1 a = a lxor 0' 'not1|differs from the canonical schema' "$b"
 mutant 'the OCaml expander drops the last carry' 'carry := (x land y) lor (!carry land (x lxor y))' 'carry := (x land y)' 'add16c|expanders disagree' "$sc"
 mutant 'the Python expander takes the wrong modulus' 'total % np.uint64(65536)' 'total % np.uint64(65535)' 'add16c|expanders disagree' "$ex"
+# the 32 bit word entries (a corpus grounds them): a built-in that differs on the corpus, and an expander that differs from the other
+mutant 'rotr32-07 rotates left' 'let rotr32 k a = ((a lsr k) lor (a lsl (32 - k))) land mask32' 'let rotr32 k a = ((a lsl k) lor (a lsr (32 - k))) land mask32' 'rotr32-07|differs from the canonical schema' "$b"
+mutant 'shr32-10 fills with the sign' 'let shr32 k a = a lsr k' 'let shr32 k a = (if a >= 0x80000000 then a - 0x100000000 else a) asr k land mask32' 'shr32-10|differs from the canonical schema' "$b"
+mutant 'add32 saturates' 'let add32 a b = (a + b) land mask32' 'let add32 a b = min (a + b) mask32' 'add32|differs from the canonical schema' "$b"
+mutant 'xor32 is an or' 'let xor32 a b = a lxor b' 'let xor32 a b = a lor b' 'xor32|differs from the canonical schema' "$b"
+mutant 'and32 is an or' 'let and32 a b = a land b' 'let and32 a b = a lor b' 'and32|differs from the canonical schema' "$b"
+mutant 'not32 flips only the low half' 'let not32 a = a lxor mask32' 'let not32 a = a lxor 0xFFFF' 'not32|differs from the canonical schema' "$b"
+mutant 'the OCaml expander rotates by one too many' '(fun a _ -> of_coords (fun i -> bit a ((i + k) mod 32)))' '(fun a _ -> of_coords (fun i -> bit a ((i + k + 1) mod 32)))' 'rotr32-13|expanders disagree' "$sc"
+mutant 'the OCaml expander drops the carry between the halves of add32' 'let lo, c = stage (a land 0xFFFF) (b land 0xFFFF) 0 in' 'let lo, c = stage (a land 0xFFFF) (b land 0xFFFF) 0 in let c = c land 0 in' 'add32|expanders disagree' "$sc"
+mutant 'the Python expander shifts the wrong way' 'def w_shr(k): return lambda a, b: a // (1 << k)' 'def w_shr(k): return lambda a, b: (a * (1 << k)) % (1 << 32)' 'shr32-03|expanders disagree' "$ex"
 # the straight-line proof: it accepts the real sequence and refuses nine bad ones, and each weakening of it is seen
 if [ "$mut_mode" = all ]; then
 res=$(selftest) && [ "$(echo "$res" | grep -c '^refused')" = 9 ] && echo "$res" | grep -q '^accepted' && echo "  PASS straight-line proof: the real sequence is accepted and nine bad ones are refused" || fail "the straight-line proof: $res"

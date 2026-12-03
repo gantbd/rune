@@ -58,11 +58,14 @@ valid, why = ar.valid(rec_ir, cat_ir)
 assert not why, f'committed receipts are stale: {why}'
 assert valid <= named, f'a receipt names no lowering of the catalogue: {sorted(valid - named)}'
 for rid, r in ar.load(rec_ir).items():
-    assert rid == f'exhaustive-{r["atom"]}-{r["lowering"]}', rid
+    assert rid in (f'exhaustive-{r["atom"]}-{r["lowering"]}', f'corpus-{r["atom"]}-{r["lowering"]}'), rid
     assert int(r['faults-caught']) >= 2, f'{rid}: an oracle must be shown to fail on at least two faults'
 
 today = f.fold(entries, theorems, valid)
-generators = sorted([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')])
+# grounded today: the generators on the VM, add16c on aarch64, and the VM lowering of each 32 bit word entry that has a corpus receipt
+words = [n for n in entries if f'corpus-{n}-vm' in valid]
+assert len(words) == 16, words
+generators = sorted([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')] + [(n, 'vm') for n in words])
 assert f.admitted(today) == generators, f.admitted(today)
 assert all(today[k] == 'observable' for k in generators)
 assert all(p == 'quantum' for k, p in today.items() if k not in generators), 'only a lowering with a receipt may leave quantum'
@@ -72,7 +75,8 @@ tampered_schema = cat_ir.replace('true exactly when both inputs are true; four r
 assert tampered_schema != cat_ir
 v, w = ar.valid(rec_ir, tampered_schema)
 assert 'exhaustive-and1-vm' in w and 'exhaustive-or1-vm' not in w, 'a changed schema must stale exactly its own receipt'
-assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k != ('and1', 'vm')]
+# and32 is derived from and1 on the same lowering, so it falls with it (and nothing else does)
+assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k not in (('and1', 'vm'), ('and32', 'vm'))]
 real_n = ar.native_digest
 ar.native_digest = lambda: '2' * 64
 v2, w2 = ar.valid(rec_ir, cat_ir)
@@ -130,6 +134,6 @@ for v in ['unregistered-receipt-counts', 'choice-ignored', 'empty-is-designed', 
     assert not passes(v), f'the evidence fold mutant survived: {v}'
     print(f'  caught: {v}')
 assert passes('reference')
-print(f'  {len(entries)} entries, {2 * len(entries)} lowerings; {len(generators)} admitted (the generator built-ins, each with a valid receipt); a stale receipt is not counted; the fold equals its expectations')
+print(f'  {len(entries)} entries, {2 * len(entries)} lowerings; {len(generators)} admitted (the generator built-ins and the word entries, each with a valid receipt); a stale receipt is not counted; the fold equals its expectations')
 PY
 echo 'PASS lowering catalogue: Scry confirms the data, every phase is computed per lowering by an independent meet, only a lowering with a valid receipt is admitted, a receipt goes stale when its inputs change, and the fold can fail'

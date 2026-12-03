@@ -22,6 +22,15 @@ FAULTS = {
     'not1': ['one-row', 'identity'], 'eq8': ['one-row', 'le-instead'], 'lt8': ['one-row', 'le-instead', 'signed'],
 }
 
+# the 32 bit word atoms: a corpus, not a table, grounds them (rune-word-corpus-v1); their receipts are named corpus-ATOM-vm
+FAULTS.update({'and32': ['one-row', 'or-instead'], 'xor32': ['one-row', 'or-instead'], 'not32': ['one-row', 'identity', 'low-half'],
+               'add32': ['one-row', 'carry-dropped', 'saturate']})
+for _k in (2, 6, 7, 11, 13, 17, 18, 19, 22, 25): FAULTS[f'rotr32-{_k:02d}'] = ['one-row', 'rotate-left', 'amount-plus-one']
+for _k in (3, 10): FAULTS[f'shr32-{_k:02d}'] = ['one-row', 'rotate-instead', 'arithmetic']
+CORPUS = {a for a in FAULTS if a.endswith('32') or '32-' in a}
+
+def receipt_id(atom, lowering): return f'{"corpus" if atom in CORPUS else "exhaustive"}-{atom}-{lowering}'
+
 # the native lowerings: the assembler text of each word, and the faults of the sequence and of its harness
 NATIVE = {'add16c': dict(asm=['movz x5, #0xffff', 'add x3, x0, x1', 'add x3, x3, x2', 'lsr w4, w3, #16', 'and x3, x3, x5'],
                          faults=['lsr15', 'no-carry-in', 'mask-fffe', 'b-skew'])}
@@ -77,19 +86,19 @@ def records(log=print, only=None):
     for atom in sorted(FAULTS):
         if only and atom not in only: continue
         rows, chunks, table = qualify(atom, log)
-        out[f'exhaustive-{atom}-vm'] = dict(atom=atom, lowering='vm', rows=str(rows), chunks=str(chunks), table_digest=table,
+        out[receipt_id(atom, 'vm')] = dict(atom=atom, lowering='vm', rows=str(rows), chunks=str(chunks), table_digest=table,
                                             entry_digest=r.entry_digest(cat, atom), builtin_digest=r.builtin_digest(),
                                             oracle_digest=r.oracle_digest(), faults=str(len(FAULTS[atom])))
         if atom in NATIVE:
             seq = qualify_native(atom, table, log)
-            out[f'exhaustive-{atom}-aarch64'] = dict(atom=atom, lowering='aarch64', rows=str(rows), chunks=str(chunks), table_digest=table,
+            out[receipt_id(atom, 'aarch64')] = dict(atom=atom, lowering='aarch64', rows=str(rows), chunks=str(chunks), table_digest=table,
                                                      entry_digest=r.entry_digest(cat, atom), native_digest=r.native_digest(),
                                                      sequence_digest=seq, oracle_digest=r.oracle_digest(), faults=str(len(NATIVE[atom]['faults'])))
     return out
 
 def render(recs):
     lines = ['(config rune-atom-receipts-v1', '  (codec', '    (version 1)',
-             '    (maturity (what "receipts of the oracle that compares each VM built-in of the lowering catalogue with the table of its canonical schema on every row; written by make qualify-atoms and recomputed by make test-atom-receipts; a receipt is valid only while its three bindings hold")))']
+             '    (maturity (what "receipts of the oracle that compares each VM built-in of the lowering catalogue with the table of its canonical schema on every row (a generator) or on the fixed corpus rune-word-corpus-v1 (a 32 bit word entry, which a table cannot enumerate and a theorem carries to every row); written by make qualify-atoms and recomputed by make test-atom-receipts; a receipt is valid only while its three bindings hold")))']
     for rid in sorted(recs):
         v = recs[rid]
         lines += [f'  (receipt {rid}', f'    (atom {v["atom"]}) (lowering {v["lowering"]})', f'    (rows {v["rows"]}) (chunks {v["chunks"]})',
