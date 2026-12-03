@@ -35,6 +35,16 @@ def receipt_id(atom, lowering): return f'{"corpus" if atom in CORPUS else "exhau
 NATIVE = {'add16c': dict(asm=['movz x5, #0xffff', 'add x3, x0, x1', 'add x3, x3, x2', 'lsr w4, w3, #16', 'and x3, x3, x5'],
                          faults=['lsr15', 'no-carry-in', 'mask-fffe', 'b-skew'])}
 
+# the 32 bit word entries: one word each, run by the word image on the 4096 corpus rows (le-input is a fault of the harness)
+NATIVE.update({'and32': dict(asm=['and w3, w0, w1'], faults=['or-instead', 'le-input']),
+               'xor32': dict(asm=['eor w3, w0, w1'], faults=['or-instead', 'le-input']),
+               'not32': dict(asm=['mvn w3, w0'], faults=['identity', 'le-input']),
+               'add32': dict(asm=['add w3, w0, w1'], faults=['sub-instead', 'le-input'])})
+for _k in (2, 6, 7, 11, 13, 17, 18, 19, 22, 25):
+    NATIVE[f'rotr32-{_k:02d}'] = dict(asm=[f'ror w3, w0, #{_k}'], faults=['lsr-instead', 'amount-plus-one', 'le-input'])
+for _k in (3, 10):
+    NATIVE[f'shr32-{_k:02d}'] = dict(asm=[f'lsr w3, w0, #{_k}'], faults=['ror-instead', 'amount-plus-one', 'le-input'])
+
 def words(atom):
     p = subprocess.run([ORACLE, 'words', atom], capture_output=True, text=True, check=True)
     return p.stdout.split()

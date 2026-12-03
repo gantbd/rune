@@ -51,6 +51,16 @@ let eor_reg ~rd ~rn ~rm = w (0xCA000000 lor (reg rm lsl 16) lor (reg rn lsl 5) l
 let and_one ~rd ~rn = w (0x92400000 lor (reg rn lsl 5) lor reg rd)
 let rev ~rd ~rn = w (0xDAC00C00 lor (reg rn lsl 5) lor reg rd)
 
+(* 32 bit register forms (the word atoms of the catalogue); a result is zero extended into the x register *)
+let add_w ~rd ~rn ~rm = w (0x0B000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let sub_w ~rd ~rn ~rm = w (0x4B000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let and_w ~rd ~rn ~rm = w (0x0A000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let orr_w ~rd ~rn ~rm = w (0x2A000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let eor_w ~rd ~rn ~rm = w (0x4A000000 lor (reg rm lsl 16) lor (reg rn lsl 5) lor reg rd)
+let mov_w_reg ~rd ~rm = w (0x2A0003E0 lor (reg rm lsl 16) lor reg rd)                         (* orr wd, wzr, wm *)
+let mvn_w ~rd ~rm = w (0x2A2003E0 lor (reg rm lsl 16) lor reg rd)                             (* orn wd, wzr, wm *)
+let ror_w ~rd ~rn ~amount = w (0x13800000 lor (reg rn lsl 16) lor ((amount land 31) lsl 10) lor (reg rn lsl 5) lor reg rd)   (* extr wd, wn, wn, #amount *)
+
 (* pair loads and stores *)
 let stp_push ~rt ~rt2 = w (0xA9BF0000 lor (reg rt2 lsl 10) lor (31 lsl 5) lor reg rt)
 let ldp_pop ~rt ~rt2 = w (0xA8C10000 lor (reg rt2 lsl 10) lor (31 lsl 5) lor reg rt)

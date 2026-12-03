@@ -62,10 +62,10 @@ for rid, r in ar.load(rec_ir).items():
     assert int(r['faults-caught']) >= 2, f'{rid}: an oracle must be shown to fail on at least two faults'
 
 today = f.fold(entries, theorems, valid)
-# grounded today: the generators on the VM, add16c on aarch64, and the VM lowering of each 32 bit word entry that has a corpus receipt
+# grounded today: the generators on the VM, add16c on aarch64, and the VM and the aarch64 lowering of each 32 bit word entry that has a corpus receipt
 words = [n for n in entries if f'corpus-{n}-vm' in valid]
 assert len(words) == 16, words
-generators = sorted([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')] + [(n, 'vm') for n in words])
+generators = sorted(set([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')] + [(n, 'vm') for n in words] + [(n, 'aarch64') for n in words if entries[n]['kind'] != 'product']))   # a product (and32, xor32, not32) is grounded only with its generator on the same lowering: and1, xor1 and not1 have no aarch64 receipt, so the fold withholds the product's aarch64 lowering however good its own receipt is
 assert f.admitted(today) == generators, f.admitted(today)
 assert all(today[k] == 'observable' for k in generators)
 assert all(p == 'quantum' for k, p in today.items() if k not in generators), 'only a lowering with a receipt may leave quantum'
@@ -80,12 +80,13 @@ assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k n
 real_n = ar.native_digest
 ar.native_digest = lambda: '2' * 64
 v2, w2 = ar.valid(rec_ir, cat_ir)
-assert set(w2) == {'exhaustive-add16c-aarch64'}, 'a changed native sequence, encoder or container must stale exactly the native receipt'
-assert f.admitted(f.fold(entries, theorems, v2)) == [k for k in generators if k != ('add16c', 'aarch64')]
+native_ids = {k for k in valid if k.endswith('-aarch64')}
+assert set(w2) == native_ids and 'exhaustive-add16c-aarch64' in native_ids and len(native_ids) == 17, 'a changed native sequence, encoder or container must stale exactly the native receipt'
+assert f.admitted(f.fold(entries, theorems, v2)) == [k for k in generators if k[1] != 'aarch64']
 ar.native_digest = real_n
 real_b, real_o = ar.builtin_digest, ar.oracle_digest
 ar.builtin_digest = lambda: '0' * 64
-assert ar.valid(rec_ir, cat_ir)[0] == {'exhaustive-add16c-aarch64'}, 'changed built-ins must stale every VM receipt and no native one'
+assert ar.valid(rec_ir, cat_ir)[0] == native_ids, 'changed built-ins must stale every VM receipt and no native one'
 ar.builtin_digest = real_b
 ar.oracle_digest = lambda: '1' * 64
 assert ar.valid(rec_ir, cat_ir)[0] == set(), 'a changed oracle must stale every receipt'

@@ -68,10 +68,15 @@ mutant 'reads before writes are allowed' 'List.find_opt (fun r -> not (Hashtbl.m
 mutant 'any register may be written' 'if not (List.mem rd allowed_write)' 'if false && not (List.mem rd allowed_write)' selftest "$nat"
 mutant 'the length bound is lifted' 'if n = 0 || n > bound' 'if n = 0' selftest "$nat"
 mutant 'an unwritten result is allowed' 'match List.find_opt (fun r -> not (Hashtbl.mem written r)) l.outputs with' 'match List.find_opt (fun _ -> false) l.outputs with' selftest "$nat"
-mutant 'any word is admitted' '| None -> result := Error (Printf.sprintf "word %d (%08lx) is not one of the four admitted forms" i w)' '| None -> ()' selftest "$nat"
+mutant 'any word is admitted' '| None -> result := Error (Printf.sprintf "word %d (%08lx) is not one of the admitted forms" i w)' '| None -> ()' selftest "$nat"
 mutant 'the native sequence takes the carry from bit 15' 'let shift = if fault = Some "lsr15" then 15 else 16' 'let shift = if fault = Some "lsr15" then 15 else 15' 'add16c|differs from the system assembler' "$nat"
 mutant 'the native sequence gains a return' '      A.and_ ~rd:3 ~rn:3 ~rm:5 ]                    (* x3 = sum *)' '      A.and_ ~rd:3 ~rn:3 ~rm:5; A.ret ]' 'add16c|differs from the system assembler' "$nat"
 mutant 'the encoder emits an or for an and' 'let and_ ~rd ~rn ~rm = w (0x8A000000' 'let and_ ~rd ~rn ~rm = w (0xAA000000' 'add16c|differs from the system assembler' "$enc"
+mutant 'the rotate lowering emits a shift' 'String.sub id 0 6 = "rotr32" -> A.ror_w ~rd:3 ~rn:0 ~amount:(k ())' 'String.sub id 0 6 = "rotr32" -> A.lsr_w ~rd:3 ~rn:0 ~amount:(k ())' 'rotr32-02|differs from the system assembler' "$nat"
+mutant 'the add32 sequence subtracts' '| "add32", None -> A.add_w ~rd:3 ~rn:0 ~rm:1' '| "add32", None -> A.sub_w ~rd:3 ~rn:0 ~rm:1' 'add32|differs from the system assembler' "$nat"
+mutant 'the encoder emits an exclusive or for a 32 bit and' 'let and_w ~rd ~rn ~rm = w (0x0A000000' 'let and_w ~rd ~rn ~rm = w (0x4A000000' 'and32|differs from the system assembler' "$enc"
+mutant 'the word image loads the operands in the wrong byte order' 'w (A.ldurb ~rt:3 ~rn:22 ~imm:(off + i)); w (A.orr_lsl ~rd ~rn:3 ~rm:rd ~amount:8)' 'w (A.ldurb ~rt:3 ~rn:22 ~imm:(off + 3 - i)); w (A.orr_lsl ~rd ~rn:3 ~rm:rd ~amount:8)' 'add32|differs from the canonical schema' "$nat"
+mutant 'the word image stores the result little endian' 'w (A.lsr_w ~rd:6 ~rn:3 ~amount:24); w (A.sturb ~rt:6 ~rn:22 ~imm:16);' 'w (A.lsr_w ~rd:6 ~rn:3 ~amount:24); w (A.sturb ~rt:6 ~rn:22 ~imm:19);' 'add32|differs from the canonical schema' "$nat"
 mutant 'the harness takes b from the wrong bit' '(if harness_fault = Some "b-skew" then 2 else 1)' '(if harness_fault = Some "b-skew" then 2 else 2)' 'add16c|differs from the canonical schema' "$nat"
 run_mutants
 [ "$failures" = 0 ] && echo "PASS atom-receipts-v1" || { echo "FAIL atom-receipts-v1: $failures"; exit 1; }

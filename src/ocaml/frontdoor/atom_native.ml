@@ -38,7 +38,47 @@ let add16c ?fault () =
   { atom = "add16c"; target = "aarch64-apple-darwin"; inputs = [ 0; 1; 2 ]; outputs = [ 3; 4 ]; scratch = [ 5 ];
     words = add16c_words ?fault () }
 
-(* ---- the straight-line proof: a decoder for the four word forms the sequence may use ---- *)
+(* ---- the 32 bit word atoms (fsm/rune-data-word-atoms-v1): one word each on aarch64 ----
+
+   Register contract: x0 = a (u32, zero extended), x1 = b (u32, zero extended, read only by the binary entries); the
+   result is x3 (u32, zero extended). The 32 bit forms zero extend, so no mask is needed. A fault replaces the one word. *)
+
+let word_entry id =
+  match id with
+  | "and32" | "xor32" | "add32" -> Some `Binary
+  | "not32" -> Some `Unary
+  | _ ->
+      let n = String.length id in
+      if n = 9 && String.sub id 0 6 = "rotr32" || n = 8 && String.sub id 0 5 = "shr32" then Some `Shift else None
+
+let word_amount id = int_of_string (String.sub id (String.length id - 2) 2)
+
+let word_words ?fault id =
+  let k () = word_amount id in
+  let one =
+    match id, fault with
+    | "and32", None -> A.and_w ~rd:3 ~rn:0 ~rm:1
+    | "and32", Some "or-instead" -> A.orr_w ~rd:3 ~rn:0 ~rm:1
+    | "xor32", None -> A.eor_w ~rd:3 ~rn:0 ~rm:1
+    | "xor32", Some "or-instead" -> A.orr_w ~rd:3 ~rn:0 ~rm:1
+    | "not32", None -> A.mvn_w ~rd:3 ~rm:0
+    | "not32", Some "identity" -> A.mov_w_reg ~rd:3 ~rm:0
+    | "add32", None -> A.add_w ~rd:3 ~rn:0 ~rm:1
+    | "add32", Some "sub-instead" -> A.sub_w ~rd:3 ~rn:0 ~rm:1
+    | _, None when word_entry id = Some `Shift && String.sub id 0 6 = "rotr32" -> A.ror_w ~rd:3 ~rn:0 ~amount:(k ())
+    | _, Some "lsr-instead" -> A.lsr_w ~rd:3 ~rn:0 ~amount:(k ())
+    | _, Some "amount-plus-one" -> A.ror_w ~rd:3 ~rn:0 ~amount:(k () + 1)
+    | _, None when word_entry id = Some `Shift -> A.lsr_w ~rd:3 ~rn:0 ~amount:(k ())
+    | _, Some "ror-instead" -> A.ror_w ~rd:3 ~rn:0 ~amount:(k ())
+    | _ -> failwith ("no native lowering or fault for " ^ id)
+  in
+  [| one |]
+
+let word_lowering ?fault id =
+  let inputs = match word_entry id with Some `Binary -> [ 0; 1 ] | _ -> [ 0 ] in
+  { atom = id; target = "aarch64-apple-darwin"; inputs; outputs = [ 3 ]; scratch = []; words = word_words ?fault id }
+
+(* ---- the straight-line proof: a decoder for the word forms the sequence may use ---- *)
 
 let ( & ) = ( land )
 
@@ -49,6 +89,14 @@ let decode word =
   else if v land 0xFFE0FC00 = 0x8B000000 then Some (`Add, rd, [ rn; rm ])            (* add xd, xn, xm *)
   else if v land 0xFFE0FC00 = 0x8A000000 then Some (`And, rd, [ rn; rm ])            (* and xd, xn, xm *)
   else if v land 0xFFE0FC00 = 0x53007C00 then Some (`Lsr, rd, [ rn ])                (* lsr wd, wn, #n *)
+  else if v land 0xFFE0FC00 = 0x0B000000 then Some (`Addw, rd, [ rn; rm ])           (* add wd, wn, wm *)
+  else if v land 0xFFE0FC00 = 0x4B000000 then Some (`Subw, rd, [ rn; rm ])
+  else if v land 0xFFE0FC00 = 0x0A000000 then Some (`Andw, rd, [ rn; rm ])
+  else if v land 0xFFE0FFE0 = 0x2A0003E0 then Some (`Movw, rd, [ rm ])                (* orr wd, wzr, wm *)
+  else if v land 0xFFE0FC00 = 0x2A000000 then Some (`Orrw, rd, [ rn; rm ])
+  else if v land 0xFFE0FC00 = 0x4A000000 then Some (`Eorw, rd, [ rn; rm ])
+  else if v land 0xFFE0FFE0 = 0x2A2003E0 then Some (`Mvnw, rd, [ rm ])                (* orn wd, wzr, wm *)
+  else if v land 0xFFE00000 = 0x13800000 && rm = rn then Some (`Rorw, rd, [ rn ])    (* extr wd, wn, wn, #n *)
   else None
 
 let bound = 16
@@ -68,7 +116,7 @@ let straight_line (l : lowering) =
       (fun i w ->
         if !result = Ok () then
           match decode w with
-          | None -> result := Error (Printf.sprintf "word %d (%08lx) is not one of the four admitted forms" i w)
+          | None -> result := Error (Printf.sprintf "word %d (%08lx) is not one of the admitted forms" i w)
           | Some (_, rd, reads) ->
               (match List.find_opt (fun r -> not (Hashtbl.mem written r)) reads with
                | Some r -> result := Error (Printf.sprintf "word %d reads x%d before it is written" i r)
@@ -148,3 +196,65 @@ let program ?harness_fault (l : lowering) =
 let image ?harness_fault (l : lowering) =
   let program, got_adrps = program ?harness_fault l in
   Macho_container.build ~identity ~program ~got_adrps ~table_patch:None ~const:"rune atom native lowering\000"
+
+(* ---- the evaluation image of a 32 bit word entry ----
+
+   stdin: rows of eight bytes, a then b, each u32 big endian (the corpus rows are chosen by the harness, so the image
+   holds no corpus). For each row the image runs the sequence and writes the four bytes of x3, big endian, to stdout.
+   End of input exactly between rows is exit 0; a short row, a failed read or a failed write is exit 1. The image
+   decides no equality and chooses nothing from a value. *)
+
+let word_identity = "rune.atom-native.word.v1"
+
+let word_program ?harness_fault (l : lowering) =
+  let items = ref [] and pos = ref 0 and got = ref [] in
+  let emit i = items := i :: !items; (match i with A.Label _ -> () | _ -> incr pos) in
+  let w x = emit (A.I x) in
+  let lbl n = emit (A.Label n) in
+  let got_call slot =
+    got := !pos :: !got;
+    w (A.adrp_placeholder ~rd:16); w (A.ldr_got ~rt:16 ~rn:16 ~slot); w (A.blr ~rn:16)
+  in
+  let imm ~rd v = w (A.movz ~rd ~imm:v ~shift:0) in
+  w A.stp_fp_lr_push; w A.mov_fp_sp;
+  w (A.sub_sp ~imm:64);
+  w (A.add_imm ~rd:22 ~rn:31 ~imm:0);                        (* x22 = the row buffer (8 bytes) then the result (4 bytes at +16) *)
+  lbl "row";
+  w (A.add_imm ~rd:23 ~rn:22 ~imm:0); imm ~rd:24 8;          (* x23 = read cursor, x24 = bytes still wanted *)
+  lbl "rloop";
+  imm ~rd:0 0; w (A.mov ~rd:1 ~rm:23); w (A.mov ~rd:2 ~rm:24);
+  got_call 0;
+  emit (A.Cbnz (0, "got"));
+  w (A.cmp_imm ~rn:24 ~imm:8); emit (A.Bcond (A.eq, "done")); emit (A.B "bad");     (* end of input only between rows *)
+  lbl "got";
+  w (A.cmp_reg ~rn:0 ~rm:24); emit (A.Bcond (A.hi, "bad"));
+  w (A.add_reg_lsl ~rd:23 ~rn:23 ~rm:0 ~amount:0); w (A.sub_reg ~rd:24 ~rn:24 ~rm:0);
+  emit (A.Cbnz (24, "rloop"));
+  let load ~rd ~off =
+    w (A.ldurb ~rt:rd ~rn:22 ~imm:off);
+    for i = 1 to 3 do
+      let i = if harness_fault = Some "le-input" && rd = 0 then 3 - i else i in
+      w (A.ldurb ~rt:3 ~rn:22 ~imm:(off + i)); w (A.orr_lsl ~rd ~rn:3 ~rm:rd ~amount:8)
+    done
+  in
+  load ~rd:0 ~off:0; load ~rd:1 ~off:4;
+  Array.iter w l.words;
+  w (A.lsr_w ~rd:6 ~rn:3 ~amount:24); w (A.sturb ~rt:6 ~rn:22 ~imm:16);
+  w (A.lsr_w ~rd:6 ~rn:3 ~amount:16); w (A.sturb ~rt:6 ~rn:22 ~imm:17);
+  w (A.lsr_w ~rd:6 ~rn:3 ~amount:8); w (A.sturb ~rt:6 ~rn:22 ~imm:18);
+  w (A.sturb ~rt:3 ~rn:22 ~imm:19);
+  w (A.add_imm ~rd:25 ~rn:22 ~imm:16); imm ~rd:26 4;
+  lbl "wloop";
+  imm ~rd:0 1; w (A.mov ~rd:1 ~rm:25); w (A.mov ~rd:2 ~rm:26);
+  got_call 1;
+  w (A.cmp_reg ~rn:0 ~rm:26); emit (A.Bcond (A.hi, "bad"));
+  w (A.add_reg_lsl ~rd:25 ~rn:25 ~rm:0 ~amount:0); w (A.sub_reg ~rd:26 ~rn:26 ~rm:0);
+  emit (A.Cbnz (26, "wloop"));
+  emit (A.B "row");
+  lbl "done"; imm ~rd:0 0; got_call 2;
+  lbl "bad"; imm ~rd:0 1; got_call 2;
+  (A.assemble (List.rev !items), List.rev !got)
+
+let word_image ?harness_fault (l : lowering) =
+  let program, got_adrps = word_program ?harness_fault l in
+  Macho_container.build ~identity:word_identity ~program ~got_adrps ~table_patch:None ~const:"rune atom native lowering\000"

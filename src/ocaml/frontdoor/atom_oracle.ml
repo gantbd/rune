@@ -129,6 +129,10 @@ let run (a : atom) =
 let native_lowering id fault =
   match id with
   | "add16c" -> (match fault with Some "b-skew" | None -> Atom_native.add16c () | Some f -> Atom_native.add16c ~fault:f ())
+  | _ when Atom_native.word_entry id <> None ->
+      (match fault with
+       | None | Some "le-input" -> Atom_native.word_lowering id
+       | Some f -> (try Atom_native.word_lowering ~fault:f id with Failure m -> die "%s" m))
   | _ -> die "no native lowering for %s" id
 
 let read_exactly fd buf len =
@@ -140,7 +144,40 @@ let read_exactly fd buf len =
   in
   go 0
 
+(* a word entry: the harness chooses the corpus rows, the image computes, and the harness digests (one row per chunk) *)
+let run_native_word (a : atom) fault =
+  let lowering = native_lowering a.id fault in
+  (match Atom_native.straight_line lowering with Ok () -> () | Error e -> die "the sequence is not straight-line: %s" e);
+  let harness_fault = if fault = Some "le-input" then Some "le-input" else None in
+  let path = Filename.temp_file "rune-atom-native" ".exe" in
+  let oc = open_out_bin path in
+  output_string oc (Atom_native.word_image ?harness_fault lowering); close_out oc;
+  Unix.chmod path 0o700;
+  let rows = 1 lsl a.n in
+  let in_r, in_w = Unix.pipe ~cloexec:true () and out_r, out_w = Unix.pipe ~cloexec:true () in
+  let pid = Unix.create_process path [| path |] in_r out_w Unix.stderr in
+  Unix.close in_r; Unix.close out_w;
+  let req = Bytes.create (rows * 8) in
+  for i = 0 to rows - 1 do let x, y = corpus i in put_be req (i * 8) 32 x; put_be req ((i * 8) + 4) 32 y done;
+  (* a writer thread would be needed if the pipe were smaller than a request; feed in blocks and read as we go *)
+  let out = Array.make rows "" in
+  let buf = Bytes.create 4 in
+  let fed = ref 0 in
+  for i = 0 to rows - 1 do
+    if i >= !fed then begin
+      let n = min 512 (rows - !fed) in
+      ignore (Unix.write in_w req (!fed * 8) (n * 8)); fed := !fed + n
+    end;
+    read_exactly out_r buf 4;
+    out.(i) <- Digest.BLAKE256.(to_hex (bytes buf))
+  done;
+  Unix.close in_w; Unix.close out_r;
+  (match snd (Unix.waitpid [] pid) with Unix.WEXITED 0 -> () | _ -> die "the image did not exit cleanly");
+  Sys.remove path;
+  Printf.printf "atom=%s rows=%d chunks=%d table=%s\n%!" a.id rows rows (digest_of_chunks a out)
+
 let run_native (a : atom) fault =
+  if Atom_native.word_entry a.id <> None then run_native_word a fault else
   let lowering = native_lowering a.id fault in
   (match Atom_native.straight_line lowering with Ok () -> () | Error e -> die "the sequence is not straight-line: %s" e);
   let harness_fault = if fault = Some "b-skew" then Some "b-skew" else None in
