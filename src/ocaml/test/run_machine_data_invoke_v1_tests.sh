@@ -58,7 +58,8 @@ def reply_of(answer):
     return '00%04x%04x%s' % (int(w['edge']), int(w['dest']), inst)
 
 rng = random.Random(20261205)
-machines = attempts = 0
+machines = attempts = runs = 0
+tight = False
 for case in range(150):
     spec = g.lawful(rng, small=True)
     if case % 2 == 1: spec = g.with_atoms(rng, spec)
@@ -70,6 +71,27 @@ for case in range(150):
     code, first, out, err = invoke(obj, '--plan')
     if out != o.plan(spec) or code != 0: note(f'case {case}: --plan differs from the independent plan')
     comps = spec['comps']; W = spec.get('input')
+    # whole runs, driven only through Invoke: no run exceeds the certified bounds (halting is calculated, not hoped for)
+    if machines <= 70:
+        spc, rb = o.run_bounds(spec)
+        for _ in range(3):
+            tp = tuple(rng.randrange(o.states_of(t)) for _, t in comps)
+            inst = '' if o.pack(spec, tp) == '-' else o.pack(spec, tp)
+            symbols = [rng.randrange(256 ** W) for _ in range(rng.randrange(9))] if W else []
+            si, steps, since, pending, ended = 0, 0, 0, list(symbols), False
+            while True:
+                reads = o.scrutinee(spec, spec['states'][si]) == ('symbol',)
+                args = ['--state', str(si), '--instance', inst]
+                if reads and ended: break      # the stream is over: a second end is no exchange
+                if reads: args += ['--symbol', '%0*x' % (2 * W, pending.pop(0))] if pending else ['--end']
+                if reads and not pending and '--end' in args: ended = True
+                code, first, out, err = invoke(obj, *args)
+                if not first.startswith('00'): break
+                inst = first[10:]; si = int(first[6:10], 16); steps += 1; since += 1
+                if since > spc: note(f'case {case}: {since} steps between two symbols, the certificate says {spc}'); break
+                if reads: since = 0
+                if steps > rb: note(f'case {case}: a run of {steps} steps exceeds the run bound {rb}'); break
+            runs += 1; tight = tight or steps == rb
     for si in range(len(spec['states'])):
         sc = o.scrutinee(spec, spec['states'][si])
         inputs = [None]
@@ -89,6 +111,8 @@ for case in range(150):
                 if code != int(want[:2], 16): note(f'case {case}: exit status {code} is not the class {want[:2]}')
 log(f'  {machines} machines woven and invoked, {attempts} attempts equal to the independent denotation')
 if machines < 50: note(f'too few machines: {machines}')
+log(f'  {runs} whole runs stayed inside their certified bounds')
+if not tight: note('no run reached its bound, so the bounds were never shown to be tight')
 
 # named: the faults of a request, on a machine that reads one byte
 rd = dict(input=1, comps=[('a', ('u', 3)), ('sym', ('u', 8))], states=['s0', 's1'],
@@ -136,5 +160,6 @@ mutant "a missing symbol is a refusal" '| Nothing, true -> "\002\000\006\000\000
 mutant "the class of no transition is wrong" '| No_edge -> "\001\000"' '| No_edge -> "\001\001"'
 mutant "the next instance is not packed" '| Advanced { edge; dest; tuple } -> reply_advanced ~edge ~dest (pack table tuple)' '| Advanced { edge; dest; tuple } -> ignore tuple; reply_advanced ~edge ~dest instance'
 mutant "a state outside the table is stepped" 'if state < 0 || state >= Array.length table.states then malformed' 'if state < 0 then malformed'
+mutant "the run bound is one short" '| Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l))' '| Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l - 1))'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-invoke-v1" || { echo "FAIL machine-data-invoke-v1: $failures"; exit 1; }
