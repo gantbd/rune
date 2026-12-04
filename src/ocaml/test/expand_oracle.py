@@ -81,9 +81,7 @@ def domain_rows(it, env):
     raise Refused('domain')
 
 def kind_of(f, st):
-    if isuse(f):
-        d = st.defs.get(atom(f[1]) if len(f) > 1 else None)
-        return d['kind'] if d else ''
+    if isuse(f): return atom(f[1]) if len(f) > 1 and atom(f[1]) else ''
     if isinstance(f, list) and f and atom(f[0]): return atom(f[0])
     return ''
 
@@ -161,7 +159,7 @@ def define(f, st):
     if any(p is None or p == '' for p in params) or len(set(params)) != len(params): raise Refused('params')
     body = f[4:]
     def used(x):
-        if isuse(x) and len(x) > 1 and isinstance(x[1], tuple) and x[1][1] not in st.defs: raise Refused('later schema')
+        if isuse(x) and len(x) > 2 and isinstance(x[2], tuple) and x[2][1] not in st.defs: raise Refused('later schema')
         if isinstance(x, list):
             for y in x: used(y)
     for b in body: used(b)
@@ -172,9 +170,11 @@ def define(f, st):
 def expand_use(f, env, st, depth, ud):
     if ud + 1 > USE_DEPTH: raise Refused('use depth')
     if len(f) < 2 or not isinstance(f[1], tuple): raise Refused('malformed use')
-    d = st.defs.get(f[1][1])
+    if len(f) < 3 or not isinstance(f[2], tuple): raise Refused('malformed use')
+    d = st.defs.get(f[2][1])
     if d is None: raise Refused('no such schema')
-    args = f[2:]
+    if d['kind'] != f[1][1]: raise Refused('use kind')
+    args = f[3:]
     if len(args) != len(d['params']): raise Refused('arity')
     bound = {}
     for p, a in zip(d['params'], args):

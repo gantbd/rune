@@ -30,7 +30,7 @@ rune scribe -o OUT FILE           write one file's canonical form to OUT without
 
 The sort is *stable* and reorders sections only. The order **inside** a section is never changed, because it can be meaning: states are ranked by authored order (the halting rank of a body), and edges are scanned in authored order by the step law. A source with a form scribe does not recognise keeps it, after depth 4, in its authored place relative to other unknown forms.
 
-Generators (`req/machine-data-surface-v1.md`): a `for` takes the rank of the forms it generates (the expander admits one kind per generator); a `schema` sorts right after the rosetta, ahead of every `use`; a `use` takes the rank of the KIND its schema declares. Because Scry embeds the *expanded* source, the IR law is unchanged.
+Generators (`req/machine-data-surface-v1.md`): a `for` takes the rank of the forms it generates (the expander admits one kind per generator); a `schema` sorts right after the rosetta, ahead of every `use`; a `use` takes the rank of the KIND it states (`(use KIND NAME ARG ...)`; Scry refuses a KIND that is not the schema's declared one, so no table of schemas is needed and a rank is a function of the form alone, decided 2026-12-04). Because Scry embeds the *expanded* source, the IR law is unchanged.
 
 **Laws (each is a test that can fail).**
 

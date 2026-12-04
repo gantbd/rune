@@ -23,6 +23,7 @@ def tree(text):
 def head(x): return x[0] if isinstance(x, list) and x and isinstance(x[0], str) else None
 def rank(x):
     if head(x) == 'for' and len(x) > 2 and isinstance(x[2], list): return rank(x[2])   # a for takes the rank of what it generates
+    if head(x) == 'use' and len(x) > 1 and isinstance(x[1], str): return RANK.get(x[1], 10)   # a use states its kind
     return RANK.get(head(x), 10)
 
 def disclosure(src_text, out_text):

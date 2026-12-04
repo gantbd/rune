@@ -85,18 +85,12 @@ let head_of = function Form (Token h :: _) -> Some h | _ -> None
    generates (the expander admits one kind per generator). A (schema NAME KIND ...) declares the kind
    it generates, a (use NAME ...) takes that kind's rank, and the definition itself sorts with the
    rosetta, ahead of every use. Sorting is stable, so the order inside a kind never changes. *)
-let rec rank kinds node =
+let rec rank node =
   match node with
-  | Form (Token "for" :: _ :: first :: _) -> rank kinds first
+  | Form (Token "for" :: _ :: first :: _) -> rank first
   | Form (Token "schema" :: _) -> 1 (* right after the rosetta (0), before everything else *)
-  | Form (Token "use" :: Token name :: _) -> (
-      match List.assoc_opt name kinds with Some k -> 2 * rank_of_head k | None -> 20)
+  | Form (Token "use" :: Token kind :: _) -> 2 * rank_of_head kind   (* a use states its kind, so its rank needs no table *)
   | _ -> ( match head_of node with Some h -> 2 * rank_of_head h | None -> 20)
-
-let schema_kinds children =
-  List.filter_map
-    (function Form (Token "schema" :: Token name :: Token kind :: _) -> Some (name, kind) | _ -> None)
-    children
 
 (* ---- layout ---- *)
 
@@ -129,7 +123,7 @@ let rec pretty node indent =
         else begin
           let head_line = "(" ^ String.concat " " (List.map inline atoms) in
           let children =
-            if head_of node = Some "machine" then (let kinds = schema_kinds children in List.stable_sort (fun a b -> compare (rank kinds a) (rank kinds b)) children)
+            if head_of node = Some "machine" then List.stable_sort (fun a b -> compare (rank a) (rank b)) children
             else children
           in
           let pad = String.make (indent + 2) ' ' in

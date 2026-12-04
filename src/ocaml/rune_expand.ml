@@ -97,9 +97,8 @@ let domain env it =
 
 let atom_of ~at = function Sexp.Atom a -> a | Sexp.List _ -> refuse at "expected an atom, found a list"
 
-let kind_of_form st = function
-  | Sexp.List (Sexp.Atom "use" :: Sexp.Atom name :: _) -> (
-      match List.assoc_opt name st.defs with Some s -> s.kind | None -> "")
+let kind_of_form _st = function
+  | Sexp.List (Sexp.Atom "use" :: Sexp.Atom kind :: _) -> kind   (* a use states the kind it generates, so the form is local *)
   | Sexp.List (Sexp.Atom h :: _) -> h
   | _ -> ""
 
@@ -194,7 +193,7 @@ and define st = function
         params;
       (* the body may name only schemas defined before it, and it generates exactly one kind *)
       let rec used = function
-        | Sexp.List (Sexp.Atom "use" :: Sexp.Atom n :: _) ->
+        | Sexp.List (Sexp.Atom "use" :: Sexp.Atom _ :: Sexp.Atom n :: _) ->
             if not (List.mem_assoc n st.defs) then refuse n "schema %s uses %s, which is not defined earlier in the file" name n
         | Sexp.List xs -> List.iter used xs
         | Sexp.Atom _ -> ()
@@ -209,13 +208,15 @@ and define st = function
 
 and expand_use st env depth ud form =
   match form with
-  | Sexp.List (Sexp.Atom "use" :: Sexp.Atom name :: args) ->
+  | Sexp.List (Sexp.Atom "use" :: Sexp.Atom kind :: Sexp.Atom name :: args) ->
       if ud + 1 > max_use_depth then refuse "use" "(use ...): instantiation nested deeper than %d" max_use_depth;
       let schema =
         match List.assoc_opt name st.defs with
         | Some s -> s
         | None -> refuse name "(use %s ...): no such schema defined earlier in the file" name
       in
+      if schema.kind <> kind then
+        refuse name "(use %s %s ...): the schema generates %s, not %s" kind name schema.kind kind;
       if List.length args <> List.length schema.params then
         refuse name "(use %s ...): %d argument(s) given, %d expected" name (List.length args) (List.length schema.params);
       let value arg =
@@ -233,7 +234,7 @@ and expand_use st env depth ud form =
       let env' = List.map2 (fun p a -> (p, value a)) schema.params args in
       (* the body names only schemas defined before it (checked at its definition), so the graph is a DAG *)
       walk_items st ~inside:true ~count:true env' 0 (ud + 1) schema.body
-  | _ -> refuse "use" "malformed (use NAME ARG ...)"
+  | _ -> refuse "use" "malformed (use KIND NAME ARG ...)"
 
 let expand (source : Sexp.t) : (Sexp.t, refusal) result =
   try

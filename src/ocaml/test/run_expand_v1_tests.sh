@@ -107,6 +107,7 @@ PY
 }
 mutant "range upper bound off by one" 'List.init (h - l + 1)' 'List.init (h - l)'
 mutant "range ignores its lower bound" "(fun k -> string_of_int (l + k))" "(fun k -> string_of_int k)"
+mutant "a use may state any kind" 'if schema.kind <> kind then' 'if false then'
 mutant "lockstep sizes not compared" 'if List.exists (fun c -> List.length c <> n) columns then' 'if false then'
 mutant "variable shadowing admitted" 'if List.mem_assoc v env then refuse' 'if false then refuse'
 mutant "subtraction below zero admitted" 'if r < 0 || r > max_generated' 'if r > max_generated'

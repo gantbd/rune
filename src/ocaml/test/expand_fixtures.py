@@ -48,17 +48,17 @@ def schemas(n=5, p='p', r='r', c='c', ks='ks', frm='from', i='i', k='k'):
     (state (val {c}) {rosetta(f'(text "cell " (val {c}))')}))
   (schema row state ({p} {ks})
     (for (({k} (val {ks})))
-      (use cell-state (name (val {p}) (val {k})))))
+      (use state cell-state (name (val {p}) (val {k})))))
   (schema enter edge ({frm} {p} {ks})
     (for (({k} (val {ks})))
       (edge (from (val {frm})) (to (name (val {p}) (val {k}))) {rosetta(f'(text "enter " (val {p}) " " (val {k}))')}
         (precondition (text "choose " (val {p}) " " (val {k}))))))
-  (use chain-states q (range 0 {n}))
-  (use row cellL (set a b))
-  (use row cellR (set a b c))
-  (use chain-edges q (range 0 {n - 1}))
-  (use enter q{n} cellL (set a b))
-  (use enter q{n} cellR (set a b c)))
+  (use state chain-states q (range 0 {n}))
+  (use state row cellL (set a b))
+  (use state row cellR (set a b c))
+  (use edge chain-edges q (range 0 {n - 1}))
+  (use edge enter q{n} cellL (set a b))
+  (use edge enter q{n} cellR (set a b c)))
 '''
 
 def swap(src, old, new):
@@ -80,7 +80,7 @@ def ladder(top):
     """schemas l0..l<top>, each using the one before it"""
     out = f'(schema l0 state (c) (state (val c) {rosetta(chr(34) + "leaf" + chr(34))}))\n  '
     for i in range(1, top + 1):
-        out += f'(schema l{i} state (c) (use l{i - 1} (val c)))\n  '
+        out += f'(schema l{i} state (c) (use state l{i - 1} (val c)))\n  '
     return out
 
 # (maker, fragment of Scry's message). A fragment 'AFTER:text' means: a lawful expansion that Scry's own checks refuse later.
@@ -107,19 +107,21 @@ REFUSALS = {
 }
 
 SCHEMA_REFUSALS = {
-    'use-of-a-later-schema': (lambda s: swap(s, '(schema chain-states', '(schema early state () (use cell-state x))\n  (schema chain-states'), 'not defined earlier'),
-    'self-use': (lambda s: swap(s, '(schema chain-states', '(schema loop-one state (c) (use loop-one (val c)))\n  (schema chain-states'), 'not defined earlier'),
-    'use-of-an-undefined-schema': (lambda s: swap(s, '(use chain-states q', '(use nowhere q'), 'no such schema'),
-    'wrong-arity': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q)'), 'expected'),
-    'schema-passed-as-argument': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q chain-edges)'), 'not a range or a set'),
-    'scalar-where-a-domain-is-expected': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q 7)'), 'not a range or a set'),
-    'domain-used-as-a-value': (lambda s: swap(s, '(use row cellL (set a b))', '(use cell-state (range 0 2))'), 'it can only be iterated'),
-    'list-as-an-argument': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q (zip a b))'), 'an argument is'),
+    'use-of-a-later-schema': (lambda s: swap(s, '(schema chain-states', '(schema early state () (use state cell-state x))\n  (schema chain-states'), 'not defined earlier'),
+    'self-use': (lambda s: swap(s, '(schema chain-states', '(schema loop-one state (c) (use state loop-one (val c)))\n  (schema chain-states'), 'not defined earlier'),
+    'use-states-the-wrong-kind': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use edge chain-states q (range 0 5))'), 'generates state, not edge'),
+    'use-without-a-kind': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use chain-states q (range 0 5))'), 'no such schema'),
+    'use-of-an-undefined-schema': (lambda s: swap(s, '(use state chain-states q', '(use state nowhere q'), 'no such schema'),
+    'wrong-arity': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use state chain-states q)'), 'expected'),
+    'schema-passed-as-argument': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use state chain-states q chain-edges)'), 'not a range or a set'),
+    'scalar-where-a-domain-is-expected': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use state chain-states q 7)'), 'not a range or a set'),
+    'domain-used-as-a-value': (lambda s: swap(s, '(use state row cellL (set a b))', '(use state cell-state (range 0 2))'), 'it can only be iterated'),
+    'list-as-an-argument': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use state chain-states q (zip a b))'), 'an argument is'),
     'wrong-declared-kind': (lambda s: swap(s, '(schema chain-states', '(schema wrong edge () (state x))\n  (schema chain-states'), 'declares kind'),
     'schema-defined-twice': (lambda s: swap(s, '(schema chain-states', '(schema cell-state state () (state y))\n  (schema chain-states'), 'defined twice'),
-    'schema-inside-a-generator': (lambda s: swap(s, '(use chain-states q', '(for ((i (range 0 1))) (schema s state () (state x)))\n  (use chain-states q'), 'only valid outside'),
-    'instantiation-too-deep': (lambda s: swap(swap(s, '(schema chain-states', ladder(5) + '(schema chain-states'), '(use enter q', '(use l5 deep)\n  (use enter q'), 'nested deeper'),
-    'forms-bound-across-uses': (lambda s: swap(s, '(use chain-states q (range 0 5))', '(use chain-states q (range 0 4000))\n  (use chain-edges q (range 0 4000))'), 'would generate'),
+    'schema-inside-a-generator': (lambda s: swap(s, '(use state chain-states q', '(for ((i (range 0 1))) (schema s state () (state x)))\n  (use state chain-states q'), 'only valid outside'),
+    'instantiation-too-deep': (lambda s: swap(swap(s, '(schema chain-states', ladder(5) + '(schema chain-states'), '(use edge enter q', '(use state l5 deep)\n  (use edge enter q'), 'nested deeper'),
+    'forms-bound-across-uses': (lambda s: swap(s, '(use state chain-states q (range 0 5))', '(use state chain-states q (range 0 4000))\n  (use edge chain-edges q (range 0 4000))'), 'would generate'),
     'iterations-bound': (lambda s: swap(s, '(initial q0)', '(initial q0)\n  (for ((a (range 0 200))) (for ((b (range 0 200))) (for ((c (set))) (state x))))'), 'iterations'),
     'two-kinds-in-one-schema': (lambda s: swap(s, '(schema chain-states', '(schema both state () (state x) (edge (from x) (to y)))\n  (schema chain-states'), 'declares kind'),
 }

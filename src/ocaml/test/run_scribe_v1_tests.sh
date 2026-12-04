@@ -19,6 +19,24 @@ fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 failures=0
 sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
+# a use is ranked by the kind it states: a state use written after an edge use is moved ahead of it, with no table of schemas
+use_case() {
+  PYTHONPATH="$here" python3 - "$tmp/use.machine.rune" <<'PY' || return 1
+import sys, expand_fixtures as f
+s = f.schemas(3)
+i, j = s.index('  (use state chain-states'), s.index('  (use edge chain-edges')
+a = s[i:j]; b = s[j:s.index('  (use edge enter')]
+open(sys.argv[1], 'w').write(s[:i] + b + a + s[s.index('  (use edge enter'):])
+PY
+  rm -f "$tmp/use-out.machine.rune"
+  "$rune" scribe -o "$tmp/use-out.machine.rune" "$tmp/use.machine.rune" 2>/dev/null || return 1
+  python3 - "$tmp/use-out.machine.rune" <<'PY'
+import sys
+t = open(sys.argv[1]).read()
+sys.exit(0 if 0 <= t.index('(use state chain-states') < t.index('(use edge chain-edges') else 1)
+PY
+}
+
 if [ "${1:-}" != "--suite" ] && [ "${1:-}" != "--mutant" ]; then
 # 1. the whole corpus
 mkdir "$tmp/corpus"
@@ -62,6 +80,7 @@ if "$rune" scribe -o "$tmp/o2.machine.rune" "$root/fsm/rune-engrave-target-layer
 [ "$(cat "$tmp/o2.machine.rune")" = x ] || fail "-o overwrote a different file"
 echo "  behaviour: --check lists and writes nothing, in-place is a fixed point, a refusal changes no file, directories, -o never replaces"
 
+use_case || fail "a state use is not ahead of an edge use, or a source of uses was refused"
 # 3. golden layout
 : >"$tmp/now"
 for f in fsm/rune-engrave-target-layers-v1.machine.rune fsm/rune-target-table-v1.config.rune fsm/rune-oracle-core-v7.grounding.rune; do
@@ -90,14 +109,16 @@ PY
     n=$(basename "$f"); python3 "$here/uglify.py" "$root/$f" "$tmp/m-$n"; "$rune" scribe -o "$tmp/m-out-$n" "$tmp/m-$n" 2>/dev/null || return 1; rm -f "$tmp/m-$n"
     echo "$n $(sha "$tmp/m-out-$n")" >>"$now"; rm -f "$tmp/m-out-$n"
   done
-  cmp -s "$now" "$golden"
+  cmp -s "$now" "$golden" || return 1
+  use_case
 }
 suite() { if sample >/dev/null 2>&1; then return 0; else return 1; fi; }   # a mutant is caught when the sample fails
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/scribe.ml; mutant_init "$@"
 mutant "sections not in disclosure order (edge before state)" '| "state" | "machine" -> 5
   | "edge" -> 6' '| "state" | "machine" -> 6
   | "edge" -> 5'
-mutant "forms sorted inside a section"   'List.stable_sort (fun a b -> compare (rank kinds a) (rank kinds b)) children' 'List.stable_sort (fun a b -> compare (rank kinds a, a) (rank kinds b, b)) children'
+mutant "forms sorted inside a section"   'List.stable_sort (fun a b -> compare (rank a) (rank b)) children' 'List.stable_sort (fun a b -> compare (rank a, a) (rank b, b)) children'
+mutant "a use is ranked as an unknown form" '| Form (Token "use" :: Token kind :: _) -> 2 * rank_of_head kind' '| Form (Token "use" :: Token _kind :: _) -> 20'
 mutant "a string token loses its quotes" 'string_end false
           in
           string_end false' 'string_end false
@@ -110,4 +131,4 @@ mutant "layout width changed"            'let width = 96' 'let width = 60'
 mutant "blank line before the first child" 'if i > 0 && String.contains text' 'if i >= 0 && String.contains text'
 run_mutants
 [ "$failures" = 0 ] || { echo "FAIL scribe: $failures failure(s)" >&2; exit 1; }
-echo "PASS scribe v1: corpus laws hold, behaviour as designed, layout pinned, 6 printer mutants caught"
+echo "PASS scribe v1: corpus laws hold, behaviour as designed, layout pinned, 7 printer mutants caught"
