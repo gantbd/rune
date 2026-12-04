@@ -85,6 +85,7 @@ body rune-data-run-bound-v1 RuneDataRunBoundV1 run-bound-sealed held
 body rune-data-indexed-storage-v1 RuneDataIndexedStorageV1 storage-settled held
 body rune-data-stream-v1 RuneDataStreamV1 stream-settled held
 body rune-data-word-atoms-v1 RuneDataWordAtomsV1 words-settled held
+body rune-engrave-atoms-v1 RuneEngraveAtomsV1 atoms-engraved held
 
 # the daemon
 base=rune-instance-lifecycle-v1

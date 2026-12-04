@@ -1,0 +1,292 @@
+(machine RuneEngraveAtomsV1
+  (rosetta
+    (intent "let the machine-data Engrave cell take atoms: each atom write is one inline, receipted, straight-line aarch64 block over operands read from the pre-step values, so an engraved object with atoms answers exactly what Invoke answers")
+    (values exact-identity fail-closed honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an object woven on the aarch64 lowering is engraved only when every atom resolves now with a valid receipt; the image evaluates operands from the pre-step values and the sequence the receipt qualified; its replies equal Invoke; an image of an object without atoms is unchanged byte for byte")
+    (who "the machine-data Engrave cell, Level 3")
+    (what "the body that verifies the lowerings, lays out the operands, emits the dispatch and settles the image against Invoke")
+    (when "after the word lowerings have receipts, before an unrolled SHA-256 is engraved")
+    (where "the Engrave boundary, beside RuneEngraveMachineDataV1 and RuneAtomNativeLoweringV1")
+    (why "the catalogue now has aarch64 receipts for the 1 bit and 32 bit entries but an object with an atom still refuses at Engrave, so no engraved machine can compute with a word. The receipt grounds the sequence, so the engrave may use it and nothing else; no fallback to the VM")
+    (how "verify the lowerings; lay out the operands; emit the dispatch; compare with Invoke; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It changes the machine-data image only for objects that have atoms and leaves rune-engrave-machine-data-v1 frozen. Two-result atoms (add16c) stay unusable by a one-write edge")
+    (examples "an object that xors two u1 components and rotates a u32 by 7 engraves to an image whose reply equals invoke; an object woven on the vm lowering refuses MissingLoweringImplementation; after the sequence of rotr32-07 changes the receipt is stale and the engrave refuses"))
+  (initial atoms-need-named)
+
+  (state atoms-need-named
+    (rosetta
+      (intent "hold an object whose writes include atom results and that was woven against the aarch64 lowering")
+      (values exact-input)
+      (outcomes "hold an object whose writes include atom results and that was woven against the aarch64 lowering")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an object whose writes include atom results and that was woven against the aarch64 lowering")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "atoms-need-named")))
+
+  (state lowerings-verified
+    (rosetta
+      (intent "hold every atom of the object as the catalogue entry it names, resolved now on aarch64 with a valid receipt, and with a native sequence whose bytes are the ones the receipt qualified")
+      (values exact-input)
+      (outcomes "hold every atom of the object as the catalogue entry it names, resolved now on aarch64 with a valid receipt, and with a native sequence whose bytes are the ones the receipt qualified")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold every atom of the object as the catalogue entry it names, resolved now on aarch64 with a valid receipt, and with a native sequence whose bytes are the ones the receipt qualified")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "lowerings-verified")))
+
+  (state operands-laid-out
+    (rosetta
+      (intent "hold every atom write as a record of its atom index and its operands, each operand a literal, a copy of a component, the symbol or a view of four components, in the constant data of the image")
+      (values exact-input)
+      (outcomes "hold every atom write as a record of its atom index and its operands, each operand a literal, a copy of a component, the symbol or a view of four components, in the constant data of the image")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold every atom write as a record of its atom index and its operands, each operand a literal, a copy of a component, the symbol or a view of four components, in the constant data of the image")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "operands-laid-out")))
+
+  (state dispatch-emitted
+    (rosetta
+      (intent "hold one inline block per atom of the table, chosen by the atom index, that loads the operands into x0 and x1, runs the receipted straight-line sequence and takes the result from x3")
+      (values exact-input)
+      (outcomes "hold one inline block per atom of the table, chosen by the atom index, that loads the operands into x0 and x1, runs the receipted straight-line sequence and takes the result from x3")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold one inline block per atom of the table, chosen by the atom index, that loads the operands into x0 and x1, runs the receipted straight-line sequence and takes the result from x3")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "dispatch-emitted")))
+
+  (state image-equals-invoke
+    (rosetta
+      (intent "hold the image whose replies equal Invoke on every attempt, with atom writes read from the pre-step values like every other write")
+      (values exact-input)
+      (outcomes "hold the image whose replies equal Invoke on every attempt, with atom writes read from the pre-step values like every other write")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the image whose replies equal Invoke on every attempt, with atom writes read from the pre-step values like every other write")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "image-equals-invoke")))
+
+  (state atoms-engraved
+    (rosetta
+      (intent "settle the engraved image of an object with atoms: its replies equal Invoke, and an image of an object without atoms is byte equal to the image before this phase")
+      (values exact-input)
+      (outcomes "settle the engraved image of an object with atoms: its replies equal Invoke, and an image of an object without atoms is byte equal to the image before this phase")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "settle the engraved image of an object with atoms: its replies equal Invoke, and an image of an object without atoms is byte equal to the image before this phase")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "atoms-engraved")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from atoms-need-named)
+    (to lowerings-verified)
+
+    (rosetta
+      (intent "verify the lowerings")
+      (values exact-identity fail-closed)
+      (outcomes "verify the lowerings")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "verify the lowerings")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "atoms-need-named to lowerings-verified"))
+    (precondition "the object is woven with --lowering aarch64 (every atom names it); Engrave resolves each atom again against the catalogue and receipts it is handed and requires the entry digest, the receipt and the cost to equal the object, so a receipt gone stale because the sequence, the encoder or the container changed makes the engrave refuse MissingLoweringImplementation; the sequence it embeds is the one in the native lowering module, the one the receipt qualified"))
+
+  (edge
+    (from lowerings-verified)
+    (to operands-laid-out)
+
+    (rosetta
+      (intent "lay out the operands")
+      (values exact-identity fail-closed)
+      (outcomes "lay out the operands")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "lay out the operands")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "lowerings-verified to operands-laid-out"))
+    (precondition "a write record of kind 3 carries the atom index and the operand count, and points at a list of operand records; an operand is a literal (u64), a copy (component index), the symbol, or a view (four component indexes, first most significant); the table stays little endian constant data and an object without atoms has no operand section"))
+
+  (edge
+    (from operands-laid-out)
+    (to dispatch-emitted)
+
+    (rosetta
+      (intent "emit the dispatch")
+      (values exact-identity fail-closed)
+      (outcomes "emit the dispatch")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "emit the dispatch")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "operands-laid-out to dispatch-emitted"))
+    (precondition "for each atom of the table in ascending name order the program holds a compare of the atom index and the sequence words of the lowering, each reading x0 and x1 and writing x3 and nothing else (the straight-line proof already decided that); a view is read as four component values folded big endian; the result is stored to the next value of the written component"))
+
+  (edge
+    (from dispatch-emitted)
+    (to image-equals-invoke)
+
+    (rosetta
+      (intent "compare with Invoke")
+      (values exact-identity fail-closed)
+      (outcomes "compare with Invoke")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "compare with Invoke")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "dispatch-emitted to image-equals-invoke"))
+    (precondition "every write reads the pre-step values: the operands are loaded from the current values, never the next values, so two atoms of one edge cannot see each other; the reply, the packed instance and the exit class equal Invoke on every request of a differential corpus, including the 32 bit entries and views"))
+
+  (edge
+    (from image-equals-invoke)
+    (to atoms-engraved)
+
+    (rosetta
+      (intent "settle the image")
+      (values exact-identity fail-closed)
+      (outcomes "settle the image")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "settle the image")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "image-equals-invoke to atoms-engraved"))
+    (precondition "an image of an object without atoms is byte equal to the one before this phase (the atom code is emitted only when the table has atoms); the width and component bounds of the image still hold; the image is signed by the container as before"))
+
+  (edge
+    (from atoms-need-named)
+    (to held)
+
+    (rosetta
+      (intent "hold an object that is not engravable")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an object that is not engravable")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the object names an atom woven on the vm lowering, or an entry with no aarch64 lowering in the native module, or a lowering outside the closed list"))
+
+  (edge
+    (from lowerings-verified)
+    (to held)
+
+    (rosetta
+      (intent "hold a lowering that is stale or unqualified")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a lowering that is stale or unqualified")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an atom has no valid aarch64 receipt now, its entry digest or cost differs from the object, or the catalogue or receipts are not those the object binds"))
+
+  (edge
+    (from operands-laid-out)
+    (to held)
+
+    (rosetta
+      (intent "hold an operand that cannot be laid out")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an operand that cannot be laid out")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an operand names a component outside the table or a view that is not four distinct u8 components"))
+
+  (edge
+    (from dispatch-emitted)
+    (to held)
+
+    (rosetta
+      (intent "hold a sequence outside the contract")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a sequence outside the contract")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a sequence reads a register that is not an input, writes outside its outputs, or is not straight-line"))
+
+  (edge
+    (from image-equals-invoke)
+    (to held)
+
+    (rosetta
+      (intent "hold an image that differs from Invoke")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an image that differs from Invoke")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a reply, a packed instance or an exit class of the image differs from Invoke on any request of the corpus")))

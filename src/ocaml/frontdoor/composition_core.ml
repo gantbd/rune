@@ -787,6 +787,10 @@ let parse_native_engrave = function
         native_input = input; native_output = Some output }
   | _ -> error "engrave" "InvocationMalformed" "use-explicit-native-target-form"
 
+(* the catalogue and the receipts an Engrave of a machine-data-v1 object with atoms verifies the lowerings against
+   (rune engrave --catalogue C --receipts R ...); empty otherwise *)
+let engrave_atom_files : (string * string) option ref = ref None
+
 let native_target = "aarch64-apple-darwin-bcm4-literal-v1"
 
 (* Engrave over a machine-kernel-v1 object (fsm/rune-engrave-machine-kernel-v1). The
@@ -935,6 +939,17 @@ let run_native_data_engrave ~scry_path command =
    | Some Native_data_image.Too_wide | Some Native_data_image.Too_many_components ->
        error "engrave" "BoundExceeded" "product-exceeds-the-image-frame"
    | None -> ());
+  (* an object with atoms is engraved only against the catalogue and receipts it binds, resolved now on aarch64 *)
+  if Native_data_image.has_atoms table then begin
+    match !engrave_atom_files with
+    | None -> error "engrave" "MissingLoweringImplementation" "atoms-need-catalogue-and-receipts"
+    | Some (c, r) ->
+        let read_file path = match Weave_core.read_file ~maximum:Machine_data.max_ir path with Ok b -> b | Error _ | exception _ ->
+          error "engrave" "InvocationMalformed" "atom-input-unreadable" in
+        (match Machine_data.verify_atoms table { Machine_data.catalogue = read_file c; receipts = read_file r; lowering = "aarch64" } with
+         | Ok () -> ()
+         | Error _ -> error "engrave" "MissingLoweringImplementation" "atom-lowering-is-stale-or-unqualified")
+  end;
   let image =
     Native_data_image.encode table ~object_sha:(Finite_input_sha256.digest bytes)
       ~fsm_digest:(Weave_core.digest_of_hex Native_data_image.fsm_digest_hex)
@@ -1245,7 +1260,23 @@ let run_scribe ~scry_path arguments =
       List.iter (fun (file, (_, formatted)) -> replace_atomically file formatted) differing;
       { status = 0; stdout_bytes = ""; stderr_bytes = "" }
 
+(* the engrave flags --catalogue C --receipts R are removed from the arguments and recorded for the machine-data atoms check *)
+let strip_engrave_atom_files arguments =
+  let rec strip acc = function
+    | ("--catalogue" | "--receipts" as flag) :: value :: rest when value <> "" && not (List.mem_assoc flag acc) -> strip ((flag, value) :: acc) rest
+    | x :: rest -> let found, others = strip acc rest in (found, x :: others)
+    | [] -> (acc, [])
+  in
+  let found, others = strip [] arguments in
+  engrave_atom_files :=
+    (match List.assoc_opt "--catalogue" found, List.assoc_opt "--receipts" found with
+     | Some c, Some r -> Some (c, r)
+     | None, None -> None
+     | _ -> error "engrave" "InvocationMalformed" "give-both-catalogue-and-receipts");
+  others
+
 let run_engrave ~scry_path arguments =
+  let arguments = strip_engrave_atom_files arguments in
   match arguments with
   | "--target" :: _ -> run_native_engrave ~scry_path arguments
   | [ "--list-targets" ] ->

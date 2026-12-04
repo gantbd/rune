@@ -9,9 +9,11 @@
    request that is too short, whose mode is not 0, 1 or 2, or that gives a symbol length with mode 0 or 2, is a malformed
    codec (02 05), as is any request Invoke would call malformed.
 
-   Atoms: this slice engraves objects without atoms. An atom is engraved only through a native lowering with a valid receipt
-   (the catalogue), and none of the single-result atoms has one yet, so an object with an atom refuses
-   MissingLoweringImplementation.
+   Atoms (fsm/rune-engrave-atoms-v1): an atom is engraved only through its native lowering, the straight-line sequence in
+   Atom_native that a receipt qualified, and only when the object was woven on the aarch64 lowering. A write of kind 3
+   carries the atom index and the operand count and points at operand records; the image loads the operands from the
+   pre-step values into x0 and x1, runs the sequence inline, and takes the result from x3. An object without atoms gets
+   exactly the image it got before: the atom code is emitted only when the table has atoms.
 
    The table is little endian, in the constant data of the image, reached from x24:
      header 96 bytes of u64: ncomp, nstate, nedge, symbol width (all ones when the machine reads no input), width in bits,
@@ -20,7 +22,11 @@
      state 8 bytes: u16 scrutinee kind (0 none, 1 component, 2 symbol), u16 component
      edge 32 bytes: u16 source, u16 destination, u16 is-end, u16 interval count, u64 first interval, u64 write count, u64 first write
      interval 16 bytes: u64 low, u64 high
-     write 16 bytes: u16 component, u16 kind (0 literal, 1 copy of a component, 2 the symbol), 4 unused, u64 argument
+     write 16 bytes: u16 component, u16 kind (0 literal, 1 copy of a component, 2 the symbol, 3 an atom), u16 atom index, u16
+       operand count, u64 argument (for an atom, the byte offset of its first operand in the operand section)
+     operand 24 bytes: u16 kind (0 literal, 1 copy, 2 the symbol, 3 a view), four u16 component indexes (a copy uses the first,
+       a view reads the four, first most significant), 6 unused, u64 literal; the section follows the writes, and its offset is
+       the u64 at byte 88 of the header (0 without atoms)
    Register use (callee saved, none changes across a host call): x19 request length, x20 state, x21 mode, x22 symbol value,
    x23 instance in the request, x24 table, x25 current values, x26 next values, x27 reply buffer, x28 frame. *)
 module A = Aarch64
@@ -44,8 +50,14 @@ let refusal_text = function
   | Too_wide -> "the product is wider than this image's frame"
   | Too_many_components -> "more components than this image's frame"
 
+let has_atoms (t : M.table) = Array.length t.M.atoms > 0
+
+(* an atom is engravable when the object names the aarch64 lowering and the native module has a sequence for the entry *)
+let atom_engravable (a : Atom_catalogue.resolved) =
+  a.Atom_catalogue.lowering = "aarch64" && Atom_native.word_entry a.Atom_catalogue.atom <> None
+
 let eligible (t : M.table) =
-  if Array.length t.M.atoms > 0 then Some Atoms
+  if Array.exists (fun a -> not (atom_engravable a)) t.M.atoms then Some Atoms
   else if M.width_bits t > max_width_bits then Some Too_wide
   else if Array.length t.M.comps > max_components then Some Too_many_components
   else None
@@ -66,12 +78,15 @@ let table_bytes (t : M.table) =
   let edges_off = states_off + (8 * nstate) in
   let ivs_off = edges_off + (32 * nedge) in
   let writes_off = ivs_off + (16 * List.length ivs) in
-  ignore nwrites;
+  let writes_end = writes_off + (16 * nwrites) in
+  let operands = Buffer.create 64 in
+  let operands_off = if has_atoms t then writes_end else 0 in
   u64 (Int64.of_int ncomp); u64 (Int64.of_int nstate); u64 (Int64.of_int nedge);
   u64 (match t.M.symbol_width with Some w -> Int64.of_int w | None -> -1L);
   u64 (Int64.of_int total); u64 (Int64.of_int (M.bytes_of_bits total));
   List.iter (fun o -> u64 (Int64.of_int o)) [ comps_off; states_off; edges_off; ivs_off; writes_off ];
-  pad (96 - Buffer.length b);
+  pad (88 - Buffer.length b);
+  u64 (Int64.of_int operands_off);
   Array.iteri
     (fun i c ->
       u64 (Int64.of_int offsets.(i)); u64 (Int64.of_int widths.(i)); u64 (M.max_value c.M.cty); pad 8)
@@ -100,9 +115,24 @@ let table_bytes (t : M.table) =
            | M.Lit v -> u16 0; pad 4; u64 v
            | M.Copy c -> u16 1; pad 4; u64 (Int64.of_int c)
            | M.Symbol -> u16 2; pad 4; u64 0L
-           | M.Atom _ -> invalid_arg "an atom is refused before the table is built"))
+           | M.Atom (ai, ops) ->
+               u16 3; u16 ai; u16 (List.length ops); u64 (Int64.of_int (Buffer.length operands));
+               List.iter
+                 (fun op ->
+                   let rec16 v = Buffer.add_char operands (Char.chr (v land 0xff)); Buffer.add_char operands (Char.chr ((v lsr 8) land 0xff)) in
+                   let kind, comps, lit =
+                     match op with
+                     | M.Op_lit v -> (0, [| 0; 0; 0; 0 |], v)
+                     | M.Op_copy c -> (1, [| c; 0; 0; 0 |], 0L)
+                     | M.Op_symbol -> (2, [| 0; 0; 0; 0 |], 0L)
+                     | M.Op_view cs -> (3, cs, 0L)
+                   in
+                   rec16 kind; Array.iter rec16 comps; Buffer.add_string operands (String.make 6 '\000');
+                   for i = 0 to 7 do Buffer.add_char operands (Char.chr (Int64.to_int (Int64.logand (Int64.shift_right_logical lit (8 * i)) 0xffL))) done)
+                 ops))
         e.M.writes)
     t.M.edges;
+  Buffer.add_buffer b operands;
   Buffer.contents b
 
 (* ---- the program ---------------------------------------------------------------------------------------- *)
@@ -297,10 +327,51 @@ let program_sites (t : M.table) =
   w (A.cmp_imm ~rn:12 ~imm:0); emit (A.Bcond (A.eq, "w_value"));
   w (A.cmp_imm ~rn:12 ~imm:1); emit (A.Bcond (A.ne, "w_symbol"));
   times 3 ~rd:14 ~rn:13; w (A.add_reg_lsl ~rd:14 ~rn:25 ~rm:14 ~amount:0); w (A.ldur ~rt:13 ~rn:14 ~imm:0); emit (A.B "w_value");
-  lbl "w_symbol"; w (A.mov ~rd:13 ~rm:22);
+  lbl "w_symbol";
+  if has_atoms t then (w (A.cmp_imm ~rn:12 ~imm:2); emit (A.Bcond (A.ne, "w_atom")));
+  w (A.mov ~rd:13 ~rm:22);
   lbl "w_value";
   times 3 ~rd:14 ~rn:11; w (A.add_reg_lsl ~rd:14 ~rn:26 ~rm:14 ~amount:0); w (A.stur ~rt:13 ~rn:14 ~imm:0);
   w (A.add_imm ~rd:4 ~rn:4 ~imm:1); emit (A.B "wloop");
+  if has_atoms t then begin
+    (* an atom write: x5 the write record, x13 the offset of its operands. x1 and x3 are held in x17 and x16 around the
+       sequence, which reads x0 and x1 and writes x3 only (the straight-line proof). Operands are read from the PRE-step
+       values at x25 and never from the next values at x26. *)
+    lbl "w_atom";
+    w (A.mov ~rd:17 ~rm:1); w (A.mov ~rd:16 ~rm:3);
+    ldtab ~rt:6 ~off:88; w (A.add_reg_lsl ~rd:6 ~rn:24 ~rm:6 ~amount:0); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:13 ~amount:0);   (* x6 = first operand *)
+    let operand ~rd ~tag =
+      let l n = tag ^ n in
+      w (A.ldrh_off ~rt:8 ~rn:6 ~imm:0);
+      w (A.cmp_imm ~rn:8 ~imm:0); emit (A.Bcond (A.ne, l "_c")); w (A.ldur ~rt:rd ~rn:6 ~imm:16); emit (A.B (l "_d"));
+      lbl (l "_c"); w (A.cmp_imm ~rn:8 ~imm:1); emit (A.Bcond (A.ne, l "_s"));
+      w (A.ldrh_off ~rt:8 ~rn:6 ~imm:2); times 3 ~rd:10 ~rn:8; w (A.add_reg_lsl ~rd:10 ~rn:25 ~rm:10 ~amount:0); w (A.ldur ~rt:rd ~rn:10 ~imm:0); emit (A.B (l "_d"));
+      lbl (l "_s"); w (A.cmp_imm ~rn:8 ~imm:2); emit (A.Bcond (A.ne, l "_v")); w (A.mov ~rd ~rm:22); emit (A.B (l "_d"));
+      lbl (l "_v"); imm ~rd 0;
+      for k = 0 to 3 do
+        w (A.ldrh_off ~rt:8 ~rn:6 ~imm:(2 + (2 * k))); times 3 ~rd:10 ~rn:8; w (A.add_reg_lsl ~rd:10 ~rn:25 ~rm:10 ~amount:0);
+        w (A.ldur ~rt:10 ~rn:10 ~imm:0); w (A.orr_lsl ~rd ~rn:10 ~rm:rd ~amount:8)
+      done;
+      lbl (l "_d")
+    in
+    operand ~rd:0 ~tag:"op0";
+    w (A.ldrh_off ~rt:10 ~rn:5 ~imm:6); w (A.cmp_imm ~rn:10 ~imm:2); emit (A.Bcond (A.lo, "op_done"));
+    w (A.add_imm ~rd:6 ~rn:6 ~imm:24);
+    operand ~rd:1 ~tag:"op1";
+    lbl "op_done";
+    w (A.ldrh_off ~rt:10 ~rn:5 ~imm:4);                                              (* x10 = the atom index *)
+    Array.iteri
+      (fun ai (a : Atom_catalogue.resolved) ->
+        let next = Printf.sprintf "atom_next_%d" ai in
+        w (A.cmp_imm ~rn:10 ~imm:ai); emit (A.Bcond (A.ne, next));
+        Array.iter w (Atom_native.word_lowering a.Atom_catalogue.atom).Atom_native.words;
+        emit (A.B "atom_done");
+        lbl next)
+      t.M.atoms;
+    emit (A.B "malformed");                                                          (* an index outside the table: unreachable for a verified object *)
+    lbl "atom_done";
+    w (A.mov ~rd:13 ~rm:3); w (A.mov ~rd:3 ~rm:16); w (A.mov ~rd:1 ~rm:17); emit (A.B "w_value")
+  end;
   lbl "written";
   (* the reply: 00, the edge number, the destination, then the packed next values *)
   ldtab ~rt:8 ~off:40; add_big ~rd:8 ~rn:8 5; imm ~rd:2 0;

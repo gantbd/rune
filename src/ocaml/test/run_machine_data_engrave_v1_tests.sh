@@ -3,7 +3,7 @@
 # request on stdin (u16be state, u8 mode, u8 symbol length, the symbol, the packed instance) equals `rune invoke` for the same
 # attempt, byte for byte, and whose exit status is the same class. Generated machines are woven, engraved and run on sampled valid
 # and malformed requests (a wrong length, a set padding bit, an index at its count, a state outside the table, a symbol of the wrong
-# width, an input to a state that does not read); the image is deterministic; an object with an atom refuses; each check, removed, is
+# width, an input to a state that does not read); the image is deterministic; an object with atoms is engraved only when it was woven on aarch64 and the receipts still qualify the lowerings; each check, removed, is
 # caught.
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
@@ -121,7 +121,7 @@ else:
     pr.stdin.close(); out = pr.stdout.read(); pr.wait()
     if out != whole.stdout or pr.returncode != whole.returncode: note(f'a request in pieces: {out.hex()} against {whole.stdout.hex()}')
     if not whole.stdout: note('the image answered nothing')
-# an atom is engraved only through a native lowering with a receipt: none exists, so the engrave refuses and writes nothing
+# an object woven on the vm lowering, or engraved without the catalogue and receipts, is refused and nothing is written
 at = dict(input=None, comps=[('a', ('u', 1)), ('b', ('u', 1)), ('c', ('u', 1))], states=['s0', 's1'],
           edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'xor1', [('old', 'a'), ('old', 'b')]))], onvalue=None, label=None)])
 air = scry(at, 'atoms'); aobj = os.path.join(work, 'atoms.rune.obj'); aexe = os.path.join(work, 'atoms.exe')
@@ -130,6 +130,57 @@ else:
     p = engrave(aobj, aexe)
     if p.returncode == 0 or os.path.exists(aexe): note('an object with an atom was engraved')
     if b'MissingLoweringImplementation' not in p.stderr: note(f'the refusal of an atom: {p.stderr[:120]!r}')
+# atoms (fsm/rune-engrave-atoms-v1): an object woven on the aarch64 lowering is engraved against the catalogue and receipts, and its image
+# answers what Invoke answers. 32 bit word atoms and views are generated; a machine that uses an atom without an aarch64 receipt is refused at weave.
+def weave_a(ir, obj, lowering):
+    if os.path.exists(obj): os.remove(obj)
+    return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, '--lowering', lowering, ir, '-o', obj], capture_output=True)
+def engrave_a(obj, exe, cat=CAT, rec=REC):
+    if os.path.exists(exe): os.remove(exe)
+    return subprocess.run([rune, 'engrave', '--catalogue', cat, '--receipts', rec, obj, '-o', exe], capture_output=True)
+atom_machines = atom_compared = 0
+ACASES = 60 if quiet == '0' else 30
+for case in range(ACASES):
+    spec = g.with_words(rng, g.lawful(rng, small=True))
+    ir = scry(spec, 'am')
+    if ir is None or o.refusal(spec) is not None: continue
+    obj = os.path.join(work, 'am.rune.obj'); exe = os.path.join(work, 'am.exe')
+    if weave_a(ir, obj, 'aarch64').returncode != 0: note(f'atom case {case}: a lawful machine was not woven on aarch64'); continue
+    p = engrave_a(obj, exe)
+    if p.returncode != 0 or not os.path.exists(exe): note(f'atom case {case}: an object with atoms was not engraved: {p.stderr[:160]!r}'); continue
+    atom_machines += 1
+    comps = spec['comps']; W = spec.get('input'); nstate = len(spec['states'])
+    for si in range(nstate):
+        for _ in range(4):
+            tp = tuple(rng.randrange(o.states_of(t)) if t != ('u', 32) else rng.choice([0, 1, 0xFFFFFFFF, 0x80000000, rng.randrange(1 << 32)]) for _, t in comps)
+            inst = '' if o.pack(spec, tp) == '-' else o.pack(spec, tp)
+            variants = [(0, ''), (2, '')]
+            if W is not None and W > 0: variants += [(1, '%0*x' % (2 * W, rng.randrange(256 ** W))), (1, 'ff' * W)]
+            for mode, sym in variants:
+                a, b = invoke(obj, si, inst, mode, sym), image(exe, si, inst, mode, sym)
+                atom_compared += 1
+                if a != b: note(f'atom case {case} state {si} mode {mode}: Invoke {a}, the image {b}'); break
+log(f'  {atom_machines} machines with atoms woven on aarch64 and engraved, {atom_compared} attempts equal between Invoke and the image')
+if atom_machines < (20 if quiet == '0' else 8): note(f'too few machines with atoms: {atom_machines}')
+# the same, by name: 1 bit generators and a view, then the refusals
+bt = dict(input=None, comps=[('a', ('u', 1)), ('b', ('u', 1)), ('c', ('u', 1)), ('d', ('u', 1))], states=['s0', 's1'],
+          edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'xor1', [('old', 'a'), ('old', 'b')])), ('d', ('atom', 'not1', [('old', 'b')])), ('b', ('atom', 'and1', [('old', 'a'), ('old', 'b')]))], onvalue=None, label=None)])
+bir = scry(bt, 'bt'); bobj = os.path.join(work, 'bt.rune.obj'); bexe = os.path.join(work, 'bt.exe')
+if bir is None or weave_a(bir, bobj, 'aarch64').returncode != 0 or engrave_a(bobj, bexe).returncode != 0: note('the 1 bit atom machine was not woven and engraved')
+else:
+    for tp in [(x, y, z, w_) for x in (0, 1) for y in (0, 1) for z in (0, 1) for w_ in (0, 1)]:
+        inst = o.pack(bt, tp); a, b = invoke(bobj, 0, inst, 0, ''), image(bexe, 0, inst, 0, '')
+        if a != b: note(f'1 bit atoms {tp}: Invoke {a}, the image {b}')
+# woven on the VM lowering: refused; engraved without the catalogue and receipts: refused; against receipts that lack the lowering: refused
+if air is not None and weave(air, aobj).returncode == 0:
+    if engrave_a(aobj, aexe).returncode == 0: note('an object woven on the vm lowering was engraved')
+if bir is not None and weave_a(bir, bobj, 'aarch64').returncode == 0:
+    p = engrave(bobj, bexe)
+    if p.returncode == 0 or b'MissingLoweringImplementation' not in p.stderr: note(f'an object with atoms was engraved without the catalogue and receipts: {p.stderr[:120]!r}')
+    text = open(REC).read(); cut = text.index('(receipt exhaustive-xor1-aarch64'); end = text.index('(receipt ', cut + 1)
+    holed = os.path.join(work, 'holed.ir'); open(holed, 'w').write(text[:cut] + text[end:])
+    p = engrave_a(bobj, bexe, rec=holed)
+    if p.returncode == 0 or os.path.exists(bexe): note('an object was engraved against receipts without its aarch64 receipt')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -151,5 +202,12 @@ mutant "the upper bound of an interval is exclusive" 'w (A.cmp_reg ~rn:8 ~rm:16)
 mutant "the largest value of a component is not carried" 'u64 (M.max_value c.M.cty); pad 8)' 'ignore c; u64 (-1L); pad 8)'
 mutant "the end flag of an edge is not carried" 'u16 (if e.M.is_end then 1 else 0);' 'u16 0;'
 mutant "the destination is not replied" 'w (A.ldrh_off ~rt:4 ~rn:1 ~imm:2); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8);' 'w (A.ldrh_off ~rt:4 ~rn:1 ~imm:0); w (A.lsr_w ~rd:3 ~rn:4 ~amount:8);'
+mutant "an atom reads the next values" 'w (A.add_reg_lsl ~rd:10 ~rn:25 ~rm:10 ~amount:0); w (A.ldur ~rt:rd ~rn:10 ~imm:0); emit (A.B (l "_d"));' 'w (A.add_reg_lsl ~rd:10 ~rn:26 ~rm:10 ~amount:0); w (A.ldur ~rt:rd ~rn:10 ~imm:0); emit (A.B (l "_d"));'
+mutant "a view is read least significant first" 'w (A.ldrh_off ~rt:8 ~rn:6 ~imm:(2 + (2 * k)));' 'w (A.ldrh_off ~rt:8 ~rn:6 ~imm:(8 - (2 * k)));'
+mutant "the second operand is not loaded" 'w (A.cmp_imm ~rn:10 ~imm:2); emit (A.Bcond (A.lo, "op_done"));' 'w (A.cmp_imm ~rn:10 ~imm:2); emit (A.Bcond (A.hs, "op_done"));'
+mutant "the registers around an atom are not restored" 'w (A.mov ~rd:13 ~rm:3); w (A.mov ~rd:3 ~rm:16); w (A.mov ~rd:1 ~rm:17);' 'w (A.mov ~rd:13 ~rm:3);'
+mutant "the second operand record is at the wrong offset" 'w (A.add_imm ~rd:6 ~rn:6 ~imm:24);' 'w (A.add_imm ~rd:6 ~rn:6 ~imm:16);'
+mutant "a literal operand is not carried" 'M.Op_lit v -> (0, [| 0; 0; 0; 0 |], v)' 'M.Op_lit v -> ignore v; (0, [| 0; 0; 0; 0 |], 0L)'
+mutant "an atom of the vm lowering is engraved" 'a.Atom_catalogue.lowering = "aarch64" && Atom_native.word_entry' '(a.Atom_catalogue.lowering = "aarch64" || true) && Atom_native.word_entry'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }
