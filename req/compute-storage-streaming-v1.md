@@ -83,3 +83,27 @@ output, in Invoke and in the image.
 | 8 | steps per symbol | **per state**: every `state` line of the plan carries `chain=N`, the longest chain of compute edges that starts there; the certificate keeps the maximum (implemented) |
 | 9 | dearest-chain cost | not sealed until a runner enforces a budget |
 | 10 | profile versioning | the id stays `machine-data-v1`, the header version is 2 |
+
+## 7. Measured for streaming (2026-12-04), before any chunk or emit bound is chosen
+
+Decision 6 says the chunk and `emit_bound` come from the Scribe corpus, not from a guess. Measured over every `.rune` source in the repository (261 files; Scribe accepts the 203 that Scry accepts, and refuses the other 58 with `SourceRefused`, including the 1,895,331 byte `rune-p2p7-smith-custody-test-v1`):
+
+| quantity | measured maximum | where |
+| --- | --- | --- |
+| scribed output | 81,697 bytes | `fsm/rune-parent-lifecycle-v1.machine.rune` |
+| output over input | 1.19 | `fsm/direct-c0-bootstrap-evidence-profile-v6.machine.rune` |
+| nesting of parentheses | 12 | `src/ocaml/test/fixtures/domain/shapes.domain.rune` |
+| indentation of the scribed output | 16 columns | the same file |
+| one atom or token | 8,194 bytes | an archived BCM4 source |
+| one quoted string | 9,963 bytes | `fsm/rune-oracle-core-v7.grounding.rune` |
+| one output line | 9,994 bytes | `fsm/rune-oracle-core-v7.grounding.rune` |
+
+What follows, and what does not yet:
+
+1. **A bounded indentation stack is enough**: depth 12 is the maximum, so a stack of 16 is the next strict binary (an array of 16 cells, or 16 unrolled components; section 4 finding 3 holds).
+2. **Strings and atoms stream.** A token of 9,963 bytes is never held; the machine copies it byte by byte, so these lengths bound nothing but the chunk, not the state.
+3. **Scribe cannot be one bounded pass.** Its output is a stable sort of the sections of a machine by rank, so the whole machine (up to 81,697 bytes) must be held, against a product of at most 4,096 bytes. The law-abiding shape is **one pass per rank** (eleven ranks, 0 to 10): the same transducer, run eleven times over the same input with the rank as part of the initial instance, each pass emitting only the top-level forms of that rank. The passes compose by concatenation (a monoid), every pass consumes its input (the run bound holds), and the cascade is acyclic. This needs the head token of a top-level form before its first byte is emitted, so a lookahead of the head length (a bounded token, longer heads rank as unknown, rank 10).
+4. **Open: `use` takes the rank of its schema's declared kind**, which is a table from schema names to kinds filled earlier in the same file. A pass has to carry that table (its size is bounded by the generated-form bound, 4095, but not by 32 Kbit in general). Either the table is bounded by a derived row measured from the corpus, or the rank of a `use` is stated in the source. This is a question for the owner, not a default.
+5. **The chunk bound is not a corpus quantity.** The corpus fixes how much one pass must be able to emit per input byte (an indentation of at most 16 columns plus a newline and the byte: 18), so `emit_bound` per symbol is at least 18 and is chosen as the next strict binary, 32, once the machine exists to measure it; the chunk bound is a driver choice and is sized by the largest scribable source (about 82 KB), not by the machine.
+
+Nothing here is implemented; no bound above is a constant in the code.
