@@ -1,0 +1,342 @@
+(machine RuneDataEmitV1
+  (rosetta
+    (intent "give machine-data a declared, bounded output: an edge may emit an ordered list of bytes read from the pre-step values, sealed in the certificate as an emit bound and carried in the reply, never read back by the machine")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an emit is output only and is never an input, so it adds no computational power; its bound is certified before any run; the reply of an object that does not emit is unchanged; an object that emits is served by Invoke and refused by Engrave until the stream interface gives an image an output")
+    (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+    (what "the body that types the emitted bytes, seals the bound, defines the step and the reply, and holds Engrave")
+    (when "after the word layer, before the chunked stream interface of rune-data-stream-v1")
+    (where "beside RuneDataStreamV1, which carries the bytes out of an image, and RuneProductStepV1, whose step law it extends by an output")
+    (why "a reader and a Scribe in Rune must write bytes, and Rune has no output but the next instance. The bytes must be declared, bounded and certified so that halting stays calculable, and they must never be read back so that the machine stays a finite transducer")
+    (how "type the bytes; seal the bound; extend the step law; extend the reply; hold Engrave; settle against the independent denotation")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It revises the profile version to 4 and leaves the object without emit byte for byte as before. See req/compute-storage-streaming-v1.md section 3 and 7")
+    (examples "an edge with (output 10 (old c)) after reading a byte returns the byte count 2 and the two bytes after the next instance; an edge that emits 33 bytes refuses; an old read of a u16 refuses; an object that emits refuses Engrave MissingLoweringImplementation"))
+  (initial emit-declared)
+
+  (state emit-declared
+    (rosetta
+      (intent "hold one edge that declares an ordered list of output bytes, each a u8 literal, the old value of a u8 component or the one byte input symbol")
+      (values exact-input)
+      (outcomes "hold one edge that declares an ordered list of output bytes, each a u8 literal, the old value of a u8 component or the one byte input symbol")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold one edge that declares an ordered list of output bytes, each a u8 literal, the old value of a u8 component or the one byte input symbol")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "emit-declared")))
+
+  (state operands-typed
+    (rosetta
+      (intent "hold every emitted byte as a u8 value read from the pre-step values or the symbol, with no atom, no view and no write")
+      (values exact-input)
+      (outcomes "hold every emitted byte as a u8 value read from the pre-step values or the symbol, with no atom, no view and no write")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold every emitted byte as a u8 value read from the pre-step values or the symbol, with no atom, no view and no write")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "operands-typed")))
+
+  (state bound-sealed
+    (rosetta
+      (intent "hold the emit bound of the object as the most bytes any edge emits, sealed in the certificate, and the profile version that carries it")
+      (values exact-input)
+      (outcomes "hold the emit bound of the object as the most bytes any edge emits, sealed in the certificate, and the profile version that carries it")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold the emit bound of the object as the most bytes any edge emits, sealed in the certificate, and the profile version that carries it")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bound-sealed")))
+
+  (state step-emits
+    (rosetta
+      (intent "hold the emitted bytes of one step as part of the step law, computed from the pre-step values, in the order declared, beside the next tuple and never inside it")
+      (values exact-input)
+      (outcomes "hold the emitted bytes of one step as part of the step law, computed from the pre-step values, in the order declared, beside the next tuple and never inside it")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold the emitted bytes of one step as part of the step law, computed from the pre-step values, in the order declared, beside the next tuple and never inside it")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "step-emits")))
+
+  (state reply-carries
+    (rosetta
+      (intent "hold the reply of an object that emits as the reply of an object that does not, followed by the count of emitted bytes and the bytes")
+      (values exact-input)
+      (outcomes "hold the reply of an object that emits as the reply of an object that does not, followed by the count of emitted bytes and the bytes")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold the reply of an object that emits as the reply of an object that does not, followed by the count of emitted bytes and the bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "reply-carries")))
+
+  (state engrave-held
+    (rosetta
+      (intent "hold the refusal of Engrave for an object that emits until an image can return emitted bytes")
+      (values exact-input)
+      (outcomes "hold the refusal of Engrave for an object that emits until an image can return emitted bytes")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold the refusal of Engrave for an object that emits until an image can return emitted bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "engrave-held")))
+
+  (state emit-settled
+    (rosetta
+      (intent "settle an object that emits: Weave seals the bound, Invoke returns the bytes equal to the independent denotation, and an object that does not emit is unchanged")
+      (values exact-input)
+      (outcomes "settle an object that emits: Weave seals the bound, Invoke returns the bytes equal to the independent denotation, and an object that does not emit is unchanged")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "settle an object that emits: Weave seals the bound, Invoke returns the bytes equal to the independent denotation, and an object that does not emit is unchanged")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "emit-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from emit-declared)
+    (to operands-typed)
+
+    (rosetta
+      (intent "type the emitted bytes")
+      (values exact-identity fail-closed)
+      (outcomes "type the emitted bytes")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "type the emitted bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "emit-declared to operands-typed"))
+    (precondition "an edge declares at most one (output BYTE ...) clause (the word emit already names a signal on the edges of the finite-input profile, so a data edge does not reuse it); a BYTE is an integer literal from 0 to 255, (old C) of a component of type (u 8), or (symbol) when the input symbol is exactly one byte wide; Scry reads the form with no catalogue knowledge, as it reads next, and Weave checks the types; an output is not a write, so it names no component as a target and an edge may emit and write in the same step"))
+
+  (edge
+    (from operands-typed)
+    (to bound-sealed)
+
+    (rosetta
+      (intent "seal the bound")
+      (values exact-identity fail-closed)
+      (outcomes "seal the bound")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "seal the bound")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "operands-typed to bound-sealed"))
+    (precondition "the emit bound is the largest number of bytes any edge of the object emits, zero when no edge emits; a profile limit of 32 bytes per edge is a chosen constant, set above the 18 bytes a canonical indentation of 16 columns with a newline and the byte needs (the corpus measured in req/compute-storage-streaming-v1.md section 7), and a larger clause is refused; the bound is a field of the certificate that every runner recomputes, and the header profile version is 4"))
+
+  (edge
+    (from bound-sealed)
+    (to step-emits)
+
+    (rosetta
+      (intent "emit in the step law")
+      (values exact-identity fail-closed)
+      (outcomes "emit in the step law")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "emit in the step law")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bound-sealed to step-emits"))
+    (precondition "the emitted bytes are a function of the pre-step values, the symbol and the edge alone, in clause order, so two emits never see each other and the order of the component writes is immaterial; the emitted bytes are output only: no component, guard, atom or later step reads them, so an emit cannot feed back and adds no computational power; halting is still calculated by the run bound alone"))
+
+  (edge
+    (from step-emits)
+    (to reply-carries)
+
+    (rosetta
+      (intent "append the bytes to the reply")
+      (values exact-identity fail-closed)
+      (outcomes "append the bytes to the reply")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "append the bytes to the reply")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "step-emits to reply-carries"))
+    (precondition "for an object whose emit bound is above zero the reply of an advance is the reply of an object that does not emit, then one byte for the count and the bytes in order; for an object whose bound is zero the reply is byte for byte the reply before this phase; the settlement classes and exit statuses are unchanged"))
+
+  (edge
+    (from reply-carries)
+    (to engrave-held)
+
+    (rosetta
+      (intent "refuse Engrave for an emitting object")
+      (values exact-identity fail-closed)
+      (outcomes "refuse Engrave for an emitting object")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "refuse Engrave for an emitting object")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "reply-carries to engrave-held"))
+    (precondition "the engraved image has no output channel, so an object whose emit bound is above zero refuses MissingLoweringImplementation (emit-has-no-native-image) with zero output bytes until the stream interface of rune-data-stream-v1 gives the image one; an object that does not emit is engraved exactly as before"))
+
+  (edge
+    (from engrave-held)
+    (to emit-settled)
+
+    (rosetta
+      (intent "settle against the independent denotation")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the independent denotation")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "settle against the independent denotation")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "engrave-held to emit-settled"))
+    (precondition "the independent oracle states the emitted bytes of every generated machine step by step, in Python integers; Invoke equals it on every attempt, the plan names the emit bound, a bound lowered by one is caught, and a machine that emits is refused by Engrave"))
+
+  (edge
+    (from emit-declared)
+    (to held)
+
+    (rosetta
+      (intent "hold an emit that is not valid")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold an emit that is not valid")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a second output clause on one edge, an output outside a machine that declares components, or a byte that is not a literal, (old C) or (symbol)"))
+
+  (edge
+    (from operands-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold an emitted byte of the wrong type")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold an emitted byte of the wrong type")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a literal above 255, an old read of a component that is not a u8, a symbol that is not one byte wide, or a name that is no component"))
+
+  (edge
+    (from bound-sealed)
+    (to held)
+
+    (rosetta
+      (intent "hold an emit beyond its bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold an emit beyond its bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an edge emits more than the profile limit of 32 bytes, or the certificate bound differs from the largest clause"))
+
+  (edge
+    (from step-emits)
+    (to held)
+
+    (rosetta
+      (intent "hold an emit that reads what the step writes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold an emit that reads what the step writes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an emitted byte reads the next value of a component, which the step law forbids"))
+
+  (edge
+    (from reply-carries)
+    (to held)
+
+    (rosetta
+      (intent "hold a reply with a wrong count")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold a reply with a wrong count")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the count byte differs from the bytes that follow, or an object that does not emit has a count byte"))
+
+  (edge
+    (from engrave-held)
+    (to held)
+
+    (rosetta
+      (intent "hold an object that cannot be engraved")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave and Invoke cells, Level 3, the first part of the stream interface")
+      (what "hold an object that cannot be engraved")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the object emits and no image can return its bytes")))
