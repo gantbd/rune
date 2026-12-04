@@ -157,8 +157,12 @@ let run_native_word (a : atom) fault =
   let in_r, in_w = Unix.pipe ~cloexec:true () and out_r, out_w = Unix.pipe ~cloexec:true () in
   let pid = Unix.create_process path [| path |] in_r out_w Unix.stderr in
   Unix.close in_r; Unix.close out_w;
+  let bit_atom = a.widths = [ 1 ] in      (* a 1 bit generator: the table is its whole domain, a is i lsr 1 and b is i land 1 (not1: a is i), one row per chunk, the result is the low byte *)
   let req = Bytes.create (rows * 8) in
-  for i = 0 to rows - 1 do let x, y = corpus i in put_be req (i * 8) 32 x; put_be req ((i * 8) + 4) 32 y done;
+  for i = 0 to rows - 1 do
+    let x, y = if bit_atom then (if a.id = "not1" then (i, 0) else (i lsr 1, i land 1)) else corpus i in
+    put_be req (i * 8) 32 x; put_be req ((i * 8) + 4) 32 y
+  done;
   (* a writer thread would be needed if the pipe were smaller than a request; feed in blocks and read as we go *)
   let out = Array.make rows "" in
   let buf = Bytes.create 4 in
@@ -169,12 +173,12 @@ let run_native_word (a : atom) fault =
       ignore (Unix.write in_w req (!fed * 8) (n * 8)); fed := !fed + n
     end;
     read_exactly out_r buf 4;
-    out.(i) <- Digest.BLAKE256.(to_hex (bytes buf))
+    out.(i) <- (if bit_atom then Digest.BLAKE256.(to_hex (string (String.make 1 (Bytes.get buf 3)))) else Digest.BLAKE256.(to_hex (bytes buf)))
   done;
   Unix.close in_w; Unix.close out_r;
   (match snd (Unix.waitpid [] pid) with Unix.WEXITED 0 -> () | _ -> die "the image did not exit cleanly");
   Sys.remove path;
-  Printf.printf "atom=%s rows=%d chunks=%d table=%s\n%!" a.id rows rows (digest_of_chunks a out)
+  Printf.printf "atom=%s rows=%d chunks=%d table=%s\n%!" a.id rows (Array.length out) (digest_of_chunks a out)
 
 let run_native (a : atom) fault =
   if Atom_native.word_entry a.id <> None then run_native_word a fault else

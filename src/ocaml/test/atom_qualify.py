@@ -36,7 +36,10 @@ NATIVE = {'add16c': dict(asm=['movz x5, #0xffff', 'add x3, x0, x1', 'add x3, x3,
                          faults=['lsr15', 'no-carry-in', 'mask-fffe', 'b-skew'])}
 
 # the 32 bit word entries: one word each, run by the word image on the 4096 corpus rows (le-input is a fault of the harness)
-NATIVE.update({'and32': dict(asm=['and w3, w0, w1'], faults=['or-instead', 'le-input']),
+NATIVE.update({'and1': dict(asm=['and w3, w0, w1'], faults=['or-instead', 'le-input']),
+               'xor1': dict(asm=['eor w3, w0, w1'], faults=['or-instead', 'le-input']),
+               'not1': dict(asm=['eor x3, x0, #1'], faults=['identity', 'le-input']),
+               'and32': dict(asm=['and w3, w0, w1'], faults=['or-instead', 'le-input']),
                'xor32': dict(asm=['eor w3, w0, w1'], faults=['or-instead', 'le-input']),
                'not32': dict(asm=['mvn w3, w0'], faults=['identity', 'le-input']),
                'add32': dict(asm=['add w3, w0, w1'], faults=['sub-instead', 'le-input'])})

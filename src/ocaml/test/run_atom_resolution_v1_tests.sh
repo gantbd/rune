@@ -97,11 +97,13 @@ expect('UnknownAtom', 'vm', 'rotr32', what='the old family name is no entry: one
 l, rc = resolve('aarch64', 'rotr32-07')
 if rc != 0 or not l or not l[0].startswith('resolved rotr32-07 ') or 'corpus-rotr32-07-aarch64 aarch64' not in l[0]: note(f'a fixed amount entry resolves on aarch64 through its corpus receipt: got {l}')
 expect('UnknownAtom', 'vm', 'rotr32-08', what='an amount outside the closed set')
-expect('MissingLoweringImplementation', 'aarch64', 'xor1', what='the lowering has no receipt')
+expect('MissingLoweringImplementation', 'aarch64', 'or1', what='the lowering has no receipt')
 expect('MissingLoweringImplementation', 'x86-64', 'xor1', what='a lowering the entry does not list')
 expect('AtomMismatch', 'vm', 'add16c', what='two results cannot be written to one component')
+l, rc = resolve('aarch64', 'or1')
+if rc != 3: note('or1 on aarch64 must refuse')
 l, rc = resolve('aarch64', 'and1')
-if rc != 3: note('and1 on aarch64 must refuse')
+if rc != 0: note('and1 on aarch64 resolves through its receipt')
 
 # 3. one fault each: the independent reading must agree on every one
 rng = random.Random(7)

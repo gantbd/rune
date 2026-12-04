@@ -65,7 +65,7 @@ today = f.fold(entries, theorems, valid)
 # grounded today: the generators on the VM, add16c on aarch64, and the VM and the aarch64 lowering of each 32 bit word entry that has a corpus receipt
 words = [n for n in entries if f'corpus-{n}-vm' in valid]
 assert len(words) == 16, words
-generators = sorted(set([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')] + [(n, 'vm') for n in words] + [(n, 'aarch64') for n in words if entries[n]['kind'] != 'product']))   # a product (and32, xor32, not32) is grounded only with its generator on the same lowering: and1, xor1 and not1 have no aarch64 receipt, so the fold withholds the product's aarch64 lowering however good its own receipt is
+generators = sorted(set([(n, 'vm') for n, e in entries.items() if e['kind'] == 'generator'] + [('add16c', 'aarch64')] + [(n, 'vm') for n in words] + [(n, 'aarch64') for n in words] + [(n, 'aarch64') for n in ('and1', 'xor1', 'not1')]))   # a product (and32, xor32, not32) is grounded only with its generator on the same lowering, so its aarch64 lowering is admitted only because and1, xor1 and not1 have aarch64 receipts too
 assert f.admitted(today) == generators, f.admitted(today)
 assert all(today[k] == 'observable' for k in generators)
 assert all(p == 'quantum' for k, p in today.items() if k not in generators), 'only a lowering with a receipt may leave quantum'
@@ -75,13 +75,13 @@ tampered_schema = cat_ir.replace('true exactly when both inputs are true; four r
 assert tampered_schema != cat_ir
 v, w = ar.valid(rec_ir, tampered_schema)
 assert 'exhaustive-and1-vm' in w and 'exhaustive-or1-vm' not in w, 'a changed schema must stale exactly its own receipt'
-# and32 is derived from and1 on the same lowering, so it falls with it (and nothing else does)
-assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k not in (('and1', 'vm'), ('and32', 'vm'))]
+# and32 is derived from and1 on the same lowering, so it falls with it on each lowering (and nothing else does)
+assert f.admitted(f.fold(entries, theorems, v)) == [k for k in generators if k not in (('and1', 'vm'), ('and32', 'vm'), ('and1', 'aarch64'), ('and32', 'aarch64'))]
 real_n = ar.native_digest
 ar.native_digest = lambda: '2' * 64
 v2, w2 = ar.valid(rec_ir, cat_ir)
 native_ids = {k for k in valid if k.endswith('-aarch64')}
-assert set(w2) == native_ids and 'exhaustive-add16c-aarch64' in native_ids and len(native_ids) == 17, 'a changed native sequence, encoder or container must stale exactly the native receipt'
+assert set(w2) == native_ids and 'exhaustive-add16c-aarch64' in native_ids and len(native_ids) == 20, 'a changed native sequence, encoder or container must stale exactly the native receipt'
 assert f.admitted(f.fold(entries, theorems, v2)) == [k for k in generators if k[1] != 'aarch64']
 ar.native_digest = real_n
 real_b, real_o = ar.builtin_digest, ar.oracle_digest

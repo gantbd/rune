@@ -45,8 +45,8 @@ let add16c ?fault () =
 
 let word_entry id =
   match id with
-  | "and32" | "xor32" | "add32" -> Some `Binary
-  | "not32" -> Some `Unary
+  | "and32" | "xor32" | "add32" | "and1" | "xor1" -> Some `Binary
+  | "not32" | "not1" -> Some `Unary
   | _ ->
       let n = String.length id in
       if n = 9 && String.sub id 0 6 = "rotr32" || n = 8 && String.sub id 0 5 = "shr32" then Some `Shift else None
@@ -62,6 +62,12 @@ let word_words ?fault id =
     | "xor32", None -> A.eor_w ~rd:3 ~rn:0 ~rm:1
     | "xor32", Some "or-instead" -> A.orr_w ~rd:3 ~rn:0 ~rm:1
     | "not32", None -> A.mvn_w ~rd:3 ~rm:0
+    | "and1", None -> A.and_w ~rd:3 ~rn:0 ~rm:1
+    | "and1", Some "or-instead" -> A.orr_w ~rd:3 ~rn:0 ~rm:1
+    | "xor1", None -> A.eor_w ~rd:3 ~rn:0 ~rm:1
+    | "xor1", Some "or-instead" -> A.orr_w ~rd:3 ~rn:0 ~rm:1
+    | "not1", None -> A.eor_one ~rd:3 ~rn:0
+    | "not1", Some "identity" -> A.mov_w_reg ~rd:3 ~rm:0
     | "not32", Some "identity" -> A.mov_w_reg ~rd:3 ~rm:0
     | "add32", None -> A.add_w ~rd:3 ~rn:0 ~rm:1
     | "add32", Some "sub-instead" -> A.sub_w ~rd:3 ~rn:0 ~rm:1
@@ -92,6 +98,7 @@ let decode word =
   else if v land 0xFFE0FC00 = 0x0B000000 then Some (`Addw, rd, [ rn; rm ])           (* add wd, wn, wm *)
   else if v land 0xFFE0FC00 = 0x4B000000 then Some (`Subw, rd, [ rn; rm ])
   else if v land 0xFFE0FC00 = 0x0A000000 then Some (`Andw, rd, [ rn; rm ])
+  else if v land 0xFFFFFC00 = 0xD2400000 then Some (`Eor1, rd, [ rn ])               (* eor xd, xn, #1 *)
   else if v land 0xFFE0FFE0 = 0x2A0003E0 then Some (`Movw, rd, [ rm ])                (* orr wd, wzr, wm *)
   else if v land 0xFFE0FC00 = 0x2A000000 then Some (`Orrw, rd, [ rn; rm ])
   else if v land 0xFFE0FC00 = 0x4A000000 then Some (`Eorw, rd, [ rn; rm ])

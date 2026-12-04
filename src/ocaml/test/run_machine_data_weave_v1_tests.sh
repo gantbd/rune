@@ -194,7 +194,11 @@ else:
     out = subprocess.run([tool, 'admit', 'data-demo', air, CAT, no_receipt, 'vm'], capture_output=True, text=True).stdout
     if 'MissingLoweringImplementation' not in out: note(f'an atom without a receipt: {out.strip()[:140]}')
     out = subprocess.run([tool, 'admit', 'data-demo', air, CAT, REC, 'aarch64'], capture_output=True, text=True).stdout
-    if 'MissingLoweringImplementation' not in out: note(f'an atom with no aarch64 receipt: {out.strip()[:140]}')
+    if 'MissingLoweringImplementation' in out or not out.strip(): note(f'an atom with an aarch64 receipt (xor1, not1) must resolve there: {out.strip()[:140]}')
+    at_or = dict(at, edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'or1', [('old', 'a'), ('old', 'b')]))], onvalue=None, label=None)])
+    air_or = scry(at_or, 'atoms-or')
+    out = subprocess.run([tool, 'admit', 'data-demo', air_or, CAT, REC, 'aarch64'], capture_output=True, text=True).stdout
+    if 'MissingLoweringImplementation' not in out: note(f'an atom with no aarch64 receipt (or1): {out.strip()[:140]}')
 # a gap in the middle of a range (the value 2 is covered by no edge) refuses, with its reason
 gapm = dict(input=None, comps=[('a', ('u', 3))], states=['s0', 's1', 's2'],
             edges=[dict(frm='s0', to='s1', nexts=[], onvalue=('a', ('set', ['0', '1'])), label=None),
