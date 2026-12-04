@@ -87,7 +87,7 @@ let domain env it =
       let l = literal_int ~at:lo lo and h = literal_int ~at:hi hi in
       if l > h then refuse "range" "(range %d %d): the lower bound exceeds the upper bound" l h;
       if h - l + 1 > max_generated then refuse "range" "(range %d %d): larger than the expansion bound %d" l h max_generated;
-      List.init (h - l + 1) string_of_int
+      List.init (h - l + 1) (fun k -> string_of_int (l + k))
   | Sexp.List (Sexp.Atom "set" :: items) ->
       if List.length items > max_generated then refuse "set" "(set ...): larger than the expansion bound %d" max_generated;
       List.map (function Sexp.Atom a -> a | _ -> refuse "set" "(set ...): elements must be plain atoms or literals") items

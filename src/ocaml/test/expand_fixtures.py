@@ -20,13 +20,13 @@ def chain(n=5, i='i', k='k'):
   (for (({i} (range 0 1)))
     (for (({k} (set left right)))
       (state (name cell (val {i}) (val {k})) {rosetta(f'(text "cell " (val {i}) " " (val {k}))')})))
-  (for (({i} (range 0 3)) ({k} (set a b c d)))
+  (for (({i} (range 5 8)) ({k} (set a b c d)))
     (state (name pair (val {i}) (val {k})) {rosetta(f'(text "pair " (val {i}) " " (val {k}))')}))
   (for (({i} (range 0 1)))
     (for (({k} (set left right)))
       (edge (from (name q {n})) (to (name cell (val {i}) (val {k}))) {rosetta(f'(text "enter cell " (val {i}) " " (val {k}))')}
         (precondition (text "cell " (val {i}) " " (val {k}) " is chosen")))))
-  (for (({i} (range 0 3)) ({k} (set a b c d)))
+  (for (({i} (range 5 8)) ({k} (set a b c d)))
     (edge (from (name q {n})) (to (name pair (val {i}) (val {k}))) {rosetta(f'(text "enter pair " (val {i}) " " (val {k}))')}
       (precondition (text "pair " (val {i}) " " (val {k}) " is chosen")))))
 '''
@@ -86,10 +86,10 @@ def ladder(top):
 # (maker, fragment of Scry's message). A fragment 'AFTER:text' means: a lawful expansion that Scry's own checks refuse later.
 REFUSALS = {
     'range-reversed': (lambda s: swap(s, '(range 0 5)', '(range 5 0)'), 'lower bound exceeds'),
-    'lockstep-size-mismatch': (lambda s: swap(s, '(i (range 0 3)) (k (set a b c d))', '(i (range 0 2)) (k (set a b c d))'), 'different sizes'),
+    'lockstep-size-mismatch': (lambda s: swap(s, '(i (range 5 8)) (k (set a b c d))', '(i (range 5 7)) (k (set a b c d))'), 'different sizes'),
     'unbound-variable': (lambda s: swap(s, '(text "step " (val i) " is complete")', '(text "step " (val j) " is complete")'), 'unbound variable'),
     'shadowed-variable': (lambda s: swap(s, '(for ((k (set left right)))', '(for ((i (set left right)))'), 'shadows an enclosing variable'),
-    'variable-bound-twice': (lambda s: swap(s, '(i (range 0 3)) (k (set a b c d))', '(i (range 0 3)) (i (set a b c d))'), 'bound twice'),
+    'variable-bound-twice': (lambda s: swap(s, '(i (range 5 8)) (k (set a b c d))', '(i (range 5 8)) (i (set a b c d))'), 'bound twice'),
     'sub-below-zero': (lambda s: swap(s, '(to (name q (add (val i) 1)))', '(to (name q (sub (val i) 1)))'), 'is outside 0..'),
     'depth-four': (lambda s: wrap(s, '(for ((k (set left right)))', '(for ((a (set 1))) (for ((b (set 2))) ', 2), 'nested deeper than'),
     'range-above-bound': (lambda s: swap(s, '(range 0 5)', '(range 0 5000)'), 'larger than the expansion bound'),
@@ -103,7 +103,7 @@ REFUSALS = {
     'val-without-a-name': (lambda s: swap(s, '(name q (val i))', '(name q (val))'), 'malformed (val NAME)'),
     'mixed-kinds': (lambda s: swap(s, '(for ((i (range 0 1)))\n    (for ((k (set left right)))\n      (state', '(for ((i (range 0 1)))\n    (for ((k (set left right)))\n      (signal xx) (state'), 'one kind'),
     'a-bare-atom-is-a-literal': (lambda s: swap(s, '(name cell (val i) (val k))', '(name cell i (val k))'), 'AFTER:cell0left'),
-    'duplicate-generated-state': (lambda s: swap(s, '(i (range 0 3)) (k (set a b c d))', '(i (range 0 3)) (k (set a a c d))'), 'AFTER:pair1'),
+    'duplicate-generated-state': (lambda s: swap(s, '(i (range 5 8)) (k (set a b c d))', '(i (range 5 8)) (k (set a a c d))'), 'AFTER:pair6'),
 }
 
 SCHEMA_REFUSALS = {

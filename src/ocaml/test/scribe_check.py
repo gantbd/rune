@@ -3,7 +3,7 @@ none of which use the code under test (they read files and call only rune scry a
 import re, subprocess, os, sys
 
 TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|\(|\)|[^\s()";]+')
-RANK = {'rosetta': 0, 'permits': 1, 'ref': 2, 'condition': 3, 'initial': 4, 'state': 5, 'machine': 5,
+RANK = {'rosetta': 0, 'permits': 1, 'ref': 2, 'condition': 3, 'initial': 4, 'exits': 4, 'component': 4, 'state': 5, 'machine': 5,
         'edge': 6, 'relation': 7, 'gate': 8, 'signal': 9}
 
 def tokens(text): return TOKEN.findall(text)
@@ -21,7 +21,9 @@ def tree(text):
     return rd()
 
 def head(x): return x[0] if isinstance(x, list) and x and isinstance(x[0], str) else None
-def rank(x): return RANK.get(head(x), 10)
+def rank(x):
+    if head(x) == 'for' and len(x) > 2 and isinstance(x[2], list): return rank(x[2])   # a for takes the rank of what it generates
+    return RANK.get(head(x), 10)
 
 def disclosure(src_text, out_text):
     """children of a top-level machine: output ranks never decrease; per head the order equals the source order."""

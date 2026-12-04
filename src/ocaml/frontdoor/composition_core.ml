@@ -955,6 +955,7 @@ let run_native_data_engrave ~scry_path command =
       ~fsm_digest:(Weave_core.digest_of_hex Native_data_image.fsm_digest_hex)
   in
   Observation.advance "image-built";
+  if String.length image > Native_data_image.max_image then error "engrave" "BoundExceeded" "image-exceeds-the-bound";
   publish_executable_or_reuse "engrave" ~maximum:Native_data_image.max_image destination image;
   Observation.advance "image-settled";
   { status = 0; stdout_bytes = ""; stderr_bytes = pre_stderr }

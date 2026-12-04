@@ -1,0 +1,717 @@
+(machine sha256-block-v1
+  (rosetta
+    (intent "compress one block of SHA-256 over sixty four words and eight chaining words")
+    (values exact-input exact-identity)
+    (outcomes "compress one block of SHA-256 over sixty four words and eight chaining words")
+    (who "the SHA-256 compression machine")
+    (what "one generated state or edge of the unrolled compression of one block")
+    (when "on the path from the loaded block to the digest")
+    (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+    (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+    (how "one parallel edge over the pre-step values, one atom or copy per component")
+    (extent "one step")
+    (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+  (initial ss16x0)
+  (for ((i (range 0 63))) (component (name w (val i)) (u 32)))
+  (component a (u 32))
+  (component b (u 32))
+  (component c (u 32))
+  (component d (u 32))
+  (component e (u 32))
+  (component f (u 32))
+  (component g (u 32))
+  (component h (u 32))
+  (component sa (u 32))
+  (component sb (u 32))
+  (component sc (u 32))
+  (component ta (u 32))
+  (component tb (u 32))
+  (component tc (u 32))
+  (component x0 (u 32))
+  (component x1 (u 32))
+  (component s0 (u 32))
+  (component s1 (u 32))
+  (component t1 (u 32))
+  (component t2 (u 32))
+  (component r6 (u 32))
+  (component r11 (u 32))
+  (component r25 (u 32))
+  (component ef (u 32))
+  (component ne (u 32))
+  (component q0 (u 32))
+  (component q1 (u 32))
+  (component q2 (u 32))
+  (component ab (u 32))
+  (component ac (u 32))
+  (component bc (u 32))
+  (component hk (u 32))
+  (component s1x (u 32))
+  (component ng (u 32))
+  (component s0x (u 32))
+  (component mj (u 32))
+  (component hkw (u 32))
+  (component sg (u 32))
+  (component ch (u 32))
+  (component sg0 (u 32))
+  (component maj (u 32))
+  (component u (u 32))
+  (component tt (u 32))
+
+  (for
+    ((t (range 16 63)))
+
+    (state
+      (name ss (val t) x 0)
+
+      (rosetta
+        (intent "schedule state")
+        (values exact-input exact-identity)
+        (outcomes "schedule state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 16 63)))
+
+    (state
+      (name ss (val t) x 1)
+
+      (rosetta
+        (intent "schedule state")
+        (values exact-input exact-identity)
+        (outcomes "schedule state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 16 63)))
+
+    (state
+      (name ss (val t) x 2)
+
+      (rosetta
+        (intent "schedule state")
+        (values exact-input exact-identity)
+        (outcomes "schedule state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 16 63)))
+
+    (state
+      (name ss (val t) x 3)
+
+      (rosetta
+        (intent "schedule state")
+        (values exact-input exact-identity)
+        (outcomes "schedule state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 16 63)))
+
+    (state
+      (name ss (val t) x 4)
+
+      (rosetta
+        (intent "schedule state")
+        (values exact-input exact-identity)
+        (outcomes "schedule state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 16 63)))
+
+    (state
+      (name ss (val t) x 5)
+
+      (rosetta
+        (intent "schedule state")
+        (values exact-input exact-identity)
+        (outcomes "schedule state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 0)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 1)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 2)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 3)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 4)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 5)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (for
+    ((t (range 0 63)))
+
+    (state
+      (name rr (val t) x 6)
+
+      (rosetta
+        (intent "round state")
+        (values exact-input exact-identity)
+        (outcomes "round state")
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (state fin
+    (rosetta
+      (intent "feed forward")
+      (values exact-input exact-identity)
+      (outcomes "feed forward")
+      (who "the SHA-256 compression machine")
+      (what "one generated state or edge of the unrolled compression of one block")
+      (when "on the path from the loaded block to the digest")
+      (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+      (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+      (how "one parallel edge over the pre-step values, one atom or copy per component")
+      (extent "one step")
+      (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
+
+  (state done
+    (rosetta
+      (intent "terminal")
+      (values exact-input exact-identity)
+      (outcomes "terminal")
+      (who "the SHA-256 compression machine")
+      (what "one generated state or edge of the unrolled compression of one block")
+      (when "on the path from the loaded block to the digest")
+      (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+      (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+      (how "one parallel edge over the pre-step values, one atom or copy per component")
+      (extent "one step")
+      (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
+
+  (for
+    ((t (range 16 63)))
+
+    (edge
+      (from (name ss (val t) x 0))
+      (to (name ss (val t) x 1))
+
+      (rosetta
+        (intent
+          (text "schedule word: rotate and shift the words fifteen and two back " (val t)))
+        (values exact-input exact-identity)
+
+        (outcomes
+          (text "schedule word: rotate and shift the words fifteen and two back " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next sa (atom rotr32-07 (old (name w (sub (val t) 15)))))
+      (next sb (atom rotr32-18 (old (name w (sub (val t) 15)))))
+      (next sc (atom shr32-03 (old (name w (sub (val t) 15)))))
+      (next ta (atom rotr32-17 (old (name w (sub (val t) 2)))))
+      (next tb (atom rotr32-19 (old (name w (sub (val t) 2)))))
+      (next tc (atom shr32-10 (old (name w (sub (val t) 2)))))))
+
+  (for
+    ((t (range 16 63)))
+
+    (edge
+      (from (name ss (val t) x 1))
+      (to (name ss (val t) x 2))
+
+      (rosetta
+        (intent (text "schedule word: xor the rotations " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "schedule word: xor the rotations " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next x0 (atom xor32 (old sa) (old sb)))
+      (next x1 (atom xor32 (old ta) (old tb)))))
+
+  (for
+    ((t (range 16 63)))
+
+    (edge
+      (from (name ss (val t) x 2))
+      (to (name ss (val t) x 3))
+
+      (rosetta
+        (intent (text "schedule word: finish the two sigma values " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "schedule word: finish the two sigma values " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next s0 (atom xor32 (old x0) (old sc)))
+      (next s1 (atom xor32 (old x1) (old tc)))))
+
+  (for
+    ((t (range 16 63)))
+
+    (edge
+      (from (name ss (val t) x 3))
+      (to (name ss (val t) x 4))
+
+      (rosetta
+        (intent (text "schedule word: add the words seven and sixteen back " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "schedule word: add the words seven and sixteen back " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next t1 (atom add32 (old s1) (old (name w (sub (val t) 7)))))
+      (next t2 (atom add32 (old s0) (old (name w (sub (val t) 16)))))))
+
+  (for
+    ((t (range 16 63)))
+
+    (edge
+      (from (name ss (val t) x 4))
+      (to (name ss (val t) x 5))
+
+      (rosetta
+        (intent (text "schedule word: add the two halves into the new word " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "schedule word: add the two halves into the new word " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next (name w (val t)) (atom add32 (old t1) (old t2)))))
+
+  (for
+    ((t (range 16 62)))
+
+    (edge
+      (from (name ss (val t) x 5))
+      (to (name ss (add (val t) 1) x 0))
+
+      (rosetta
+        (intent (text "schedule word: step to the next word " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "schedule word: step to the next word " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (edge
+    (from ss63x5)
+    (to rr0x0)
+
+    (rosetta
+      (intent "schedule complete")
+      (values exact-input exact-identity)
+      (outcomes "schedule complete")
+      (who "the SHA-256 compression machine")
+      (what "one generated state or edge of the unrolled compression of one block")
+      (when "on the path from the loaded block to the digest")
+      (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+      (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+      (how "one parallel edge over the pre-step values, one atom or copy per component")
+      (extent "one step")
+      (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
+
+  (for
+    (
+      (t (range 0 63))
+
+      (k
+        (set 1116352408 1899447441 3049323471 3921009573 961987163 1508970993 2453635748 2870763221 3624381080 310598401 607225278 1426881987 1925078388 2162078206 2614888103 3248222580 3835390401 4022224774 264347078 604807628 770255983 1249150122 1555081692 1996064986 2554220882 2821834349 2952996808 3210313671 3336571891 3584528711 113926993 338241895 666307205 773529912 1294757372 1396182291 1695183700 1986661051 2177026350 2456956037 2730485921 2820302411 3259730800 3345764771 3516065817 3600352804 4094571909 275423344 430227734 506948616 659060556 883997877 958139571 1322822218 1537002063 1747873779 1955562222 2024104815 2227730452 2361852424 2428436474 2756734187 3204031479 3329325298)))
+
+    (edge
+      (from (name rr (val t) x 0))
+      (to (name rr (val t) x 1))
+
+      (rosetta
+        (intent
+          (text "round: rotate e and a, take the pairs of e and a b c, and add the key to h "
+            (val t)))
+        (values exact-input exact-identity)
+
+        (outcomes
+          (text "round: rotate e and a, take the pairs of e and a b c, and add the key to h "
+            (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next r6 (atom rotr32-06 (old e)))
+      (next r11 (atom rotr32-11 (old e)))
+      (next r25 (atom rotr32-25 (old e)))
+      (next ef (atom and32 (old e) (old f)))
+      (next ne (atom not32 (old e)))
+      (next q0 (atom rotr32-02 (old a)))
+      (next q1 (atom rotr32-13 (old a)))
+      (next q2 (atom rotr32-22 (old a)))
+      (next ab (atom and32 (old a) (old b)))
+      (next ac (atom and32 (old a) (old c)))
+      (next bc (atom and32 (old b) (old c)))
+      (next hk (atom add32 (old h) (val k)))))
+
+  (for
+    ((t (range 0 63)))
+
+    (edge
+      (from (name rr (val t) x 1))
+      (to (name rr (val t) x 2))
+
+      (rosetta
+        (intent
+          (text "round: xor the e rotations, combine not e with g, xor the a rotations, xor the first majority pair, add the word "
+            (val t)))
+        (values exact-input exact-identity)
+
+        (outcomes
+          (text "round: xor the e rotations, combine not e with g, xor the a rotations, xor the first majority pair, add the word "
+            (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next s1x (atom xor32 (old r6) (old r11)))
+      (next ng (atom and32 (old ne) (old g)))
+      (next s0x (atom xor32 (old q0) (old q1)))
+      (next mj (atom xor32 (old ab) (old ac)))
+      (next hkw (atom add32 (old hk) (old (name w (val t)))))))
+
+  (for
+    ((t (range 0 63)))
+
+    (edge
+      (from (name rr (val t) x 2))
+      (to (name rr (val t) x 3))
+
+      (rosetta
+        (intent (text "round: finish both sigmas, the choice and the majority " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "round: finish both sigmas, the choice and the majority " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next sg (atom xor32 (old s1x) (old r25)))
+      (next ch (atom xor32 (old ef) (old ng)))
+      (next sg0 (atom xor32 (old s0x) (old q2)))
+      (next maj (atom xor32 (old mj) (old bc)))))
+
+  (for
+    ((t (range 0 63)))
+
+    (edge
+      (from (name rr (val t) x 3))
+      (to (name rr (val t) x 4))
+
+      (rosetta
+        (intent
+          (text "round: add sigma one to the choice, and sigma zero to the majority " (val t)))
+        (values exact-input exact-identity)
+
+        (outcomes
+          (text "round: add sigma one to the choice, and sigma zero to the majority " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next u (atom add32 (old sg) (old ch)))
+      (next t2 (atom add32 (old sg0) (old maj)))))
+
+  (for
+    ((t (range 0 63)))
+
+    (edge
+      (from (name rr (val t) x 4))
+      (to (name rr (val t) x 5))
+
+      (rosetta
+        (intent (text "round: add the word sum to that " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "round: add the word sum to that " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next tt (atom add32 (old u) (old hkw)))))
+
+  (for
+    ((t (range 0 63)))
+
+    (edge
+      (from (name rr (val t) x 5))
+      (to (name rr (val t) x 6))
+
+      (rosetta
+        (intent (text "round: shift the eight registers and add the new e and a " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "round: shift the eight registers and add the new e and a " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+      (next h (old g))
+      (next g (old f))
+      (next f (old e))
+      (next e (atom add32 (old d) (old tt)))
+      (next d (old c))
+      (next c (old b))
+      (next b (old a))
+      (next a (atom add32 (old tt) (old t2)))))
+
+  (for
+    ((t (range 0 62)))
+
+    (edge
+      (from (name rr (val t) x 6))
+      (to (name rr (add (val t) 1) x 0))
+
+      (rosetta
+        (intent (text "round: step to the next round " (val t)))
+        (values exact-input exact-identity)
+        (outcomes (text "round: step to the next round " (val t)))
+        (who "the SHA-256 compression machine")
+        (what "one generated state or edge of the unrolled compression of one block")
+        (when "on the path from the loaded block to the digest")
+        (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+        (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+        (how "one parallel edge over the pre-step values, one atom or copy per component")
+        (extent "one step")
+        (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))))
+
+  (edge
+    (from rr63x6)
+    (to fin)
+
+    (rosetta
+      (intent "rounds complete")
+      (values exact-input exact-identity)
+      (outcomes "rounds complete")
+      (who "the SHA-256 compression machine")
+      (what "one generated state or edge of the unrolled compression of one block")
+      (when "on the path from the loaded block to the digest")
+      (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+      (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+      (how "one parallel edge over the pre-step values, one atom or copy per component")
+      (extent "one step")
+      (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
+
+  (edge
+    (from fin)
+    (to done)
+
+    (rosetta
+      (intent "feed forward")
+      (values exact-input exact-identity)
+      (outcomes "feed forward")
+      (who "the SHA-256 compression machine")
+      (what "one generated state or edge of the unrolled compression of one block")
+      (when "on the path from the loaded block to the digest")
+      (where "the machine-data-v1 product of sixty four message words, eight chaining words and thirty five temporaries")
+      (why "the first closed loop of the word layer: the digest must equal an independent SHA-256")
+      (how "one parallel edge over the pre-step values, one atom or copy per component")
+      (extent "one step")
+      (examples "abc hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"))
+    (next a (atom add32 (old a) 1779033703))
+    (next b (atom add32 (old b) 3144134277))
+    (next c (atom add32 (old c) 1013904242))
+    (next d (atom add32 (old d) 2773480762))
+    (next e (atom add32 (old e) 1359893119))
+    (next f (atom add32 (old f) 2600822924))
+    (next g (atom add32 (old g) 528734635))
+    (next h (atom add32 (old h) 1541459225))))

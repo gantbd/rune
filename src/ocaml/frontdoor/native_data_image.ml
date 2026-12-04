@@ -41,7 +41,10 @@ let fsm_digest_hex = "618e2ea02dd89205717a8f70224c7ac8b9a9f8abbe87329544b68ad03b
 (* the bounds of this image: the frame is on the stack, sized from the certificate *)
 let max_width_bits = 32_768
 let max_components = 1_024
-let max_image = 4 * 16384 + 1024
+(* derived, not guessed: the largest image measured is the unrolled SHA-256 block (197,185 bytes); the bound is the next strict
+   binary over it, as rune-scry-limits-v3 did for the source limits. The first version, 4 pages and 1 KiB, was a chosen constant
+   that the first real machine exceeded. *)
+let max_image = 262_144
 
 type refusal = Atoms | Too_wide | Too_many_components
 
