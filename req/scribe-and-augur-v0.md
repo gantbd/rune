@@ -24,7 +24,7 @@ rune scribe -o OUT FILE           write one file's canonical form to OUT without
 | --- | --- | --- |
 | 0. what and why | `rosetta` | the purpose, the outcomes, the authority |
 | 1. the bounds | `permits`, `ref`, `condition` | what the machine may touch and depend on |
-| 2. the space | `initial`, `state` | where it starts and every place it can be |
+| 2. the space | `initial`, `component`, `exits`, `state` | where it starts, the product it carries and every place it can be (the data forms rank with `initial`, decided in `5e84d131`; the independent checker `scribe_check.py` now ranks them so) |
 | 3. the dynamics | `edge` | every way it moves, in authored order |
 | 4. the detail | `gate`, `signal`, then any other section | why an edge fires and what it emits |
 
