@@ -181,6 +181,15 @@ if bir is not None and weave_a(bir, bobj, 'aarch64').returncode == 0:
     holed = os.path.join(work, 'holed.ir'); open(holed, 'w').write(text[:cut] + text[end:])
     p = engrave_a(bobj, bexe, rec=holed)
     if p.returncode == 0 or os.path.exists(bexe): note('an object was engraved against receipts without its aarch64 receipt')
+# output (fsm/rune-data-emit-v1): an object that declares output bytes is served by Invoke and refused by Engrave until an image has an output channel
+em = dict(input=None, comps=[('ob', ('u', 8)), ('c', ('u', 1))], states=['s0', 's1'],
+          edges=[dict(frm='s0', to='s1', nexts=[('c', ('lit', '1'))], onvalue=None, label=None, output=[('lit', '10'), ('old', 'ob')])])
+eir = scry(em, 'emit'); eobj = os.path.join(work, 'emit.rune.obj'); eexe = os.path.join(work, 'emit.exe')
+if eir is None or weave(eir, eobj).returncode != 0: note('the machine that declares output was not woven')
+else:
+    p = engrave(eobj, eexe)
+    if p.returncode == 0 or os.path.exists(eexe) or b'MissingLoweringImplementation' not in p.stderr or b'emit-has-no-native-image' not in p.stderr:
+        note(f'an object that declares output was not refused as emit-has-no-native-image: {p.stderr[:140]!r}')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -209,5 +218,6 @@ mutant "the registers around an atom are not restored" 'w (A.mov ~rd:13 ~rm:3); 
 mutant "the second operand record is at the wrong offset" 'w (A.add_imm ~rd:6 ~rn:6 ~imm:24);' 'w (A.add_imm ~rd:6 ~rn:6 ~imm:16);'
 mutant "a literal operand is not carried" 'M.Op_lit v -> (0, [| 0; 0; 0; 0 |], v)' 'M.Op_lit v -> ignore v; (0, [| 0; 0; 0; 0 |], 0L)'
 mutant "an atom of the vm lowering is engraved" 'a.Atom_catalogue.lowering = "aarch64" && Atom_native.word_entry' '(a.Atom_catalogue.lowering = "aarch64" || true) && Atom_native.word_entry'
+mutant "an object that declares output is engraved" 'else if Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges then Some Output' 'else if false && Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges then Some Output'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }

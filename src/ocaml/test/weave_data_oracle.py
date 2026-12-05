@@ -152,6 +152,7 @@ def refusal(spec):
             if lo != expect: return 'gap' if lo > expect else 'overlap'
             expect = hi + 1
         if expect != top_v + 1: return 'gap'
+    if any(len(e.get('output') or []) > 32 for e in spec['edges']): return 'output bound'
     if longest_chain(spec) is None: return 'compute cycle'
     return None
 
@@ -165,7 +166,7 @@ def plan(spec):
     lines = ['machine-data-v1 data-demo',
              f'certificate width_bits={off} components={len(comps)} states={len(spec["states"])} edges={len(spec["edges"])} '
              f'cost_bound={cost} question_bound={1 if W is not None else 0} stream_max={8 if W is not None else 0} '
-             f'steps_per_symbol={run_bounds(spec)[0]} run_bound={run_bounds(spec)[1]}']
+             f'steps_per_symbol={run_bounds(spec)[0]} run_bound={run_bounds(spec)[1]} emit_bound={max([len(e.get("output") or []) for e in spec["edges"]] + [0])}']
     for i, (n, t) in enumerate(comps):
         tt = f'u{t[1]}' if t[0] == 'u' else 'enum:' + ','.join(t[1])
         lines.append(f'component {i} {n} {tt} offset={offs[i]} bits={bits(t)}')
@@ -192,7 +193,8 @@ def plan(spec):
                 ops = ';'.join('lit:' + o[1] if o[0] == 'lit' else 'copy:' + o[1] if o[0] == 'old' else 'view:' + ','.join(o[1]) if o[0] == 'view' else 'symbol' for o in ex[2])
                 ws.append(f'{c}=atom:{ex[1]}({ops})')
             else: ws.append(f'{c}=symbol')
-        lines.append(f'edge {i} {e["frm"]}->{e["to"]} {kind} intervals={ivs} writes={",".join(ws)}')
+        ob = ','.join('lit:' + b[1] if b[0] == 'lit' else 'copy:' + b[1] if b[0] == 'old' else 'symbol' for b in (e.get('output') or []))
+        lines.append(f'edge {i} {e["frm"]}->{e["to"]} {kind} intervals={ivs} writes={",".join(ws)}' + (f' output={ob}' if ob else ''))
     return '\n'.join(lines) + '\n'
 
 def pack(spec, tuple_):
@@ -238,4 +240,5 @@ def step(spec, s, tuple_, inp):
             nxt[idx[c]] = SEMANTICS[ex[1]](*args)
         else:
             nxt[idx[c]] = value(ty, ex[1]) if ex[0] == 'lit' else tuple_[idx[ex[1]]] if ex[0] == 'old' else inp
-    return f'advanced edge={i} dest={spec["states"].index(e["to"])} tuple={pack(spec, nxt)}'
+    out = bytes(int(b[1]) if b[0] == 'lit' else tuple_[idx[b[1]]] if b[0] == 'old' else inp for b in (e.get('output') or [])).hex()
+    return f'advanced edge={i} dest={spec["states"].index(e["to"])} tuple={pack(spec, nxt)}' + (f' output={out}' if out else '')

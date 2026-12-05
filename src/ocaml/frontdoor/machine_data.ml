@@ -17,7 +17,7 @@
 module Sexp = Sexplib0.Sexp
 
 let profile_id = "machine-data-v1"
-let profile_version = 3   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1); 3: an atom operand may be a view of four u8 components (fsm/rune-data-word-atoms-v1) *)
+let profile_version = 4   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1); 3: an atom operand may be a view of four u8 components (fsm/rune-data-word-atoms-v1) *)
 let payload_kind = "machine-data-table"
 
 (* the limits of this profile, derived and not borrowed from another profile (req/machine-data-profile-v1.md,
@@ -30,6 +30,7 @@ let max_states = 65_535
 let max_edges = 65_535
 let max_width_bits = 1_048_576
 let max_symbol_bytes = 8
+let max_output = 32   (* output bytes of one edge: a chosen constant above the 18 a canonical indentation needs (req/compute-storage-streaming-v1.md section 7) *)
 let max_identifier = 256
 
 (* the Weave receipt ordinals this profile settles with (the vocabulary the kernel uses) *)
@@ -63,6 +64,9 @@ type source = Lit of int64 | Copy of int | Symbol | Atom of int * operand list  
 
 type write = { wcomp : int; source : source }
 
+(* a declared output byte (fsm/rune-data-emit-v1): a literal, the old value of a u8 component, or the one byte symbol; never a write *)
+type outbyte = Out_lit of int | Out_copy of int | Out_symbol
+
 type scrut = No_scrut | Comp_scrut of int | Symbol_scrut
 
 type edge = {
@@ -71,6 +75,7 @@ type edge = {
   intervals : (int64 * int64) list;  (* canonical over the scrutinee range; empty for an end edge or a lone edge *)
   is_end : bool;
   writes : write list;               (* sorted by component, at most one each, no keep *)
+  output : outbyte list;             (* the bytes this edge declares, in order, read from the pre-step values; at most max_output *)
 }
 
 type table = {
@@ -217,6 +222,16 @@ let validate table =
   Array.iter
     (fun e ->
       if e.src < 0 || e.src >= nstate || e.dst < 0 || e.dst >= nstate then refuse ord_ir "an edge names a state outside the table";
+      if List.length e.output > max_output then refuse ord_bound "an edge declares more output bytes than the profile bound";
+      List.iter
+        (function
+          | Out_lit n -> if n < 0 || n > 255 then refuse ord_ir "an output byte is an integer from 0 to 255"
+          | Out_copy c ->
+              if c < 0 || c >= ncomp then refuse ord_ir "an output names a component outside the table";
+              if table.comps.(c).cty <> U 8 then refuse ord_ir "an output reads a component that is not a u8"
+          | Out_symbol ->
+              if table.symbol_width <> Some 1 then refuse ord_ir "an output reads the symbol of a machine whose symbol is not one byte")
+        e.output;
       let last = ref (-1) in
       List.iter
         (fun w ->
@@ -536,18 +551,35 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
                         | _ -> refuse ord_ir "a write is a literal, (old C), (symbol) or (atom …)"
                       in
                       (ov, { wcomp = ci; source } :: ns)
-                  | _ -> refuse ord_ir "a data clause is (on-value …) or (next …)")
+                  | Sexp.List (Sexp.Atom "output" :: _) -> (ov, ns)
+                  | _ -> refuse ord_ir "a data clause is (on-value …), (next …) or (output …)")
                 (None, []) data
             in
             let writes = List.sort (fun a b -> compare a.wcomp b.wcomp) nexts in
-            (src, dst, label, on_value, writes)
+            let output =
+              List.concat_map
+                (function
+                  | Sexp.List (Sexp.Atom "output" :: bytes) ->
+                      if bytes = [] then refuse ord_ir "an output declares at least one byte";
+                      if List.length bytes > max_output then refuse ord_bound "an edge declares more output bytes than the profile bound";
+                      List.map
+                        (function
+                          | Sexp.Atom lit -> (match int_of_string_opt lit with Some n when n >= 0 && n <= 255 -> Out_lit n | _ -> refuse ord_ir "an output byte is an integer from 0 to 255")
+                          | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c ] -> Out_copy (comp_index c)
+                          | Sexp.List [ Sexp.Atom "symbol" ] -> Out_symbol
+                          | _ -> refuse ord_ir "an output byte is a literal, (old C) or (symbol)")
+                        bytes
+                  | _ -> [])
+                data
+            in
+            (src, dst, label, on_value, writes, output)
         | _ -> refuse ord_ir "a transition is (transition …)")
       transitions
   in
   (* one scrutinee per state: derived from its edges, then validated by the tiling *)
   let scruts = Array.make (List.length state_ids) No_scrut in
   List.iter
-    (fun (src, _, label, on_value, _) ->
+    (fun (src, _, label, on_value, _, _) ->
       let this =
         match label, on_value with
         | `None, None -> No_scrut
@@ -562,13 +594,13 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
     parsed;
   (* an unscrutinised edge beside a scrutinised one is a state with and without a case *)
   List.iter
-    (fun (src, _, label, on_value, _) ->
+    (fun (src, _, label, on_value, _, _) ->
       if scruts.(src) <> No_scrut && label = `None && on_value = None then refuse ord_ir "a state has edges with and without a scrutinee")
     parsed;
   let edges =
     Array.of_list
       (List.map
-         (fun (src, dst, label, on_value, writes) ->
+         (fun (src, dst, label, on_value, writes, output) ->
            let w = match symbol_width with Some w -> w | None -> 0 in
            let intervals, is_end =
              match label, on_value with
@@ -578,7 +610,7 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
              | `Lit v, _ -> ([ (v, v) ], false)
              | `End, _ -> ([], true)
            in
-           { src; dst; intervals; is_end; writes })
+           { src; dst; intervals; is_end; writes; output })
          parsed)
   in
   (* resolve the atoms against the closed catalogue; the table indexes them in ascending order of name *)
@@ -640,6 +672,7 @@ type certificate = {
   c_stream_max : int;       (* the declared bound on the symbols of one stream *)
   c_steps_per_symbol : int; (* the most steps between two symbols (the longest compute chain plus the consuming step); the chain alone without input *)
   c_run_bound : int;        (* the most steps of one whole run *)
+  c_emit_bound : int;       (* the most output bytes any edge declares; 0 when none does *)
 }
 
 (* one per component written, plus the declared cost of every atom of the edge (sequence adds, choice takes the maximum) *)
@@ -656,7 +689,8 @@ let certificate table =
     c_question_bound = (match table.symbol_width with Some _ -> 1 | None -> 0);
     c_stream_max = table.stream_max;
     c_steps_per_symbol = (match run_bounds table with Ok (a, _) -> a | Error _ -> 0);
-    c_run_bound = (match run_bounds table with Ok (_, b) -> b | Error _ -> 0) }
+    c_run_bound = (match run_bounds table with Ok (_, b) -> b | Error _ -> 0);
+    c_emit_bound = Array.fold_left (fun m e -> max m (List.length e.output)) 0 table.edges }
 
 let ty_text = function U n -> Printf.sprintf "u%d" n | Enum names -> "enum:" ^ String.concat "," (Array.to_list names)
 let scrut_text table = function
@@ -664,6 +698,8 @@ let scrut_text table = function
 let operand_text table = function
   | Op_lit v -> Printf.sprintf "lit:%Lu" v | Op_copy c -> "copy:" ^ table.comps.(c).cname | Op_symbol -> "symbol"
   | Op_view cs -> "view:" ^ String.concat "," (Array.to_list (Array.map (fun c -> table.comps.(c).cname) cs))
+let outbyte_text table = function
+  | Out_lit n -> Printf.sprintf "lit:%d" n | Out_copy c -> "copy:" ^ table.comps.(c).cname | Out_symbol -> "symbol"
 let source_text table = function
   | Lit v -> Printf.sprintf "lit:%Lu" v | Copy c -> "copy:" ^ table.comps.(c).cname | Symbol -> "symbol"
   | Atom (ai, ops) ->
@@ -674,8 +710,8 @@ let plan_text table =
   let c = certificate table in
   Buffer.add_string b (Printf.sprintf "machine-data-v1 %s\n" table.name);
   Buffer.add_string b
-    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d steps_per_symbol=%d run_bound=%d\n"
-       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max c.c_steps_per_symbol c.c_run_bound);
+    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d steps_per_symbol=%d run_bound=%d emit_bound=%d\n"
+       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max c.c_steps_per_symbol c.c_run_bound c.c_emit_bound);
   let offsets, widths, _ = layout table in
   Array.iteri
     (fun i comp -> Buffer.add_string b (Printf.sprintf "component %d %s %s offset=%d bits=%d\n" i comp.cname (ty_text comp.cty) offsets.(i) widths.(i)))
@@ -700,10 +736,11 @@ let plan_text table =
   Array.iteri
     (fun i e ->
       Buffer.add_string b
-        (Printf.sprintf "edge %d %s->%s %s intervals=%s writes=%s\n" i table.states.(e.src) table.states.(e.dst)
+        (Printf.sprintf "edge %d %s->%s %s intervals=%s writes=%s%s\n" i table.states.(e.src) table.states.(e.dst)
            (if e.is_end then "end" else "case")
            (String.concat "," (List.map (fun (lo, hi) -> Printf.sprintf "%Lu-%Lu" lo hi) e.intervals))
-           (String.concat "," (List.map (fun w -> table.comps.(w.wcomp).cname ^ "=" ^ source_text table w.source) e.writes))))
+           (String.concat "," (List.map (fun w -> table.comps.(w.wcomp).cname ^ "=" ^ source_text table w.source) e.writes))
+           (if e.output = [] then "" else " output=" ^ String.concat "," (List.map (outbyte_text table) e.output))))
     table.edges;
   Buffer.contents b
 
@@ -797,7 +834,14 @@ let encode_payload ?seal table =
                   | Op_symbol -> Weave_core.add_u8 b 2
                   | Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) cs)
                 ops table.atoms.(ai).Atom_catalogue.in_widths)
-        e.writes)
+        e.writes;
+      Weave_core.add_u8 b (List.length e.output);
+      List.iter
+        (function
+          | Out_lit n -> Weave_core.add_u8 b 0; Weave_core.add_u8 b n
+          | Out_copy c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
+          | Out_symbol -> Weave_core.add_u8 b 2)
+        e.output)
     table.edges;
   let c = certificate table in
   Weave_core.add_u32 b (Int32.of_int c.c_width_bits);
@@ -962,7 +1006,10 @@ let decode_payload ~name payload =
               in
               { wcomp; source })
         in
-        { src; dst; intervals; is_end; writes })
+        let nout = u8 () in
+        if nout > max_output then raise Malformed;
+        let output = repeat nout (fun () -> match u8 () with 0 -> Out_lit (u8 ()) | 1 -> Out_copy (u16 ()) | 2 -> Out_symbol | _ -> raise Malformed) in
+        { src; dst; intervals; is_end; writes; output })
   in
   let table = { table0 with edges } in
   let width = u32 () in
@@ -1089,7 +1136,7 @@ let unpack table bytes =
 type input = No_input | Symbol_value of int64 | End_of_input
 
 type outcome =
-  | Advanced of { edge : int; dest : int; tuple : int64 array }
+  | Advanced of { edge : int; dest : int; tuple : int64 array; output : string }   (* output: the declared bytes of the edge, from the pre-step tuple *)
   | Missing_symbol          (* the question: the input symbol, answered by the host *)
   | No_edge
   | Refused of string
@@ -1126,7 +1173,16 @@ let step table ~state ~(tuple : int64 array) ~input =
                  | Some f -> Int64.of_int (f args)
                  | None -> failed := Some "an atom has no built-in"; 0L)))
         e.writes;
-      match !failed with Some m -> Refused m | None -> Advanced { edge = i; dest = e.dst; tuple = next }
+      let output =
+        String.concat ""
+          (List.map
+             (function
+               | Out_lit n -> String.make 1 (Char.chr n)
+               | Out_copy c -> String.make 1 (Char.chr (Int64.to_int tuple.(c) land 255))
+               | Out_symbol -> (match input with Symbol_value v -> String.make 1 (Char.chr (Int64.to_int v land 255)) | _ -> failed := Some "the symbol is output on an edge that has none"; "\000"))
+             e.output)
+      in
+      match !failed with Some m -> Refused m | None -> Advanced { edge = i; dest = e.dst; tuple = next; output }
     in
     match table.scruts.(state), outs with
     | _, [] -> No_edge
@@ -1158,9 +1214,11 @@ let step table ~state ~(tuple : int64 array) ~input =
 
 type request_input = Nothing | Symbol_bytes of string | End
 
-let reply_advanced ~edge ~dest instance =
+let reply_advanced ?output ~edge ~dest instance =
   let b = Buffer.create (5 + String.length instance) in
   Weave_core.add_u8 b 0; Weave_core.add_u16 b edge; Weave_core.add_u16 b dest; Buffer.add_string b instance;
+  (* an object that declares output carries the bytes after the instance: a count byte, then the bytes (fsm/rune-data-emit-v1) *)
+  (match output with Some o -> Weave_core.add_u8 b (String.length o); Buffer.add_string b o | None -> ());
   Buffer.contents b
 
 let attempt table ~state ~instance ~input =
@@ -1191,7 +1249,9 @@ let attempt table ~state ~instance ~input =
             | None -> malformed
             | Some input -> (
                 match step table ~state ~tuple ~input with
-                | Advanced { edge; dest; tuple } -> reply_advanced ~edge ~dest (pack table tuple)
+                | Advanced { edge; dest; tuple; output } ->
+                    let emits = Array.exists (fun e -> e.output <> []) table.edges in
+                    reply_advanced ?output:(if emits then Some output else None) ~edge ~dest (pack table tuple)
                 | No_edge -> "\001\000"
                 | Missing_symbol -> "\002\000\006\000\000\000"
                 | Refused _ -> malformed)))
@@ -1200,7 +1260,12 @@ let describe_reply table reply =
   let b i = Char.code reply.[i] in
   let w i = (b i lsl 8) lor b (i + 1) in
   match b 0 with
-  | 0 -> Printf.sprintf "advanced edge=%d state=%d name=%s" (w 1) (w 3) table.states.(w 3)
+  | 0 ->
+      let base = Printf.sprintf "advanced edge=%d state=%d name=%s" (w 1) (w 3) table.states.(w 3) in
+      let at = 5 + bytes_of_bits (width_bits table) in
+      if Array.exists (fun e -> e.output <> []) table.edges && String.length reply > at && b at > 0 then
+        base ^ " output=" ^ String.concat "" (List.init (b at) (fun i -> Printf.sprintf "%02x" (b (at + 1 + i))))
+      else base
   | 1 -> "refused NoEligibleTransition"
   | _ -> (
       match b 1 with

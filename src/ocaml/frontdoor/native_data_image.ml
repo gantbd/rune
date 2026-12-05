@@ -46,12 +46,13 @@ let max_components = 1_024
    that the first real machine exceeded. *)
 let max_image = 262_144
 
-type refusal = Atoms | Too_wide | Too_many_components
+type refusal = Atoms | Too_wide | Too_many_components | Output
 
 let refusal_text = function
   | Atoms -> "an atom has no native lowering with a valid receipt: MissingLoweringImplementation"
   | Too_wide -> "the product is wider than this image's frame"
   | Too_many_components -> "more components than this image's frame"
+  | Output -> "the object declares output bytes and this image has no output channel until the stream interface of rune-data-emit-v1 gives it one"
 
 let has_atoms (t : M.table) = Array.length t.M.atoms > 0
 
@@ -63,6 +64,7 @@ let eligible (t : M.table) =
   if Array.exists (fun a -> not (atom_engravable a)) t.M.atoms then Some Atoms
   else if M.width_bits t > max_width_bits then Some Too_wide
   else if Array.length t.M.comps > max_components then Some Too_many_components
+  else if Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges then Some Output
   else None
 
 (* ---- the table ---------------------------------------------------------------------------------------- *)

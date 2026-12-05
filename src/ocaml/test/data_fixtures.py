@@ -33,6 +33,8 @@ def source(spec, name='data-demo'):
         if e['onvalue'] is not None: body += f' (on-value {e["onvalue"][0]} {render_set(e["onvalue"][1])})'
         if e.get('onvalue2') is not None: body += f' (on-value {e["onvalue2"][0]} {render_set(e["onvalue2"][1])})'
         for c, ex in e['nexts']: body += f' (next {c} {render_expr(ex)})'
+        if e.get('output') is not None: body += ' (output' + ''.join(' ' + render_expr(b) for b in e['output']) + ')'
+        if e.get('output2'): body += ' (output 1)'
         out.append(f'  (edge (from {e["frm"]}) (to {e["to"]}) {rosetta(chr(34) + "edge " + str(i) + chr(34))}{body})')
     return '\n'.join(out) + ')\n'
 
@@ -87,6 +89,49 @@ def lawful(rng):
     return dict(comps=comps, states=states, edges=edges, input=W)
 
 def pick(rng, xs): return xs[rng.randrange(len(xs))]
+
+def with_output(rng, spec):
+    """declare bytes on some edges: a literal, the old value of a u8 component, or the one byte symbol; an output writes nothing"""
+    import copy
+    sp = copy.deepcopy(spec)
+    if 'ob' not in {c for c, _ in sp['comps']}: sp['comps'] = sp['comps'] + [('ob', ('u', 8))]
+    for e in sp['edges']:
+        if rng.random() < .4: continue
+        lab = e.get('label')
+        bs = []
+        for _ in range(rng.randint(1, 4)):
+            r = rng.random()
+            if r < .45: bs.append(('lit', str(rng.choice([0, 10, 255, rng.randrange(256)]))))
+            elif r < .8: bs.append(('old', 'ob'))
+            elif sp.get('input') == 1 and lab is not None and lab[0] in ('lit', 'any'): bs.append(('symbol',))
+            else: bs.append(('lit', '65'))
+        e['output'] = bs
+        if rng.random() < .5 and not any(c == 'ob' for c, _ in e['nexts']): e['nexts'] = e['nexts'] + [('ob', ('lit', str(rng.randrange(256))))]
+    return sp
+
+def with_output_fault(rng, spec):
+    """one fault of the output clause on a lawful spec that already has components; returns (spec, name)"""
+    import copy
+    sp = copy.deepcopy(spec)
+    e = pick(rng, sp['edges'])
+    fault = rng.choice(['output-empty', 'output-byte', 'output-byte-form', 'output-old-type', 'output-undeclared', 'output-symbol-width', 'output-symbol-none', 'two-output'])
+    if fault == 'output-empty': e['output'] = []
+    elif fault == 'output-byte': e['output'] = [('lit', rng.choice(['256', '1000', 'abc']))]
+    elif fault == 'output-byte-form': e['output'] = [('other',)]
+    elif fault == 'output-old-type':
+        if 'ow' not in {c for c, _ in sp['comps']}: sp['comps'] = sp['comps'] + [('ow', ('u', 16))]
+        e['output'] = [('old', 'ow')]
+    elif fault == 'output-undeclared': e['output'] = [('old', 'nowhere')]
+    elif fault == 'output-symbol-width':
+        lab = [x for x in sp['edges'] if x.get('label') is not None and x['label'][0] in ('lit', 'any')]
+        if sp.get('input') is None or sp['input'] == 1 or sp['input'] > 8 or not lab: return spec, None
+        pick(rng, lab)['output'] = [('symbol',)]
+    elif fault == 'output-symbol-none':
+        e['output'] = [('symbol',)]
+        if sp.get('input') is None: pass
+    elif fault == 'two-output':
+        e['output'] = [('lit', '1')]; e['output2'] = True
+    return sp, fault
 
 def with_fault(rng, spec):
     """one random fault on a copy of a lawful spec; returns (spec, name)"""

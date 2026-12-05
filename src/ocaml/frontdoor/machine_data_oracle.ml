@@ -77,8 +77,8 @@ let () =
             | _ -> die "bad input"
           in
           match Machine_data.step table ~state:(int_of_string state) ~tuple:values ~input with
-          | Machine_data.Advanced { edge; dest; tuple } ->
-              Printf.printf "advanced edge=%d dest=%d tuple=%s\n" edge dest (hex (Machine_data.pack table tuple))
+          | Machine_data.Advanced { edge; dest; tuple; output } ->
+              Printf.printf "advanced edge=%d dest=%d tuple=%s%s\n" edge dest (hex (Machine_data.pack table tuple)) (if output = "" then "" else " output=" ^ hex output)
           | Machine_data.Missing_symbol -> print_endline "missing-symbol"
           | Machine_data.No_edge -> print_endline "no-edge"
           | Machine_data.Refused m -> Printf.printf "refused reason=%s\n" m))
@@ -128,8 +128,8 @@ let () =
                      | _ -> die "bad input"
                    in
                    match Machine_data.step table ~state:(int_of_string state) ~tuple:values ~input with
-                   | Machine_data.Advanced { edge; dest; tuple } ->
-                       Printf.printf "advanced edge=%d dest=%d tuple=%s\n" edge dest (hex (Machine_data.pack table tuple))
+                   | Machine_data.Advanced { edge; dest; tuple; output } ->
+                       Printf.printf "advanced edge=%d dest=%d tuple=%s%s\n" edge dest (hex (Machine_data.pack table tuple)) (if output = "" then "" else " output=" ^ hex output)
                    | Machine_data.Missing_symbol -> print_endline "missing-symbol"
                    | Machine_data.No_edge -> print_endline "no-edge"
                    | Machine_data.Refused m -> Printf.printf "refused reason=%s\n" m))

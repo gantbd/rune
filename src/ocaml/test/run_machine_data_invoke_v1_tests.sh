@@ -49,20 +49,22 @@ def invoke(obj, *args):
     p = subprocess.run([rune, 'invoke', obj, *args], capture_output=True)
     out, err = p.stdout.decode('utf-8', 'replace'), p.stderr.decode('utf-8', 'replace')
     return p.returncode, out.split('\n')[0] if out else '', out, err
-def reply_of(answer):
+def reply_of(answer, emits=False):
     """the independent denotation (a line of weave_data_oracle.step) as reply bytes"""
     if answer == 'no-edge': return '0100'
     if answer == 'missing-symbol': return '020006000000'
     w = dict(x.split('=') for x in answer.split()[1:])
     inst = '' if w['tuple'] == '-' else w['tuple']
-    return '00%04x%04x%s' % (int(w['edge']), int(w['dest']), inst)
+    out = w.get('output', '')
+    return '00%04x%04x%s' % (int(w['edge']), int(w['dest']), inst) + (('%02x' % (len(out) // 2)) + out if emits else '')
 
 rng = random.Random(20261205)
-machines = attempts = runs = 0
+machines = attempts = runs = emitted = 0
 tight = False
 for case in range(150):
     spec = g.lawful(rng, small=True)
     if case % 2 == 1: spec = g.with_atoms(rng, spec)
+    if case % 3 == 2: spec = f.with_output(random.Random(case), spec)
     ir = scry(spec)
     if ir is None or o.refusal(spec) is not None: continue
     obj = os.path.join(work, 'm.rune.obj')
@@ -104,7 +106,8 @@ for case in range(150):
                 args = ['--state', str(si), '--instance', '' if o.pack(spec, tp) == '-' else o.pack(spec, tp)]
                 if inp == 'end': args += ['--end']
                 elif inp is not None: args += ['--symbol', ('%0*x' % (2 * W, inp)) if W else '']
-                want = reply_of(o.step(spec, si, tp, inp))
+                want = reply_of(o.step(spec, si, tp, inp), any(x.get('output') for x in spec['edges']))
+                emitted += 1 if 'output=' in o.step(spec, si, tp, inp) else 0
                 code, first, out, err = invoke(obj, *args)
                 attempts += 1
                 if first != want: note(f'case {case}: {args}: reply {first!r}, the denotation says {want!r}'); break
@@ -112,6 +115,8 @@ for case in range(150):
 log(f'  {machines} machines woven and invoked, {attempts} attempts equal to the independent denotation')
 if machines < 50: note(f'too few machines: {machines}')
 log(f'  {runs} whole runs stayed inside their certified bounds')
+if emitted < 20: note(f'too few attempts that emit: {emitted}')
+log(f'  {emitted} attempts returned declared output bytes equal to the independent denotation')
 if not tight: note('no run reached its bound, so the bounds were never shown to be tight')
 
 # named: the faults of a request, on a machine that reads one byte
@@ -158,7 +163,9 @@ mutant "a symbol of the wrong width is accepted" 'Some w when String.length byte
 mutant "a symbol is read little endian" 'v := Int64.logor (Int64.shift_left !v 8) (Int64.of_int (Char.code c))) bytes;' 'v := Int64.logor !v (Int64.shift_left (Int64.of_int (Char.code c)) (8 * (String.length bytes - 1 - (Int64.to_int !v land 0)))) ) bytes;'
 mutant "a missing symbol is a refusal" '| Nothing, true -> "\002\000\006\000\000\000"' '| Nothing, true -> "\001\000"'
 mutant "the class of no transition is wrong" '| No_edge -> "\001\000"' '| No_edge -> "\001\001"'
-mutant "the next instance is not packed" '| Advanced { edge; dest; tuple } -> reply_advanced ~edge ~dest (pack table tuple)' '| Advanced { edge; dest; tuple } -> ignore tuple; reply_advanced ~edge ~dest instance'
+mutant "the next instance is not packed" '~edge ~dest (pack table tuple)' '~edge ~dest (ignore tuple; instance)'
+mutant "the declared output is left out of the reply" '(if emits then Some output else None)' '(if emits && false then Some output else None)'
+mutant "an output reads the next value of a component" '| Out_copy c -> String.make 1 (Char.chr (Int64.to_int tuple.(c) land 255))' '| Out_copy c -> String.make 1 (Char.chr (Int64.to_int next.(c) land 255))'
 mutant "a state outside the table is stepped" 'if state < 0 || state >= Array.length table.states then malformed' 'if state < 0 then malformed'
 mutant "the run bound is one short" '| Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l))' '| Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l - 1))'
 run_mutants

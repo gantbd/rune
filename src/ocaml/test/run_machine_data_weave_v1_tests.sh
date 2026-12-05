@@ -51,16 +51,27 @@ def weave(ir, obj):
     return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
 rng = random.Random(20261204)
 lawful = refused = scry_refused = stepped = word_machines = view_machines = 0
+only_output = quiet == '2'      # mode 2: only the machines that declare output, with every check live, for the mutants of fsm/rune-data-emit-v1
+if only_output: quiet = '1'
 full = quiet == '0' and not os.environ.get('MUTANT_SKIP')
-CASES = 900 if full else 450   # a mutant run, and a MUTANT_SKIP run (make test-fast), is half the corpus: the faults are caught by the structure of the cases
-for case in range(CASES):
-    small = case % 3 != 0
+CASES = 0 if only_output else 900 if full else 450   # a mutant run, and a MUTANT_SKIP run (make test-fast), is half the corpus: the faults are caught by the structure of the cases
+EXTRA = 160 if (only_output or quiet == '0') else 0   # machines that declare output bytes (fsm/rune-data-emit-v1), on their own stream so the cases above never move
+for case in range(CASES + EXTRA):
+    extra = case >= CASES
+    if case == CASES: rng = random.Random(20261207)
+    small = True if extra else case % 3 != 0
     spec = g.lawful(rng, small=small)
-    if case % 3 == 1 and small: spec = g.with_atoms(rng, spec)
-    if case % 3 == 2 and small: spec = g.with_words(rng, spec)
+    if extra:
+        if case % 2 == 1: spec = g.with_atoms(rng, spec)
+        spec = f.with_output(rng, spec)
+    else:
+        if case % 3 == 1 and small: spec = g.with_atoms(rng, spec)
+        if case % 3 == 2 and small: spec = g.with_words(rng, spec)
     fault = None
-    if case >= (CASES // 2 if quiet == '0' else CASES // 3):
-        spec, fault = g.with_fault(rng, spec)
+    if (extra and case % 3 == 0) or (not extra and case >= (CASES // 2 if quiet == '0' else CASES // 3)):
+        if extra and case % 15 == 0:      # the output bound, by name: an edge that declares 33 bytes is refused by Weave
+            spec = __import__('copy').deepcopy(spec); spec['edges'][0]['output'] = [('lit', '7')] * 33; fault = 'output-bound'
+        else: spec, fault = g.with_fault(rng, spec)
         if fault is None: continue
     ir = scry(spec)
     if ir is None: scry_refused += 1; continue
@@ -107,10 +118,12 @@ for case in range(CASES):
             note(f'case {case} fault {fault}: the oracle refuses ({why}) but Weave admitted'); continue
         obj = os.path.join(work, 'r.rune.obj')
         if weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'case {case} fault {fault}: rune weave produced an object for a refused machine')
-if word_machines < (30 if full else 15): note(f'too few machines use the 32 bit word atoms: {word_machines}')
-if view_machines < (10 if full else 5): note(f'too few machines read a view: {view_machines}')
+if only_output: pass
+elif word_machines < (30 if full else 15): note(f'too few machines use the 32 bit word atoms: {word_machines}')
+if only_output: pass
+elif view_machines < (10 if full else 5): note(f'too few machines read a view: {view_machines}')
 log(f'  {word_machines} of them use 32 bit word atoms, {view_machines} read a view of four bytes; {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
-if lawful < (300 if full else 150) or refused < (100 if full else 50): note(f'too few cases: {lawful} lawful, {refused} refused')
+if (lawful < (300 if full else 150) or refused < (100 if full else 50)) and not only_output: note(f'too few cases: {lawful} lawful, {refused} refused')
 
 # the profile digest the Weave binds is the digest of the profile FSM it implements
 import re, hashlib
@@ -279,6 +292,9 @@ mutant "an operand count mismatch is accepted" 'if List.length ops <> List.lengt
 mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_catalogue.clauses_ok a) then refuse' 'if false && not (Atom_catalogue.clauses_ok a) then refuse'
 mutant "the inspector does not compare the atoms with the catalogue" 'if rs = Array.to_list table.atoms then Ok () else Error ord_atom' '(ignore rs; Ok ())'
 mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c)' '| Op_copy c -> Int64.to_int next.(c)'
+mutant2 "the output bound is not checked" 'if List.length bytes > max_output then refuse ord_bound' 'if false && List.length bytes > max_output then refuse ord_bound' 'if List.length e.output > max_output then refuse ord_bound' 'if false && List.length e.output > max_output then refuse ord_bound'; printf '2' >"$mut_dir/$mut_n.arg"
+mutant "the emit bound of the certificate is zero" 'c_emit_bound = Array.fold_left (fun m e -> max m (List.length e.output)) 0 table.edges }' 'c_emit_bound = 0 }' 2
+mutant "the output bytes are not sealed in the object" 'Weave_core.add_u8 b (List.length e.output);' 'Weave_core.add_u8 b 0;' 2
 mutant "a cycle of compute edges is admitted" '| Error k -> refuse ord_bound (Printf.sprintf "ComputeCycle' '| Error k -> if k < 0 then refuse ord_bound (Printf.sprintf "ComputeCycle'
 mutant "a state that reads is counted as a compute state" 'let compute e = table.scruts.(e.src) <> Symbol_scrut in' 'let compute _ = true in'
 mutant "steps per symbol omits the consuming step" '| Some _ -> Ok (l + 1, ' '| Some _ -> Ok (l, '

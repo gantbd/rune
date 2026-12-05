@@ -978,6 +978,7 @@ type n_edge = {
      for every source that does not use them, so the IR of such a source is unchanged. *)
   e_next : Sexp.t list;
   e_on_value : Sexp.t option;
+  e_output : Sexp.t list;   (* the one (output BYTE ...) clause of a data edge, or none: declared bytes, never a write *)
 }
 (* a component of the product: one node of a finite number of states, (u N) for N from 0 to 64 or an enum of names *)
 type comp_ty = CU of int | CEnum of string list
@@ -1589,7 +1590,7 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     in
     let* () =
       reject_unknown_clauses ~ctx:(Printf.sprintf "edge %s→%s" e_from e_to)
-        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition"; "on-symbol"; "on-end"; "next"; "on-value" ]
+        ~allowed:[ "from"; "to"; "gate"; "invoke"; "emit"; "reads"; "writes"; "creates"; "destroys"; "rosetta"; "precondition"; "on-symbol"; "on-end"; "next"; "on-value"; "output" ]
         clauses
     in
     let e_next = List.filter (function Sexp.List (Sexp.Atom "next" :: _) -> true | _ -> false) clauses in
@@ -1599,7 +1600,12 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
       | [ x ] -> Ok (Some x)
       | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (on-value …)" e_from e_to, e_from))
     in
-    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition; e_next; e_on_value }
+    let* e_output =
+      match List.filter (function Sexp.List (Sexp.Atom "output" :: _) -> true | _ -> false) clauses with
+      | [] | [ _ ] as l -> Ok l
+      | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (output …)" e_from e_to, e_from))
+    in
+    Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition; e_next; e_on_value; e_output }
   | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
 
 (* (component NAME TYPE), TYPE (u N) with N an integer from 0 to 64 or (enum A B ...) of at least one distinct name that is not
@@ -2297,6 +2303,23 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
              | Some _, _ -> err at "%s: the value of (next %s …) is a literal, (old COMPONENT) or (atom NAME OPERAND …)" where comp)
           | _ -> err at "%s: a write is (next COMPONENT EXPR)" where)
         e.e_next;
+      (* (output BYTE ...): declared bytes, each an integer from 0 to 255, (old C) of a u8 component, or (symbol) of a one byte
+         input; an output is no write and names no target *)
+      List.iter
+        (function
+          | Sexp.List (Sexp.Atom "output" :: bytes) ->
+            if bytes = [] then err at "%s: (output …) takes at least one byte" where;
+            List.iter
+              (function
+                | Sexp.Atom l -> if not (is_dec l && int_of_string_opt l <> None && int_of_string l <= 255) then err at "%s: an output byte is an integer from 0 to 255, (old COMPONENT) or (symbol)" where
+                | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] ->
+                  (match comp_ty at src with Some t when t <> CU 8 -> err at "%s: (output (old %s)) needs a component of type (u 8)" where src | _ -> ())
+                | Sexp.List [ Sexp.Atom "symbol" ] ->
+                  (match symbol_ok () with Some bits when bits <> 8 -> err at "%s: (output (symbol)) needs a symbol of exactly one byte" where | _ -> ())
+                | _ -> err at "%s: an output byte is an integer from 0 to 255, (old COMPONENT) or (symbol)" where)
+              bytes
+          | _ -> ())
+        e.e_output;
       (match e.e_on_value with
        | None -> ()
        | Some (Sexp.List [ Sexp.Atom "on-value"; Sexp.Atom comp; set ]) ->
@@ -2593,7 +2616,7 @@ let validate_node (s : Sexp.t) : (node, error list) result =
         List.iter
           (fun (ch : node) ->
             (match ch.n_body with
-             | NCompound cb when cb.n_components <> [] || List.exists (fun (e : n_edge) -> e.e_next <> [] || e.e_on_value <> None) cb.n_edges ->
+             | NCompound cb when cb.n_components <> [] || List.exists (fun (e : n_edge) -> e.e_next <> [] || e.e_on_value <> None || e.e_output <> []) cb.n_edges ->
                errs := Node_error_at (Printf.sprintf "machine '%s': the data forms (component, next, on-value) belong to the root machine, not a nested one" ch.n_name, ch.n_name) :: !errs
              | _ -> ());
             nested_data ch)
@@ -2678,9 +2701,9 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
        source without them is byte equal to what it was. *)
     let data_clause e =
       let writes = List.sort compare e.e_next in
-      match e.e_on_value, writes with
-      | None, [] -> []
-      | scrut, _ -> [ Sexp.List (a "data" :: (match scrut with Some x -> [ x ] | None -> []) @ writes) ]
+      match e.e_on_value, writes, e.e_output with
+      | None, [], [] -> []
+      | scrut, _, _ -> [ Sexp.List (a "data" :: (match scrut with Some x -> [ x ] | None -> []) @ writes @ e.e_output) ]
     in
     let transition e =
       match c.n_input, e.e_input with

@@ -31,6 +31,7 @@ def violations(spec):
         seen[name] = ty
     out = set()
     if any(e.get('onvalue2') for e in spec['edges']): return {'two-onvalue'}
+    if any(e.get('output2') for e in spec['edges']): return {'two-output'}
     for name, _ in comps:
         if name in spec['states']: out.add('name-clash')
     ty_of = lambda c: seen.get(c)
@@ -73,6 +74,21 @@ def violations(spec):
         if lab is not None:
             if W is None: out.add('label-no-input')
             elif lab[0] == 'lit' and lab[1] > W: out.add('lit-width')
+        if e.get('output') is not None:                      # (output BYTE ...): declared bytes, never a write
+            if not e['output']: out.add('output-empty')
+            for b in e['output']:
+                if b[0] == 'lit':
+                    if not (is_dec(b[1]) and int(b[1]) <= 255): out.add('output-byte')
+                elif b[0] == 'old':
+                    t = ty_of(b[1])
+                    if t is None: out.add('undeclared')
+                    elif t != ('u', 8): out.add('output-old-type')
+                elif b[0] == 'symbol':
+                    if W is None: out.add('symbol-no-input')
+                    elif lab is None or lab[0] == 'end': out.add('symbol-no-label')
+                    elif W > 8: out.add('symbol-width')
+                    elif W != 1: out.add('output-symbol-width')
+                else: out.add('output-byte')
         ov = e['onvalue']
         if ov is not None and lab is not None: out.add('edge-two-scrut')
         if ov is not None:
@@ -118,6 +134,8 @@ FRAGMENTS = {
     'set-empty': 'takes at least one plain value', 'scrut-range': 'is outside the range of the component',
     'set-dup': 'repeats a value', 'range-range': ') is outside the range of component', 'range-order': 'lower bound above its upper bound',
     'range-enum': 'an enum has no order', 'scrut-form': 'the scrutinee is (on-value COMPONENT (set',
+    'output-empty': 'takes at least one byte', 'output-byte': 'an output byte is an integer from 0 to 255', 'output-old-type': '(output (old ',
+    'output-symbol-width': 'needs a symbol of exactly one byte', 'two-output': 'more than one (output',
     'mixed': 'with and without (on-value', 'two-comps': 'scrutinise two components', 'two-onvalue': 'more than one (on-value',
 }
 
@@ -125,7 +143,7 @@ def categories(stderr):
     """the laws a refusal message names; every line about the data forms must name one"""
     out, unknown = set(), []
     for line in stderr.splitlines():
-        if not any(k in line for k in ('data forms of', 'component', 'on-value', 'finite input', 'finite-input', 'symbol')): continue
+        if not any(k in line for k in ('data forms of', 'component', 'on-value', 'finite input', 'finite-input', 'symbol', '(output')): continue
         hit = [k for k, f in FRAGMENTS.items() if f in line]
         # 'is outside the range of the component' also occurs inside the longer next/range fragments, so keep the longest
         hit = [k for k in hit if not any(k != j and FRAGMENTS[k] in FRAGMENTS[j] for j in hit)]
