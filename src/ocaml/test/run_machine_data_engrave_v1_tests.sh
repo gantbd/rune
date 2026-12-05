@@ -225,6 +225,76 @@ else:
     if a != b or not a[1].endswith('00'): note(f'an edge that emits nothing in an object that emits: Invoke {a}, the image {b}')
     a, b = invoke(eobj, 1, o.pack(em, (7, 0)), 0, ''), image(eexe, 1, o.pack(em, (7, 0)), 0, '')
     if a != b or not a[1].endswith('0107'): note(f'an old read after a write: Invoke {a}, the image {b}')
+# stream (fsm/rune-engrave-data-stream-v1): the mode 3 of the image, a chunk of symbols per request. Its reply equals rune invoke --stream, and the
+# same stream cut into chunks of 1, 7 and the whole reaches one final state, instance and output.
+def stream_request(si, inst, syms, W, ended, mode3):
+    body = len(syms).to_bytes(2, 'big') + bytes([1 if ended else 0]) + bytes.fromhex(inst) + b''.join(x.to_bytes(W, 'big') for x in syms)
+    return (si.to_bytes(2, 'big') + b'\x03\x00' + body) if mode3 else (si.to_bytes(2, 'big') + body)
+def stream_image(exe, si, inst, syms, W, ended):
+    p = subprocess.run([exe], input=stream_request(si, inst, syms, W, ended, True), capture_output=True)
+    return p.returncode, p.stdout
+def stream_invoke(obj, si, inst, syms, W, ended):
+    p = subprocess.run([rune, 'invoke', obj, '--stream'], input=stream_request(si, inst, syms, W, ended, False), capture_output=True)
+    return p.returncode, bytes.fromhex(p.stdout.decode('utf-8', 'replace').split('\n')[0] or '')
+srng = random.Random(20261209)
+smachines = sstreams = sbytes = 0
+for case in range(80 if quiet == '0' else 40):
+    spec = g.lawful(srng, small=True)
+    if case % 2 == 0: spec = f.with_output(random.Random(case), spec)
+    if not spec.get('input'): continue
+    ir = scry(spec, 's')
+    if ir is None or o.refusal(spec) is not None: continue
+    obj = os.path.join(work, 's.rune.obj'); exe = os.path.join(work, 's.exe')
+    if weave(ir, obj).returncode != 0: continue
+    if engrave(obj, exe).returncode != 0 or not os.path.exists(exe): note(f'stream case {case}: a machine that reads input was not engraved'); continue
+    W = spec['input']; smachines += 1
+    ilen = (sum(o.bits(t) for _, t in spec['comps']) + 7) // 8
+    smax = spec.get('stream', 8)
+    for _ in range(4):
+        tp = tuple(srng.randrange(o.states_of(t)) for _, t in spec['comps'])
+        inst = '' if o.pack(spec, tp) == '-' else o.pack(spec, tp)
+        syms = [srng.randrange(256 ** W) for _ in range(srng.randrange(smax + 1))]
+        ended = srng.random() < 0.5
+        si = srng.randrange(len(spec['states']))
+        a, b = stream_invoke(obj, si, inst, syms, W, ended), stream_image(exe, si, inst, syms, W, ended)
+        sstreams += 1
+        if a != b: note(f'stream case {case}: Invoke {a[0]} {a[1].hex()}, the image {b[0]} {b[1].hex()}'); continue
+        sbytes += 1 if len(a[1]) > 9 + ilen else 0
+        for size in (1, 7):
+            cur, ci, used, out, cls = inst, si, 0, b'', None
+            pieces = [syms[k:k + size] for k in range(0, len(syms), size)] or [[]]
+            for k, piece in enumerate(pieces):
+                rc, r = stream_image(exe, ci, cur, piece, W, ended and k == len(pieces) - 1)
+                cls = r[0]; ci = int.from_bytes(r[1:3], 'big'); used += int.from_bytes(r[3:5], 'big'); cur = r[5:5 + ilen].hex()
+                n = int.from_bytes(r[5 + ilen:9 + ilen], 'big'); out += r[9 + ilen:9 + ilen + n]
+                if cls not in (0, 1): break
+            ra = a[1]; wn = int.from_bytes(ra[5 + ilen:9 + ilen], 'big')
+            if cls in (0, 1) and (ci != int.from_bytes(ra[1:3], 'big') or cur != ra[5:5 + ilen].hex() or out != ra[9 + ilen:9 + ilen + wn]):
+                note(f'stream case {case}: chunks of {size} reach another state, instance or output than the whole stream')
+log(f'  {smachines} machines, {sstreams} streams: the image reply equals Invoke and chunks of 1 and 7 equal the whole; {sbytes} streams emitted bytes')
+if smachines < (20 if quiet == '0' else 8): note(f'too few machines in the stream corpus: {smachines}')
+if sbytes < 15 and quiet == '0': note(f'too few streams with output bytes: {sbytes}')
+# named: the faults of a stream request are the malformed codec; an object that reads no input has no mode 3
+rd2 = dict(input=1, comps=[('a', ('u', 3)), ('sym', ('u', 8))], states=['s0', 's1'],
+           edges=[dict(frm='s0', to='s0', nexts=[('sym', ('symbol',))], onvalue=None, label=('any',)),
+                  dict(frm='s0', to='s1', nexts=[], onvalue=None, label=('end',))])
+ir = scry(rd2, 'rs'); obj = os.path.join(work, 'rs.rune.obj'); exe = os.path.join(work, 'rs.exe')
+if ir is None or weave(ir, obj).returncode != 0 or engrave(obj, exe).returncode != 0: note('the stream reading machine was not engraved')
+else:
+    inst = '0000'
+    good = stream_request(0, inst, [5, 9], 1, True, True)
+    for name, raw in (('a request shorter than its framing', good[:-1]), ('a request longer than its framing', good + b'\x00'),
+                      ('an end flag of two', good[:6] + b'\x02' + good[7:]), ('a fourth byte that is not zero', good[:3] + b'\x01' + good[4:]),
+                      ('a count above the stream bound with its symbols', stream_request(0, inst, [1] * 9, 1, False, True)),
+                      ('a request shorter than the stream header', b'\x00\x00\x03\x00\x00')):
+        p = subprocess.run([exe], input=raw, capture_output=True)
+        if p.stdout != b'\x02\x05' or p.returncode != 2: note(f'{name}: {p.stdout.hex()} exit {p.returncode}')
+    rc, r = stream_image(exe, 0, inst, [5, 9], 1, True)
+    if r[0] != 1 or rc != 1 or int.from_bytes(r[3:5], 'big') != 2: note(f'a stream of two symbols and the end: {rc} {r.hex()}')
+    rc, r = stream_image(exe, 0, inst, [5, 9], 1, False)
+    if r[0] != 0 or rc != 0 or int.from_bytes(r[3:5], 'big') != 2: note(f'a stream cut before the end waits: {rc} {r.hex()}')
+    rc, r = stream_image(exe, 7, inst, [], 1, False)
+    if r[0] != 3: note(f'a state outside the table is the class 3: {r.hex()}')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -262,5 +332,22 @@ mutant "the output bytes are not appended to the reply" 'w (A.add_reg_lsl ~rd:3 
 mutant "an output record is taken from the wrong index" 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:2 ~amount:0); times 4 ~rd:3 ~rn:3;' 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:8 ~amount:0); times 4 ~rd:3 ~rn:3;'
 mutant "an output copy reads the wrong component" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25' 'times 3 ~rd:15 ~rn:12; w (A.add_reg_lsl ~rd:15 ~rn:25'
 mutant "the descriptor of another edge is used" 'times 4 ~rd:6 ~rn:9; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);' 'times 4 ~rd:6 ~rn:20; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);'
+mutant "the end of the stream is never sent" 'ldslot ~rt:2 s_end; emit (A.Cbz (2, "s_wait"));' 'ldslot ~rt:2 s_end; emit (A.B "s_wait");'
+mutant "a consumed symbol is not counted by the image" 'ldslot ~rt:0 s_used; w (A.add_imm ~rd:0 ~rn:0 ~imm:1); stslot ~rt:0 s_used;' 'ldslot ~rt:0 s_used; w (A.add_imm ~rd:0 ~rn:0 ~imm:0); stslot ~rt:0 s_used;'
+mutant "the output of an attempt is not gathered" 'w (A.add_reg_lsl ~rd:5 ~rn:5 ~rm:4 ~amount:0); stslot ~rt:5 s_emitlen' 'stslot ~rt:5 s_emitlen'
+mutant "the next instance is not carried by the image" 'w (A.add_imm ~rd:23 ~rn:27 ~imm:5);
+    emit (A.B "s_iter");' 'w (A.add_imm ~rd:23 ~rn:28 ~imm:7);
+    emit (A.B "s_iter");'
+mutant "the stream count is not bounded" 'imm ~rd:9 chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));' 'imm ~rd:9 chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.eq, "malformed"));'
+mutant "a short stream request is accepted" 'w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.ne, "malformed"));' 'w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.hi, "malformed"));'
+mutant "the state is not replied by the stream" 'w (A.sturb ~rt:20 ~rn:27 ~imm:2);
+    ldslot' 'w (A.sturb ~rt:31 ~rn:27 ~imm:2);
+    ldslot'
+mutant "the destination is not taken" 'lbl "s_adv";
+    w (A.ldurb ~rt:1 ~rn:27 ~imm:3); w (A.ldurb ~rt:2 ~rn:27 ~imm:4); w (A.orr_lsl ~rd:20 ~rn:2 ~rm:1 ~amount:8);' 'lbl "s_adv";
+    w (A.ldurb ~rt:1 ~rn:27 ~imm:3); w (A.ldurb ~rt:2 ~rn:27 ~imm:4); w (A.orr_lsl ~rd:19 ~rn:2 ~rm:1 ~amount:8);'
+mutant "an unmatched symbol is a halt in the stream" 'emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 2;' 'emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 1;'
+mutant "a stream symbol is read little endian" 'w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8)' 'w (A.ldurb ~rt:5 ~rn:4 ~imm:(sw - 1 - k)); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8)'
+mutant "the output bytes of the stream are put one byte early" 'add_big ~rd:6 ~rn:27 (9 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);' 'add_big ~rd:6 ~rn:27 (8 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }

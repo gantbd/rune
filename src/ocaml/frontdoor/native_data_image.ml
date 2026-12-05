@@ -52,17 +52,29 @@ let max_components = 1_024
    that the first real machine exceeded. *)
 let max_image = 262_144
 
-type refusal = Atoms | Too_wide | Too_many_components
+type refusal = Atoms | Too_wide | Too_many_components | Stream_frame
 
 let refusal_text = function
   | Atoms -> "an atom has no native lowering with a valid receipt: MissingLoweringImplementation"
   | Too_wide -> "the product is wider than this image's frame"
   | Too_many_components -> "more components than this image's frame"
+  | Stream_frame -> "the output of one stream request would not fit this image's frame"
 
 let has_atoms (t : M.table) = Array.length t.M.atoms > 0
 
 (* an object that emits carries the output section (fsm/rune-engrave-data-emit-v1); one that does not has the table it had *)
 let emits (t : M.table) = Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges
+
+(* the stream mode (fsm/rune-engrave-data-stream-v1): mode 3, a chunk of symbols per request, only for an object that reads input of
+   at least one byte. The chunk of the image is the chunk bound of Invoke or the stream bound of the object, whichever is smaller;
+   one request is at most (chunk + 2) x steps_per_symbol attempts, each of at most emit_bound bytes. The frame holds that output;
+   it is refused above 1 MiB, the next binary over what the 8 MiB stack of a process leaves one frame. *)
+let streams (t : M.table) = match t.M.symbol_width with Some w -> w >= 1 | None -> false
+let stream_chunk (t : M.table) = min M.max_chunk t.M.stream_max
+let stream_emit_max (t : M.table) =
+  let c = M.certificate t in
+  (stream_chunk t + 2) * c.M.c_steps_per_symbol * c.M.c_emit_bound
+let max_stream_output = 1_048_576
 
 (* an atom is engravable when the object names the aarch64 lowering and the native module has a sequence for the entry *)
 let atom_engravable (a : Atom_catalogue.resolved) =
@@ -72,6 +84,7 @@ let eligible (t : M.table) =
   if Array.exists (fun a -> not (atom_engravable a)) t.M.atoms then Some Atoms
   else if M.width_bits t > max_width_bits then Some Too_wide
   else if Array.length t.M.comps > max_components then Some Too_many_components
+  else if streams t && stream_emit_max t > max_stream_output then Some Stream_frame
   else None
 
 (* ---- the table ---------------------------------------------------------------------------------------- *)
@@ -173,15 +186,21 @@ let round16 n = (n + 15) / 16 * 16
 let program_sites (t : M.table) =
   let ncomp = Array.length t.M.comps in
   let inst_bytes = M.bytes_of_bits (M.width_bits t) in
-  let cap = inst_bytes + 4 + 8 + 1 in                      (* the request, and one byte more to see an excess *)
+  let streaming = streams t in
+  let sw = match t.M.symbol_width with Some w -> w | None -> 0 in
+  let chunk = if streaming then stream_chunk t else 0 in
+  let cap = max (inst_bytes + 4 + 8 + 1) (if streaming then 7 + inst_bytes + (chunk * sw) + 1 else 0) in   (* the request, and one byte more to see an excess *)
   let req_size = round16 cap in
   let values_off = req_size in
   let next_off = values_off + round16 (8 * ncomp) in
   let reply_off = next_off + round16 (8 * ncomp) in
   let emitting = emits t in
-  let reply_size = round16 (5 + inst_bytes + if emitting then 1 + M.max_output else 0) in
+  let stream_out = if streaming then stream_emit_max t else 0 in
+  let reply_size = round16 (max (5 + inst_bytes + if emitting then 1 + M.max_output else 0) (if streaming then 9 + inst_bytes + stream_out else 0)) in
   let out_off = reply_off + reply_size in                  (* the output buffer: the count, then at most max_output bytes *)
-  let frame = round16 (out_off + (if emitting then round16 (1 + M.max_output) else 0) + 16) in
+  let slots_off = out_off + (if emitting then round16 (1 + M.max_output) else 0) in   (* the stream slots: count, used, end, sent, emitted, fuel, flag *)
+  let fuel0 = if streaming then ((chunk + 2) * (M.certificate t).M.c_steps_per_symbol) + 1 else 0 in
+  let frame = round16 (slots_off + (if streaming then 64 else 0) + 16) in
   let items = ref [] and pos = ref 0 and got = ref [] and table_site = ref (-1) in
   let emit i = items := i :: !items; (match i with A.Label _ -> () | _ -> incr pos) in
   let w x = emit (A.I x) in
@@ -214,6 +233,11 @@ let program_sites (t : M.table) =
   let ldtab ~rt ~off = w (A.ldur ~rt ~rn:24 ~imm:off) in
   let reply_byte ~off v = imm ~rd:0 v; w (A.sturb ~rt:0 ~rn:27 ~imm:off) in
   let finish ~len = imm ~rd:3 len; emit (A.B "send") in
+  let slot_addr k = add_big ~rd:14 ~rn:28 (slots_off + (8 * k)) in
+  let ldslot ~rt k = slot_addr k; w (A.ldur ~rt ~rn:14 ~imm:0) in           (* x14 is the scratch of a slot access *)
+  let stslot ~rt k = slot_addr k; w (A.stur ~rt ~rn:14 ~imm:0) in
+  let s_count = 0 and s_used = 1 and s_end = 2 and s_sent = 3 and s_emitlen = 4 and s_fuel = 5 and s_flag = 6 in
+  let in_stream target = if streaming then (ldslot ~rt:0 s_flag; emit (A.Cbnz (0, target))) in
   (* ---- main ---- *)
   w A.stp_fp_lr_push; w A.mov_fp_sp;
   let q = frame / 4080 and r = frame mod 4080 in
@@ -224,6 +248,7 @@ let program_sites (t : M.table) =
   (* the container patches the pair that addresses the table, and it does so in x7 *)
   w (A.adrp_placeholder ~rd:7); w (A.add_imm ~rd:7 ~rn:7 ~imm:0); w (A.mov ~rd:24 ~rm:7);
   add_big ~rd:25 ~rn:28 values_off; add_big ~rd:26 ~rn:28 next_off; add_big ~rd:27 ~rn:28 reply_off;
+  if streaming then (imm ~rd:0 0; stslot ~rt:0 s_flag);
   (* read the request until end of input or a full buffer *)
   imm ~rd:19 0;
   lbl "rd";
@@ -238,6 +263,7 @@ let program_sites (t : M.table) =
   w (A.cmp_imm ~rn:19 ~imm:4); emit (A.Bcond (A.lo, "malformed"));
   w (A.ldurb ~rt:3 ~rn:28 ~imm:0); w (A.ldurb ~rt:4 ~rn:28 ~imm:1); w (A.orr_lsl ~rd:20 ~rn:4 ~rm:3 ~amount:8);
   w (A.ldurb ~rt:21 ~rn:28 ~imm:2); w (A.ldurb ~rt:5 ~rn:28 ~imm:3);
+  if streaming then (w (A.cmp_imm ~rn:21 ~imm:3); emit (A.Bcond (A.eq, "s_entry")));
   ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hs, "malformed"));
   w (A.cmp_imm ~rn:21 ~imm:2); emit (A.Bcond (A.hi, "malformed"));
   w (A.cmp_imm ~rn:21 ~imm:1); emit (A.Bcond (A.eq, "has_symbol")); emit (A.Cbnz (5, "malformed"));
@@ -342,6 +368,7 @@ let program_sites (t : M.table) =
   w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "malformed"));
   w (A.cmp_imm ~rn:21 ~imm:2); emit (A.Bcond (A.ne, "malformed"));
   lbl "no_transition";
+  in_stream "s_nt";
   reply_byte ~off:0 1; reply_byte ~off:1 0; finish ~len:2;
   (* the selected edge x1, number x9: the next values read from the pre-step values *)
   lbl "selected";
@@ -470,6 +497,7 @@ let program_sites (t : M.table) =
   lbl "pnext"; w (A.add_imm ~rd:9 ~rn:9 ~imm:1); emit (A.B "ploop");
   lbl "packed";
   ldtab ~rt:3 ~off:40; add_big ~rd:3 ~rn:3 5;
+  in_stream "s_adv";
   if emitting then begin
     (* the count byte and the bytes follow the instance *)
     add_big ~rd:11 ~rn:28 out_off;
@@ -485,11 +513,97 @@ let program_sites (t : M.table) =
   end;
   emit (A.B "send");
   (* the fixed replies *)
-  lbl "malformed"; reply_byte ~off:0 2; reply_byte ~off:1 5; finish ~len:2;
+  lbl "malformed";
+  in_stream "s_mal";
+  reply_byte ~off:0 2; reply_byte ~off:1 5; finish ~len:2;
   lbl "surplus"; reply_byte ~off:0 2; reply_byte ~off:1 1; finish ~len:2;
   lbl "question";
   reply_byte ~off:0 2; reply_byte ~off:1 0; reply_byte ~off:2 6; reply_byte ~off:3 0; reply_byte ~off:4 0; reply_byte ~off:5 0;
   finish ~len:6;
+  if streaming then begin
+    (* the request: state, 3, 0, count u16, end flag, the instance, the symbols. Its length is the framing exactly. *)
+    lbl "s_entry";
+    emit (A.Cbnz (5, "malformed"));
+    w (A.cmp_imm ~rn:19 ~imm:7); emit (A.Bcond (A.lo, "malformed"));
+    w (A.ldurb ~rt:3 ~rn:28 ~imm:4); w (A.ldurb ~rt:4 ~rn:28 ~imm:5); w (A.orr_lsl ~rd:7 ~rn:4 ~rm:3 ~amount:8);   (* x7 count *)
+    w (A.ldurb ~rt:8 ~rn:28 ~imm:6); w (A.cmp_imm ~rn:8 ~imm:1); emit (A.Bcond (A.hi, "malformed"));              (* x8 end flag *)
+    imm ~rd:9 chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));
+    w (A.mov ~rd:10 ~rm:7);
+    for _ = 2 to sw do w (A.add_reg_lsl ~rd:10 ~rn:10 ~rm:7 ~amount:0) done;                                      (* x10 = count x symbol width *)
+    add_big ~rd:10 ~rn:10 (7 + inst_bytes);
+    w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.ne, "malformed"));
+    stslot ~rt:7 s_count; stslot ~rt:8 s_end;
+    imm ~rd:0 0; stslot ~rt:0 s_used; stslot ~rt:0 s_sent; stslot ~rt:0 s_emitlen;
+    imm ~rd:0 fuel0; stslot ~rt:0 s_fuel;
+    imm ~rd:0 1; stslot ~rt:0 s_flag;
+    imm ~rd:3 sw; w (A.sturb ~rt:3 ~rn:28 ~imm:3);          (* the symbol width, where the width check of a single attempt reads it *)
+    add_big ~rd:23 ~rn:28 7;
+    (* one iteration: the input of the state, then one attempt *)
+    lbl "s_iter";
+    ldslot ~rt:0 s_fuel; emit (A.Cbz (0, "s_mal")); w (A.sub_imm ~rd:0 ~rn:0 ~imm:1); stslot ~rt:0 s_fuel;
+    ldtab ~rt:6 ~off:8; w (A.cmp_reg ~rn:20 ~rm:6); emit (A.Bcond (A.hs, "s_mal"));
+    ldtab ~rt:11 ~off:56; w (A.add_reg_lsl ~rd:11 ~rn:24 ~rm:11 ~amount:0);
+    times 3 ~rd:12 ~rn:20; w (A.add_reg_lsl ~rd:11 ~rn:11 ~rm:12 ~amount:0);
+    w (A.ldrh_off ~rt:13 ~rn:11 ~imm:0);
+    w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "s_noinput"));
+    ldslot ~rt:2 s_used; ldslot ~rt:3 s_count; w (A.cmp_reg ~rn:2 ~rm:3); emit (A.Bcond (A.hs, "s_last"));
+    w (A.mov ~rd:4 ~rm:2);
+    for _ = 2 to sw do w (A.add_reg_lsl ~rd:4 ~rn:4 ~rm:2 ~amount:0) done;                                          (* x4 = used x symbol width *)
+    w (A.add_reg_lsl ~rd:4 ~rn:28 ~rm:4 ~amount:0); add_big ~rd:4 ~rn:4 (7 + inst_bytes);
+    imm ~rd:22 0;
+    for k = 0 to sw - 1 do w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8) done;
+    imm ~rd:21 1; emit (A.B "padding");
+    lbl "s_last";
+    ldslot ~rt:2 s_end; emit (A.Cbz (2, "s_wait")); ldslot ~rt:2 s_sent; emit (A.Cbnz (2, "s_wait"));
+    imm ~rd:21 2; imm ~rd:22 0; emit (A.B "padding");
+    lbl "s_noinput"; imm ~rd:21 0; imm ~rd:22 0; emit (A.B "padding");
+    lbl "s_wait"; imm ~rd:0 0; emit (A.B "s_fin");
+    lbl "s_nt"; imm ~rd:0 1; w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 2; emit (A.B "s_fin");
+    lbl "s_mal"; imm ~rd:0 3; emit (A.B "s_fin");
+    (* an attempt advanced: the destination, the symbol or end taken, the output gathered, the next instance in the reply *)
+    lbl "s_adv";
+    w (A.ldurb ~rt:1 ~rn:27 ~imm:3); w (A.ldurb ~rt:2 ~rn:27 ~imm:4); w (A.orr_lsl ~rd:20 ~rn:2 ~rm:1 ~amount:8);
+    w (A.cmp_imm ~rn:21 ~imm:1); emit (A.Bcond (A.ne, "s_a1"));
+    ldslot ~rt:0 s_used; w (A.add_imm ~rd:0 ~rn:0 ~imm:1); stslot ~rt:0 s_used;
+    lbl "s_a1";
+    w (A.cmp_imm ~rn:21 ~imm:2); emit (A.Bcond (A.ne, "s_a2"));
+    imm ~rd:0 1; stslot ~rt:0 s_sent;
+    lbl "s_a2";
+    if emitting then begin
+      add_big ~rd:11 ~rn:28 out_off; w (A.ldurb ~rt:4 ~rn:11 ~imm:0);                 (* x4 the count of this attempt *)
+      ldslot ~rt:5 s_emitlen;
+      add_big ~rd:6 ~rn:27 (9 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);
+      imm ~rd:8 0;
+      lbl "s_copy";
+      w (A.cmp_reg ~rn:8 ~rm:4); emit (A.Bcond (A.hs, "s_copied"));
+      w (A.add_reg_lsl ~rd:9 ~rn:11 ~rm:8 ~amount:0); w (A.ldurb ~rt:7 ~rn:9 ~imm:1);
+      w (A.add_reg_lsl ~rd:9 ~rn:6 ~rm:8 ~amount:0); w (A.sturb ~rt:7 ~rn:9 ~imm:0);
+      w (A.add_imm ~rd:8 ~rn:8 ~imm:1); emit (A.B "s_copy");
+      lbl "s_copied";
+      w (A.add_reg_lsl ~rd:5 ~rn:5 ~rm:4 ~amount:0); stslot ~rt:5 s_emitlen
+    end;
+    w (A.add_imm ~rd:23 ~rn:27 ~imm:5);
+    emit (A.B "s_iter");
+    (* the stream reply, class in x0: class, state, consumed, the last advanced instance, the emitted length u32, the bytes *)
+    lbl "s_fin";
+    w (A.mov ~rd:15 ~rm:0);
+    imm ~rd:2 0;
+    lbl "s_inst";
+    imm ~rd:3 inst_bytes; w (A.cmp_reg ~rn:2 ~rm:3); emit (A.Bcond (A.hs, "s_inst_done"));
+    w (A.add_reg_lsl ~rd:3 ~rn:23 ~rm:2 ~amount:0); w (A.ldurb ~rt:4 ~rn:3 ~imm:0);
+    w (A.add_reg_lsl ~rd:3 ~rn:27 ~rm:2 ~amount:0); w (A.sturb ~rt:4 ~rn:3 ~imm:5);
+    w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "s_inst");
+    lbl "s_inst_done";
+    w (A.sturb ~rt:15 ~rn:27 ~imm:0);
+    w (A.lsr_w ~rd:3 ~rn:20 ~amount:8); w (A.sturb ~rt:3 ~rn:27 ~imm:1); w (A.sturb ~rt:20 ~rn:27 ~imm:2);
+    ldslot ~rt:5 s_used; w (A.lsr_w ~rd:3 ~rn:5 ~amount:8); w (A.sturb ~rt:3 ~rn:27 ~imm:3); w (A.sturb ~rt:5 ~rn:27 ~imm:4);
+    ldslot ~rt:6 s_emitlen; add_big ~rd:7 ~rn:27 (5 + inst_bytes);
+    w (A.lsr_w ~rd:3 ~rn:6 ~amount:24); w (A.sturb ~rt:3 ~rn:7 ~imm:0);
+    w (A.lsr_w ~rd:3 ~rn:6 ~amount:16); w (A.sturb ~rt:3 ~rn:7 ~imm:1);
+    w (A.lsr_w ~rd:3 ~rn:6 ~amount:8); w (A.sturb ~rt:3 ~rn:7 ~imm:2); w (A.sturb ~rt:6 ~rn:7 ~imm:3);
+    imm ~rd:3 (9 + inst_bytes); w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:6 ~amount:0);
+    emit (A.B "send")
+  end;
   (* write the reply (x3 bytes at x27), then exit with its class *)
   lbl "send";
   w (A.mov ~rd:13 ~rm:27); w (A.mov ~rd:14 ~rm:3);

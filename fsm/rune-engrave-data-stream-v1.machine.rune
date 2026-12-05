@@ -1,0 +1,292 @@
+(machine RuneEngraveDataStreamV1
+  (rosetta
+    (intent "let the machine-data image consume a chunk of symbols per request: the request carries the instance, a count of symbols and the end flag on standard input, the image walks the machine by the single step law and returns the stopping class, the next instance and the emitted bytes, so an engraved reader runs a source in a few requests instead of a process per attempt")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the image reply to a stream request equals rune invoke --stream; a stream cut anywhere reaches the same state, instance and output; the walk is bounded by a fuel derived from the certificate; an object that reads no input has the image it had; an object whose stream frame exceeds the derived bound is refused BoundExceeded")
+    (who "the machine-data Engrave cell, Level 3")
+    (what "the body that frames the request, drives the machine in the image, gathers the output, frames the reply and settles against Invoke")
+    (when "after the emitting image and the Invoke stream, before the reader")
+    (where "the Engrave boundary, beside RuneEngraveDataEmitV1 and RuneDataStreamV1")
+    (why "the reader and Scribe in Rune are engraved images that consume sources of tens of kilobytes. One process per attempt cannot do it, and the stream of Invoke is not an engraved image. The walk is the single step law repeated, with every bound certified before the run, so halting stays calculable")
+    (how "frame the request; walk the machine; gather the output; frame the reply; compare with Invoke; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It adds the mode 3 only to the image of an object that reads input and leaves the modes 0, 1 and 2, rune-engrave-machine-data-v1, rune-engrave-atoms-v1 and rune-engrave-data-emit-v1 as they are")
+    (examples "a request of 7 symbols of a source returns the class 0, the state, 7, the next instance and the bytes emitted by the attempts; the same stream in chunks of 1, 4 and 7 gives the same final instance and bytes; a symbol that matches no edge returns the class 2 with the symbols consumed before it"))
+  (initial stream-object-held)
+
+  (state stream-object-held
+    (rosetta
+      (intent "hold one verified machine-data object that reads input, engraved to an image whose frame is sized from its certificate")
+      (values exact-input)
+      (outcomes "hold one verified machine-data object that reads input, engraved to an image whose frame is sized from its certificate")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold one verified machine-data object that reads input, engraved to an image whose frame is sized from its certificate")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stream-object-held")))
+
+  (state request-framed
+    (rosetta
+      (intent "hold the stream request on standard input: the state, the mode 3, the count, the end flag, the instance at exactly the certificate width and the symbols, the whole length equal to the framing and the count within the chunk bound and stream_max")
+      (values exact-input)
+      (outcomes "hold the stream request on standard input: the state, the mode 3, the count, the end flag, the instance at exactly the certificate width and the symbols, the whole length equal to the framing and the count within the chunk bound and stream_max")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the stream request on standard input: the state, the mode 3, the count, the end flag, the instance at exactly the certificate width and the symbols, the whole length equal to the framing and the count within the chunk bound and stream_max")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "request-framed")))
+
+  (state chain-driven
+    (rosetta
+      (intent "hold the walk of the image: while the machine can advance, one attempt of the single step law per iteration, a state that reads taking the next symbol or the end and any other state its compute edge, resting only where the machine waits for input the request no longer holds")
+      (values exact-input)
+      (outcomes "hold the walk of the image: while the machine can advance, one attempt of the single step law per iteration, a state that reads taking the next symbol or the end and any other state its compute edge, resting only where the machine waits for input the request no longer holds")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the walk of the image: while the machine can advance, one attempt of the single step law per iteration, a state that reads taking the next symbol or the end and any other state its compute edge, resting only where the machine waits for input the request no longer holds")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "chain-driven")))
+
+  (state output-gathered
+    (rosetta
+      (intent "hold the bytes emitted by the attempts in step order, appended in the reply buffer after the instance, within the frame sized from the certificate")
+      (values exact-input)
+      (outcomes "hold the bytes emitted by the attempts in step order, appended in the reply buffer after the instance, within the frame sized from the certificate")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the bytes emitted by the attempts in step order, appended in the reply buffer after the instance, within the frame sized from the certificate")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "output-gathered")))
+
+  (state reply-framed
+    (rosetta
+      (intent "hold the stream reply: the stopping class, the state, the symbols consumed, the next instance, the emitted length as u32 and the emitted bytes, equal to the reply of rune invoke --stream")
+      (values exact-input)
+      (outcomes "hold the stream reply: the stopping class, the state, the symbols consumed, the next instance, the emitted length as u32 and the emitted bytes, equal to the reply of rune invoke --stream")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the stream reply: the stopping class, the state, the symbols consumed, the next instance, the emitted length as u32 and the emitted bytes, equal to the reply of rune invoke --stream")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "reply-framed")))
+
+  (state stream-settled
+    (rosetta
+      (intent "settle the engraved stream equal to Invoke and to the independent walk in chunks of one symbol, seven and the bound, and an object that reads no input unchanged")
+      (values exact-input)
+      (outcomes "settle the engraved stream equal to Invoke and to the independent walk in chunks of one symbol, seven and the bound, and an object that reads no input unchanged")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "settle the engraved stream equal to Invoke and to the independent walk in chunks of one symbol, seven and the bound, and an object that reads no input unchanged")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stream-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from stream-object-held)
+    (to request-framed)
+
+    (rosetta
+      (intent "frame the request")
+      (values exact-identity fail-closed)
+      (outcomes "frame the request")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "frame the request")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "stream-object-held to request-framed"))
+    (precondition "the stream mode exists only in the image of an object that reads input; the image of an object that reads none is the image it was; the mode byte 3 is added to the modes 0, 1 and 2 and leaves them as they were; a request whose length is not the framing, whose end flag is not 0 or 1, whose count is above the chunk bound or stream_max, or whose fourth byte is not 0 is the malformed codec 02 05, as in the single attempt image"))
+
+  (edge
+    (from request-framed)
+    (to chain-driven)
+
+    (rosetta
+      (intent "walk the machine")
+      (values exact-identity fail-closed)
+      (outcomes "walk the machine")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "walk the machine")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "request-framed to chain-driven"))
+    (precondition "each iteration chooses its input from the state alone (the symbol while symbols remain, then the end once if the flag is set, nothing for a state that does not read), runs the one attempt the single step law defines, and continues from the destination and the next instance; the instance is checked canonical at every attempt as in the single attempt image; the walk is bounded by the fuel of (count + 2) times steps_per_symbol attempts, which a valid object never reaches and which stops in the class malformed; the walk equals running its symbols one attempt at a time, so a stream cut anywhere reaches the same state, instance and output"))
+
+  (edge
+    (from chain-driven)
+    (to output-gathered)
+
+    (rosetta
+      (intent "gather the output")
+      (values exact-identity fail-closed)
+      (outcomes "gather the output")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "gather the output")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "chain-driven to output-gathered"))
+    (precondition "the bytes of an attempt are evaluated from its pre-step values as in rune-engrave-data-emit-v1 and appended after the bytes of the earlier attempts; the total is at most the fuel times the emit bound, and the image of an object whose total above 1 MiB (the next binary over what an 8 MiB stack leaves for one frame) is refused BoundExceeded stream-exceeds-the-image-frame with zero output bytes"))
+
+  (edge
+    (from output-gathered)
+    (to reply-framed)
+
+    (rosetta
+      (intent "frame the reply")
+      (values exact-identity fail-closed)
+      (outcomes "frame the reply")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "frame the reply")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "output-gathered to reply-framed"))
+    (precondition "the class is 0 waiting for a symbol the request no longer holds, 1 halted, 2 a symbol or the end that matched no edge, 3 malformed; the state is the state the walk stopped in, the symbols consumed exclude the one in flight, the instance is the last advanced one and never a partial step; the exit status is the class"))
+
+  (edge
+    (from reply-framed)
+    (to stream-settled)
+
+    (rosetta
+      (intent "settle against Invoke")
+      (values exact-identity fail-closed)
+      (outcomes "settle against Invoke")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "settle against Invoke")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "reply-framed to stream-settled"))
+    (precondition "on generated machines that read input and emit, the image reply to a stream equals the bytes of rune invoke --stream and the independent walk, in chunks of 1, 7 and the bound, with the final instance and output equal; an end flag, a count of zero, a halting machine and an unmatched symbol are each in the corpus; a mutant that drops the end, miscounts the consumed symbols, drops an attempt output, carries a stale instance or skips the chunk bound is caught"))
+
+  (edge
+    (from stream-object-held)
+    (to held)
+
+    (rosetta
+      (intent "hold an object whose stream frame is too large")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an object whose stream frame is too large")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the output total above the image frame bound for the chunk the object allows"))
+
+  (edge
+    (from request-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold a malformed stream request")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a malformed stream request")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a length that is not the framing, an end flag other than 0 or 1, a count above the chunk bound or stream_max, or a fourth byte other than 0"))
+
+  (edge
+    (from chain-driven)
+    (to held)
+
+    (rosetta
+      (intent "hold a walk that does not stop")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a walk that does not stop")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the fuel is exhausted, a state is outside the table or an instance is not canonical, the class is malformed"))
+
+  (edge
+    (from output-gathered)
+    (to held)
+
+    (rosetta
+      (intent "hold an output beyond the frame")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an output beyond the frame")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the bytes gathered would exceed the frame, which the certified bound makes unreachable"))
+
+  (edge
+    (from reply-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold a reply that differs from Invoke")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a reply that differs from Invoke")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the class, the state, the consumed count, the instance or the bytes differ from rune invoke --stream")))
