@@ -1,0 +1,292 @@
+(machine RuneEngraveDataEmitV1
+  (rosetta
+    (intent "let the machine-data Engrave cell take an object that emits: the image evaluates the declared output bytes of the selected edge from the pre-step values and returns them after the next instance, so an engraved emitting object answers exactly what Invoke answers")
+    (values exact-identity fail-closed honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an object that emits is engraved to an image whose reply equals Invoke on every attempt; the bytes are output only, evaluated from the pre-step values and never read back; an object that does not emit has the image it had, byte for byte; an image above the derived bound is refused BoundExceeded")
+    (who "the machine-data Engrave cell, Level 3")
+    (what "the body that lays out the outputs, evaluates them in the image, extends the reply and settles the image against Invoke")
+    (when "after the emit slice of Invoke and before the stream reader of the image")
+    (where "the Engrave boundary, beside RuneEngraveMachineDataV1, RuneEngraveAtomsV1 and RuneDataEmitV1")
+    (why "RuneDataEmitV1 held Engrave: an emitting object is served by Invoke and refused emit-has-no-native-image, so no engraved Rune can write a byte. A reader and a Scribe in Rune are engraved images, so the image must return what the machine declares. One attempt per request is the smallest slice and equals Invoke exactly; the chunked stream of the image is the next one")
+    (how "lay out the outputs; evaluate the bytes; extend the reply; bound the frame; compare with Invoke; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It changes the image only for objects that emit and leaves rune-engrave-machine-data-v1 and rune-engrave-atoms-v1 frozen. The stream mode of the image (a chunk per request, the compute chain run inside the image) is not in this version")
+    (examples "an object whose edge emits 10 and the old value of a u8 component engraves to an image whose reply to one attempt ends with the count 2 and those two bytes, equal to rune invoke; an edge that emits nothing in an emitting object ends with the count 0; the unrolled SHA-256 object, which does not emit, engraves to the same bytes as before"))
+  (initial emitting-object-held)
+
+  (state emitting-object-held
+    (rosetta
+      (intent "hold one verified machine-data object whose emit bound is above zero, woven for the lowering the image uses, the object that Engrave refused with emit-has-no-native-image")
+      (values exact-input)
+      (outcomes "hold one verified machine-data object whose emit bound is above zero, woven for the lowering the image uses, the object that Engrave refused with emit-has-no-native-image")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold one verified machine-data object whose emit bound is above zero, woven for the lowering the image uses, the object that Engrave refused with emit-has-no-native-image")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "emitting-object-held")))
+
+  (state outputs-laid-out
+    (rosetta
+      (intent "hold the output section of the table: one descriptor per edge (the count and the index of its first record) and one record per emitted byte (the kind, the component and the literal), after the other sections, so an object that does not emit has the table it had")
+      (values exact-input)
+      (outcomes "hold the output section of the table: one descriptor per edge (the count and the index of its first record) and one record per emitted byte (the kind, the component and the literal), after the other sections, so an object that does not emit has the table it had")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the output section of the table: one descriptor per edge (the count and the index of its first record) and one record per emitted byte (the kind, the component and the literal), after the other sections, so an object that does not emit has the table it had")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "outputs-laid-out")))
+
+  (state bytes-evaluated
+    (rosetta
+      (intent "hold the emitted bytes of the selected edge, evaluated into a frame buffer from the pre-step values and the symbol, in clause order, before any reply byte is written")
+      (values exact-input)
+      (outcomes "hold the emitted bytes of the selected edge, evaluated into a frame buffer from the pre-step values and the symbol, in clause order, before any reply byte is written")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the emitted bytes of the selected edge, evaluated into a frame buffer from the pre-step values and the symbol, in clause order, before any reply byte is written")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bytes-evaluated")))
+
+  (state reply-extended
+    (rosetta
+      (intent "hold the reply of an advance as the reply of an object that does not emit, then the count byte and the bytes, appended after the packed next instance, equal to the reply of Invoke")
+      (values exact-input)
+      (outcomes "hold the reply of an advance as the reply of an object that does not emit, then the count byte and the bytes, appended after the packed next instance, equal to the reply of Invoke")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the reply of an advance as the reply of an object that does not emit, then the count byte and the bytes, appended after the packed next instance, equal to the reply of Invoke")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "reply-extended")))
+
+  (state image-bounded
+    (rosetta
+      (intent "hold the frame and the image as sized from the certificate: the reply buffer holds the instance, the count and at most the emit bound of bytes, and the image stays within the derived image bound")
+      (values exact-input)
+      (outcomes "hold the frame and the image as sized from the certificate: the reply buffer holds the instance, the count and at most the emit bound of bytes, and the image stays within the derived image bound")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold the frame and the image as sized from the certificate: the reply buffer holds the instance, the count and at most the emit bound of bytes, and the image stays within the derived image bound")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "image-bounded")))
+
+  (state image-settled
+    (rosetta
+      (intent "settle the engraved image of an emitting object equal to Invoke on every attempt of the corpus, and an object that does not emit byte for byte as before")
+      (values exact-input)
+      (outcomes "settle the engraved image of an emitting object equal to Invoke on every attempt of the corpus, and an object that does not emit byte for byte as before")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "settle the engraved image of an emitting object equal to Invoke on every attempt of the corpus, and an object that does not emit byte for byte as before")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "image-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from emitting-object-held)
+    (to outputs-laid-out)
+
+    (rosetta
+      (intent "lay out the outputs")
+      (values exact-identity fail-closed)
+      (outcomes "lay out the outputs")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "lay out the outputs")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "emitting-object-held to outputs-laid-out"))
+    (precondition "the output section follows the writes and the operands; its offset is a header word that exists only when the object emits, so the header of an object that does not emit and its whole image keep their bytes; a descriptor is 16 bytes (count, index of the first record) per edge, a record is 16 bytes (a kind 0 literal, 1 copy of a u8 component, 2 the symbol; the component; the literal), and no record index or component is outside the table"))
+
+  (edge
+    (from outputs-laid-out)
+    (to bytes-evaluated)
+
+    (rosetta
+      (intent "evaluate the bytes")
+      (values exact-identity fail-closed)
+      (outcomes "evaluate the bytes")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "evaluate the bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "outputs-laid-out to bytes-evaluated"))
+    (precondition "the image takes the descriptor of the selected edge and writes each byte into a frame buffer from the pre-step values at the current values, never from the next values, and from the symbol; the buffer is written before the reply and never read back by any edge, so the output adds no computational power; the count is the edge count and is at most the emit bound of the certificate"))
+
+  (edge
+    (from bytes-evaluated)
+    (to reply-extended)
+
+    (rosetta
+      (intent "extend the reply")
+      (values exact-identity fail-closed)
+      (outcomes "extend the reply")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "extend the reply")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bytes-evaluated to reply-extended"))
+    (precondition "for an object that emits every advance carries the count byte, zero for an edge that emits nothing, then the bytes; the refusal and question replies are unchanged; the reply equals Machine_data.attempt byte for byte"))
+
+  (edge
+    (from reply-extended)
+    (to image-bounded)
+
+    (rosetta
+      (intent "bound the frame and the image")
+      (values exact-identity fail-closed)
+      (outcomes "bound the frame and the image")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "bound the frame and the image")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "reply-extended to image-bounded"))
+    (precondition "the reply buffer is the five bytes, the instance, one count byte and the emit bound of bytes; the frame is sized from the certificate and never from the request; the image is within the derived image bound or Engrave refuses BoundExceeded with zero output"))
+
+  (edge
+    (from image-bounded)
+    (to image-settled)
+
+    (rosetta
+      (intent "settle against Invoke")
+      (values exact-identity fail-closed)
+      (outcomes "settle against Invoke")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "settle against Invoke")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "image-bounded to image-settled"))
+    (precondition "on generated emitting machines, every attempt of the independent denotation equals the image reply and the exit status; an edge that emits the maximum number of bytes, an edge that emits none, a symbol read as a byte and an old read of a u8 are each in the corpus; an object that does not emit is engraved to the byte it was before (the golden digest); a mutant that evaluates from the next values, drops a byte, miscounts or reads a wrong record is caught"))
+
+  (edge
+    (from emitting-object-held)
+    (to held)
+
+    (rosetta
+      (intent "hold an object the image cannot carry")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an object the image cannot carry")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the output section would put a record or a component outside the table, or the object emits and was woven for a lowering the image does not use"))
+
+  (edge
+    (from outputs-laid-out)
+    (to held)
+
+    (rosetta
+      (intent "hold a layout that is not the table")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a layout that is not the table")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a descriptor names a record outside the section, or the offset word is present for an object that does not emit"))
+
+  (edge
+    (from bytes-evaluated)
+    (to held)
+
+    (rosetta
+      (intent "hold a byte that reads the step it belongs to")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a byte that reads the step it belongs to")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an emitted byte reads a next value, or the count exceeds the emit bound"))
+
+  (edge
+    (from reply-extended)
+    (to held)
+
+    (rosetta
+      (intent "hold a reply that differs from Invoke")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold a reply that differs from Invoke")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the count byte differs from the bytes that follow, an object that does not emit has a count byte, or any other reply class changes"))
+
+  (edge
+    (from image-bounded)
+    (to held)
+
+    (rosetta
+      (intent "hold an image above its bound or one that disagrees with Invoke")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Engrave cell, Level 3")
+      (what "hold an image above its bound or one that disagrees with Invoke")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the frame cannot hold the reply and the bytes, the image exceeds the derived image bound, or any attempt of the corpus differs from Invoke in the reply bytes or the exit status")))

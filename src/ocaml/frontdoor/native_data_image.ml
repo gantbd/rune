@@ -27,6 +27,12 @@
      operand 24 bytes: u16 kind (0 literal, 1 copy, 2 the symbol, 3 a view), four u16 component indexes (a copy uses the first,
        a view reads the four, first most significant), 6 unused, u64 literal; the section follows the writes, and its offset is
        the u64 at byte 88 of the header (0 without atoms)
+   Output (fsm/rune-engrave-data-emit-v1): an object that emits has a header of 104 bytes, the u64 at byte 96 being the offset of
+     the output section, which follows the writes (the operands follow it). The section is one 16 byte descriptor per edge (u64
+     count, u64 index of the first record) and one 16 byte record per emitted byte (u16 kind: 0 literal, 1 copy of a u8
+     component, 2 the symbol; u16 component; 4 unused; u64 literal). The image evaluates the bytes of the selected edge from the
+     pre-step values into a frame buffer, and an advance reply is then the reply of an object that does not emit, a count byte and
+     the bytes, as Machine_data.attempt returns it. An object that does not emit has the 96 byte header and the image it had.
    Register use (callee saved, none changes across a host call): x19 request length, x20 state, x21 mode, x22 symbol value,
    x23 instance in the request, x24 table, x25 current values, x26 next values, x27 reply buffer, x28 frame. *)
 module A = Aarch64
@@ -46,15 +52,17 @@ let max_components = 1_024
    that the first real machine exceeded. *)
 let max_image = 262_144
 
-type refusal = Atoms | Too_wide | Too_many_components | Output
+type refusal = Atoms | Too_wide | Too_many_components
 
 let refusal_text = function
   | Atoms -> "an atom has no native lowering with a valid receipt: MissingLoweringImplementation"
   | Too_wide -> "the product is wider than this image's frame"
   | Too_many_components -> "more components than this image's frame"
-  | Output -> "the object declares output bytes and this image has no output channel until the stream interface of rune-data-emit-v1 gives it one"
 
 let has_atoms (t : M.table) = Array.length t.M.atoms > 0
+
+(* an object that emits carries the output section (fsm/rune-engrave-data-emit-v1); one that does not has the table it had *)
+let emits (t : M.table) = Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges
 
 (* an atom is engravable when the object names the aarch64 lowering and the native module has a sequence for the entry *)
 let atom_engravable (a : Atom_catalogue.resolved) =
@@ -64,7 +72,6 @@ let eligible (t : M.table) =
   if Array.exists (fun a -> not (atom_engravable a)) t.M.atoms then Some Atoms
   else if M.width_bits t > max_width_bits then Some Too_wide
   else if Array.length t.M.comps > max_components then Some Too_many_components
-  else if Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges then Some Output
   else None
 
 (* ---- the table ---------------------------------------------------------------------------------------- *)
@@ -78,20 +85,25 @@ let table_bytes (t : M.table) =
   let offsets, widths, total = M.layout t in
   let ivs = Array.to_list t.M.edges |> List.concat_map (fun e -> e.M.intervals) in
   let nwrites = Array.fold_left (fun n e -> n + List.length e.M.writes) 0 t.M.edges in
-  let comps_off = 96 in
+  let hdr = if emits t then 104 else 96 in
+  let comps_off = hdr in
   let states_off = comps_off + (32 * ncomp) in
   let edges_off = states_off + (8 * nstate) in
   let ivs_off = edges_off + (32 * nedge) in
   let writes_off = ivs_off + (16 * List.length ivs) in
   let writes_end = writes_off + (16 * nwrites) in
   let operands = Buffer.create 64 in
-  let operands_off = if has_atoms t then writes_end else 0 in
+  let nout = Array.fold_left (fun n (e : M.edge) -> n + List.length e.M.output) 0 t.M.edges in
+  let outputs_off = if emits t then writes_end else 0 in
+  let outputs_len = if emits t then (16 * nedge) + (16 * nout) else 0 in
+  let operands_off = if has_atoms t then writes_end + outputs_len else 0 in
   u64 (Int64.of_int ncomp); u64 (Int64.of_int nstate); u64 (Int64.of_int nedge);
   u64 (match t.M.symbol_width with Some w -> Int64.of_int w | None -> -1L);
   u64 (Int64.of_int total); u64 (Int64.of_int (M.bytes_of_bits total));
   List.iter (fun o -> u64 (Int64.of_int o)) [ comps_off; states_off; edges_off; ivs_off; writes_off ];
   pad (88 - Buffer.length b);
   u64 (Int64.of_int operands_off);
+  if emits t then u64 (Int64.of_int outputs_off);
   Array.iteri
     (fun i c ->
       u64 (Int64.of_int offsets.(i)); u64 (Int64.of_int widths.(i)); u64 (M.max_value c.M.cty); pad 8)
@@ -137,6 +149,20 @@ let table_bytes (t : M.table) =
                  ops))
         e.M.writes)
     t.M.edges;
+  if emits t then begin
+    (* one descriptor per edge (count, index of the first record), then one record per byte (kind, component, literal) *)
+    let first = ref 0 in
+    Array.iter (fun (e : M.edge) -> u64 (Int64.of_int (List.length e.M.output)); u64 (Int64.of_int !first); first := !first + List.length e.M.output) t.M.edges;
+    Array.iter
+      (fun (e : M.edge) ->
+        List.iter
+          (function
+            | M.Out_lit v -> u16 0; u16 0; pad 4; u64 (Int64.of_int v)
+            | M.Out_copy c -> u16 1; u16 c; pad 4; u64 0L
+            | M.Out_symbol -> u16 2; u16 0; pad 4; u64 0L)
+          e.M.output)
+      t.M.edges
+  end;
   Buffer.add_buffer b operands;
   Buffer.contents b
 
@@ -152,7 +178,10 @@ let program_sites (t : M.table) =
   let values_off = req_size in
   let next_off = values_off + round16 (8 * ncomp) in
   let reply_off = next_off + round16 (8 * ncomp) in
-  let frame = round16 (reply_off + round16 (5 + inst_bytes) + 16) in
+  let emitting = emits t in
+  let reply_size = round16 (5 + inst_bytes + if emitting then 1 + M.max_output else 0) in
+  let out_off = reply_off + reply_size in                  (* the output buffer: the count, then at most max_output bytes *)
+  let frame = round16 (out_off + (if emitting then round16 (1 + M.max_output) else 0) + 16) in
   let items = ref [] and pos = ref 0 and got = ref [] and table_site = ref (-1) in
   let emit i = items := i :: !items; (match i with A.Label _ -> () | _ -> incr pos) in
   let w x = emit (A.I x) in
@@ -378,6 +407,31 @@ let program_sites (t : M.table) =
     w (A.mov ~rd:13 ~rm:3); w (A.mov ~rd:3 ~rm:16); w (A.mov ~rd:1 ~rm:17); emit (A.B "w_value")
   end;
   lbl "written";
+  if emitting then begin
+    (* the output bytes of the selected edge x9, from the pre-step values at x25 and the symbol, into the buffer at out_off; the
+       edge x1 and its number x9 are kept for the reply *)
+    ldtab ~rt:5 ~off:96; w (A.add_reg_lsl ~rd:5 ~rn:24 ~rm:5 ~amount:0);                 (* x5 descriptors *)
+    times 4 ~rd:6 ~rn:9; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);                  (* x6 the descriptor of this edge *)
+    w (A.ldur ~rt:7 ~rn:6 ~imm:0); w (A.ldur ~rt:8 ~rn:6 ~imm:8);                        (* x7 count, x8 first record *)
+    ldtab ~rt:10 ~off:16; times 4 ~rd:10 ~rn:10; w (A.add_reg_lsl ~rd:10 ~rn:5 ~rm:10 ~amount:0);   (* x10 records *)
+    add_big ~rd:11 ~rn:28 out_off;
+    w (A.sturb ~rt:7 ~rn:11 ~imm:0);
+    imm ~rd:2 0;
+    lbl "out_loop";
+    w (A.cmp_reg ~rn:2 ~rm:7); emit (A.Bcond (A.hs, "out_done"));
+    w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:2 ~amount:0); times 4 ~rd:3 ~rn:3; w (A.add_reg_lsl ~rd:3 ~rn:10 ~rm:3 ~amount:0);
+    w (A.ldrh_off ~rt:12 ~rn:3 ~imm:0); w (A.ldrh_off ~rt:13 ~rn:3 ~imm:2); w (A.ldur ~rt:14 ~rn:3 ~imm:8);
+    w (A.cmp_imm ~rn:12 ~imm:0); emit (A.Bcond (A.eq, "out_val"));
+    w (A.cmp_imm ~rn:12 ~imm:1); emit (A.Bcond (A.ne, "out_sym"));
+    times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");
+    lbl "out_sym";
+    w (A.cmp_imm ~rn:21 ~imm:1); emit (A.Bcond (A.ne, "malformed"));                    (* the symbol is output only on an edge that has one: Scry refuses the rest, so this guards a forged object and has no mutant *)
+    w (A.mov ~rd:14 ~rm:22);
+    lbl "out_val";
+    w (A.add_reg_lsl ~rd:15 ~rn:11 ~rm:2 ~amount:0); w (A.sturb ~rt:14 ~rn:15 ~imm:1);
+    w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "out_loop");
+    lbl "out_done"
+  end;
   (* the reply: 00, the edge number, the destination, then the packed next values *)
   ldtab ~rt:8 ~off:40; add_big ~rd:8 ~rn:8 5; imm ~rd:2 0;
   lbl "zero_loop";
@@ -415,7 +469,21 @@ let program_sites (t : M.table) =
   lbl "pstep"; w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "pbit");
   lbl "pnext"; w (A.add_imm ~rd:9 ~rn:9 ~imm:1); emit (A.B "ploop");
   lbl "packed";
-  ldtab ~rt:3 ~off:40; add_big ~rd:3 ~rn:3 5; emit (A.B "send");
+  ldtab ~rt:3 ~off:40; add_big ~rd:3 ~rn:3 5;
+  if emitting then begin
+    (* the count byte and the bytes follow the instance *)
+    add_big ~rd:11 ~rn:28 out_off;
+    w (A.ldurb ~rt:4 ~rn:11 ~imm:0); w (A.add_imm ~rd:4 ~rn:4 ~imm:1);
+    imm ~rd:2 0;
+    lbl "app_loop";
+    w (A.cmp_reg ~rn:2 ~rm:4); emit (A.Bcond (A.hs, "app_done"));
+    w (A.add_reg_lsl ~rd:5 ~rn:11 ~rm:2 ~amount:0); w (A.ldurb ~rt:6 ~rn:5 ~imm:0);
+    w (A.add_reg_lsl ~rd:5 ~rn:27 ~rm:3 ~amount:0); w (A.add_reg_lsl ~rd:5 ~rn:5 ~rm:2 ~amount:0); w (A.sturb ~rt:6 ~rn:5 ~imm:0);
+    w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "app_loop");
+    lbl "app_done";
+    w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0)
+  end;
+  emit (A.B "send");
   (* the fixed replies *)
   lbl "malformed"; reply_byte ~off:0 2; reply_byte ~off:1 5; finish ~len:2;
   lbl "surplus"; reply_byte ~off:0 2; reply_byte ~off:1 1; finish ~len:2;

@@ -181,15 +181,50 @@ if bir is not None and weave_a(bir, bobj, 'aarch64').returncode == 0:
     holed = os.path.join(work, 'holed.ir'); open(holed, 'w').write(text[:cut] + text[end:])
     p = engrave_a(bobj, bexe, rec=holed)
     if p.returncode == 0 or os.path.exists(bexe): note('an object was engraved against receipts without its aarch64 receipt')
-# output (fsm/rune-data-emit-v1): an object that declares output bytes is served by Invoke and refused by Engrave until an image has an output channel
-em = dict(input=None, comps=[('ob', ('u', 8)), ('c', ('u', 1))], states=['s0', 's1'],
-          edges=[dict(frm='s0', to='s1', nexts=[('c', ('lit', '1'))], onvalue=None, label=None, output=[('lit', '10'), ('old', 'ob')])])
+# output (fsm/rune-engrave-data-emit-v1): an object that declares output bytes is engraved, and its image answers what Invoke answers,
+# the count byte and the emitted bytes included. Generated machines carry output on their own random stream.
+erng = random.Random(20261208)
+emachines = ecompared = ebytes = 0
+for case in range(60 if quiet == '0' else 30):
+    spec = f.with_output(random.Random(case), g.lawful(erng, small=True))
+    if not any(e.get('output') for e in spec['edges']): continue
+    ir = scry(spec, 'e')
+    if ir is None or o.refusal(spec) is not None: continue
+    obj = os.path.join(work, 'e.rune.obj'); exe = os.path.join(work, 'e.exe')
+    if weave(ir, obj).returncode != 0: note(f'emit case {case}: a lawful machine that emits was not woven'); continue
+    if engrave(obj, exe).returncode != 0 or not os.path.exists(exe): note(f'emit case {case}: a machine that emits was not engraved'); continue
+    emachines += 1
+    comps = spec['comps']; W = spec.get('input')
+    for si in range(len(spec['states'])):
+        for _ in range(3):
+            tp = tuple(erng.randrange(o.states_of(t)) for _, t in comps)
+            inst = '' if o.pack(spec, tp) == '-' else o.pack(spec, tp)
+            variants = [(0, ''), (2, '')]
+            if W: variants += [(1, '%0*x' % (2 * W, erng.randrange(256 ** W))), (1, '%0*x' % (2 * W, 0)), (1, 'ff' * W)]
+            for mode, sym in variants:
+                a, b = invoke(obj, si, inst, mode, sym), image(exe, si, inst, mode, sym)
+                ecompared += 1
+                if a != b: note(f'emit case {case} state {si} mode {mode} symbol {sym!r}: Invoke {a}, the image {b}'); break
+                if a[1].startswith('00') and len(a[1]) > 10 + len(inst) and a[1][10 + len(inst):12 + len(inst)] != '00': ebytes += 1
+log(f'  {emachines} machines that emit were engraved, {ecompared} attempts equal between Invoke and the image, {ebytes} of them with output bytes')
+if emachines < (15 if quiet == '0' else 6): note(f'too few machines that emit: {emachines}')
+if ebytes < 20 and quiet == '0': note(f'too few attempts with output bytes: {ebytes}')
+# named: an edge that emits and writes the same component reads the old value; an edge that emits the symbol; one that emits nothing
+em = dict(input=1, comps=[('ob', ('u', 8)), ('c', ('u', 1))], states=['s0', 's1', 's2'],
+          edges=[dict(frm='s0', to='s1', nexts=[('ob', ('lit', '7'))], onvalue=None, label=('any',), output=[('lit', '10'), ('old', 'ob'), ('symbol',)]),
+                 dict(frm='s0', to='s2', nexts=[], onvalue=None, label=('end',)),
+                 dict(frm='s1', to='s2', nexts=[('c', ('lit', '1'))], onvalue=None, label=None, output=[('old', 'ob')])])
 eir = scry(em, 'emit'); eobj = os.path.join(work, 'emit.rune.obj'); eexe = os.path.join(work, 'emit.exe')
 if eir is None or weave(eir, eobj).returncode != 0: note('the machine that declares output was not woven')
+elif engrave(eobj, eexe).returncode != 0 or not os.path.exists(eexe): note('an object that declares output was not engraved')
 else:
-    p = engrave(eobj, eexe)
-    if p.returncode == 0 or os.path.exists(eexe) or b'MissingLoweringImplementation' not in p.stderr or b'emit-has-no-native-image' not in p.stderr:
-        note(f'an object that declares output was not refused as emit-has-no-native-image: {p.stderr[:140]!r}')
+    inst = o.pack(em, (9, 0))
+    a, b = invoke(eobj, 0, inst, 1, '41'), image(eexe, 0, inst, 1, '41')
+    if a != b or not a[1].endswith('03' + '0a' + '09' + '41'): note(f'the emitting edge: Invoke {a}, the image {b}')
+    a, b = invoke(eobj, 0, inst, 2, ''), image(eexe, 0, inst, 2, '')
+    if a != b or not a[1].endswith('00'): note(f'an edge that emits nothing in an object that emits: Invoke {a}, the image {b}')
+    a, b = invoke(eobj, 1, o.pack(em, (7, 0)), 0, ''), image(eexe, 1, o.pack(em, (7, 0)), 0, '')
+    if a != b or not a[1].endswith('0107'): note(f'an old read after a write: Invoke {a}, the image {b}')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -218,6 +253,14 @@ mutant "the registers around an atom are not restored" 'w (A.mov ~rd:13 ~rm:3); 
 mutant "the second operand record is at the wrong offset" 'w (A.add_imm ~rd:6 ~rn:6 ~imm:24);' 'w (A.add_imm ~rd:6 ~rn:6 ~imm:16);'
 mutant "a literal operand is not carried" 'M.Op_lit v -> (0, [| 0; 0; 0; 0 |], v)' 'M.Op_lit v -> ignore v; (0, [| 0; 0; 0; 0 |], 0L)'
 mutant "an atom of the vm lowering is engraved" 'a.Atom_catalogue.lowering = "aarch64" && Atom_native.word_entry' '(a.Atom_catalogue.lowering = "aarch64" || true) && Atom_native.word_entry'
-mutant "an object that declares output is engraved" 'else if Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges then Some Output' 'else if false && Array.exists (fun (e : M.edge) -> e.M.output <> []) t.M.edges then Some Output'
+mutant "an output reads the next values" 'w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");' 'w (A.add_reg_lsl ~rd:15 ~rn:26 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");'
+mutant "the count byte of the output is not stored" 'w (A.sturb ~rt:7 ~rn:11 ~imm:0);' 'w (A.sturb ~rt:31 ~rn:11 ~imm:0);'
+mutant "a literal output byte is not carried" 'M.Out_lit v -> u16 0; u16 0; pad 4; u64 (Int64.of_int v)' 'M.Out_lit v -> ignore v; u16 0; u16 0; pad 4; u64 0L'
+mutant "the output bytes are not appended to the reply" 'w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0)
+  end;' 'ignore (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0)
+  end;'
+mutant "an output record is taken from the wrong index" 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:2 ~amount:0); times 4 ~rd:3 ~rn:3;' 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:8 ~amount:0); times 4 ~rd:3 ~rn:3;'
+mutant "an output copy reads the wrong component" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25' 'times 3 ~rd:15 ~rn:12; w (A.add_reg_lsl ~rd:15 ~rn:25'
+mutant "the descriptor of another edge is used" 'times 4 ~rd:6 ~rn:9; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);' 'times 4 ~rd:6 ~rn:20; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }

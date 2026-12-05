@@ -936,7 +936,6 @@ let run_native_data_engrave ~scry_path command =
   Observation.use ~name:"edges" ~used:(Array.length table.Machine_data.edges) ~maximum:Machine_data.max_edges;
   (match Native_data_image.eligible table with
    | Some Native_data_image.Atoms -> error "engrave" "MissingLoweringImplementation" "atom-has-no-native-lowering"
-   | Some Native_data_image.Output -> error "engrave" "MissingLoweringImplementation" "emit-has-no-native-image"
    | Some Native_data_image.Too_wide | Some Native_data_image.Too_many_components ->
        error "engrave" "BoundExceeded" "product-exceeds-the-image-frame"
    | None -> ());
