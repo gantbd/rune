@@ -89,6 +89,7 @@ body rune-engrave-atoms-v1 RuneEngraveAtomsV1 atoms-engraved held
 body rune-data-emit-v1 RuneDataEmitV1 emit-settled held
 body rune-engrave-data-emit-v1 RuneEngraveDataEmitV1 image-settled held
 body rune-engrave-data-stream-v1 RuneEngraveDataStreamV1 stream-settled held
+body rune-flat-print-v1 RuneFlatPrintV1 flat-settled held
 
 # the daemon
 base=rune-instance-lifecycle-v1

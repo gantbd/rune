@@ -1,0 +1,975 @@
+(machine flat-v1
+  (rosetta
+    (intent "print one Rune source on its flat layout, one byte at a time")
+    (values exact-input)
+    (outcomes "print one Rune source on its flat layout, one byte at a time")
+    (who "the flat printer")
+    (what "print one Rune source on its flat layout, one byte at a time")
+    (when "on the path")
+    (where "boundary")
+    (why "the lexical core of the reader and the inline layout of Scribe")
+    (how "closed construction")
+    (extent "one value")
+    (examples "print one Rune source on its flat layout, one byte at a time"))
+  (initial read)
+  (component ch (u 8))
+  (component m (enum nospace space atom string escape))
+
+  (state read
+    (rosetta
+      (intent "hold the read state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the read state of the flat printer")
+      (who "the flat printer")
+      (what "hold the read state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the read state of the flat printer")))
+
+  (state mode
+    (rosetta
+      (intent "hold the mode state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the mode state of the flat printer")
+      (who "the flat printer")
+      (what "hold the mode state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the mode state of the flat printer")))
+
+  (state class-nospace
+    (rosetta
+      (intent "hold the class-nospace state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the class-nospace state of the flat printer")
+      (who "the flat printer")
+      (what "hold the class-nospace state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the class-nospace state of the flat printer")))
+
+  (state class-space
+    (rosetta
+      (intent "hold the class-space state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the class-space state of the flat printer")
+      (who "the flat printer")
+      (what "hold the class-space state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the class-space state of the flat printer")))
+
+  (state class-atom
+    (rosetta
+      (intent "hold the class-atom state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the class-atom state of the flat printer")
+      (who "the flat printer")
+      (what "hold the class-atom state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the class-atom state of the flat printer")))
+
+  (state class-string
+    (rosetta
+      (intent "hold the class-string state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the class-string state of the flat printer")
+      (who "the flat printer")
+      (what "hold the class-string state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the class-string state of the flat printer")))
+
+  (state class-escape
+    (rosetta
+      (intent "hold the class-escape state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the class-escape state of the flat printer")
+      (who "the flat printer")
+      (what "hold the class-escape state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the class-escape state of the flat printer")))
+
+  (state done
+    (rosetta
+      (intent "hold the done state of the flat printer")
+      (values exact-input)
+      (outcomes "hold the done state of the flat printer")
+      (who "the flat printer")
+      (what "hold the done state of the flat printer")
+      (when "on the path")
+      (where "boundary")
+      (why "one state of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "hold the done state of the flat printer")))
+
+  (edge
+    (from read)
+    (to mode)
+
+    (rosetta
+      (intent "read one byte and keep it")
+      (values exact-input)
+      (outcomes "read one byte and keep it")
+      (who "the flat printer")
+      (what "read one byte and keep it")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "read one byte and keep it"))
+    (on-symbol word any)
+    (next ch (symbol)))
+
+  (edge
+    (from read)
+    (to done)
+
+    (rosetta
+      (intent "end the stream with one newline")
+      (values exact-input)
+      (outcomes "end the stream with one newline")
+      (who "the flat printer")
+      (what "end the stream with one newline")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "end the stream with one newline"))
+    (on-end)
+    (output 10))
+
+  (edge
+    (from mode)
+    (to class-nospace)
+
+    (rosetta
+      (intent "dispatch on the mode nospace")
+      (values exact-input)
+      (outcomes "dispatch on the mode nospace")
+      (who "the flat printer")
+      (what "dispatch on the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "dispatch on the mode nospace"))
+    (on-value m (set nospace)))
+
+  (edge
+    (from mode)
+    (to class-space)
+
+    (rosetta
+      (intent "dispatch on the mode space")
+      (values exact-input)
+      (outcomes "dispatch on the mode space")
+      (who "the flat printer")
+      (what "dispatch on the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "dispatch on the mode space"))
+    (on-value m (set space)))
+
+  (edge
+    (from mode)
+    (to class-atom)
+
+    (rosetta
+      (intent "dispatch on the mode atom")
+      (values exact-input)
+      (outcomes "dispatch on the mode atom")
+      (who "the flat printer")
+      (what "dispatch on the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "dispatch on the mode atom"))
+    (on-value m (set atom)))
+
+  (edge
+    (from mode)
+    (to class-string)
+
+    (rosetta
+      (intent "dispatch on the mode string")
+      (values exact-input)
+      (outcomes "dispatch on the mode string")
+      (who "the flat printer")
+      (what "dispatch on the mode string")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "dispatch on the mode string"))
+    (on-value m (set string)))
+
+  (edge
+    (from mode)
+    (to class-escape)
+
+    (rosetta
+      (intent "dispatch on the mode escape")
+      (values exact-input)
+      (outcomes "dispatch on the mode escape")
+      (who "the flat printer")
+      (what "dispatch on the mode escape")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "dispatch on the mode escape"))
+    (on-value m (set escape)))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 0 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 0 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 0 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 0 in the mode nospace"))
+    (on-value ch (set 9 10 13 32))
+    (next m nospace))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 1 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 1 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 1 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 1 in the mode nospace"))
+    (on-value ch (set 40))
+    (next m nospace)
+    (output 40))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 2 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 2 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 2 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 2 in the mode nospace"))
+    (on-value ch (set 41))
+    (next m space)
+    (output 41))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 3 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 3 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 3 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 3 in the mode nospace"))
+    (on-value ch (set 34))
+    (next m string)
+    (output 34))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 4 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 4 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 4 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 4 in the mode nospace"))
+    (on-value ch (range 0 8))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 5 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 5 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 5 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 5 in the mode nospace"))
+    (on-value ch (range 11 12))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 6 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 6 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 6 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 6 in the mode nospace"))
+    (on-value ch (range 14 31))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 7 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 7 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 7 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 7 in the mode nospace"))
+    (on-value ch (range 33 33))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 8 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 8 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 8 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 8 in the mode nospace"))
+    (on-value ch (range 35 39))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-nospace)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 9 in the mode nospace")
+      (values exact-input)
+      (outcomes "a byte of class 9 in the mode nospace")
+      (who "the flat printer")
+      (what "a byte of class 9 in the mode nospace")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 9 in the mode nospace"))
+    (on-value ch (range 42 255))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 0 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 0 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 0 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 0 in the mode space"))
+    (on-value ch (set 9 10 13 32))
+    (next m space))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 1 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 1 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 1 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 1 in the mode space"))
+    (on-value ch (set 40))
+    (next m nospace)
+    (output 32 40))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 2 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 2 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 2 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 2 in the mode space"))
+    (on-value ch (set 41))
+    (next m space)
+    (output 41))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 3 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 3 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 3 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 3 in the mode space"))
+    (on-value ch (set 34))
+    (next m string)
+    (output 32 34))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 4 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 4 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 4 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 4 in the mode space"))
+    (on-value ch (range 0 8))
+    (next m atom)
+    (output 32 (old ch)))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 5 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 5 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 5 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 5 in the mode space"))
+    (on-value ch (range 11 12))
+    (next m atom)
+    (output 32 (old ch)))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 6 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 6 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 6 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 6 in the mode space"))
+    (on-value ch (range 14 31))
+    (next m atom)
+    (output 32 (old ch)))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 7 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 7 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 7 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 7 in the mode space"))
+    (on-value ch (range 33 33))
+    (next m atom)
+    (output 32 (old ch)))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 8 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 8 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 8 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 8 in the mode space"))
+    (on-value ch (range 35 39))
+    (next m atom)
+    (output 32 (old ch)))
+
+  (edge
+    (from class-space)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 9 in the mode space")
+      (values exact-input)
+      (outcomes "a byte of class 9 in the mode space")
+      (who "the flat printer")
+      (what "a byte of class 9 in the mode space")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 9 in the mode space"))
+    (on-value ch (range 42 255))
+    (next m atom)
+    (output 32 (old ch)))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 0 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 0 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 0 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 0 in the mode atom"))
+    (on-value ch (set 9 10 13 32))
+    (next m space))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 1 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 1 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 1 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 1 in the mode atom"))
+    (on-value ch (set 40))
+    (next m nospace)
+    (output 32 40))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 2 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 2 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 2 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 2 in the mode atom"))
+    (on-value ch (set 41))
+    (next m space)
+    (output 41))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 3 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 3 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 3 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 3 in the mode atom"))
+    (on-value ch (set 34))
+    (next m string)
+    (output 32 34))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 4 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 4 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 4 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 4 in the mode atom"))
+    (on-value ch (range 0 8))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 5 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 5 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 5 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 5 in the mode atom"))
+    (on-value ch (range 11 12))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 6 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 6 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 6 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 6 in the mode atom"))
+    (on-value ch (range 14 31))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 7 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 7 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 7 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 7 in the mode atom"))
+    (on-value ch (range 33 33))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 8 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 8 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 8 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 8 in the mode atom"))
+    (on-value ch (range 35 39))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-atom)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 9 in the mode atom")
+      (values exact-input)
+      (outcomes "a byte of class 9 in the mode atom")
+      (who "the flat printer")
+      (what "a byte of class 9 in the mode atom")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 9 in the mode atom"))
+    (on-value ch (range 42 255))
+    (next m atom)
+    (output (old ch)))
+
+  (edge
+    (from class-string)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 0 in the mode string")
+      (values exact-input)
+      (outcomes "a byte of class 0 in the mode string")
+      (who "the flat printer")
+      (what "a byte of class 0 in the mode string")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 0 in the mode string"))
+    (on-value ch (set 34))
+    (next m space)
+    (output 34))
+
+  (edge
+    (from class-string)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 1 in the mode string")
+      (values exact-input)
+      (outcomes "a byte of class 1 in the mode string")
+      (who "the flat printer")
+      (what "a byte of class 1 in the mode string")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 1 in the mode string"))
+    (on-value ch (set 92))
+    (next m escape)
+    (output 92))
+
+  (edge
+    (from class-string)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 2 in the mode string")
+      (values exact-input)
+      (outcomes "a byte of class 2 in the mode string")
+      (who "the flat printer")
+      (what "a byte of class 2 in the mode string")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 2 in the mode string"))
+    (on-value ch (range 0 33))
+    (next m string)
+    (output (old ch)))
+
+  (edge
+    (from class-string)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 3 in the mode string")
+      (values exact-input)
+      (outcomes "a byte of class 3 in the mode string")
+      (who "the flat printer")
+      (what "a byte of class 3 in the mode string")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 3 in the mode string"))
+    (on-value ch (range 35 91))
+    (next m string)
+    (output (old ch)))
+
+  (edge
+    (from class-string)
+    (to read)
+
+    (rosetta
+      (intent "a byte of class 4 in the mode string")
+      (values exact-input)
+      (outcomes "a byte of class 4 in the mode string")
+      (who "the flat printer")
+      (what "a byte of class 4 in the mode string")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "a byte of class 4 in the mode string"))
+    (on-value ch (range 93 255))
+    (next m string)
+    (output (old ch)))
+
+  (edge
+    (from class-escape)
+    (to read)
+
+    (rosetta
+      (intent "copy the byte after a backslash")
+      (values exact-input)
+      (outcomes "copy the byte after a backslash")
+      (who "the flat printer")
+      (what "copy the byte after a backslash")
+      (when "on the path")
+      (where "boundary")
+      (why "one edge of the flat printer")
+      (how "closed construction")
+      (extent "one value")
+      (examples "copy the byte after a backslash"))
+    (next m string)
+    (output (old ch)))
+  (input-symbol word (bytes 1))
+  (input-stream (vector 4096 word))
+  (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1)))

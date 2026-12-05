@@ -1,0 +1,294 @@
+(machine RuneFlatPrintV1
+  (rosetta
+    (intent "print one Rune source on its flat layout as a stream transducer: whitespace outside strings collapses to the single space the layout owes, strings and atoms are copied byte for byte, and no byte of the source is held but the one in flight, so the lexical core of the reader and of the inline layout of Scribe is a machine and not an OCaml function")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the output of the engraved image over a source equals an independent flat printer; the output has the same tree as the source; the machine has no stack and no memory of the source, so any size of source runs in chunks; its run bound and its output bound are certified before the run")
+    (who "the reader and Scribe components of milestone 2, Level 3")
+    (what "the body that classifies the bytes, decides the space, copies the tokens, flattens the form and settles against an independent printer")
+    (when "after the engraved stream, before the layout by width and the order by rank")
+    (where "beside RuneEngraveDataStreamV1 and the Scribe layout of req/scribe-and-augur-v0.md")
+    (why "the first Rune machine over a real source must be small enough to be checked against an independent printer on the whole corpus and large enough to be a part of the compiler: the flat layout is the layout of every form that fits in 96 columns and the lexical rules are those every later stage reads. Depth, width and rank are added to this machine one at a time, each with its own bound and oracle")
+    (how "classify; decide the space; copy; flatten; compare with the independent printer and the Scry tree; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It does not validate (unbalanced parentheses and unterminated strings are printed as read; Scry refuses them) and it does not break lines or order sections; those are later versions")
+
+    (examples "the source \"(a   b
+  (c \\" d e\\ "))\" prints \"(a b (c \\" d e\\ "))\" and a newline; \"(a)(b)\" prints \"(a) (b)\"; \"()\" prints \"()\"; a string with a newline inside keeps the newline"))
+  (initial source-streamed)
+
+  (state source-streamed
+    (rosetta
+      (intent "hold the bytes of one source as a stream of symbols of one byte, in order, cut into chunks that make no difference, with the end of the stream marked once")
+      (values exact-input)
+      (outcomes "hold the bytes of one source as a stream of symbols of one byte, in order, cut into chunks that make no difference, with the end of the stream marked once")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold the bytes of one source as a stream of symbols of one byte, in order, cut into chunks that make no difference, with the end of the stream marked once")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "source-streamed")))
+
+  (state bytes-classified
+    (rosetta
+      (intent "hold each byte with the class the reader gives it in the lexical mode the machine is in: whitespace of four bytes, an open parenthesis, a close parenthesis, a quote, a backslash or any other byte")
+      (values exact-input)
+      (outcomes "hold each byte with the class the reader gives it in the lexical mode the machine is in: whitespace of four bytes, an open parenthesis, a close parenthesis, a quote, a backslash or any other byte")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold each byte with the class the reader gives it in the lexical mode the machine is in: whitespace of four bytes, an open parenthesis, a close parenthesis, a quote, a backslash or any other byte")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bytes-classified")))
+
+  (state space-decided
+    (rosetta
+      (intent "hold the one decision the inline layout needs per token: a single space is written before a token unless the token is a close parenthesis or follows an open parenthesis, and a run of whitespace outside a string is written as nothing")
+      (values exact-input)
+      (outcomes "hold the one decision the inline layout needs per token: a single space is written before a token unless the token is a close parenthesis or follows an open parenthesis, and a run of whitespace outside a string is written as nothing")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold the one decision the inline layout needs per token: a single space is written before a token unless the token is a close parenthesis or follows an open parenthesis, and a run of whitespace outside a string is written as nothing")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "space-decided")))
+
+  (state token-copied
+    (rosetta
+      (intent "hold the bytes of an atom and of a string copied one at a time in order, a string verbatim from its quote to its closing quote with the byte after a backslash taken whatever it is")
+      (values exact-input)
+      (outcomes "hold the bytes of an atom and of a string copied one at a time in order, a string verbatim from its quote to its closing quote with the byte after a backslash taken whatever it is")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold the bytes of an atom and of a string copied one at a time in order, a string verbatim from its quote to its closing quote with the byte after a backslash taken whatever it is")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "token-copied")))
+
+  (state form-flattened
+    (rosetta
+      (intent "hold the flat print of the source: the tokens in order, one space between neighbours as decided, no leading and no trailing space, and one newline at the end of the stream")
+      (values exact-input)
+      (outcomes "hold the flat print of the source: the tokens in order, one space between neighbours as decided, no leading and no trailing space, and one newline at the end of the stream")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold the flat print of the source: the tokens in order, one space between neighbours as decided, no leading and no trailing space, and one newline at the end of the stream")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "form-flattened")))
+
+  (state flat-settled
+    (rosetta
+      (intent "settle the engraved machine equal to an independent flat printer on every source of the repository in chunks of 4096, and every output equal in tree to its source and accepted by Scry whenever the source is")
+      (values exact-input)
+      (outcomes "settle the engraved machine equal to an independent flat printer on every source of the repository in chunks of 4096, and every output equal in tree to its source and accepted by Scry whenever the source is")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "settle the engraved machine equal to an independent flat printer on every source of the repository in chunks of 4096, and every output equal in tree to its source and accepted by Scry whenever the source is")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "flat-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from source-streamed)
+    (to bytes-classified)
+
+    (rosetta
+      (intent "classify the byte")
+      (values exact-identity fail-closed)
+      (outcomes "classify the byte")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "classify the byte")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "source-streamed to bytes-classified"))
+    (precondition "the lexical rules are those of the Scry reader: whitespace is the space, the tab, the carriage return and the line feed; a string starts at a quote and ends at the next quote that no backslash precedes; every other byte outside a string, a parenthesis or whitespace belongs to an atom; there is no comment; the classes cover all 256 byte values exactly once in every mode, so no byte has no edge"))
+
+  (edge
+    (from bytes-classified)
+    (to space-decided)
+
+    (rosetta
+      (intent "decide the space")
+      (values exact-identity fail-closed)
+      (outcomes "decide the space")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "decide the space")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bytes-classified to space-decided"))
+    (precondition "the mode holds one of five values: between tokens with no space owed, between tokens with a space owed, in an atom, in a string, after a backslash in a string; the space is owed after an atom, a string and a close parenthesis and not after an open parenthesis; an edge emits the space and the token byte together, so the output of an edge is at most two bytes"))
+
+  (edge
+    (from space-decided)
+    (to token-copied)
+
+    (rosetta
+      (intent "copy the token")
+      (values exact-identity fail-closed)
+      (outcomes "copy the token")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "copy the token")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "space-decided to token-copied"))
+    (precondition "an atom byte and a string byte are emitted as the old value of the byte component, the copy of the symbol the previous edge made; nothing but the mode is written by a class edge; a string is never changed, and the byte after a backslash is copied and returns to the string"))
+
+  (edge
+    (from token-copied)
+    (to form-flattened)
+
+    (rosetta
+      (intent "flatten the form")
+      (values exact-identity fail-closed)
+      (outcomes "flatten the form")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "flatten the form")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "token-copied to form-flattened"))
+    (precondition "the machine is a total transducer: each byte takes three edges (read, mode, class), so steps_per_symbol is 3 and the run bound follows from the stream bound; the machine never reads its own output and holds no stack, so the depth of nesting is not a state"))
+
+  (edge
+    (from form-flattened)
+    (to flat-settled)
+
+    (rosetta
+      (intent "settle against the independent printer")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the independent printer")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "settle against the independent printer")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "form-flattened to flat-settled"))
+    (precondition "for every .rune file of the repository the output of the engraved image in chunks of 4096 equals a printer written as a tokenizer and a join rule, which shares no code with the machine; the output read as a tree equals the source read as a tree; Scry accepts the output of every source it accepts; a mutant that drops a space, lets an escaped quote end a string, changes the whitespace set or drops the final newline is caught"))
+
+  (edge
+    (from source-streamed)
+    (to held)
+
+    (rosetta
+      (intent "hold a stream the reader cannot take")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold a stream the reader cannot take")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a symbol wider than one byte or a stream above the stream bound"))
+
+  (edge
+    (from bytes-classified)
+    (to held)
+
+    (rosetta
+      (intent "hold a byte with no class")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold a byte with no class")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a class set of a mode that does not tile the byte values, which Scry refuses"))
+
+  (edge
+    (from space-decided)
+    (to held)
+
+    (rosetta
+      (intent "hold a space that the layout does not owe")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold a space that the layout does not owe")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an output of a space before a close parenthesis, after an open parenthesis or at the start"))
+
+  (edge
+    (from token-copied)
+    (to held)
+
+    (rosetta
+      (intent "hold a token that was changed")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold a token that was changed")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a byte of an atom or a string differs from its source byte"))
+
+  (edge
+    (from form-flattened)
+    (to held)
+
+    (rosetta
+      (intent "hold a print that is not the form")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the reader and Scribe components of milestone 2, Level 3")
+      (what "hold a print that is not the form")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the output read as a tree differs from the source read as a tree")))
