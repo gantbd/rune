@@ -761,7 +761,7 @@ let scrut_bytes table = function
 (* a receipt id is an identifier, or "-" when the phase is held by a theorem or a derivation alone *)
 let put_text b text = Weave_core.add_u16 b (String.length text); Buffer.add_string b text
 
-let encode_payload ?seal table =
+let encode_payload ?seal ?run table =
   let b = Buffer.create 1024 in
   Weave_core.add_u16 b (Array.length table.comps);
   Weave_core.add_u16 b (Array.length table.states);
@@ -848,12 +848,12 @@ let encode_payload ?seal table =
   Weave_core.add_u32 b (Int32.of_int c.c_cost_bound);
   Weave_core.add_u16 b c.c_question_bound;
   Weave_core.add_u32 b (Int32.of_int c.c_steps_per_symbol);
-  Weave_core.add_u32 b (Int32.of_int c.c_run_bound);
+  Weave_core.add_u32 b (Int32.of_int (match run with Some r -> r | None -> c.c_run_bound));
   Buffer.add_string b (match seal with Some d -> d | None -> plan_digest table);
   Buffer.contents b
 
-let encode_object ?seal ~profile_digest ~source_sha ~table () =
-  let payload = encode_payload ?seal table in
+let encode_object ?seal ?run ~profile_digest ~source_sha ~table () =
+  let payload = encode_payload ?seal ?run table in
   let b = Buffer.create (256 + String.length payload) in
   Buffer.add_string b Weave_core.object_magic;
   Weave_core.add_u16 b 1;

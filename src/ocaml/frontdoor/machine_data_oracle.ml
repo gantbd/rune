@@ -106,7 +106,11 @@ let () =
             (* the clauses of an atom are changed and its entry digest is not: the object does not describe what it names *)
             let atoms = Array.map (fun (a : Atom_catalogue.resolved) -> { a with Atom_catalogue.clauses = a.Atom_catalogue.clauses ^ " " }) table.Machine_data.atoms in
             Machine_data.encode_object ~profile_digest:Machine_data.profile_digest ~source_sha ~table:{ table with Machine_data.atoms } ()
-        | _ -> die "forge: seal | stale | cost | clauses"
+        | "run" ->
+            (* the certificate says one more step than the table allows, with a payload digest and a plan seal that are right *)
+            let c = Machine_data.certificate table in
+            Machine_data.encode_object ~run:(c.Machine_data.c_run_bound + 1) ~profile_digest:Machine_data.profile_digest ~source_sha ~table ()
+        | _ -> die "forge: seal | stale | cost | clauses | run"
       in
       let oc = open_out_bin out in output_string oc bytes; close_out oc
   | [ "steps"; obj ] ->

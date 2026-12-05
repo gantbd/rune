@@ -118,12 +118,58 @@ for case in range(CASES + EXTRA):
             note(f'case {case} fault {fault}: the oracle refuses ({why}) but Weave admitted'); continue
         obj = os.path.join(work, 'r.rune.obj')
         if weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'case {case} fault {fault}: rune weave produced an object for a refused machine')
-if only_output: pass
+# the corpus-size thresholds guard the clean run; a mutant child must not be 'caught' by them (that made every mutant pass vacuously)
+if only_output or os.environ.get('MUTANT_CHILD'): pass
 elif word_machines < (30 if full else 15): note(f'too few machines use the 32 bit word atoms: {word_machines}')
-if only_output: pass
+if only_output or os.environ.get('MUTANT_CHILD'): pass
 elif view_machines < (10 if full else 5): note(f'too few machines read a view: {view_machines}')
 log(f'  {word_machines} of them use 32 bit word atoms, {view_machines} read a view of four bytes; {lawful} lawful machines woven and equal to the independent plan, {stepped} steps equal to the denotation; {refused} faulty machines refused; {scry_refused} refused earlier by Scry')
-if (lawful < (300 if full else 150) or refused < (100 if full else 50)) and not only_output: note(f'too few cases: {lawful} lawful, {refused} refused')
+if (lawful < (300 if full else 150) or refused < (100 if full else 50)) and not only_output and not os.environ.get('MUTANT_CHILD'): note(f'too few cases: {lawful} lawful, {refused} refused')
+
+# named cases for the checks the generated corpus never reaches (the mutants below were once caught only by a corpus threshold)
+if not only_output:
+    def named(spec, tag):
+        ir = scry(spec)
+        if ir is None: note(f'named {tag}: Scry refused it'); return None, None
+        return ir, o.refusal(spec)
+    def named_steps(spec, tag, tuples):
+        ir, why = named(spec, tag)
+        if ir is None: return
+        obj = os.path.join(work, f'n-{tag}.rune.obj')
+        if why is not None or weave(ir, obj).returncode != 0: note(f'named {tag}: a lawful machine was not woven'); return
+        shown = subprocess.run([tool, 'plan', obj], capture_output=True, text=True).stdout
+        if shown != o.plan(spec): note(f'named {tag}: the plan differs from the oracle')
+        reqs = [f'0 {o.pack(spec, tp)}' for tp in tuples]
+        got = subprocess.run([tool, 'steps', obj], input='\n'.join(reqs) + '\n', capture_output=True, text=True).stdout.splitlines()
+        want = [o.step(spec, 0, tp, None) for tp in tuples]
+        if got != want: note(f'named {tag}: the step law differs from the denotation: {got[:1]} against {want[:1]}')
+    # a swap: each component is written from the OTHER component's old value, so a write that reads a half-updated tuple is wrong
+    sw = dict(input=None, comps=[('a', ('u', 2)), ('b', ('u', 2))], states=['s0', 's1'],
+              edges=[dict(frm='s0', to='s1', nexts=[('a', ('old', 'b')), ('b', ('old', 'a'))], onvalue=None, label=None)])
+    named_steps(sw, 'swap', [(x, y) for x in range(4) for y in range(4)])
+    # a view in reverse component order: the first component of the view is the most significant byte
+    vw = dict(input=None, comps=[('vb0', ('u', 8)), ('vb1', ('u', 8)), ('vb2', ('u', 8)), ('vb3', ('u', 8)), ('w', ('u', 32))], states=['s0', 's1'],
+              edges=[dict(frm='s0', to='s1', nexts=[('w', ('atom', 'add32', [('view', ['vb3', 'vb2', 'vb1', 'vb0']), ('lit', '1')]))], onvalue=None, label=None)])
+    vr = random.Random(7)
+    named_steps(vw, 'view-order', [tuple(vr.randrange(256) for _ in range(4)) + (vr.randrange(2 ** 32),) for _ in range(40)])
+    # two edges whose cases overlap, and a view read by an atom that is not 32 bits wide, are refused and no object is written
+    ov = dict(input=None, comps=[('c', ('u', 2))], states=['s0', 's1'],
+              edges=[dict(frm='s0', to='s1', nexts=[], onvalue=('c', ('set', ['0', '1'])), label=None),
+                     dict(frm='s0', to='s1', nexts=[], onvalue=('c', ('set', ['1', '2', '3'])), label=None)])
+    nr = dict(input=None, comps=[('vb0', ('u', 8)), ('vb1', ('u', 8)), ('vb2', ('u', 8)), ('vb3', ('u', 8)), ('x', ('u', 1))], states=['s0', 's1'],
+              edges=[dict(frm='s0', to='s1', nexts=[('x', ('atom', 'xor1', [('view', ['vb0', 'vb1', 'vb2', 'vb3']), ('old', 'x')]))], onvalue=None, label=None)])
+    for tag, sp in (('overlap', ov), ('narrow-view', nr)):
+        ir = scry(sp)
+        if ir is None: note(f'named {tag}: Scry refused it'); continue
+        obj = os.path.join(work, f'n-{tag}.rune.obj')
+        if os.path.exists(obj): os.remove(obj)
+        if not admit(ir).stdout.startswith('refused') or weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'named {tag}: Weave admitted it')
+    # an object whose certificate lies about the run bound, with a right payload digest and a right plan seal, is refused by the inspector alone
+    sir = scry(sw)
+    if sir is not None:
+        fr = os.path.join(work, 'n-run.rune.obj')
+        subprocess.run([tool, 'forge', 'run', 'data-demo', sir, fr], check=True)
+        if not subprocess.run([tool, 'plan', fr], capture_output=True, text=True).stdout.startswith('refused'): note('the inspector accepted a certificate with a wrong run bound')
 
 # the profile digest the Weave binds is the digest of the profile FSM it implements
 import re, hashlib
@@ -286,7 +332,7 @@ mutant "a state with several unscrutinised edges is admitted" 'if List.length ou
 mutant "an atom is admitted without a catalogue" 'refuse ord_atom "UnknownAtom: an atom is used and the weave names no catalogue and no receipts"' '{ catalogue = ""; receipts = ""; lowering = "vm" }'
 mutant "the cost of an atom is not counted" '(fun total w -> total + 1 + (match w.source with Atom (ai, _) -> table.atoms.(ai).Atom_catalogue.cost | _ -> 0))' '(fun total w -> total + 1 + (match w.source with Atom (ai, _) -> ignore (table, ai); 0 | _ -> 0))'
 mutant "stale built-ins are accepted" 'if builtins <> Atom_bindings.builtin_digest then refuse' 'if false && builtins <> Atom_bindings.builtin_digest then refuse'
-mutant "an operand of the wrong width is accepted" 'if table.comps.(c).cty <> U width then' 'if false && table.comps.(c).cty <> U width then'
+mutant "an operand of the wrong width is accepted" 'if table.comps.(c).cty <> U width then' 'if false && table.comps.(c).cty <> U width then' 0
 mutant "a result of the wrong type is accepted" 'if ty <> U a.Atom_catalogue.out_width then' 'if false && ty <> U a.Atom_catalogue.out_width then'
 mutant "an operand count mismatch is accepted" 'if List.length ops <> List.length a.Atom_catalogue.in_widths then' 'if false && List.length ops <> List.length a.Atom_catalogue.in_widths then'
 mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_catalogue.clauses_ok a) then refuse' 'if false && not (Atom_catalogue.clauses_ok a) then refuse'
