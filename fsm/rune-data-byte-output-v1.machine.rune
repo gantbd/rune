@@ -1,0 +1,292 @@
+(machine RuneDataByteOutputV1
+  (rosetta
+    (intent "let an edge emit one byte of a number a machine computed, selected by its position, so that lengths, offsets, counts and digests are written in the byte order of the format that asks for them without a new atom and without a second language of arithmetic")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an edge may emit (byte K C); the bytes are read from the pre-step values and are output only; the emit bound and the profile limit count them; Invoke and the engraved image return the same bytes; an object that selects no byte is unchanged but for the profile version")
+    (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+    (what "the body that types the selection, keeps the bound, reads the old value, carries the byte in the image and settles against the denotation")
+    (when "after the emitting image and before the container builder and the stream SHA-256 that write integers")
+    (where "beside RuneDataEmitV1 and RuneEngraveDataEmitV1")
+    (why "the Engrave container builder is a few hundred lines of integer fields in two byte orders, and a SHA-256 ends in eight words that are a digest of 32 bytes. A machine that computes a number must be able to write it, and the only form of output so far is a byte that is already a byte. The selection is the one change that does it, with no new atom and no new receipt")
+    (how "type the selection; keep the bound; read the old value; carry it in the image; compare with the denotation; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It adds one form to the output clause and changes nothing else; the profile version is 5")
+    (examples "an edge with (output (byte 0 len) (byte 1 len) (byte 2 len) (byte 3 len)) writes the 32 bit length in big endian; the same positions in the other order write little endian; a digest of eight 32 bit words is 32 selections on the last edge"))
+  (initial word-held)
+
+  (state word-held
+    (rosetta
+      (intent "hold one component of at most 64 bits that carries a number a machine computed: a length, an offset, a count or a chaining word")
+      (values exact-input)
+      (outcomes "hold one component of at most 64 bits that carries a number a machine computed: a length, an offset, a count or a chaining word")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold one component of at most 64 bits that carries a number a machine computed: a length, an offset, a count or a chaining word")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "word-held")))
+
+  (state byte-selected
+    (rosetta
+      (intent "hold the selection of one byte of that component by its position from the most significant, so that an integer is written in the byte order a format asks for by the order of the selections")
+      (values exact-input)
+      (outcomes "hold the selection of one byte of that component by its position from the most significant, so that an integer is written in the byte order a format asks for by the order of the selections")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold the selection of one byte of that component by its position from the most significant, so that an integer is written in the byte order a format asks for by the order of the selections")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "byte-selected")))
+
+  (state bound-held
+    (rosetta
+      (intent "hold the unchanged bound: an edge emits at most the profile limit of bytes whatever the form of each, and the emit bound of the certificate counts every selection")
+      (values exact-input)
+      (outcomes "hold the unchanged bound: an edge emits at most the profile limit of bytes whatever the form of each, and the emit bound of the certificate counts every selection")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold the unchanged bound: an edge emits at most the profile limit of bytes whatever the form of each, and the emit bound of the certificate counts every selection")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bound-held")))
+
+  (state step-reads-old
+    (rosetta
+      (intent "hold the selected byte as a function of the pre-step value of the component, never of the next value, so the output stays output only and adds no computational power")
+      (values exact-input)
+      (outcomes "hold the selected byte as a function of the pre-step value of the component, never of the next value, so the output stays output only and adds no computational power")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold the selected byte as a function of the pre-step value of the component, never of the next value, so the output stays output only and adds no computational power")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "step-reads-old")))
+
+  (state image-carries
+    (rosetta
+      (intent "hold the same byte in the engraved image, evaluated from the pre-step values as the other output forms are, with a record kind of its own in the output section")
+      (values exact-input)
+      (outcomes "hold the same byte in the engraved image, evaluated from the pre-step values as the other output forms are, with a record kind of its own in the output section")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold the same byte in the engraved image, evaluated from the pre-step values as the other output forms are, with a record kind of its own in the output section")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "image-carries")))
+
+  (state byte-output-settled
+    (rosetta
+      (intent "settle the selected bytes equal to the independent denotation in Invoke and in the image, and an object that selects no byte unchanged")
+      (values exact-input)
+      (outcomes "settle the selected bytes equal to the independent denotation in Invoke and in the image, and an object that selects no byte unchanged")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "settle the selected bytes equal to the independent denotation in Invoke and in the image, and an object that selects no byte unchanged")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "byte-output-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from word-held)
+    (to byte-selected)
+
+    (rosetta
+      (intent "select a byte")
+      (values exact-identity fail-closed)
+      (outcomes "select a byte")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "select a byte")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "word-held to byte-selected"))
+    (precondition "the form is (output (byte K C)) with C a component of a type (u N) where N is a multiple of 8 and at most 64, and K an integer below N divided by 8, counted from the most significant byte; a component of any other type, a K outside the width or a name that is no component is refused by Scry; the other forms of a byte, an integer, (old C) of a u8 and (symbol), are as they were"))
+
+  (edge
+    (from byte-selected)
+    (to bound-held)
+
+    (rosetta
+      (intent "keep the bound")
+      (values exact-identity fail-closed)
+      (outcomes "keep the bound")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "keep the bound")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "byte-selected to bound-held"))
+    (precondition "each selection counts one byte toward the profile limit of 32 bytes per edge, so a 64 bit integer costs 8 and a 32 bit integer 4; the profile version rises to 5 and an object whose edges select no byte is the object it was, byte for byte except that version"))
+
+  (edge
+    (from bound-held)
+    (to step-reads-old)
+
+    (rosetta
+      (intent "read the old value")
+      (values exact-identity fail-closed)
+      (outcomes "read the old value")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "read the old value")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bound-held to step-reads-old"))
+    (precondition "the byte is the K-th byte of the pre-step value of C written as N bits in big endian, so a literal or an atom result written to C by the same edge is not seen; two selections of one component on one edge see the same value"))
+
+  (edge
+    (from step-reads-old)
+    (to image-carries)
+
+    (rosetta
+      (intent "carry it in the image")
+      (values exact-identity fail-closed)
+      (outcomes "carry it in the image")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "carry it in the image")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "step-reads-old to image-carries"))
+    (precondition "the output section gains a record kind 3 holding the component and the byte position; the image loads the pre-step value, shifts it right by eight times the distance from the last byte and keeps the low byte; a width that is not a whole number of bytes has no selection"))
+
+  (edge
+    (from image-carries)
+    (to byte-output-settled)
+
+    (rosetta
+      (intent "settle against the denotation")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the denotation")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "settle against the denotation")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "image-carries to byte-output-settled"))
+    (precondition "on generated machines the bytes of Invoke equal the independent denotation, and the bytes of the image equal Invoke; a selection of the first and of the last byte, of a 16, 32 and 64 bit component, of a component written by the same edge, and an edge that mixes the four forms are each in the corpus; a mutant that reads the next value, counts from the other end, drops the position or keeps the high bits is caught"))
+
+  (edge
+    (from word-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a word that is not whole bytes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold a word that is not whole bytes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a component of a type that is not (u N) with N a multiple of 8 up to 64"))
+
+  (edge
+    (from byte-selected)
+    (to held)
+
+    (rosetta
+      (intent "hold a selection outside the word")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold a selection outside the word")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a position at or past the number of bytes of the component"))
+
+  (edge
+    (from bound-held)
+    (to held)
+
+    (rosetta
+      (intent "hold an edge that selects too many bytes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold an edge that selects too many bytes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the bytes of an edge, of every form, exceed the profile limit of 32"))
+
+  (edge
+    (from step-reads-old)
+    (to held)
+
+    (rosetta
+      (intent "hold a selection that reads the next value")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold a selection that reads the next value")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a selection of the value an edge writes"))
+
+  (edge
+    (from image-carries)
+    (to held)
+
+    (rosetta
+      (intent "hold an image that differs from Invoke")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the machine-data Scry, Weave, Invoke and Engrave cells, Level 3")
+      (what "hold an image that differs from Invoke")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a byte of the image differs from the byte of Invoke")))

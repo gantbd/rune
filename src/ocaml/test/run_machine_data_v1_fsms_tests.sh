@@ -91,6 +91,8 @@ body rune-engrave-data-emit-v1 RuneEngraveDataEmitV1 image-settled held
 body rune-engrave-data-stream-v1 RuneEngraveDataStreamV1 stream-settled held
 body rune-flat-print-v1 RuneFlatPrintV1 flat-settled held
 body rune-layout-width-v1 RuneLayoutWidthV1 layout-settled held
+body rune-data-byte-output-v1 RuneDataByteOutputV1 byte-output-settled held
+body rune-engrave-container-v1 RuneEngraveContainerV1 container-settled held
 
 # the daemon
 base=rune-instance-lifecycle-v1

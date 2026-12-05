@@ -1,0 +1,292 @@
+(machine RuneEngraveContainerV1
+  (rosetta
+    (intent "write the signed Mach-O container of an engraved image as a cascade of Rune machines: a body emitter that computes the layout and streams the header, the patched program and the const, a stream SHA-256 that hashes the body and its pages, and a signature emitter, so that the one component every engraved artifact passes through is Rune and not OCaml")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the file written by the cascade equals the file of Macho_container.build byte for byte for every image of the Engrave tests, and it runs; every stage is a total stream transducer with bounds certified before the run; the driver owns every file and passes only streams, cut at fixed page boundaries, and digests; the OCaml builder stays the permanent oracle")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that frames the inputs, computes the layout, emits the body, chains the digests, emits the signature and settles against the OCaml builder")
+    (when "after the stream, the emit slice, the byte selection and the SHA-256 over a stream")
+    (where "the Engrave boundary, beside RuneEngraveMachineDataV1 and RuneEngraveDataStreamV1")
+    (why "the self-hosting path names the container builder the smallest component that compiles. Every native image passes through it, it is 162 lines of fixed-width fields and two uses of SHA-256, it has an exact oracle (the bytes the OCaml builder writes) and it needs nothing of Scry, a tree or a width. It is therefore the first closed loop in which Rune writes an executable that runs")
+    (how "frame; compute the layout; emit the body; chain the digests; emit the signature; compare with the OCaml builder; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It covers the container only; the program and the table that go into it are produced by the OCaml image generator until a later version, which is the next component")
+    (examples "the 33,025 byte image of the flat printer is written by the cascade and equals the file the OCaml builder wrote; the 197,185 byte image of SHA-256 has 13 slots and 4 patched instructions and equals it too; a changed page cut, UUID or slot count is a different file"))
+  (initial builder-inputs-framed)
+
+  (state builder-inputs-framed
+    (rosetta
+      (intent "hold the inputs of the one container builder as framed streams: the identity, the program words, the const bytes, the indexes of the instructions that load the GOT and the pair that addresses the table, with every length stated before its bytes")
+      (values exact-input)
+      (outcomes "hold the inputs of the one container builder as framed streams: the identity, the program words, the const bytes, the indexes of the instructions that load the GOT and the pair that addresses the table, with every length stated before its bytes")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the inputs of the one container builder as framed streams: the identity, the program words, the const bytes, the indexes of the instructions that load the GOT and the pair that addresses the table, with every length stated before its bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "builder-inputs-framed")))
+
+  (state layout-computed
+    (rosetta
+      (intent "hold the layout of the image computed from the lengths by integer arithmetic: the offset of the const, the size of the text segment, the offsets of the bind stream and of the signature, the count of signature slots and the length of the blob, each a number in a component")
+      (values exact-input)
+      (outcomes "hold the layout of the image computed from the lengths by integer arithmetic: the offset of the const, the size of the text segment, the offsets of the bind stream and of the signature, the count of signature slots and the length of the blob, each a number in a component")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the layout of the image computed from the lengths by integer arithmetic: the offset of the const, the size of the text segment, the offsets of the bind stream and of the signature, the count of signature slots and the length of the blob, each a number in a component")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "layout-computed")))
+
+  (state body-emitted
+    (rosetta
+      (intent "hold the body of the image in order, written as it streams: the header and load commands from the layout, the program words with the patched instructions, the const, the zero fill to a page and the bind stream, with the UUID field a parameter of the run")
+      (values exact-input)
+      (outcomes "hold the body of the image in order, written as it streams: the header and load commands from the layout, the program words with the patched instructions, the const, the zero fill to a page and the bind stream, with the UUID field a parameter of the run")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the body of the image in order, written as it streams: the header and load commands from the layout, the program words with the patched instructions, the const, the zero fill to a page and the bind stream, with the UUID field a parameter of the run")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "body-emitted")))
+
+  (state digests-chained
+    (rosetta
+      (intent "hold the two digests the signature needs, both of the stream SHA-256 machine: the first over the body with a zero UUID gives the UUID, the second over each page of the body with the UUID in place gives the slot hashes")
+      (values exact-input)
+      (outcomes "hold the two digests the signature needs, both of the stream SHA-256 machine: the first over the body with a zero UUID gives the UUID, the second over each page of the body with the UUID in place gives the slot hashes")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the two digests the signature needs, both of the stream SHA-256 machine: the first over the body with a zero UUID gives the UUID, the second over each page of the body with the UUID in place gives the slot hashes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "digests-chained")))
+
+  (state signature-emitted
+    (rosetta
+      (intent "hold the ad hoc signature blob written after the body: the superblob header, the code directory with the layout numbers and the identity, and the slot hashes in order")
+      (values exact-input)
+      (outcomes "hold the ad hoc signature blob written after the body: the superblob header, the code directory with the layout numbers and the identity, and the slot hashes in order")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the ad hoc signature blob written after the body: the superblob header, the code directory with the layout numbers and the identity, and the slot hashes in order")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "signature-emitted")))
+
+  (state container-settled
+    (rosetta
+      (intent "settle the cascade equal to Macho_container.build byte for byte on every image the Engrave tests make, and each image running, and the Rune stages free of anything but streams, bounded counters and integer arithmetic")
+      (values exact-input)
+      (outcomes "settle the cascade equal to Macho_container.build byte for byte on every image the Engrave tests make, and each image running, and the Rune stages free of anything but streams, bounded counters and integer arithmetic")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the cascade equal to Macho_container.build byte for byte on every image the Engrave tests make, and each image running, and the Rune stages free of anything but streams, bounded counters and integer arithmetic")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "container-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from builder-inputs-framed)
+    (to layout-computed)
+
+    (rosetta
+      (intent "compute the layout")
+      (values exact-identity fail-closed)
+      (outcomes "compute the layout")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "compute the layout")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "builder-inputs-framed to layout-computed"))
+    (precondition "the sizes are those of the OCaml builder: the program starts at 784, the const at the next multiple of 16, the text segment ends at the next multiple of 16384, the bind stream follows one page later, the signature at the next multiple of 32, a slot for each 16384 bytes before the signature, and a code directory of 88 bytes, the identity and 32 per slot; the measure of the Engrave images is 33,025 and 197,185 bytes, 3 and 13 slots, 4 patched instructions, and the bound is the image bound of 262,144 bytes, so at most 17 slots"))
+
+  (edge
+    (from layout-computed)
+    (to body-emitted)
+
+    (rosetta
+      (intent "emit the body")
+      (values exact-identity fail-closed)
+      (outcomes "emit the body")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "emit the body")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "layout-computed to body-emitted"))
+    (precondition "the header is the same 784 bytes but for the numbers computed above, each written by the selection of rune-data-byte-output-v1; the program words stream through with the instructions at the stated indexes replaced by the adrp of the GOT page or of the table page and the add of the table offset, as the OCaml builder replaces them; the const and the zero fill stream through; the machine holds a counter, the layout numbers and one word in flight, never the program"))
+
+  (edge
+    (from body-emitted)
+    (to digests-chained)
+
+    (rosetta
+      (intent "chain the digests")
+      (values exact-identity fail-closed)
+      (outcomes "chain the digests")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "chain the digests")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "body-emitted to digests-chained"))
+    (precondition "the cascade runs the body emitter once with a zero UUID, the SHA-256 machine over the body, the body emitter again with the first 16 bytes of that digest, and the SHA-256 machine over each page of the second body; the driver passes only streams and the digests between the runs, and cuts pages at multiples of 16384, a fixed number and not parsing"))
+
+  (edge
+    (from digests-chained)
+    (to signature-emitted)
+
+    (rosetta
+      (intent "emit the signature")
+      (values exact-identity fail-closed)
+      (outcomes "emit the signature")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "emit the signature")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "digests-chained to signature-emitted"))
+    (precondition "the blob is emitted by a machine from the layout numbers, the identity and the slot hashes, all fields big endian by the selection; it is the last section of the file; no hash is computed by the machine that emits it"))
+
+  (edge
+    (from signature-emitted)
+    (to container-settled)
+
+    (rosetta
+      (intent "settle against the OCaml builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the OCaml builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the OCaml builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "signature-emitted to container-settled"))
+    (precondition "for every image the Engrave tests produce, the file the cascade writes is the file Macho_container.build wrote, byte for byte, and it runs with the same answers; a mutant of an offset, a slot count, the UUID, a page cut or a patched instruction is caught; the OCaml builder stays the permanent differential oracle"))
+
+  (edge
+    (from builder-inputs-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold inputs that do not frame")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold inputs that do not frame")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a length that does not match the bytes, a patch index outside the program or an image above the image bound"))
+
+  (edge
+    (from layout-computed)
+    (to held)
+
+    (rosetta
+      (intent "hold a layout that overflows")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a layout that overflows")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a number above the width of its component, or a slot count above 17"))
+
+  (edge
+    (from body-emitted)
+    (to held)
+
+    (rosetta
+      (intent "hold a body that differs from the layout")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a body that differs from the layout")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a field written with a different value than the layout, or a patched instruction that is not an adrp or an add of the pair"))
+
+  (edge
+    (from digests-chained)
+    (to held)
+
+    (rosetta
+      (intent "hold a digest that is not the digest of its bytes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a digest that is not the digest of its bytes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a SHA-256 of the body or of a page that differs from the independent digest"))
+
+  (edge
+    (from signature-emitted)
+    (to held)
+
+    (rosetta
+      (intent "hold a blob that does not describe the body")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a blob that does not describe the body")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a slot count, a length or a hash that does not match the body")))

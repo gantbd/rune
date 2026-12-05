@@ -131,3 +131,22 @@ The layout of one form by width (`fsm/rune-layout-width-v1`) needs the window an
 1. **A pre-rank buffer of 1024 bytes (the next binary over 740).** 1024 components, which is the image's whole component bound (`max_components` 1,024) and a quarter of the product bound; no driver parsing. Not recommended: it spends the bound on one `for`.
 2. **A bound of 64 bytes (the next binary over 43) and a typed refusal above it.** The Rune Scribe then refuses `fsm/rune-sha256-block-v1.machine.rune`, the largest and most generated machine of the corpus, so it is not equal to `rune scribe` on the corpus, which is the milestone's test. Not recommended.
 3. **A scan stage and a driver that copies by offsets.** A first machine reads the flat print and emits one record per top-level child, its rank and its length (a few counters, no buffer); the driver, which owns every file, builds the input of each rank pass by copying byte ranges it was told, and the pass machine has no rank logic at all. No bound is spent, no input is parsed by the driver, and the passes compose by concatenation (the monoid). Cost: a second machine and a driver that routes bytes by numbers that a Rune machine computed. **Recommended**, since it is the one that keeps every bound at its measure.
+
+## 9. The critical path: the Engrave container builder (2026-12-05)
+
+The width layout and the order of sections are the milestone 2 test of Scribe, a formatter that no compiler stage depends on; they are on hold (the model, the design and the owner decision stay). `req/self-hosting-path-v1.md` names the first component of milestone 3: **the Engrave container builder**, `src/ocaml/frontdoor/macho_container.ml`, 162 lines, the one place every engraved image becomes a signed executable. Measured on the images the tests make (the flat printer and the SHA-256 block):
+
+| quantity | flat printer | SHA-256 block |
+| --- | --- | --- |
+| file | 33,025 bytes | 197,185 bytes |
+| program words / const bytes | 821 / 4,434 | 566 / 168,522 |
+| signature slots (16,384 bytes each) | 3 | 13 |
+| instructions patched to the GOT | 4 | 4 |
+
+The container is a pure function of the identity, the program words, the indexes of the patched instructions, the table pair and the const; it writes a fixed header whose numbers follow from the lengths, copies the program with three kinds of instruction patched, copies the const, fills with zero to a page, appends the bind stream, sets a UUID from SHA-256 of the whole body (zero UUID) and ends with a signature blob of one SHA-256 per page. What Rune cannot yet do for it, in order:
+
+1. **Write an integer.** `(output (byte K C))`, a new form (`fsm/rune-data-byte-output-v1`, profile version 5): the byte of the pre-step value of a component. The only output form today is a byte that is already a byte.
+2. **SHA-256 over a stream.** Pad, assemble 64 byte blocks, chain the eight words, and write the digest by the selection above. The block is the unrolled machine of `make test-sha256`; the new part is the framing around it (about 64 reading cases and the padding). Oracle: `hashlib` on lengths 0 to several blocks, equal in chunks of 1, 7 and the bound.
+3. **The cascade** (`fsm/rune-engrave-container-v1`): a body emitter that computes the layout and streams the image (run twice, the second time with the UUID), the SHA-256 machine over the body and over each 16,384 byte page, and a signature emitter. The driver passes streams, cuts pages at a fixed number and carries digests. Oracle: the file `Macho_container.build` wrote, byte for byte, for every image of the Engrave tests, and the image running.
+
+Cost to know before it is built: a SHA-256 over the 197,185 byte image is 3,073 blocks of 737 attempts, twice (the UUID and the pages), so about 4.5 million attempts; the engraved image repacks 3,424 bits per attempt. The rate is to be measured; a slow hash is a result, not a reason to change the design.
