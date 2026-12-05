@@ -111,3 +111,23 @@ What follows, and what does not yet:
 5. **The chunk bound is not a corpus quantity.** The corpus fixes how much one pass must be able to emit per input byte (an indentation of at most 16 columns plus a newline and the byte: 18), so `emit_bound` per symbol is at least 18 and is chosen as the next strict binary, 32, once the machine exists to measure it; the chunk bound is a driver choice and is sized by the largest scribable source (about 82 KB), not by the machine.
 
 Nothing here is implemented; no bound above is a constant in the code.
+
+## 8. The layout of Scribe, measured (2026-12-05), before any machine is written
+
+`src/ocaml/test/layout_model.py` is the layout of `rune scribe` as a bounded-lookahead pretty printer over the flat token stream; `make test-layout-model` shows it equal to `rune scribe` byte for byte on all 208 sources Scribe accepts (56 are refused by Scribe, 2 are above the model size) and a width of 95 different from it. What the model needs to know, and what the corpus bounds it by:
+
+| quantity | measured maximum | consequence |
+| --- | --- | --- |
+| the window of the decision of one form | 97 code points (the width plus one), 105 bytes | a form is decided by its close or by the byte that passes the width; a window of 388 bytes covers four byte code points; no form is held whole (the longest child of the corpus is 28,843 bytes flat) |
+| nesting of broken forms | 8, so an indentation of 16 | a stack of 16 indentations is the next binary; deeper is refused |
+| leading atoms before the first form child | 5 | emitted as they pass; a form that passes the width with no form child is printed on one line, so nothing waits for it |
+| top-level children of a machine | 344 | not held; they stream |
+| bytes before the rank of a top-level child is known | 43 for every child but one; **740** for one `for` of `fsm/rune-sha256-block-v1.machine.rune` (its bindings come before its body, and the rank of a `for` is the rank of its body) | see the owner decision below |
+
+The layout of one form by width (`fsm/rune-layout-width-v1`) needs the window and the stack and nothing else; every source whose sections are already in canonical order (every canonical source of the repository) is laid out whole by it, so its oracle is the source itself, computed by `rune scribe` and not by anything written here.
+
+**Owner decision, not taken: the order of the sections of a machine.** Scribe sorts the top-level children of a machine by rank, a stable sort, and a stream cannot reorder. The design in section 7 runs the transducer once per rank. A pass must know the rank of a child before it prints it, and the measure above is 740 bytes for one child against 43 for the rest. Three ways, each with what it costs:
+
+1. **A pre-rank buffer of 1024 bytes (the next binary over 740).** 1024 components, which is the image's whole component bound (`max_components` 1,024) and a quarter of the product bound; no driver parsing. Not recommended: it spends the bound on one `for`.
+2. **A bound of 64 bytes (the next binary over 43) and a typed refusal above it.** The Rune Scribe then refuses `fsm/rune-sha256-block-v1.machine.rune`, the largest and most generated machine of the corpus, so it is not equal to `rune scribe` on the corpus, which is the milestone's test. Not recommended.
+3. **A scan stage and a driver that copies by offsets.** A first machine reads the flat print and emits one record per top-level child, its rank and its length (a few counters, no buffer); the driver, which owns every file, builds the input of each rank pass by copying byte ranges it was told, and the pass machine has no rank logic at all. No bound is spent, no input is parsed by the driver, and the passes compose by concatenation (the monoid). Cost: a second machine and a driver that routes bytes by numbers that a Rune machine computed. **Recommended**, since it is the one that keeps every bound at its measure.

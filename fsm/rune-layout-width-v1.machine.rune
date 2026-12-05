@@ -1,0 +1,292 @@
+(machine RuneLayoutWidthV1
+  (rosetta
+    (intent "lay out one flat form by width as a stream transducer: a form that fits in 96 columns stays on one line, any other breaks with its head line first and each child on its own line two columns deeper, deciding each form by a window of at most the width plus one code point and a stack of at most 16 indentations, so the layout of Scribe is a machine and not an OCaml function")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the output of the engraved image over the flat print of a canonical source is the source; over any source it equals the model of the layout, which equals rune scribe; what the machine holds is a window of at most 388 bytes, a stack of 16 and a few counters, and the bounds are the corpus measures taken to the next binary")
+    (who "the Scribe component of milestone 2, Level 3")
+    (what "the body that fills the window, decides flat or broken, emits the head line, lays out the children and settles against the model")
+    (when "after the flat print, before the order of sections by rank")
+    (where "beside RuneFlatPrintV1 and the layout of req/scribe-and-augur-v0.md")
+    (why "the width layout is the part of Scribe that is a decision on the future of the stream, a bounded lookahead and a bounded stack, and so the first machine that needs an array. The order of sections by rank is a separate slice because its bound is not the corpus bound: one top-level child of the corpus needs 740 bytes before its rank is known against 43 for every other, which is an owner decision recorded in req/compute-storage-streaming-v1.md section 8")
+    (how "fill the window; decide; emit the head; lay out the children; compare with the model and with the canonical sources; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It lays out one form and does not sort the sections of a machine; a machine whose sections are in canonical order is laid out whole, which is every canonical source of the repository")
+    (examples "the flat form (a b (c d)) at indentation 0 prints on one line; a form of 97 columns breaks with its head line and each child on a line; a rosetta with a form child always breaks; a machine in canonical order laid out whole equals itself"))
+  (initial flat-form-streamed)
+
+  (state flat-form-streamed
+    (rosetta
+      (intent "hold the flat print of one form as a stream of bytes, the output of rune-flat-print-v1, with the indentation of the form as the one number given with the request")
+      (values exact-input)
+      (outcomes "hold the flat print of one form as a stream of bytes, the output of rune-flat-print-v1, with the indentation of the form as the one number given with the request")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold the flat print of one form as a stream of bytes, the output of rune-flat-print-v1, with the indentation of the form as the one number given with the request")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "flat-form-streamed")))
+
+  (state window-filled
+    (rosetta
+      (intent "hold the bytes of the form since its open parenthesis, at most the width plus one code point, the one lookahead the decision to break needs; a byte past the width ends the window, so no form is ever held whole")
+      (values exact-input)
+      (outcomes "hold the bytes of the form since its open parenthesis, at most the width plus one code point, the one lookahead the decision to break needs; a byte past the width ends the window, so no form is ever held whole")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold the bytes of the form since its open parenthesis, at most the width plus one code point, the one lookahead the decision to break needs; a byte past the width ends the window, so no form is ever held whole")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "window-filled")))
+
+  (state form-decided
+    (rosetta
+      (intent "hold the decision of the form: flat when it closes inside the width and is not a rosetta with a form among its children, broken when it passes the width or is such a rosetta and has a form child, and flat whatever its width when it has no form child")
+      (values exact-input)
+      (outcomes "hold the decision of the form: flat when it closes inside the width and is not a rosetta with a form among its children, broken when it passes the width or is such a rosetta and has a form child, and flat whatever its width when it has no form child")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold the decision of the form: flat when it closes inside the width and is not a rosetta with a form among its children, broken when it passes the width or is such a rosetta and has a form child, and flat whatever its width when it has no form child")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "form-decided")))
+
+  (state head-emitted
+    (rosetta
+      (intent "hold the head line of a broken form: the open parenthesis and the leading atoms joined by one space, emitted as they come, before the decision needs the first form child, because both layouts print them alike")
+      (values exact-input)
+      (outcomes "hold the head line of a broken form: the open parenthesis and the leading atoms joined by one space, emitted as they come, before the decision needs the first form child, because both layouts print them alike")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold the head line of a broken form: the open parenthesis and the leading atoms joined by one space, emitted as they come, before the decision needs the first form child, because both layouts print them alike")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "head-emitted")))
+
+  (state children-laid
+    (rosetta
+      (intent "hold the children of a broken form one per line at two columns more than the form, a blank line before a child that spans lines unless it is the first child, the close parenthesis attached to the last child, each child decided by its own window")
+      (values exact-input)
+      (outcomes "hold the children of a broken form one per line at two columns more than the form, a blank line before a child that spans lines unless it is the first child, the close parenthesis attached to the last child, each child decided by its own window")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold the children of a broken form one per line at two columns more than the form, a blank line before a child that spans lines unless it is the first child, the close parenthesis attached to the last child, each child decided by its own window")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "children-laid")))
+
+  (state layout-settled
+    (rosetta
+      (intent "settle the engraved layout equal to rune scribe on every canonical source of the repository and to the model of the layout on every source, the whole form or the sections of a machine alike")
+      (values exact-input)
+      (outcomes "settle the engraved layout equal to rune scribe on every canonical source of the repository and to the model of the layout on every source, the whole form or the sections of a machine alike")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "settle the engraved layout equal to rune scribe on every canonical source of the repository and to the model of the layout on every source, the whole form or the sections of a machine alike")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "layout-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from flat-form-streamed)
+    (to window-filled)
+
+    (rosetta
+      (intent "fill the window")
+      (values exact-identity fail-closed)
+      (outcomes "fill the window")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "fill the window")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "flat-form-streamed to window-filled"))
+    (precondition "the width is 96 columns counted in code points, so a byte that is not a UTF-8 continuation byte counts once; the window of a form opened at indentation I is at most 96 - I + 1 code points and so at most 4 x 97 = 388 bytes, held in components and never in a growing structure; the corpus measures 97 code points and 105 bytes at most; a form that passes the window is not held further and its remainder is streamed"))
+
+  (edge
+    (from window-filled)
+    (to form-decided)
+
+    (rosetta
+      (intent "decide flat or broken")
+      (values exact-identity fail-closed)
+      (outcomes "decide flat or broken")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "decide flat or broken")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "window-filled to form-decided"))
+    (precondition "the decision of a form is taken once, by the byte that closes it or the byte that passes the width, and never revised; a form that no form is among the children of and that passes the width is printed on one line whatever its width, so leading atoms are emitted when the window passes the width without a form child and the decision waits for the first form child or the close; a rosetta with a form child is broken whatever its width"))
+
+  (edge
+    (from form-decided)
+    (to head-emitted)
+
+    (rosetta
+      (intent "emit the head line")
+      (values exact-identity fail-closed)
+      (outcomes "emit the head line")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "emit the head line")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "form-decided to head-emitted"))
+    (precondition "the open parenthesis and the leading atoms, which are the tokens before the first form child, are emitted joined by single spaces as they pass, so the corpus maximum of 5 leading atoms bounds nothing the machine holds; an empty form is the two bytes ()"))
+
+  (edge
+    (from head-emitted)
+    (to children-laid)
+
+    (rosetta
+      (intent "lay out the children")
+      (values exact-identity fail-closed)
+      (outcomes "lay out the children")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "lay out the children")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "head-emitted to children-laid"))
+    (precondition "a child that is a form is decided by its own window at the indentation of its parent plus two; the breaks of enclosing forms nest at most 8 deep in the corpus, so the indentation is at most 16 and the stack of the indentations of the broken ancestors is a bounded array of 16 cells, the next binary over the measure; a deeper nesting is refused and nothing is emitted; a newline and the spaces of the indentation are emitted before each child, and one blank line more before a child that contains a newline when it is not the first child; the emit bound of one byte is at most the indentation, two newlines and the byte, 21 bytes, so 32"))
+
+  (edge
+    (from children-laid)
+    (to layout-settled)
+
+    (rosetta
+      (intent "settle against the layout of rune scribe")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the layout of rune scribe")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "settle against the layout of rune scribe")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "children-laid to layout-settled"))
+    (precondition "for every source of the repository whose sections are in canonical order the output of the engraved image on the flat print of the source equals the source, which is the layout of rune scribe applied to it; for every source it equals the model of the layout, which equals rune scribe on all of them; a mutant of the width, the indentation, the blank line, the leading atoms or the rosetta rule is caught; a source whose nesting or window passes the bounds is refused with its class and nothing is guessed"))
+
+  (edge
+    (from flat-form-streamed)
+    (to held)
+
+    (rosetta
+      (intent "hold a stream that is not a flat form")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold a stream that is not a flat form")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a byte that is not in the alphabet of the flat print or an indentation that is not a multiple of two"))
+
+  (edge
+    (from window-filled)
+    (to held)
+
+    (rosetta
+      (intent "hold a window above its bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold a window above its bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the window passes the width plus one code point without being decided, which the measure shows cannot happen"))
+
+  (edge
+    (from form-decided)
+    (to held)
+
+    (rosetta
+      (intent "hold a decision taken twice")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold a decision taken twice")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a form decided before its close or its overflow, or revised after"))
+
+  (edge
+    (from head-emitted)
+    (to held)
+
+    (rosetta
+      (intent "hold a head line that differs between the layouts")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold a head line that differs between the layouts")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the leading atoms are held back past the decision"))
+
+  (edge
+    (from children-laid)
+    (to held)
+
+    (rosetta
+      (intent "hold a nesting above the indentation bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scribe component of milestone 2, Level 3")
+      (what "hold a nesting above the indentation bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "broken forms nest more than the stack of 16 allows")))
