@@ -1354,7 +1354,37 @@ let run_invoke_data arguments =
            { status = Char.code reply.[0];
              stdout_bytes = hex ^ "\n" ^ Machine_data.describe_reply table reply ^ "\n";
              stderr_bytes = "" }
-       | _ -> error "invoke" "InvocationMalformed" "provide-plan-or-state-and-instance")
+       | [ "--stream" ] ->
+           (* the request on standard input: state u16, count u16, end flag u8, the instance, then count symbols; the reply is one hex line
+              (class u8, state u16, consumed u16, the instance, emitted length u32, the emitted bytes) and a description *)
+           let width = Machine_data.bytes_of_bits (Machine_data.width_bits table) in
+           let sw = match table.Machine_data.symbol_width with Some w -> w | None -> 0 in
+           let limit = 5 + width + (Machine_data.max_chunk * sw) in
+           let request = In_channel.input_all stdin in
+           if String.length request > limit then error "invoke" "BoundExceeded" "stream-request-exceeds-the-chunk-bound";
+           if String.length request < 5 + width then error "invoke" "InvocationMalformed" "stream-request-is-truncated";
+           let u16 i = (Char.code request.[i] lsl 8) lor Char.code request.[i + 1] in
+           let state = u16 0 and count = u16 2 and ended = request.[4] = '\001' in
+           if request.[4] <> '\000' && request.[4] <> '\001' then error "invoke" "InvocationMalformed" "stream-end-flag-is-zero-or-one";
+           if count > Machine_data.max_chunk || count > table.Machine_data.stream_max then error "invoke" "BoundExceeded" "stream-count-exceeds-the-bound";
+           if String.length request <> 5 + width + (count * sw) then error "invoke" "InvocationMalformed" "stream-request-length-is-not-its-count";
+           let instance = String.sub request 5 width and symbols = String.sub request (5 + width) (count * sw) in
+           let r = Machine_data.stream table ~state ~instance ~symbols ~ended in
+           let b = Buffer.create 64 in
+           Buffer.add_char b (Char.chr (match r.Machine_data.cls with Waiting -> 0 | Halted -> 1 | Unmatched -> 2 | Malformed_stream -> 3));
+           Buffer.add_char b (Char.chr (r.sstate lsr 8)); Buffer.add_char b (Char.chr (r.sstate land 255));
+           Buffer.add_char b (Char.chr (r.consumed lsr 8)); Buffer.add_char b (Char.chr (r.consumed land 255));
+           Buffer.add_string b r.sinstance;
+           let e = String.length r.emitted in
+           List.iter (fun sh -> Buffer.add_char b (Char.chr ((e lsr sh) land 255))) [ 24; 16; 8; 0 ];
+           Buffer.add_string b r.emitted;
+           let reply = Buffer.contents b in
+           let hex = String.concat "" (List.init (String.length reply) (fun i -> Printf.sprintf "%02x" (Char.code reply.[i]))) in
+           let name = match r.cls with Waiting -> "waiting" | Halted -> "halted" | Unmatched -> "refused NoEligibleTransition" | Malformed_stream -> "transcript-refused MalformedCodec" in
+           { status = Char.code reply.[0];
+             stdout_bytes = Printf.sprintf "%s\n%s state=%d name=%s consumed=%d emitted=%d\n" hex name r.sstate (if r.sstate >= 0 && r.sstate < Array.length table.Machine_data.states then table.Machine_data.states.(r.sstate) else "-") r.consumed e;
+             stderr_bytes = "" }
+       | _ -> error "invoke" "InvocationMalformed" "provide-plan-stream-or-state-and-instance")
   | [] -> error "invoke" "InvocationMalformed" "provide-an-object"
 
 (* the profile a given object path names in its own header, when it is a readable object *)

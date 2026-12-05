@@ -1256,6 +1256,54 @@ let attempt table ~state ~instance ~input =
                 | Missing_symbol -> "\002\000\006\000\000\000"
                 | Refused _ -> malformed)))
 
+(* ---- the stream (fsm/rune-data-stream-v1) ---------------------------------------------------------------- *)
+
+(* One request carries a state, an instance, a chunk of at most max_chunk symbols and the end flag. The chunk is consumed by the single
+   attempt law, one attempt at a time: a state that reads takes the next symbol (or the end), a state that does not read takes its
+   compute edge, and the walk rests when the machine waits for a symbol that the request no longer holds, or has no edge. Because the
+   rest is a configuration of the machine and not of the chunk, a stream cut anywhere gives the same final instance and the same
+   output (the chunked replay law). Rune performs no effect: the emitted bytes are returned, the driver owns every file. *)
+let max_chunk = 4096
+
+type stream_class = Waiting | Halted | Unmatched | Malformed_stream
+type stream_reply = { cls : stream_class; sstate : int; consumed : int; sinstance : string; emitted : string }
+
+let stream table ~state ~instance ~symbols ~ended =
+  let w = match table.symbol_width with Some w -> w | None -> 0 in
+  let n = if w = 0 then 0 else String.length symbols / w in
+  let cert = certificate table in
+  let fuel = ref (((n + 2) * cert.c_steps_per_symbol) + 1) in
+  let out = Buffer.create 64 in
+  let rec go state instance used end_sent =
+    let finish cls = { cls; sstate = state; consumed = used; sinstance = instance; emitted = Buffer.contents out } in
+    decr fuel;
+    if !fuel < 0 then finish Malformed_stream
+    else if state < 0 || state >= Array.length table.states then finish Malformed_stream
+    else
+      let reads = table.scruts.(state) = Symbol_scrut in
+      let input, used', end_sent' =
+        if not reads then (Some Nothing, used, end_sent)
+        else if used < n then (Some (Symbol_bytes (String.sub symbols (used * w) w)), used + 1, end_sent)
+        else if ended && not end_sent then (Some End, used, true)
+        else (None, used, end_sent)
+      in
+      match input with
+      | None -> finish Waiting
+      | Some input -> (
+          let reply = attempt table ~state ~instance ~input in
+          match reply.[0] with
+          | '\000' ->
+              let b i = Char.code reply.[i] in
+              let dest = (b 3 lsl 8) lor b 4 in
+              let width = bytes_of_bits (width_bits table) in
+              let emits = Array.exists (fun e -> e.output <> []) table.edges in
+              if emits then (let k = b (5 + width) in Buffer.add_string out (String.sub reply (6 + width) k));
+              go dest (String.sub reply 5 width) used' end_sent'
+          | '\001' -> finish (if reads then Unmatched else Halted)
+          | _ -> finish Malformed_stream)
+  in
+  go state instance 0 false
+
 let describe_reply table reply =
   let b i = Char.code reply.[i] in
   let w i = (b i lsl 8) lor b (i + 1) in
