@@ -172,7 +172,8 @@ let table_bytes (t : M.table) =
           (function
             | M.Out_lit v -> u16 0; u16 0; pad 4; u64 (Int64.of_int v)
             | M.Out_copy c -> u16 1; u16 c; pad 4; u64 0L
-            | M.Out_symbol -> u16 2; u16 0; pad 4; u64 0L)
+            | M.Out_symbol -> u16 2; u16 0; pad 4; u64 0L
+            | M.Out_byte (c, k) -> u16 3; u16 c; pad 4; u64 (Int64.of_int ((match t.M.comps.(c).M.cty with M.U n -> n / 8 | M.Enum _ -> 1) - 1 - k)))
           e.M.output)
       t.M.edges
   end;
@@ -180,6 +181,10 @@ let table_bytes (t : M.table) =
   Buffer.contents b
 
 (* ---- the program ---------------------------------------------------------------------------------------- *)
+
+(* lsr xd, xn, #amount, the 64 bit shift. It is defined here and not in aarch64.ml because the aarch64 receipts of the atoms are bound to the source of
+   aarch64.ml (Atom_bindings.native_digest): an edit there stales every receipt, and no atom lowering uses this instruction. *)
+let lsr_x ~rd ~rn ~amount = A.w (0xD340FC00 lor (amount lsl 16) lor (A.reg rn lsl 5) lor A.reg rd)
 
 let round16 n = (n + 15) / 16 * 16
 
@@ -449,6 +454,12 @@ let program_sites (t : M.table) =
     w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:2 ~amount:0); times 4 ~rd:3 ~rn:3; w (A.add_reg_lsl ~rd:3 ~rn:10 ~rm:3 ~amount:0);
     w (A.ldrh_off ~rt:12 ~rn:3 ~imm:0); w (A.ldrh_off ~rt:13 ~rn:3 ~imm:2); w (A.ldur ~rt:14 ~rn:3 ~imm:8);
     w (A.cmp_imm ~rn:12 ~imm:0); emit (A.Bcond (A.eq, "out_val"));
+    w (A.cmp_imm ~rn:12 ~imm:3); emit (A.Bcond (A.ne, "out_k1"));
+    (* a selected byte: the pre-step value of the component, shifted right by eight times its distance from the last byte; the low byte is stored *)
+    w (A.mov ~rd:17 ~rm:14);
+    times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0);
+    lbl "out_shift"; emit (A.Cbz (17, "out_val")); w (lsr_x ~rd:14 ~rn:14 ~amount:8); w (A.sub_imm ~rd:17 ~rn:17 ~imm:1); emit (A.B "out_shift");
+    lbl "out_k1";
     w (A.cmp_imm ~rn:12 ~imm:1); emit (A.Bcond (A.ne, "out_sym"));
     times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");
     lbl "out_sym";

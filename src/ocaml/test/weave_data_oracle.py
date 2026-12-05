@@ -193,7 +193,7 @@ def plan(spec):
                 ops = ';'.join('lit:' + o[1] if o[0] == 'lit' else 'copy:' + o[1] if o[0] == 'old' else 'view:' + ','.join(o[1]) if o[0] == 'view' else 'symbol' for o in ex[2])
                 ws.append(f'{c}=atom:{ex[1]}({ops})')
             else: ws.append(f'{c}=symbol')
-        ob = ','.join('lit:' + b[1] if b[0] == 'lit' else 'copy:' + b[1] if b[0] == 'old' else 'symbol' for b in (e.get('output') or []))
+        ob = ','.join('lit:' + b[1] if b[0] == 'lit' else 'copy:' + b[1] if b[0] == 'old' else f'byte:{b[1]}:{b[2]}' if b[0] == 'byte' else 'symbol' for b in (e.get('output') or []))
         lines.append(f'edge {i} {e["frm"]}->{e["to"]} {kind} intervals={ivs} writes={",".join(ws)}' + (f' output={ob}' if ob else ''))
     return '\n'.join(lines) + '\n'
 
@@ -240,5 +240,10 @@ def step(spec, s, tuple_, inp):
             nxt[idx[c]] = SEMANTICS[ex[1]](*args)
         else:
             nxt[idx[c]] = value(ty, ex[1]) if ex[0] == 'lit' else tuple_[idx[ex[1]]] if ex[0] == 'old' else inp
-    out = bytes(int(b[1]) if b[0] == 'lit' else tuple_[idx[b[1]]] if b[0] == 'old' else inp for b in (e.get('output') or [])).hex()
+    def outbyte(b):
+        if b[0] == 'lit': return int(b[1])
+        if b[0] == 'old': return tuple_[idx[b[1]]]
+        if b[0] == 'byte': return (tuple_[idx[b[2]]] >> (8 * (bits(comps[idx[b[2]]][1]) // 8 - 1 - int(b[1])))) & 255   # from the pre-step tuple, big endian
+        return inp
+    out = bytes(outbyte(b) for b in (e.get('output') or [])).hex()
     return f'advanced edge={i} dest={spec["states"].index(e["to"])} tuple={pack(spec, nxt)}' + (f' output={out}' if out else '')

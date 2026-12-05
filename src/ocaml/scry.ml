@@ -2316,7 +2316,14 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
                   (match comp_ty at src with Some t when t <> CU 8 -> err at "%s: (output (old %s)) needs a component of type (u 8)" where src | _ -> ())
                 | Sexp.List [ Sexp.Atom "symbol" ] ->
                   (match symbol_ok () with Some bits when bits <> 8 -> err at "%s: (output (symbol)) needs a symbol of exactly one byte" where | _ -> ())
-                | _ -> err at "%s: an output byte is an integer from 0 to 255, (old COMPONENT) or (symbol)" where)
+                | Sexp.List [ Sexp.Atom "byte"; Sexp.Atom k; Sexp.Atom src ] ->
+                  (* (byte K C): the K-th byte from the most significant of a component of a whole number of bytes, 8 to 64 bits *)
+                  (match comp_ty at src with
+                   | Some (CU n) when n >= 8 && n <= 64 && n mod 8 = 0 ->
+                     if not (is_dec k && int_of_string_opt k <> None && int_of_string k < n / 8) then err at "%s: (output (byte %s %s)) selects a byte outside its component" where k src
+                   | Some _ -> err at "%s: (output (byte %s %s)) needs a component of a whole number of bytes, (u 8) to (u 64)" where k src
+                   | None -> ())
+                | _ -> err at "%s: an output byte is an integer from 0 to 255, (old COMPONENT), (symbol) or (byte K COMPONENT)" where)
               bytes
           | _ -> ())
         e.e_output;

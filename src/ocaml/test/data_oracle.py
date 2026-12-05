@@ -88,6 +88,11 @@ def violations(spec):
                     elif lab is None or lab[0] == 'end': out.add('symbol-no-label')
                     elif W > 8: out.add('symbol-width')
                     elif W != 1: out.add('output-symbol-width')
+                elif b[0] == 'byte':
+                    t = ty_of(b[2])
+                    if t is None: out.add('undeclared')
+                    elif not (t[0] == 'u' and 8 <= t[1] <= 64 and t[1] % 8 == 0): out.add('byte-type')
+                    elif not (is_dec(str(b[1])) and int(b[1]) < t[1] // 8): out.add('byte-position')
                 else: out.add('output-byte')
         ov = e['onvalue']
         if ov is not None and lab is not None: out.add('edge-two-scrut')
@@ -136,6 +141,7 @@ FRAGMENTS = {
     'range-enum': 'an enum has no order', 'scrut-form': 'the scrutinee is (on-value COMPONENT (set',
     'output-empty': 'takes at least one byte', 'output-byte': 'an output byte is an integer from 0 to 255', 'output-old-type': '(output (old ',
     'output-symbol-width': 'needs a symbol of exactly one byte', 'two-output': 'more than one (output',
+    'byte-type': 'needs a component of a whole number of bytes', 'byte-position': 'selects a byte outside its component',
     'mixed': 'with and without (on-value', 'two-comps': 'scrutinise two components', 'two-onvalue': 'more than one (on-value',
 }
 

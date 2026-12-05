@@ -187,6 +187,7 @@ erng = random.Random(20261208)
 emachines = ecompared = ebytes = 0
 for case in range(60 if quiet == '0' else 30):
     spec = f.with_output(random.Random(case), g.lawful(erng, small=True))
+    if case % 2 == 0: spec = f.with_bytes(random.Random(case + 17), spec)
     if not any(e.get('output') for e in spec['edges']): continue
     ir = scry(spec, 'e')
     if ir is None or o.refusal(spec) is not None: continue
@@ -330,7 +331,7 @@ mutant "the output bytes are not appended to the reply" 'w (A.add_reg_lsl ~rd:3 
   end;' 'ignore (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0)
   end;'
 mutant "an output record is taken from the wrong index" 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:2 ~amount:0); times 4 ~rd:3 ~rn:3;' 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:8 ~amount:0); times 4 ~rd:3 ~rn:3;'
-mutant "an output copy reads the wrong component" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25' 'times 3 ~rd:15 ~rn:12; w (A.add_reg_lsl ~rd:15 ~rn:25'
+mutant "an output copy reads the wrong component" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");' 'times 3 ~rd:15 ~rn:12; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");'
 mutant "the descriptor of another edge is used" 'times 4 ~rd:6 ~rn:9; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);' 'times 4 ~rd:6 ~rn:20; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);'
 mutant "the end of the stream is never sent" 'ldslot ~rt:2 s_end; emit (A.Cbz (2, "s_wait"));' 'ldslot ~rt:2 s_end; emit (A.B "s_wait");'
 mutant "a consumed symbol is not counted by the image" 'ldslot ~rt:0 s_used; w (A.add_imm ~rd:0 ~rn:0 ~imm:1); stslot ~rt:0 s_used;' 'ldslot ~rt:0 s_used; w (A.add_imm ~rd:0 ~rn:0 ~imm:0); stslot ~rt:0 s_used;'
@@ -349,5 +350,10 @@ mutant "the destination is not taken" 'lbl "s_adv";
 mutant "an unmatched symbol is a halt in the stream" 'emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 2;' 'emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 1;'
 mutant "a stream symbol is read little endian" 'w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8)' 'w (A.ldurb ~rt:5 ~rn:4 ~imm:(sw - 1 - k)); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8)'
 mutant "the output bytes of the stream are put one byte early" 'add_big ~rd:6 ~rn:27 (9 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);' 'add_big ~rd:6 ~rn:27 (8 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);'
+mutant "a selected byte reads the next values" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0);
+    lbl "out_shift"' 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:26 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0);
+    lbl "out_shift"'
+mutant "a selected byte is not shifted" 'w (lsr_x ~rd:14 ~rn:14 ~amount:8)' 'w (lsr_x ~rd:14 ~rn:14 ~amount:0)'
+mutant "the position of a selected byte is not carried to the image" '-> 1) - 1 - k)))' '-> 1) - 1 - (k land 0))))'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-engrave-v1" || { echo "FAIL machine-data-engrave-v1: $failures"; exit 1; }

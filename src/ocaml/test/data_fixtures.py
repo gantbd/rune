@@ -6,6 +6,7 @@ def render_expr(ex):
     if ex[0] == 'lit': return ex[1]
     if ex[0] == 'old': return f'(old {ex[1]})'
     if ex[0] == 'symbol': return '(symbol)'
+    if ex[0] == 'byte': return f'(byte {ex[1]} {ex[2]})'
     if ex[0] == 'view': return '(view ' + ' '.join(ex[1]) + ')'
     if ex[0] == 'atom': return '(atom ' + ex[1] + ''.join(' ' + render_expr(o) for o in ex[2]) + ')'
     return '(frob 1)'                                         # ('other',)
@@ -108,6 +109,50 @@ def with_output(rng, spec):
         e['output'] = bs
         if rng.random() < .5 and not any(c == 'ob' for c, _ in e['nexts']): e['nexts'] = e['nexts'] + [('ob', ('lit', str(rng.randrange(256))))]
     return sp
+
+def with_bytes(rng, spec):
+    """select bytes of whole-byte components on some edges, (byte K C) from the most significant, appended to the bytes the edge already declares;
+    some edges also write the component they select, so the selection must read the old value"""
+    import copy
+    sp = copy.deepcopy(spec)
+    widths = {'ow': 16, 'od': 32, 'oq': 64, 'ob': 8}
+    have = {c for c, _ in sp['comps']}
+    for c, n in widths.items():
+        if c not in have: sp['comps'] = sp['comps'] + [(c, ('u', n))]
+    for e in sp['edges']:
+        if rng.random() < .45: continue
+        bs = list(e.get('output') or [])
+        for _ in range(rng.randint(1, 8)):
+            c = rng.choice(['ow', 'od', 'oq', 'ob'])
+            bs.append(('byte', rng.randrange(widths[c] // 8), c))
+        e['output'] = bs[:32]
+        if rng.random() < .5:
+            c = rng.choice(['ow', 'od', 'oq'])
+            if not any(x == c for x, _ in e['nexts']): e['nexts'] = e['nexts'] + [(c, ('lit', str(rng.randrange(2 ** min(widths[c], 62)))))]
+    return sp
+
+def with_byte_fault(rng, spec):
+    """one fault of a byte selection on a lawful spec; returns (spec, name)"""
+    import copy
+    sp = copy.deepcopy(spec)
+    e = pick(rng, sp['edges'])
+    fault = rng.choice(['byte-type-width', 'byte-type-enum', 'byte-position-high', 'byte-position-form', 'byte-undeclared'])
+    have = {c for c, _ in sp['comps']}
+    if fault == 'byte-type-width':
+        if 'ow12' not in have: sp['comps'] = sp['comps'] + [('ow12', ('u', 12))]
+        e['output'] = [('byte', 0, 'ow12')]
+    elif fault == 'byte-type-enum':
+        if 'oe' not in have: sp['comps'] = sp['comps'] + [('oe', ('enum', ['a', 'b']))]
+        e['output'] = [('byte', 0, 'oe')]
+    elif fault == 'byte-position-high':
+        if 'od' not in have: sp['comps'] = sp['comps'] + [('od', ('u', 32))]
+        e['output'] = [('byte', rng.choice([4, 5, 9]), 'od')]
+    elif fault == 'byte-position-form':
+        if 'od' not in have: sp['comps'] = sp['comps'] + [('od', ('u', 32))]
+        e['output'] = [('byte', 'x', 'od')]
+    elif fault == 'byte-undeclared':
+        e['output'] = [('byte', 0, 'nowhere')]
+    return sp, fault
 
 def with_output_fault(rng, spec):
     """one fault of the output clause on a lawful spec that already has components; returns (spec, name)"""

@@ -64,6 +64,7 @@ for case in range(CASES + EXTRA):
     if extra:
         if case % 2 == 1: spec = g.with_atoms(rng, spec)
         spec = f.with_output(rng, spec)
+        if case % 2 == 0: spec = f.with_bytes(random.Random(case + 13), spec)     # byte selections (fsm/rune-data-byte-output-v1), on a stream of their own
     else:
         if case % 3 == 1 and small: spec = g.with_atoms(rng, spec)
         if case % 3 == 2 and small: spec = g.with_words(rng, spec)
@@ -164,6 +165,20 @@ if not only_output:
         obj = os.path.join(work, f'n-{tag}.rune.obj')
         if os.path.exists(obj): os.remove(obj)
         if not admit(ir).stdout.startswith('refused') or weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'named {tag}: Weave admitted it')
+    # a selected byte outside its component, in an IR that Scry never wrote: Weave refuses it (Scry refuses the source, so only a forged IR reaches this check)
+    bp = dict(input=None, comps=[('od', ('u', 32)), ('c', ('u', 1))], states=['s0', 's1'],
+              edges=[dict(frm='s0', to='s1', nexts=[('c', ('lit', '1'))], onvalue=None, label=None, output=[('byte', 0, 'od')])])
+    bir = scry(bp)
+    if bir is None: note('named byte-position: Scry refused a lawful selection')
+    else:
+        btext = open(bir).read()
+        if '(byte 0 od)' not in btext: note('named byte-position: the IR does not carry the selection')
+        else:
+            for pos in ('4', '9'):
+                forged_ir = os.path.join(work, f'bp{pos}.rune.ir'); open(forged_ir, 'w').write(btext.replace('(byte 0 od)', f'(byte {pos} od)'))
+                obj = os.path.join(work, f'bp{pos}.rune.obj')
+                if os.path.exists(obj): os.remove(obj)
+                if not admit(forged_ir).stdout.startswith('refused') or weave(forged_ir, obj).returncode == 0 or os.path.exists(obj): note(f'named byte-position {pos}: Weave admitted a selection outside its component')
     # an object whose certificate lies about the run bound, with a right payload digest and a right plan seal, is refused by the inspector alone
     sir = scry(sw)
     if sir is not None:
@@ -354,5 +369,7 @@ mutant "a view that repeats a component is admitted" 'if List.length (List.sort_
 mutant "a view is admitted where the atom reads fewer than 32 bits" 'if width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view' 'if false && width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view'
 mutant "the object forgets the order of a view" 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) cs)' 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) (let r = Array.copy cs in Array.sort compare r; r))'
 mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
+mutant "the position of a selected byte is not sealed in the object" '| Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b k)' '| Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b (k land 0))' 2
+mutant "a selected byte outside its component is admitted" 'if k < 0 || k >= n / 8 then refuse ord_ir "an output selects a byte outside its component"' 'if k < 0 || k >= n then refuse ord_ir "an output selects a byte outside its component"'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-weave-v1" || { echo "FAIL machine-data-weave-v1: $failures"; exit 1; }

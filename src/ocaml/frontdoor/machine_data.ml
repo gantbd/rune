@@ -17,7 +17,7 @@
 module Sexp = Sexplib0.Sexp
 
 let profile_id = "machine-data-v1"
-let profile_version = 4   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1); 3: an atom operand may be a view of four u8 components (fsm/rune-data-word-atoms-v1) *)
+let profile_version = 5   (* 2: the certificate carries steps_per_symbol and run_bound, and a cycle of compute edges is refused (fsm/rune-data-run-bound-v1); 3: an atom operand may be a view of four u8 components (fsm/rune-data-word-atoms-v1) *)
 let payload_kind = "machine-data-table"
 
 (* the limits of this profile, derived and not borrowed from another profile (req/machine-data-profile-v1.md,
@@ -65,7 +65,7 @@ type source = Lit of int64 | Copy of int | Symbol | Atom of int * operand list  
 type write = { wcomp : int; source : source }
 
 (* a declared output byte (fsm/rune-data-emit-v1): a literal, the old value of a u8 component, or the one byte symbol; never a write *)
-type outbyte = Out_lit of int | Out_copy of int | Out_symbol
+type outbyte = Out_lit of int | Out_copy of int | Out_symbol | Out_byte of int * int   (* Out_byte (c, k): the k-th byte from the most significant of the component c (fsm/rune-data-byte-output-v1) *)
 
 type scrut = No_scrut | Comp_scrut of int | Symbol_scrut
 
@@ -230,7 +230,12 @@ let validate table =
               if c < 0 || c >= ncomp then refuse ord_ir "an output names a component outside the table";
               if table.comps.(c).cty <> U 8 then refuse ord_ir "an output reads a component that is not a u8"
           | Out_symbol ->
-              if table.symbol_width <> Some 1 then refuse ord_ir "an output reads the symbol of a machine whose symbol is not one byte")
+              if table.symbol_width <> Some 1 then refuse ord_ir "an output reads the symbol of a machine whose symbol is not one byte"
+          | Out_byte (c, k) ->
+              if c < 0 || c >= ncomp then refuse ord_ir "an output names a component outside the table";
+              (match table.comps.(c).cty with
+               | U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0 || k >= n / 8 then refuse ord_ir "an output selects a byte outside its component"
+               | _ -> refuse ord_ir "an output selects a byte of a component that is not a whole number of bytes"))
         e.output;
       let last = ref (-1) in
       List.iter
@@ -567,7 +572,8 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
                           | Sexp.Atom lit -> (match int_of_string_opt lit with Some n when n >= 0 && n <= 255 -> Out_lit n | _ -> refuse ord_ir "an output byte is an integer from 0 to 255")
                           | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c ] -> Out_copy (comp_index c)
                           | Sexp.List [ Sexp.Atom "symbol" ] -> Out_symbol
-                          | _ -> refuse ord_ir "an output byte is a literal, (old C) or (symbol)")
+                          | Sexp.List [ Sexp.Atom "byte"; Sexp.Atom k; Sexp.Atom c ] -> (match int_of_string_opt k with Some k when k >= 0 && k < 8 -> Out_byte (comp_index c, k) | _ -> refuse ord_ir "a selected byte is a position from 0 to 7")
+                          | _ -> refuse ord_ir "an output byte is a literal, (old C), (symbol) or (byte K C)")
                         bytes
                   | _ -> [])
                 data
@@ -700,6 +706,7 @@ let operand_text table = function
   | Op_view cs -> "view:" ^ String.concat "," (Array.to_list (Array.map (fun c -> table.comps.(c).cname) cs))
 let outbyte_text table = function
   | Out_lit n -> Printf.sprintf "lit:%d" n | Out_copy c -> "copy:" ^ table.comps.(c).cname | Out_symbol -> "symbol"
+  | Out_byte (c, k) -> Printf.sprintf "byte:%d:%s" k table.comps.(c).cname
 let source_text table = function
   | Lit v -> Printf.sprintf "lit:%Lu" v | Copy c -> "copy:" ^ table.comps.(c).cname | Symbol -> "symbol"
   | Atom (ai, ops) ->
@@ -840,7 +847,8 @@ let encode_payload ?seal ?run table =
         (function
           | Out_lit n -> Weave_core.add_u8 b 0; Weave_core.add_u8 b n
           | Out_copy c -> Weave_core.add_u8 b 1; Weave_core.add_u16 b c
-          | Out_symbol -> Weave_core.add_u8 b 2)
+          | Out_symbol -> Weave_core.add_u8 b 2
+          | Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b k)
         e.output)
     table.edges;
   let c = certificate table in
@@ -1008,7 +1016,7 @@ let decode_payload ~name payload =
         in
         let nout = u8 () in
         if nout > max_output then raise Malformed;
-        let output = repeat nout (fun () -> match u8 () with 0 -> Out_lit (u8 ()) | 1 -> Out_copy (u16 ()) | 2 -> Out_symbol | _ -> raise Malformed) in
+        let output = repeat nout (fun () -> match u8 () with 0 -> Out_lit (u8 ()) | 1 -> Out_copy (u16 ()) | 2 -> Out_symbol | 3 -> let c = u16 () in let k = u8 () in Out_byte (c, k) | _ -> raise Malformed) in
         { src; dst; intervals; is_end; writes; output })
   in
   let table = { table0 with edges } in
@@ -1179,6 +1187,9 @@ let step table ~state ~(tuple : int64 array) ~input =
              (function
                | Out_lit n -> String.make 1 (Char.chr n)
                | Out_copy c -> String.make 1 (Char.chr (Int64.to_int tuple.(c) land 255))
+               | Out_byte (c, k) ->
+                   let nb = (match table.comps.(c).cty with U n -> n / 8 | Enum _ -> 1) in
+                   String.make 1 (Char.chr (Int64.to_int (Int64.logand (Int64.shift_right_logical tuple.(c) (8 * (nb - 1 - k))) 0xffL)))
                | Out_symbol -> (match input with Symbol_value v -> String.make 1 (Char.chr (Int64.to_int v land 255)) | _ -> failed := Some "the symbol is output on an edge that has none"; "\000"))
              e.output)
       in

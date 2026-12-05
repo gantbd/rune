@@ -65,6 +65,7 @@ for case in range(150):
     spec = g.lawful(rng, small=True)
     if case % 2 == 1: spec = g.with_atoms(rng, spec)
     if case % 3 == 2: spec = f.with_output(random.Random(case), spec)
+    if case % 4 == 3: spec = f.with_bytes(random.Random(case + 11), spec)
     ir = scry(spec)
     if ir is None or o.refusal(spec) is not None: continue
     obj = os.path.join(work, 'm.rune.obj')
@@ -168,5 +169,7 @@ mutant "the declared output is left out of the reply" '(if emits then Some outpu
 mutant "an output reads the next value of a component" '| Out_copy c -> String.make 1 (Char.chr (Int64.to_int tuple.(c) land 255))' '| Out_copy c -> String.make 1 (Char.chr (Int64.to_int next.(c) land 255))'
 mutant "a state outside the table is stepped" 'if state < 0 || state >= Array.length table.states then malformed' 'if state < 0 then malformed'
 mutant "the run bound is one short" '| Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l))' '| Some _ -> Ok (l + 1, ((table.stream_max + 1) * (l + 1)) + l - 1))'
+mutant "a selected byte reads the next value" '(Int64.shift_right_logical tuple.(c) (8 * (nb - 1 - k)))' '(Int64.shift_right_logical next.(c) (8 * (nb - 1 - k)))'
+mutant "a selected byte counts from the other end" '(Int64.shift_right_logical tuple.(c) (8 * (nb - 1 - k)))' '(Int64.shift_right_logical tuple.(c) (8 * (nb - nb + k)))'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-invoke-v1" || { echo "FAIL machine-data-invoke-v1: $failures"; exit 1; }

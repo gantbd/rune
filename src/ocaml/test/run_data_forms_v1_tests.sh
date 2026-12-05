@@ -49,6 +49,9 @@ for case in range(1600):
     if case % 3 == 0 and fault is None: sp = f.with_output(orng, sp)
     if case % 5 == 0 and fault is None:
         sp, fault = f.with_output_fault(orng, sp)
+    brng = random.Random(case + 7000000)
+    if case % 4 == 1 and fault is None: sp = f.with_bytes(brng, sp)
+    if case % 9 == 4 and fault is None: sp, fault = f.with_byte_fault(brng, sp)
     want = o.violations(sp)
     code, out, err = run(f.source(sp))
     if not want:
@@ -138,6 +141,8 @@ mutant "an output byte is not range checked" 'int_of_string l <= 255' 'int_of_st
 mutant "an output may read a component of any type" 'Some t when t <> CU 8 -> err at "%s: (output (old %s)) needs' 'Some t when t <> t -> err at "%s: (output (old %s)) needs'
 mutant "a second output clause is admitted" '| _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (output …)" e_from e_to, e_from))' '| _ -> Ok []'
 mutant "an output of one byte symbols checks no width" 'Some bits when bits <> 8 -> err at "%s: (output (symbol))' 'Some bits when bits <> bits -> err at "%s: (output (symbol))'
+mutant "a selected byte position is not range checked" 'int_of_string k < n / 8)' 'int_of_string k < 99)'
+mutant "a byte of a component of any width is selected" '| Some (CU n) when n >= 8 && n <= 64 && n mod 8 = 0 ->' '| Some (CU n) when n >= 8 && n <= 64 ->'
 mutant "N may be 100" 'int_of_string n <= 64 then' 'int_of_string n <= 100 then'
 mutant "the range of a u N is off by one" 'let r = List.rev (dec1 digits) in' 'let r = List.rev (ignore dec1; digits) in'
 mutant "no literal is range checked" 'match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names' 'match ty with CU _ -> is_dec s && (ignore pow2m1_dec; true) | CEnum names -> List.mem s names'
