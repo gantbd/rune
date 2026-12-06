@@ -1,0 +1,242 @@
+(machine RuneEngraveContainerFrameV1
+  (rosetta
+    (intent "frame the pieces the caller of the builder holds, the program, the const and the bind stream, as the tag stream of the body machine, by a Rune machine that counts every section down, so that the driver of the cascade only concatenates them")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the body machine fed only the stream the frame machine wrote writes the bytes the OCaml builder wrote before the signature for three images; the machine halts within 11 steps a symbol")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that counts the gaps, frames the program, frames the const and the bind stream and settles against the builder")
+    (when "before the body machine of the container")
+    (where "beside RuneEngraveContainerV1, of which it is the fifth stage")
+    (why "the sections of the file are counted, and a count is a subtraction and a range of zero; with the frame a Rune machine the driver holds no knowledge of the sections but the length of the filler")
+    (how "count; frame; compare with the files of the builder; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. The program and the const are not empty and the gaps are at most 15 and 31 bytes before the signature")
+    (examples "the flat printer, 32,002 bytes of program, const and bind stream with the filler, gives 37,227 tags"))
+  (initial sections-given)
+
+  (state sections-given
+    (rosetta
+      (intent "hold the layout numbers, the bytes of the program and the bytes of the const as numbers of thirty two bits in the instance, and the stream as the program, the const, a filler for the zero fill and the bind stream")
+      (values exact-input)
+      (outcomes "hold the layout numbers, the bytes of the program and the bytes of the const as numbers of thirty two bits in the instance, and the stream as the program, the const, a filler for the zero fill and the bind stream")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the layout numbers, the bytes of the program and the bytes of the const as numbers of thirty two bits in the instance, and the stream as the program, the const, a filler for the zero fill and the bind stream")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "sections-given")))
+
+  (state gaps-counted
+    (rosetta
+      (intent "hold the three roundings, the zero bytes from the program to the const, from the const to the bind stream and from the bind stream to the signature, each a difference taken by the complement and one")
+      (values exact-input)
+      (outcomes "hold the three roundings, the zero bytes from the program to the const, from the const to the bind stream and from the bind stream to the signature, each a difference taken by the complement and one")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the three roundings, the zero bytes from the program to the const, from the const to the bind stream and from the bind stream to the signature, each a difference taken by the complement and one")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "gaps-counted")))
+
+  (state program-framed
+    (rosetta
+      (intent "hold the header rows written as tags and the program tagged word by word, counted down by four to a range of zero")
+      (values exact-input)
+      (outcomes "hold the header rows written as tags and the program tagged word by word, counted down by four to a range of zero")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the header rows written as tags and the program tagged word by word, counted down by four to a range of zero")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "program-framed")))
+
+  (state const-framed
+    (rosetta
+      (intent "hold the const and the bind stream written as a tag and a byte each, the filler a zero tag each, every section counted down to a range of zero, since a comparison of two variables is not an atom")
+      (values exact-input)
+      (outcomes "hold the const and the bind stream written as a tag and a byte each, the filler a zero tag each, every section counted down to a range of zero, since a comparison of two variables is not an atom")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the const and the bind stream written as a tag and a byte each, the filler a zero tag each, every section counted down to a range of zero, since a comparison of two variables is not an atom")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "const-framed")))
+
+  (state frame-settled
+    (rosetta
+      (intent "settle the machine so that the body machine fed only its stream writes the bytes the OCaml builder wrote before the signature for three images, and each fault of the generator caught")
+      (values exact-input)
+      (outcomes "settle the machine so that the body machine fed only its stream writes the bytes the OCaml builder wrote before the signature for three images, and each fault of the generator caught")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the machine so that the body machine fed only its stream writes the bytes the OCaml builder wrote before the signature for three images, and each fault of the generator caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "frame-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from sections-given)
+    (to gaps-counted)
+
+    (rosetta
+      (intent "count the gaps")
+      (values exact-identity fail-closed)
+      (outcomes "count the gaps")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "count the gaps")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "sections-given to gaps-counted"))
+    (precondition "the zero bytes to the const are the const offset less the program end, to the bind stream the bind offset less the const end, to the signature the signature offset less the bind end, each by the complement and one"))
+
+  (edge
+    (from gaps-counted)
+    (to program-framed)
+
+    (rosetta
+      (intent "frame the program")
+      (values exact-identity fail-closed)
+      (outcomes "frame the program")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "frame the program")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "gaps-counted to program-framed"))
+    (precondition "the header rows first, then every word is tagged by the masks of the tag machine and four are taken off the count of the program until it is zero"))
+
+  (edge
+    (from program-framed)
+    (to const-framed)
+
+    (rosetta
+      (intent "frame the const")
+      (values exact-identity fail-closed)
+      (outcomes "frame the const")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "frame the const")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "program-framed to const-framed"))
+    (precondition "the zero bytes of the first gap by a dispatch on its value, then every byte of the const a tag and the byte, the filler a tag each and the bind stream a tag and a byte each, then the last gap"))
+
+  (edge
+    (from const-framed)
+    (to frame-settled)
+
+    (rosetta
+      (intent "settle against the builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "const-framed to frame-settled"))
+    (precondition "the body machine fed the stream writes the builder's bytes for the flat printer, the layout machine and the stream SHA-256; a bind stream of 29 bytes, a gap that lacks its one and a const count of two each change them"))
+
+  (edge
+    (from sections-given)
+    (to held)
+
+    (rosetta
+      (intent "hold a section that is not counted")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a section that is not counted")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a stream that ends inside a section, refused in the state bad"))
+
+  (edge
+    (from gaps-counted)
+    (to held)
+
+    (rosetta
+      (intent "hold a gap that is not the difference")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a gap that is not the difference")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a gap that lacks its one"))
+
+  (edge
+    (from program-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold a word that is not tagged")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a word that is not tagged")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a program of bytes that is not a multiple of four"))
+
+  (edge
+    (from const-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold a section that is not counted down")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a section that is not counted down")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a count that falls by two")))

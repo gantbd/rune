@@ -97,6 +97,7 @@ body rune-engrave-container-layout-v1 RuneEngraveContainerLayoutV1 layout-settle
 body rune-engrave-container-body-v1 RuneEngraveContainerBodyV1 body-settled held
 body rune-engrave-container-sig-v1 RuneEngraveContainerSigV1 file-settled held
 body rune-engrave-container-tag-v1 RuneEngraveContainerTagV1 tags-settled held
+body rune-engrave-container-frame-v1 RuneEngraveContainerFrameV1 frame-settled held
 body rune-engrave-container-v1 RuneEngraveContainerV1 container-settled held
 
 # the daemon

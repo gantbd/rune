@@ -3,7 +3,7 @@
 come before the signature, written by a stream machine. The instance carries the numbers of the layout (the layout machine's output), the length of
 the const and the first sixteen bytes of the digest (the UUID). The symbols are tags and bytes; a request may also start in the state cw or cb to go on with a run, since the reply names the state it rests in:
   state t   one tag per symbol: 0 a row of the header (next symbol: the row, 0 to 24), 1 the GOT adrp word, 2 the table adrp word, 3 the table add
-            word, 4 thirty two zero bytes, 5 one zero byte, 6 a run of program words, 7 a run of bytes, 8 one program word (four bytes; any other tag is refused in the state bad)
+            word, 4 thirty two zero bytes, 5 one zero byte, 6 a run of program words, 7 a run of bytes, 8 one program word (four bytes), 9 one byte ( any other tag is refused in the state bad)
   state cw  a run of program words as they are (every byte is copied and counted into the position of the next word)
   state cb  a run of bytes as they are (the const, the bind stream)
 The adrp words are the one thing a copy cannot give: their page relative immediate depends on the page of the word, which is the page of its position
@@ -63,7 +63,7 @@ def build(fault=None):
            '  (input-symbol sym (bytes 1))', '  (input-stream (vector 4096 sym))', '  (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1))']
     for c in INPUTS + WORK: out.append(f'  (component {c} (u 32))')
     out += ['  (component tg (u 8))', '  (component rw (u 8))']
-    states = ['init'] + [f'i{k}' for k in range(1, 13)] + ['t', 'dt', 'hr', 'hd', 'cw', 'cb', 'w0', 'w1', 'w2', 'w3', 'done', 'bad']
+    states = ['init'] + [f'i{k}' for k in range(1, 13)] + ['t', 'dt', 'hr', 'hd', 'cw', 'cb', 'w0', 'w1', 'w2', 'w3', 'cy', 'done', 'bad']
     chains = {}
     def chain(tag, tgt, rd):
         pre = f'g{tag}_'
@@ -91,7 +91,7 @@ def build(fault=None):
     edge(last, 't', 'ready for tags', '')
     edge('t', 'dt', 'a tag', ' (on-symbol sym any)' + nxt('tg', '(symbol)'))
     edge('t', 'done', 'the end of the stream', ' (on-end)')
-    ranges = [(0, 0, 'hr'), (1, 1, 'g1_1'), (2, 2, 'g2_1'), (3, 3, 'ta'), (4, 4, 'z32'), (5, 5, 'z1'), (6, 6, 'cw'), (7, 7, 'cb'), (8, 8, 'w0'), (9, 255, 'bad')]
+    ranges = [(0, 0, 'hr'), (1, 1, 'g1_1'), (2, 2, 'g2_1'), (3, 3, 'ta'), (4, 4, 'z32'), (5, 5, 'z1'), (6, 6, 'cw'), (7, 7, 'cb'), (8, 8, 'w0'), (9, 9, 'cy'), (10, 255, 'bad')]
     for lo_, hi_, to in ranges:
         edge('dt', to, f'the tag {lo_} to {hi_}', f' (on-value tg (range {lo_} {hi_}))')
     edge('hr', 'hd', 'the row of the header', ' (on-symbol sym any)' + nxt('rw', '(symbol)'))
@@ -143,6 +143,8 @@ def build(fault=None):
         nx = f'w{k + 1}' if k < 3 else 't'
         edge(f'w{k}', nx, f'byte {k} of a program word, as it is', ' (on-symbol sym any) (output (symbol))' + (nxt('pos', A('add32', O('pos'), 4)) if k == 3 else ''))
         edge(f'w{k}', 'bad', f'the end of the stream inside a program word', ' (on-end)')
+    edge('cy', 't', 'one byte, as it is', ' (on-symbol sym any) (output (symbol))')
+    edge('cy', 'bad', 'the end of the stream where a byte was asked', ' (on-end)')
     edge('cb', 'cb', 'a byte, as it is', ' (on-symbol sym any) (output (symbol))')
     edge('cb', 'done', 'the end of the stream', ' (on-end)')
     return '\n'.join(out) + ')\n'

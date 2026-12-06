@@ -363,6 +363,20 @@
       (extent "one step")
       (examples "hold the w3 state")))
 
+  (state cy
+    (rosetta
+      (intent "hold the cy state")
+      (values exact-input exact-identity)
+      (outcomes "hold the cy state")
+      (who "the container body machine")
+      (what "hold the cy state")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the cy state")))
+
   (state done
     (rosetta
       (intent "hold the done state")
@@ -1299,21 +1313,39 @@
 
   (edge
     (from dt)
-    (to bad)
+    (to cy)
 
     (rosetta
-      (intent "the tag 9 to 255")
+      (intent "the tag 9 to 9")
       (values exact-input exact-identity)
-      (outcomes "the tag 9 to 255")
+      (outcomes "the tag 9 to 9")
       (who "the container body machine")
-      (what "the tag 9 to 255")
+      (what "the tag 9 to 9")
       (when "after the layout and before the signature")
       (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
       (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
       (how "one parallel edge over the pre-step values")
       (extent "one step")
-      (examples "the tag 9 to 255"))
-    (on-value tg (range 9 255)))
+      (examples "the tag 9 to 9"))
+    (on-value tg (range 9 9)))
+
+  (edge
+    (from dt)
+    (to bad)
+
+    (rosetta
+      (intent "the tag 10 to 255")
+      (values exact-input exact-identity)
+      (outcomes "the tag 10 to 255")
+      (who "the container body machine")
+      (what "the tag 10 to 255")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the tag 10 to 255"))
+    (on-value tg (range 10 255)))
 
   (edge
     (from hr)
@@ -2871,6 +2903,43 @@
       (how "one parallel edge over the pre-step values")
       (extent "one step")
       (examples "the end of the stream inside a program word"))
+    (on-end))
+
+  (edge
+    (from cy)
+    (to t)
+
+    (rosetta
+      (intent "one byte, as it is")
+      (values exact-input exact-identity)
+      (outcomes "one byte, as it is")
+      (who "the container body machine")
+      (what "one byte, as it is")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "one byte, as it is"))
+    (on-symbol sym any)
+    (output (symbol)))
+
+  (edge
+    (from cy)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream where a byte was asked")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream where a byte was asked")
+      (who "the container body machine")
+      (what "the end of the stream where a byte was asked")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream where a byte was asked"))
     (on-end))
 
   (edge

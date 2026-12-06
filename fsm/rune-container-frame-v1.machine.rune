@@ -1,0 +1,2152 @@
+(machine container-frame-v1
+  (rosetta
+    (intent "frame the pieces of the container as the tags of the body machine")
+    (values exact-input exact-identity)
+    (outcomes "frame the pieces of the container as the tags of the body machine")
+    (who "the container frame machine")
+    (what "frame the pieces of the container as the tags of the body machine")
+    (when "before the body of the container is written")
+    (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+    (why "the body machine reads tags, and the sections of the file are counted")
+    (how "one parallel edge over the pre-step values")
+    (extent "one step")
+    (examples "frame the pieces of the container as the tags of the body machine"))
+  (initial init)
+  (component co (u 32))
+  (component bo (u 32))
+  (component so (u 32))
+  (component pb (u 32))
+  (component cl (u 32))
+  (component x (u 32))
+  (component y (u 32))
+  (component y2 (u 32))
+  (component nx (u 32))
+  (component ny (u 32))
+  (component ny2 (u 32))
+  (component pd (u 32))
+  (component nz (u 32))
+  (component pd2 (u 32))
+  (component pr (u 32))
+  (component cr (u 32))
+  (component br (u 32))
+  (component w (u 32))
+  (component m (u 32))
+  (component b0 (u 8))
+  (component b1 (u 8))
+  (component b2 (u 8))
+  (component b3 (u 8))
+  (component pv (u 8))
+
+  (state init
+    (rosetta
+      (intent "hold the init state")
+      (values exact-input exact-identity)
+      (outcomes "hold the init state")
+      (who "the container frame machine")
+      (what "hold the init state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the init state")))
+
+  (state j1
+    (rosetta
+      (intent "hold the j1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the j1 state")
+      (who "the container frame machine")
+      (what "hold the j1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the j1 state")))
+
+  (state j2
+    (rosetta
+      (intent "hold the j2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the j2 state")
+      (who "the container frame machine")
+      (what "hold the j2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the j2 state")))
+
+  (state j3
+    (rosetta
+      (intent "hold the j3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the j3 state")
+      (who "the container frame machine")
+      (what "hold the j3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the j3 state")))
+
+  (state r0
+    (rosetta
+      (intent "hold the r0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r0 state")
+      (who "the container frame machine")
+      (what "hold the r0 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r0 state")))
+
+  (state r1
+    (rosetta
+      (intent "hold the r1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r1 state")
+      (who "the container frame machine")
+      (what "hold the r1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r1 state")))
+
+  (state r2
+    (rosetta
+      (intent "hold the r2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r2 state")
+      (who "the container frame machine")
+      (what "hold the r2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r2 state")))
+
+  (state r3
+    (rosetta
+      (intent "hold the r3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r3 state")
+      (who "the container frame machine")
+      (what "hold the r3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r3 state")))
+
+  (state a
+    (rosetta
+      (intent "hold the a state")
+      (values exact-input exact-identity)
+      (outcomes "hold the a state")
+      (who "the container frame machine")
+      (what "hold the a state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the a state")))
+
+  (state c1
+    (rosetta
+      (intent "hold the c1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the c1 state")
+      (who "the container frame machine")
+      (what "hold the c1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the c1 state")))
+
+  (state d1
+    (rosetta
+      (intent "hold the d1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d1 state")
+      (who "the container frame machine")
+      (what "hold the d1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d1 state")))
+
+  (state c2
+    (rosetta
+      (intent "hold the c2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the c2 state")
+      (who "the container frame machine")
+      (what "hold the c2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the c2 state")))
+
+  (state d2
+    (rosetta
+      (intent "hold the d2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d2 state")
+      (who "the container frame machine")
+      (what "hold the d2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d2 state")))
+
+  (state d3
+    (rosetta
+      (intent "hold the d3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d3 state")
+      (who "the container frame machine")
+      (what "hold the d3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d3 state")))
+
+  (state d4
+    (rosetta
+      (intent "hold the d4 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d4 state")
+      (who "the container frame machine")
+      (what "hold the d4 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d4 state")))
+
+  (state pc
+    (rosetta
+      (intent "hold the pc state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pc state")
+      (who "the container frame machine")
+      (what "hold the pc state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the pc state")))
+
+  (state pdz
+    (rosetta
+      (intent "hold the pdz state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pdz state")
+      (who "the container frame machine")
+      (what "hold the pdz state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the pdz state")))
+
+  (state pp
+    (rosetta
+      (intent "hold the pp state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pp state")
+      (who "the container frame machine")
+      (what "hold the pp state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the pp state")))
+
+  (state k0
+    (rosetta
+      (intent "hold the k0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the k0 state")
+      (who "the container frame machine")
+      (what "hold the k0 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the k0 state")))
+
+  (state kc
+    (rosetta
+      (intent "hold the kc state")
+      (values exact-input exact-identity)
+      (outcomes "hold the kc state")
+      (who "the container frame machine")
+      (what "hold the kc state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the kc state")))
+
+  (state zf
+    (rosetta
+      (intent "hold the zf state")
+      (values exact-input exact-identity)
+      (outcomes "hold the zf state")
+      (who "the container frame machine")
+      (what "hold the zf state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the zf state")))
+
+  (state zc
+    (rosetta
+      (intent "hold the zc state")
+      (values exact-input exact-identity)
+      (outcomes "hold the zc state")
+      (who "the container frame machine")
+      (what "hold the zc state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the zc state")))
+
+  (state bf
+    (rosetta
+      (intent "hold the bf state")
+      (values exact-input exact-identity)
+      (outcomes "hold the bf state")
+      (who "the container frame machine")
+      (what "hold the bf state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the bf state")))
+
+  (state bc
+    (rosetta
+      (intent "hold the bc state")
+      (values exact-input exact-identity)
+      (outcomes "hold the bc state")
+      (who "the container frame machine")
+      (what "hold the bc state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the bc state")))
+
+  (state pq
+    (rosetta
+      (intent "hold the pq state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pq state")
+      (who "the container frame machine")
+      (what "hold the pq state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the pq state")))
+
+  (state done
+    (rosetta
+      (intent "hold the done state")
+      (values exact-input exact-identity)
+      (outcomes "hold the done state")
+      (who "the container frame machine")
+      (what "hold the done state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the done state")))
+
+  (state bad
+    (rosetta
+      (intent "hold the bad state")
+      (values exact-input exact-identity)
+      (outcomes "hold the bad state")
+      (who "the container frame machine")
+      (what "hold the bad state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the bad state")))
+
+  (edge
+    (from init)
+    (to j1)
+
+    (rosetta
+      (intent "the first sixteen rows of the header")
+      (values exact-input exact-identity)
+      (outcomes "the first sixteen rows of the header")
+      (who "the container frame machine")
+      (what "the first sixteen rows of the header")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the first sixteen rows of the header"))
+    (output 0 0 0 1 0 2 0 3 0 4 0 5 0 6 0 7 0 8 0 9 0 10 0 11 0 12 0 13 0 14 0 15)
+    (next x (atom add32 (old pb) 784))
+    (next y (atom add32 (old co) (old cl)))
+    (next y2 (atom add32 (old bo) 30))
+    (next pr (atom add32 (old pb) 0))
+    (next cr (atom add32 (old cl) 0))
+    (next br 30))
+
+  (edge
+    (from j1)
+    (to j2)
+
+    (rosetta
+      (intent "the last nine rows of the header")
+      (values exact-input exact-identity)
+      (outcomes "the last nine rows of the header")
+      (who "the container frame machine")
+      (what "the last nine rows of the header")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the last nine rows of the header"))
+    (output 0 16 0 17 0 18 0 19 0 20 0 21 0 22 0 23 0 24)
+    (next nx (atom not32 (old x)))
+    (next ny (atom not32 (old y)))
+    (next ny2 (atom not32 (old y2))))
+
+  (edge
+    (from j2)
+    (to j3)
+
+    (rosetta
+      (intent "the zero bytes to the const, to the bind stream and to the signature, less one")
+      (values exact-input exact-identity)
+      (outcomes "the zero bytes to the const, to the bind stream and to the signature, less one")
+      (who "the container frame machine")
+      (what "the zero bytes to the const, to the bind stream and to the signature, less one")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the zero bytes to the const, to the bind stream and to the signature, less one"))
+    (next pd (atom add32 (old co) (old nx)))
+    (next nz (atom add32 (old bo) (old ny)))
+    (next pd2 (atom add32 (old so) (old ny2))))
+
+  (edge
+    (from j3)
+    (to r0)
+
+    (rosetta
+      (intent "and one")
+      (values exact-input exact-identity)
+      (outcomes "and one")
+      (who "the container frame machine")
+      (what "and one")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "and one"))
+    (next pd (atom add32 (old pd) 1))
+    (next nz (atom add32 (old nz) 1))
+    (next pd2 (atom add32 (old pd2) 1)))
+
+  (edge
+    (from r0)
+    (to r1)
+
+    (rosetta
+      (intent "byte 0 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 0 of a word")
+      (who "the container frame machine")
+      (what "byte 0 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 0 of a word"))
+    (on-symbol sym any)
+    (next b0 (symbol)))
+
+  (edge
+    (from r0)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the program")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the program")
+      (who "the container frame machine")
+      (what "the end of the stream inside the program")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the program"))
+    (on-end))
+
+  (edge
+    (from r1)
+    (to r2)
+
+    (rosetta
+      (intent "byte 1 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 1 of a word")
+      (who "the container frame machine")
+      (what "byte 1 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 1 of a word"))
+    (on-symbol sym any)
+    (next b1 (symbol)))
+
+  (edge
+    (from r1)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the program")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the program")
+      (who "the container frame machine")
+      (what "the end of the stream inside the program")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the program"))
+    (on-end))
+
+  (edge
+    (from r2)
+    (to r3)
+
+    (rosetta
+      (intent "byte 2 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 2 of a word")
+      (who "the container frame machine")
+      (what "byte 2 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 2 of a word"))
+    (on-symbol sym any)
+    (next b2 (symbol)))
+
+  (edge
+    (from r2)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the program")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the program")
+      (who "the container frame machine")
+      (what "the end of the stream inside the program")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the program"))
+    (on-end))
+
+  (edge
+    (from r3)
+    (to a)
+
+    (rosetta
+      (intent "byte 3 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 3 of a word")
+      (who "the container frame machine")
+      (what "byte 3 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 3 of a word"))
+    (on-symbol sym any)
+    (next b3 (symbol)))
+
+  (edge
+    (from r3)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the program")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the program")
+      (who "the container frame machine")
+      (what "the end of the stream inside the program")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the program"))
+    (on-end))
+
+  (edge
+    (from a)
+    (to c1)
+
+    (rosetta
+      (intent "the word, little endian")
+      (values exact-input exact-identity)
+      (outcomes "the word, little endian")
+      (who "the container frame machine")
+      (what "the word, little endian")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the word, little endian"))
+    (next w (atom add32 (view b3 b2 b1 b0) 0)))
+
+  (edge
+    (from c1)
+    (to d1)
+
+    (rosetta
+      (intent "the bits of an adrp")
+      (values exact-input exact-identity)
+      (outcomes "the bits of an adrp")
+      (who "the container frame machine")
+      (what "the bits of an adrp")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of an adrp"))
+    (next m (atom and32 (old w) 2667577375)))
+
+  (edge
+    (from d1)
+    (to c2)
+
+    (rosetta
+      (intent "the bits of the word from 0 to 2415919110")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 0 to 2415919110")
+      (who "the container frame machine")
+      (what "the bits of the word from 0 to 2415919110")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 0 to 2415919110"))
+    (on-value m (range 0 2415919110)))
+
+  (edge
+    (from d1)
+    (to pc)
+
+    (rosetta
+      (intent "the bits of the word from 2415919111 to 2415919111")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919111 to 2415919111")
+      (who "the container frame machine")
+      (what "the bits of the word from 2415919111 to 2415919111")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919111 to 2415919111"))
+    (on-value m (range 2415919111 2415919111))
+    (output 2)
+    (next pv 1))
+
+  (edge
+    (from d1)
+    (to c2)
+
+    (rosetta
+      (intent "the bits of the word from 2415919112 to 2415919119")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919112 to 2415919119")
+      (who "the container frame machine")
+      (what "the bits of the word from 2415919112 to 2415919119")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919112 to 2415919119"))
+    (on-value m (range 2415919112 2415919119)))
+
+  (edge
+    (from d1)
+    (to pc)
+
+    (rosetta
+      (intent "the bits of the word from 2415919120 to 2415919120")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919120 to 2415919120")
+      (who "the container frame machine")
+      (what "the bits of the word from 2415919120 to 2415919120")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919120 to 2415919120"))
+    (on-value m (range 2415919120 2415919120))
+    (output 1)
+    (next pv 0))
+
+  (edge
+    (from d1)
+    (to c2)
+
+    (rosetta
+      (intent "the bits of the word from 2415919121 to 4294967295")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919121 to 4294967295")
+      (who "the container frame machine")
+      (what "the bits of the word from 2415919121 to 4294967295")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919121 to 4294967295"))
+    (on-value m (range 2415919121 4294967295)))
+
+  (edge
+    (from c2)
+    (to d2)
+
+    (rosetta
+      (intent "the bits of an add of the table")
+      (values exact-input exact-identity)
+      (outcomes "the bits of an add of the table")
+      (who "the container frame machine")
+      (what "the bits of an add of the table")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of an add of the table"))
+    (next m (atom and32 (old w) 4290774015)))
+
+  (edge
+    (from d2)
+    (to d3)
+
+    (rosetta
+      (intent "not an add")
+      (values exact-input exact-identity)
+      (outcomes "not an add")
+      (who "the container frame machine")
+      (what "not an add")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "not an add"))
+    (on-value m (range 0 2432696550)))
+
+  (edge
+    (from d2)
+    (to d4)
+
+    (rosetta
+      (intent "an add")
+      (values exact-input exact-identity)
+      (outcomes "an add")
+      (who "the container frame machine")
+      (what "an add")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "an add"))
+    (on-value m (range 2432696551 2432696551)))
+
+  (edge
+    (from d2)
+    (to d3)
+
+    (rosetta
+      (intent "not an add")
+      (values exact-input exact-identity)
+      (outcomes "not an add")
+      (who "the container frame machine")
+      (what "not an add")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "not an add"))
+    (on-value m (range 2432696552 4294967295)))
+
+  (edge
+    (from d4)
+    (to pc)
+
+    (rosetta
+      (intent "the add that follows the adrp of the table")
+      (values exact-input exact-identity)
+      (outcomes "the add that follows the adrp of the table")
+      (who "the container frame machine")
+      (what "the add that follows the adrp of the table")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the add that follows the adrp of the table"))
+    (on-value pv (range 1 1))
+    (output 3)
+    (next pv 0))
+
+  (edge
+    (from d4)
+    (to d3)
+
+    (rosetta
+      (intent "an add that does not follow it")
+      (values exact-input exact-identity)
+      (outcomes "an add that does not follow it")
+      (who "the container frame machine")
+      (what "an add that does not follow it")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "an add that does not follow it"))
+    (on-value pv (range 0 0))
+    (next pv 0))
+
+  (edge
+    (from d4)
+    (to d3)
+
+    (rosetta
+      (intent "an add that does not follow it")
+      (values exact-input exact-identity)
+      (outcomes "an add that does not follow it")
+      (who "the container frame machine")
+      (what "an add that does not follow it")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "an add that does not follow it"))
+    (on-value pv (range 2 255)))
+
+  (edge
+    (from d3)
+    (to pc)
+
+    (rosetta
+      (intent "a word that is copied")
+      (values exact-input exact-identity)
+      (outcomes "a word that is copied")
+      (who "the container frame machine")
+      (what "a word that is copied")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a word that is copied"))
+    (output 8 (old b0) (old b1) (old b2) (old b3))
+    (next pv 0))
+
+  (edge
+    (from pc)
+    (to pdz)
+
+    (rosetta
+      (intent "four bytes of the program are done")
+      (values exact-input exact-identity)
+      (outcomes "four bytes of the program are done")
+      (who "the container frame machine")
+      (what "four bytes of the program are done")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "four bytes of the program are done"))
+    (next pr (atom add32 (old pr) 4294967292)))
+
+  (edge
+    (from pdz)
+    (to pp)
+
+    (rosetta
+      (intent "the program is done")
+      (values exact-input exact-identity)
+      (outcomes "the program is done")
+      (who "the container frame machine")
+      (what "the program is done")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the program is done"))
+    (on-value pr (range 0 0)))
+
+  (edge
+    (from pdz)
+    (to r0)
+
+    (rosetta
+      (intent "the program goes on")
+      (values exact-input exact-identity)
+      (outcomes "the program goes on")
+      (who "the container frame machine")
+      (what "the program goes on")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the program goes on"))
+    (on-value pr (range 1 4294967295)))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "0 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "0 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "0 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "0 zero bytes round the program to the const"))
+    (on-value pd (range 0 0)))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "1 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "1 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "1 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "1 zero bytes round the program to the const"))
+    (on-value pd (range 1 1))
+    (output 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "2 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "2 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "2 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "2 zero bytes round the program to the const"))
+    (on-value pd (range 2 2))
+    (output 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "3 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "3 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "3 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "3 zero bytes round the program to the const"))
+    (on-value pd (range 3 3))
+    (output 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "4 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "4 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "4 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "4 zero bytes round the program to the const"))
+    (on-value pd (range 4 4))
+    (output 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "5 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "5 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "5 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "5 zero bytes round the program to the const"))
+    (on-value pd (range 5 5))
+    (output 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "6 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "6 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "6 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "6 zero bytes round the program to the const"))
+    (on-value pd (range 6 6))
+    (output 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "7 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "7 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "7 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "7 zero bytes round the program to the const"))
+    (on-value pd (range 7 7))
+    (output 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "8 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "8 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "8 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "8 zero bytes round the program to the const"))
+    (on-value pd (range 8 8))
+    (output 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "9 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "9 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "9 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "9 zero bytes round the program to the const"))
+    (on-value pd (range 9 9))
+    (output 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "10 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "10 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "10 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "10 zero bytes round the program to the const"))
+    (on-value pd (range 10 10))
+    (output 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "11 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "11 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "11 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "11 zero bytes round the program to the const"))
+    (on-value pd (range 11 11))
+    (output 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "12 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "12 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "12 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "12 zero bytes round the program to the const"))
+    (on-value pd (range 12 12))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "13 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "13 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "13 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "13 zero bytes round the program to the const"))
+    (on-value pd (range 13 13))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "14 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "14 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "14 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "14 zero bytes round the program to the const"))
+    (on-value pd (range 14 14))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to k0)
+
+    (rosetta
+      (intent "15 zero bytes round the program to the const")
+      (values exact-input exact-identity)
+      (outcomes "15 zero bytes round the program to the const")
+      (who "the container frame machine")
+      (what "15 zero bytes round the program to the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "15 zero bytes round the program to the const"))
+    (on-value pd (range 15 15))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pp)
+    (to bad)
+
+    (rosetta
+      (intent "more than fifteen")
+      (values exact-input exact-identity)
+      (outcomes "more than fifteen")
+      (who "the container frame machine")
+      (what "more than fifteen")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "more than fifteen"))
+    (on-value pd (range 16 4294967295)))
+
+  (edge
+    (from k0)
+    (to kc)
+
+    (rosetta
+      (intent "a byte of the const: the tag and the byte")
+      (values exact-input exact-identity)
+      (outcomes "a byte of the const: the tag and the byte")
+      (who "the container frame machine")
+      (what "a byte of the const: the tag and the byte")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a byte of the const: the tag and the byte"))
+    (on-symbol sym any)
+    (output 9 (symbol))
+    (next cr (atom add32 (old cr) 4294967295)))
+
+  (edge
+    (from k0)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the const")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the const")
+      (who "the container frame machine")
+      (what "the end of the stream inside the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the const"))
+    (on-end))
+
+  (edge
+    (from kc)
+    (to zf)
+
+    (rosetta
+      (intent "the const is done")
+      (values exact-input exact-identity)
+      (outcomes "the const is done")
+      (who "the container frame machine")
+      (what "the const is done")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the const is done"))
+    (on-value cr (range 0 0)))
+
+  (edge
+    (from kc)
+    (to k0)
+
+    (rosetta
+      (intent "the const goes on")
+      (values exact-input exact-identity)
+      (outcomes "the const goes on")
+      (who "the container frame machine")
+      (what "the const goes on")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the const goes on"))
+    (on-value cr (range 1 4294967295)))
+
+  (edge
+    (from zf)
+    (to zc)
+
+    (rosetta
+      (intent "a filler byte: a zero byte")
+      (values exact-input exact-identity)
+      (outcomes "a filler byte: a zero byte")
+      (who "the container frame machine")
+      (what "a filler byte: a zero byte")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a filler byte: a zero byte"))
+    (on-symbol sym any)
+    (output 5)
+    (next nz (atom add32 (old nz) 4294967295)))
+
+  (edge
+    (from zf)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the zero fill")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the zero fill")
+      (who "the container frame machine")
+      (what "the end of the stream inside the zero fill")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the zero fill"))
+    (on-end))
+
+  (edge
+    (from zc)
+    (to bf)
+
+    (rosetta
+      (intent "the zero fill is done")
+      (values exact-input exact-identity)
+      (outcomes "the zero fill is done")
+      (who "the container frame machine")
+      (what "the zero fill is done")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the zero fill is done"))
+    (on-value nz (range 0 0)))
+
+  (edge
+    (from zc)
+    (to zf)
+
+    (rosetta
+      (intent "the zero fill goes on")
+      (values exact-input exact-identity)
+      (outcomes "the zero fill goes on")
+      (who "the container frame machine")
+      (what "the zero fill goes on")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the zero fill goes on"))
+    (on-value nz (range 1 4294967295)))
+
+  (edge
+    (from bf)
+    (to bc)
+
+    (rosetta
+      (intent "a byte of the bind stream: the tag and the byte")
+      (values exact-input exact-identity)
+      (outcomes "a byte of the bind stream: the tag and the byte")
+      (who "the container frame machine")
+      (what "a byte of the bind stream: the tag and the byte")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a byte of the bind stream: the tag and the byte"))
+    (on-symbol sym any)
+    (output 9 (symbol))
+    (next br (atom add32 (old br) 4294967295)))
+
+  (edge
+    (from bf)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside the bind stream")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside the bind stream")
+      (who "the container frame machine")
+      (what "the end of the stream inside the bind stream")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside the bind stream"))
+    (on-end))
+
+  (edge
+    (from bc)
+    (to pq)
+
+    (rosetta
+      (intent "the bind stream is done")
+      (values exact-input exact-identity)
+      (outcomes "the bind stream is done")
+      (who "the container frame machine")
+      (what "the bind stream is done")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bind stream is done"))
+    (on-value br (range 0 0)))
+
+  (edge
+    (from bc)
+    (to bf)
+
+    (rosetta
+      (intent "the bind stream goes on")
+      (values exact-input exact-identity)
+      (outcomes "the bind stream goes on")
+      (who "the container frame machine")
+      (what "the bind stream goes on")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bind stream goes on"))
+    (on-value br (range 1 4294967295)))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "0 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "0 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "0 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "0 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 0 0)))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "1 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "1 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "1 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "1 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 1 1))
+    (output 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "2 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "2 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "2 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "2 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 2 2))
+    (output 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "3 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "3 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "3 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "3 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 3 3))
+    (output 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "4 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "4 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "4 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "4 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 4 4))
+    (output 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "5 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "5 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "5 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "5 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 5 5))
+    (output 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "6 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "6 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "6 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "6 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 6 6))
+    (output 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "7 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "7 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "7 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "7 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 7 7))
+    (output 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "8 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "8 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "8 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "8 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 8 8))
+    (output 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "9 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "9 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "9 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "9 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 9 9))
+    (output 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "10 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "10 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "10 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "10 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 10 10))
+    (output 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "11 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "11 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "11 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "11 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 11 11))
+    (output 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "12 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "12 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "12 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "12 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 12 12))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "13 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "13 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "13 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "13 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 13 13))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "14 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "14 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "14 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "14 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 14 14))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "15 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "15 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "15 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "15 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 15 15))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "16 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "16 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "16 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "16 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 16 16))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "17 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "17 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "17 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "17 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 17 17))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "18 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "18 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "18 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "18 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 18 18))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "19 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "19 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "19 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "19 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 19 19))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "20 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "20 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "20 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "20 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 20 20))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "21 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "21 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "21 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "21 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 21 21))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "22 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "22 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "22 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "22 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 22 22))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "23 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "23 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "23 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "23 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 23 23))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "24 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "24 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "24 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "24 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 24 24))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "25 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "25 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "25 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "25 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 25 25))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "26 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "26 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "26 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "26 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 26 26))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "27 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "27 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "27 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "27 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 27 27))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "28 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "28 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "28 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "28 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 28 28))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "29 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "29 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "29 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "29 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 29 29))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "30 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "30 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "30 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "30 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 30 30))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to done)
+
+    (rosetta
+      (intent "31 zero bytes round the bind stream to the signature")
+      (values exact-input exact-identity)
+      (outcomes "31 zero bytes round the bind stream to the signature")
+      (who "the container frame machine")
+      (what "31 zero bytes round the bind stream to the signature")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "31 zero bytes round the bind stream to the signature"))
+    (on-value pd2 (range 31 31))
+    (output 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5))
+
+  (edge
+    (from pq)
+    (to bad)
+
+    (rosetta
+      (intent "more than thirty one")
+      (values exact-input exact-identity)
+      (outcomes "more than thirty one")
+      (who "the container frame machine")
+      (what "more than thirty one")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of the layout numbers and the bytes the builder holds")
+      (why "the body machine reads tags, and the sections of the file are counted")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "more than thirty one"))
+    (on-value pd2 (range 32 4294967295)))
+  (input-symbol sym (bytes 1))
+  (input-stream (vector 4096 sym))
+  (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1)))
