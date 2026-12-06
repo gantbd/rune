@@ -1,0 +1,242 @@
+(machine RuneEngraveContainerTagV1
+  (rosetta
+    (intent "tell the body machine of the container which words of the program are patched, by a Rune machine that reads the program and writes the tags, so that the driver of the cascade does not find the words")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the body written from the stream the tag machine wrote equals the bytes the OCaml builder wrote before the signature for three images, and the tags equal those of a transcription of the encodings on words no image holds; the machine halts within 8 steps a symbol")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that reads words, finds the adrp and the add, copies the rest and settles against the builder")
+    (when "before the body machine of the container")
+    (where "beside RuneEngraveContainerV1, of which it is the fourth stage")
+    (why "the three kinds of patched word are found by masks on a thirty two bit word and a flag; the driver of the cascade then needs no knowledge of the program but its bytes")
+    (how "read; mask; compare; copy; compare with the files of the builder; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. The tags are those of the builder as it is: adrp x16, adrp x7 and the add of x7 that follows it")
+    (examples "the flat printer has 721 words, 152 adrp of x16, 64 adrp of x7 and 103 adds; a word 0x910000e7 that follows a copied word is copied"))
+  (initial words-read)
+
+  (state words-read
+    (rosetta
+      (intent "hold the program as bytes, four to a little endian word, read one byte a symbol and joined into the word by the view of its four bytes")
+      (values exact-input)
+      (outcomes "hold the program as bytes, four to a little endian word, read one byte a symbol and joined into the word by the view of its four bytes")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the program as bytes, four to a little endian word, read one byte a symbol and joined into the word by the view of its four bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "words-read")))
+
+  (state adrp-found
+    (rosetta
+      (intent "hold the word that is an adrp of x16 or of x7 by the and of the builder mask and a range of the result, written as the tag 1 or the tag 2, the tag 2 setting the flag of the table")
+      (values exact-input)
+      (outcomes "hold the word that is an adrp of x16 or of x7 by the and of the builder mask and a range of the result, written as the tag 1 or the tag 2, the tag 2 setting the flag of the table")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the word that is an adrp of x16 or of x7 by the and of the builder mask and a range of the result, written as the tag 1 or the tag 2, the tag 2 setting the flag of the table")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "adrp-found")))
+
+  (state add-found
+    (rosetta
+      (intent "hold the word that is the add of the table, found by its mask and written as the tag 3 only when the flag of the table is set, since the add of another register or one that follows no adrp is a word like another")
+      (values exact-input)
+      (outcomes "hold the word that is the add of the table, found by its mask and written as the tag 3 only when the flag of the table is set, since the add of another register or one that follows no adrp is a word like another")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the word that is the add of the table, found by its mask and written as the tag 3 only when the flag of the table is set, since the add of another register or one that follows no adrp is a word like another")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "add-found")))
+
+  (state words-copied
+    (rosetta
+      (intent "hold every other word written as the tag 8 and its four bytes, and the flag cleared")
+      (values exact-input)
+      (outcomes "hold every other word written as the tag 8 and its four bytes, and the flag cleared")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold every other word written as the tag 8 and its four bytes, and the flag cleared")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "words-copied")))
+
+  (state tags-settled
+    (rosetta
+      (intent "settle the machine equal to a transcription of the encodings on the programs of three images and on words no image holds, the body machine fed its stream equal to the bytes the OCaml builder wrote, and each fault of the generator caught")
+      (values exact-input)
+      (outcomes "settle the machine equal to a transcription of the encodings on the programs of three images and on words no image holds, the body machine fed its stream equal to the bytes the OCaml builder wrote, and each fault of the generator caught")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the machine equal to a transcription of the encodings on the programs of three images and on words no image holds, the body machine fed its stream equal to the bytes the OCaml builder wrote, and each fault of the generator caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "tags-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from words-read)
+    (to adrp-found)
+
+    (rosetta
+      (intent "mask the adrp")
+      (values exact-identity fail-closed)
+      (outcomes "mask the adrp")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "mask the adrp")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "words-read to adrp-found"))
+    (precondition "the word is masked by 0x9f00001f and the result is compared by ranges of the whole number, which tile the thirty two bits, to the adrp of x16 and of x7"))
+
+  (edge
+    (from adrp-found)
+    (to add-found)
+
+    (rosetta
+      (intent "mask the add")
+      (values exact-identity fail-closed)
+      (outcomes "mask the add")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "mask the add")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "adrp-found to add-found"))
+    (precondition "a word that is neither is masked by 0xffc003ff and compared to the add of x7 by a range"))
+
+  (edge
+    (from add-found)
+    (to words-copied)
+
+    (rosetta
+      (intent "copy the rest")
+      (values exact-identity fail-closed)
+      (outcomes "copy the rest")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "copy the rest")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "add-found to words-copied"))
+    (precondition "an add counts only after the adrp of the table; every other word is written whole"))
+
+  (edge
+    (from words-copied)
+    (to tags-settled)
+
+    (rosetta
+      (intent "settle against the builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "words-copied to tags-settled"))
+    (precondition "the body written from the stream equals the bytes before the signature of the flat printer, the layout machine and the stream SHA-256; a mask that is too wide and an add that ignores its adrp are each caught by words no image holds"))
+
+  (edge
+    (from words-read)
+    (to held)
+
+    (rosetta
+      (intent "hold a word that is not whole")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a word that is not whole")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a stream that ends inside a word, refused in the state bad"))
+
+  (edge
+    (from adrp-found)
+    (to held)
+
+    (rosetta
+      (intent "hold an adrp that is of another register")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold an adrp that is of another register")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a mask that leaves the register out"))
+
+  (edge
+    (from add-found)
+    (to held)
+
+    (rosetta
+      (intent "hold an add that follows no adrp")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold an add that follows no adrp")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an add of x7 that follows a copied word"))
+
+  (edge
+    (from words-copied)
+    (to held)
+
+    (rosetta
+      (intent "hold a word that is lost")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a word that is lost")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a copied word written in the wrong byte order")))

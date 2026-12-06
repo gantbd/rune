@@ -307,6 +307,62 @@
       (extent "one step")
       (examples "hold the cb state")))
 
+  (state w0
+    (rosetta
+      (intent "hold the w0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the w0 state")
+      (who "the container body machine")
+      (what "hold the w0 state")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the w0 state")))
+
+  (state w1
+    (rosetta
+      (intent "hold the w1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the w1 state")
+      (who "the container body machine")
+      (what "hold the w1 state")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the w1 state")))
+
+  (state w2
+    (rosetta
+      (intent "hold the w2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the w2 state")
+      (who "the container body machine")
+      (what "hold the w2 state")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the w2 state")))
+
+  (state w3
+    (rosetta
+      (intent "hold the w3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the w3 state")
+      (who "the container body machine")
+      (what "hold the w3 state")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the w3 state")))
+
   (state done
     (rosetta
       (intent "hold the done state")
@@ -1225,21 +1281,39 @@
 
   (edge
     (from dt)
-    (to bad)
+    (to w0)
 
     (rosetta
-      (intent "the tag 8 to 255")
+      (intent "the tag 8 to 8")
       (values exact-input exact-identity)
-      (outcomes "the tag 8 to 255")
+      (outcomes "the tag 8 to 8")
       (who "the container body machine")
-      (what "the tag 8 to 255")
+      (what "the tag 8 to 8")
       (when "after the layout and before the signature")
       (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
       (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
       (how "one parallel edge over the pre-step values")
       (extent "one step")
-      (examples "the tag 8 to 255"))
-    (on-value tg (range 8 255)))
+      (examples "the tag 8 to 8"))
+    (on-value tg (range 8 8)))
+
+  (edge
+    (from dt)
+    (to bad)
+
+    (rosetta
+      (intent "the tag 9 to 255")
+      (values exact-input exact-identity)
+      (outcomes "the tag 9 to 255")
+      (who "the container body machine")
+      (what "the tag 9 to 255")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the tag 9 to 255"))
+    (on-value tg (range 9 255)))
 
   (edge
     (from hr)
@@ -2648,6 +2722,155 @@
       (how "one parallel edge over the pre-step values")
       (extent "one step")
       (examples "the end of the stream"))
+    (on-end))
+
+  (edge
+    (from w0)
+    (to w1)
+
+    (rosetta
+      (intent "byte 0 of a program word, as it is")
+      (values exact-input exact-identity)
+      (outcomes "byte 0 of a program word, as it is")
+      (who "the container body machine")
+      (what "byte 0 of a program word, as it is")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 0 of a program word, as it is"))
+    (on-symbol sym any)
+    (output (symbol)))
+
+  (edge
+    (from w0)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a program word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a program word")
+      (who "the container body machine")
+      (what "the end of the stream inside a program word")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a program word"))
+    (on-end))
+
+  (edge
+    (from w1)
+    (to w2)
+
+    (rosetta
+      (intent "byte 1 of a program word, as it is")
+      (values exact-input exact-identity)
+      (outcomes "byte 1 of a program word, as it is")
+      (who "the container body machine")
+      (what "byte 1 of a program word, as it is")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 1 of a program word, as it is"))
+    (on-symbol sym any)
+    (output (symbol)))
+
+  (edge
+    (from w1)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a program word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a program word")
+      (who "the container body machine")
+      (what "the end of the stream inside a program word")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a program word"))
+    (on-end))
+
+  (edge
+    (from w2)
+    (to w3)
+
+    (rosetta
+      (intent "byte 2 of a program word, as it is")
+      (values exact-input exact-identity)
+      (outcomes "byte 2 of a program word, as it is")
+      (who "the container body machine")
+      (what "byte 2 of a program word, as it is")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 2 of a program word, as it is"))
+    (on-symbol sym any)
+    (output (symbol)))
+
+  (edge
+    (from w2)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a program word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a program word")
+      (who "the container body machine")
+      (what "the end of the stream inside a program word")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a program word"))
+    (on-end))
+
+  (edge
+    (from w3)
+    (to t)
+
+    (rosetta
+      (intent "byte 3 of a program word, as it is")
+      (values exact-input exact-identity)
+      (outcomes "byte 3 of a program word, as it is")
+      (who "the container body machine")
+      (what "byte 3 of a program word, as it is")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 3 of a program word, as it is"))
+    (on-symbol sym any)
+    (output (symbol))
+    (next pos (atom add32 (old pos) 4)))
+
+  (edge
+    (from w3)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a program word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a program word")
+      (who "the container body machine")
+      (what "the end of the stream inside a program word")
+      (when "after the layout and before the signature")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the Mach-O header, the program with the patched words, the const and the bind stream are bytes the signature covers")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a program word"))
     (on-end))
 
   (edge

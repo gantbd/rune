@@ -1,0 +1,632 @@
+(machine container-tag-v1
+  (rosetta
+    (intent "tell the body machine which words of the program are patched")
+    (values exact-input exact-identity)
+    (outcomes "tell the body machine which words of the program are patched")
+    (who "the container tag machine")
+    (what "tell the body machine which words of the program are patched")
+    (when "before the body of the container is written")
+    (where "the machine-data-v1 product of a word of the program and the tag before it")
+    (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+    (how "one parallel edge over the pre-step values")
+    (extent "one step")
+    (examples "tell the body machine which words of the program are patched"))
+  (initial r0)
+  (component b0 (u 8))
+  (component b1 (u 8))
+  (component b2 (u 8))
+  (component b3 (u 8))
+  (component pv (u 8))
+  (component w (u 32))
+  (component m (u 32))
+
+  (state r0
+    (rosetta
+      (intent "hold the r0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r0 state")
+      (who "the container tag machine")
+      (what "hold the r0 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r0 state")))
+
+  (state r1
+    (rosetta
+      (intent "hold the r1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r1 state")
+      (who "the container tag machine")
+      (what "hold the r1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r1 state")))
+
+  (state r2
+    (rosetta
+      (intent "hold the r2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r2 state")
+      (who "the container tag machine")
+      (what "hold the r2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r2 state")))
+
+  (state r3
+    (rosetta
+      (intent "hold the r3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the r3 state")
+      (who "the container tag machine")
+      (what "hold the r3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the r3 state")))
+
+  (state a
+    (rosetta
+      (intent "hold the a state")
+      (values exact-input exact-identity)
+      (outcomes "hold the a state")
+      (who "the container tag machine")
+      (what "hold the a state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the a state")))
+
+  (state c1
+    (rosetta
+      (intent "hold the c1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the c1 state")
+      (who "the container tag machine")
+      (what "hold the c1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the c1 state")))
+
+  (state d1
+    (rosetta
+      (intent "hold the d1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d1 state")
+      (who "the container tag machine")
+      (what "hold the d1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d1 state")))
+
+  (state c2
+    (rosetta
+      (intent "hold the c2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the c2 state")
+      (who "the container tag machine")
+      (what "hold the c2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the c2 state")))
+
+  (state d2
+    (rosetta
+      (intent "hold the d2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d2 state")
+      (who "the container tag machine")
+      (what "hold the d2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d2 state")))
+
+  (state d3
+    (rosetta
+      (intent "hold the d3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d3 state")
+      (who "the container tag machine")
+      (what "hold the d3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d3 state")))
+
+  (state d4
+    (rosetta
+      (intent "hold the d4 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the d4 state")
+      (who "the container tag machine")
+      (what "hold the d4 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the d4 state")))
+
+  (state done
+    (rosetta
+      (intent "hold the done state")
+      (values exact-input exact-identity)
+      (outcomes "hold the done state")
+      (who "the container tag machine")
+      (what "hold the done state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the done state")))
+
+  (state bad
+    (rosetta
+      (intent "hold the bad state")
+      (values exact-input exact-identity)
+      (outcomes "hold the bad state")
+      (who "the container tag machine")
+      (what "hold the bad state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the bad state")))
+
+  (edge
+    (from r0)
+    (to r1)
+
+    (rosetta
+      (intent "byte 0 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 0 of a word")
+      (who "the container tag machine")
+      (what "byte 0 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 0 of a word"))
+    (on-symbol sym any)
+    (next b0 (symbol)))
+
+  (edge
+    (from r0)
+    (to done)
+
+    (rosetta
+      (intent "the end of the stream")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream")
+      (who "the container tag machine")
+      (what "the end of the stream")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream"))
+    (on-end))
+
+  (edge
+    (from r1)
+    (to r2)
+
+    (rosetta
+      (intent "byte 1 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 1 of a word")
+      (who "the container tag machine")
+      (what "byte 1 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 1 of a word"))
+    (on-symbol sym any)
+    (next b1 (symbol)))
+
+  (edge
+    (from r1)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a word")
+      (who "the container tag machine")
+      (what "the end of the stream inside a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a word"))
+    (on-end))
+
+  (edge
+    (from r2)
+    (to r3)
+
+    (rosetta
+      (intent "byte 2 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 2 of a word")
+      (who "the container tag machine")
+      (what "byte 2 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 2 of a word"))
+    (on-symbol sym any)
+    (next b2 (symbol)))
+
+  (edge
+    (from r2)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a word")
+      (who "the container tag machine")
+      (what "the end of the stream inside a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a word"))
+    (on-end))
+
+  (edge
+    (from r3)
+    (to a)
+
+    (rosetta
+      (intent "byte 3 of a word")
+      (values exact-input exact-identity)
+      (outcomes "byte 3 of a word")
+      (who "the container tag machine")
+      (what "byte 3 of a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "byte 3 of a word"))
+    (on-symbol sym any)
+    (next b3 (symbol)))
+
+  (edge
+    (from r3)
+    (to bad)
+
+    (rosetta
+      (intent "the end of the stream inside a word")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream inside a word")
+      (who "the container tag machine")
+      (what "the end of the stream inside a word")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream inside a word"))
+    (on-end))
+
+  (edge
+    (from a)
+    (to c1)
+
+    (rosetta
+      (intent "the word, little endian")
+      (values exact-input exact-identity)
+      (outcomes "the word, little endian")
+      (who "the container tag machine")
+      (what "the word, little endian")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the word, little endian"))
+    (next w (atom add32 (view b3 b2 b1 b0) 0)))
+
+  (edge
+    (from c1)
+    (to d1)
+
+    (rosetta
+      (intent "the bits of an adrp")
+      (values exact-input exact-identity)
+      (outcomes "the bits of an adrp")
+      (who "the container tag machine")
+      (what "the bits of an adrp")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of an adrp"))
+    (next m (atom and32 (old w) 2667577375)))
+
+  (edge
+    (from d1)
+    (to c2)
+
+    (rosetta
+      (intent "the bits of the word from 0 to 2415919110")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 0 to 2415919110")
+      (who "the container tag machine")
+      (what "the bits of the word from 0 to 2415919110")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 0 to 2415919110"))
+    (on-value m (range 0 2415919110)))
+
+  (edge
+    (from d1)
+    (to r0)
+
+    (rosetta
+      (intent "the bits of the word from 2415919111 to 2415919111")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919111 to 2415919111")
+      (who "the container tag machine")
+      (what "the bits of the word from 2415919111 to 2415919111")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919111 to 2415919111"))
+    (on-value m (range 2415919111 2415919111))
+    (output 2)
+    (next pv 1))
+
+  (edge
+    (from d1)
+    (to c2)
+
+    (rosetta
+      (intent "the bits of the word from 2415919112 to 2415919119")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919112 to 2415919119")
+      (who "the container tag machine")
+      (what "the bits of the word from 2415919112 to 2415919119")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919112 to 2415919119"))
+    (on-value m (range 2415919112 2415919119)))
+
+  (edge
+    (from d1)
+    (to r0)
+
+    (rosetta
+      (intent "the bits of the word from 2415919120 to 2415919120")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919120 to 2415919120")
+      (who "the container tag machine")
+      (what "the bits of the word from 2415919120 to 2415919120")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919120 to 2415919120"))
+    (on-value m (range 2415919120 2415919120))
+    (output 1)
+    (next pv 0))
+
+  (edge
+    (from d1)
+    (to c2)
+
+    (rosetta
+      (intent "the bits of the word from 2415919121 to 4294967295")
+      (values exact-input exact-identity)
+      (outcomes "the bits of the word from 2415919121 to 4294967295")
+      (who "the container tag machine")
+      (what "the bits of the word from 2415919121 to 4294967295")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of the word from 2415919121 to 4294967295"))
+    (on-value m (range 2415919121 4294967295)))
+
+  (edge
+    (from c2)
+    (to d2)
+
+    (rosetta
+      (intent "the bits of an add of the table")
+      (values exact-input exact-identity)
+      (outcomes "the bits of an add of the table")
+      (who "the container tag machine")
+      (what "the bits of an add of the table")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the bits of an add of the table"))
+    (next m (atom and32 (old w) 4290774015)))
+
+  (edge
+    (from d2)
+    (to d3)
+
+    (rosetta
+      (intent "not an add")
+      (values exact-input exact-identity)
+      (outcomes "not an add")
+      (who "the container tag machine")
+      (what "not an add")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "not an add"))
+    (on-value m (range 0 2432696550)))
+
+  (edge
+    (from d2)
+    (to d4)
+
+    (rosetta
+      (intent "an add")
+      (values exact-input exact-identity)
+      (outcomes "an add")
+      (who "the container tag machine")
+      (what "an add")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "an add"))
+    (on-value m (range 2432696551 2432696551)))
+
+  (edge
+    (from d2)
+    (to d3)
+
+    (rosetta
+      (intent "not an add")
+      (values exact-input exact-identity)
+      (outcomes "not an add")
+      (who "the container tag machine")
+      (what "not an add")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "not an add"))
+    (on-value m (range 2432696552 4294967295)))
+
+  (edge
+    (from d4)
+    (to r0)
+
+    (rosetta
+      (intent "the add that follows the adrp of the table")
+      (values exact-input exact-identity)
+      (outcomes "the add that follows the adrp of the table")
+      (who "the container tag machine")
+      (what "the add that follows the adrp of the table")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the add that follows the adrp of the table"))
+    (on-value pv (range 1 1))
+    (output 3)
+    (next pv 0))
+
+  (edge
+    (from d4)
+    (to d3)
+
+    (rosetta
+      (intent "an add that does not follow it")
+      (values exact-input exact-identity)
+      (outcomes "an add that does not follow it")
+      (who "the container tag machine")
+      (what "an add that does not follow it")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "an add that does not follow it"))
+    (on-value pv (range 0 0))
+    (next pv 0))
+
+  (edge
+    (from d4)
+    (to d3)
+
+    (rosetta
+      (intent "an add that does not follow it")
+      (values exact-input exact-identity)
+      (outcomes "an add that does not follow it")
+      (who "the container tag machine")
+      (what "an add that does not follow it")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "an add that does not follow it"))
+    (on-value pv (range 2 255)))
+
+  (edge
+    (from d3)
+    (to r0)
+
+    (rosetta
+      (intent "a word that is copied")
+      (values exact-input exact-identity)
+      (outcomes "a word that is copied")
+      (who "the container tag machine")
+      (what "a word that is copied")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of a word of the program and the tag before it")
+      (why "the body machine patches three kinds of word and copies the rest, and must be told which is which")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a word that is copied"))
+    (output 8 (old b0) (old b1) (old b2) (old b3))
+    (next pv 0))
+  (input-symbol sym (bytes 1))
+  (input-stream (vector 4096 sym))
+  (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1)))

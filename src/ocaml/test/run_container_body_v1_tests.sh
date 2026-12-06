@@ -142,7 +142,7 @@ cls, out, st = drive('invoke', obj, numbers_of(f), uuid, pieces)
 if cls != 1 or out != b[:f['so']]: note(f'Invoke over the flat printer: class {cls}, {len(out)} bytes')
 else: print('  PASS Invoke writes the same bytes as the image for the flat printer')
 # a tag that is not one, and a row beyond the header, are refused in the state bad with nothing written
-for syms in (bytes([8]), bytes([0, 25])):
+for syms in (bytes([9]), bytes([0, 25])):
     o = request('image', exe, INIT, b''.join(v.to_bytes(4, 'big') for v in numbers_of(f)) + uuid + bytes(WB - 12 * 4), b'\x00' * 0, 0)
     cls0, st0, _, inst0, _, _ = parse(o)
     o = request('image', exe, st0, inst0, syms, 0)
