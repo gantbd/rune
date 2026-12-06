@@ -3,7 +3,7 @@
 # unit, a stream cut anywhere between two machines gives the same bytes (the chunked replay law at the seam), and a parallel product over cuts of an input equals
 # the concatenation of the outputs of one machine on each cut. The behavior is measured on the engraved machines of the container cascade against the OCaml
 # builder (the frame then the body then the stream SHA-256 over a real image equals the bytes the builder wrote and hashlib of them, however the bytes are cut
-# and however the three machines are bracketed), and the certificates of the combinations are checked as algebra, a fault of the emitted bytes of a composition being caught. (A fault of the steps of a composition, S_A + S_B, is a monoid too, so no law of the algebra catches it; it needs the steps of a run, which the engraved image does not report.)
+# and however the three machines are bracketed), and the certificates of the combinations are checked as algebra, a fault of the emitted bytes of a composition being caught. (A fault of the steps of a composition, S_A + S_B, is a monoid too, so no law of the algebra catches it; run_stream_certificate_v1_tests.sh catches it by the steps of a run.)
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -51,7 +51,7 @@ class M:
         self.ir, self.obj, self.exe = pipeline(base, entry, tag)
         plan = sh(rune, 'invoke', self.obj, '--plan').stdout.decode().split('\n')[1]
         self.WB = (int(plan.split('width_bits=')[1].split()[0]) + 7) // 8
-        self.S = int(plan.split('steps_per_symbol=')[1].split()[0]); self.EB = int(plan.split('emit_bound=')[1].split()[0])
+        self.S = int(plan.split('steps_per_symbol=')[1].split()[0]); self.E = int(plan.split('emit_per_symbol=')[1].split()[0])
         t = open(self.ir, 'rb').read().decode('latin1'); self.states = t[t.index('(states') + 8:].split(')')[0].split()
     def run(self, numbers, data, cuts, init='init'):
         """the machine on data, the request cut at `cuts` (sorted offsets); the end is asked until it halts"""
@@ -101,9 +101,9 @@ per = b''.join(sha.run([], pg, []) for pg in pages)
 if per != b''.join(hashlib.sha256(pg).digest() for pg in pages): note('the product of the SHA-256 machine over the pages is not the digests of the pages')
 else: print(f'  PASS the product of the SHA-256 machine over {len(pages)} pages is the concatenation of the page digests')
 # ---- the certificates of the combinations hold for the engraved machines: the bytes one symbol of A can send to B, and what B can write for them
-cf, cb = Cert(frame.S, frame.S * frame.EB), Cert(body.S, body.S * body.EB)
+cf, cb = Cert(frame.S, frame.E), Cert(body.S, body.E)
 one = mp.seq(cf, cb)
-print(f'  the certificate of frame . body: {one.S} steps and at most {one.E} bytes for one input symbol (frame {cf.S}/{cf.E}, body {cb.S}/{cb.E}, from the plans)')
+print(f'  the certificate of frame . body: {one.S} steps and at most {one.E} bytes for one input symbol (frame {cf.S}/{cf.E}, body {cb.S}/{cb.E}, from the plans, emit_per_symbol)')
 sys.exit(1 if bad else 0)
 PY
 echo "PASS machine-product-v1"

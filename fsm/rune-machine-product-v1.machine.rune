@@ -9,7 +9,7 @@
     (where "beside RuneEngraveContainerV1, whose host it replaces; design and model only, no form of the language yet")
     (why "the host of the cascade cut pages and carried digests, which looks like a loop; it is a product over a number of cuts and a composition at a seam, both monoidal and bounded, and so Rune remains holofractal: the same machine at every scale")
     (how "type; join; count; hold the laws; compare with the builder; settle")
-    (extent "version one is design and a model: the certificates are those of the plans (steps per symbol and the bytes of an edge); the exact bytes of a chain and a measure of steps in a run are not yet reported by the image, so the steps of a composition are algebra without an oracle. A form of the language needs its own profile version")
+    (extent "version one is design and a model: the certificates are those of the plans (steps per symbol and the bytes between two symbols, both reported by the plan and the stream reply of Invoke); the certificate of a composition is a bound, loose by the product of the two (861 steps against 118 observed for the frame then the body), and the image does not report the steps of a run. A form of the language needs its own profile version")
     (examples "the frame then the body over the flat printer is the 32,800 bytes of the builder, however it is cut; the SHA-256 over its three pages is the three digests"))
   (initial machines-typed)
 

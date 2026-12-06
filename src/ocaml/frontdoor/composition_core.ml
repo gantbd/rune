@@ -1382,7 +1382,7 @@ let run_invoke_data arguments =
            let hex = String.concat "" (List.init (String.length reply) (fun i -> Printf.sprintf "%02x" (Char.code reply.[i]))) in
            let name = match r.cls with Waiting -> "waiting" | Halted -> "halted" | Unmatched -> "refused NoEligibleTransition" | Malformed_stream -> "transcript-refused MalformedCodec" in
            { status = Char.code reply.[0];
-             stdout_bytes = Printf.sprintf "%s\n%s state=%d name=%s consumed=%d emitted=%d\n" hex name r.sstate (if r.sstate >= 0 && r.sstate < Array.length table.Machine_data.states then table.Machine_data.states.(r.sstate) else "-") r.consumed e;
+             stdout_bytes = Printf.sprintf "%s\n%s state=%d name=%s consumed=%d emitted=%d steps=%d\n" hex name r.sstate (if r.sstate >= 0 && r.sstate < Array.length table.Machine_data.states then table.Machine_data.states.(r.sstate) else "-") r.consumed e r.steps;
              stderr_bytes = "" }
        | _ -> error "invoke" "InvocationMalformed" "provide-plan-stream-or-state-and-instance")
   | [] -> error "invoke" "InvocationMalformed" "provide-an-object"

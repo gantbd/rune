@@ -730,8 +730,8 @@ let plan_text table =
   let c = certificate table in
   Buffer.add_string b (Printf.sprintf "machine-data-v1 %s\n" table.name);
   Buffer.add_string b
-    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d steps_per_symbol=%d run_bound=%d emit_bound=%d\n"
-       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max c.c_steps_per_symbol c.c_run_bound c.c_emit_bound);
+    (Printf.sprintf "certificate width_bits=%d components=%d states=%d edges=%d cost_bound=%d question_bound=%d stream_max=%d steps_per_symbol=%d run_bound=%d emit_bound=%d emit_per_symbol=%d\n"
+       c.c_width_bits c.c_components c.c_states c.c_edges c.c_cost_bound c.c_question_bound c.c_stream_max c.c_steps_per_symbol c.c_run_bound c.c_emit_bound (emit_per_symbol table));
   let offsets, widths, _ = layout table in
   Array.iteri
     (fun i comp -> Buffer.add_string b (Printf.sprintf "component %d %s %s offset=%d bits=%d\n" i comp.cname (ty_text comp.cty) offsets.(i) widths.(i)))
@@ -1290,7 +1290,7 @@ let attempt table ~state ~instance ~input =
 let max_chunk = 4096
 
 type stream_class = Waiting | Halted | Unmatched | Malformed_stream
-type stream_reply = { cls : stream_class; sstate : int; consumed : int; sinstance : string; emitted : string }
+type stream_reply = { cls : stream_class; sstate : int; consumed : int; sinstance : string; emitted : string; steps : int }
 
 let stream table ~state ~instance ~symbols ~ended =
   let w = match table.symbol_width with Some w -> w | None -> 0 in
@@ -1298,8 +1298,9 @@ let stream table ~state ~instance ~symbols ~ended =
   let cert = certificate table in
   let fuel = ref (((n + 2) * cert.c_steps_per_symbol) + 1) in
   let out = Buffer.create 64 in
+  let steps = ref 0 in
   let rec go state instance used end_sent =
-    let finish cls = { cls; sstate = state; consumed = used; sinstance = instance; emitted = Buffer.contents out } in
+    let finish cls = { cls; sstate = state; consumed = used; sinstance = instance; emitted = Buffer.contents out; steps = !steps } in
     decr fuel;
     if !fuel < 0 then finish Malformed_stream
     else if state < 0 || state >= Array.length table.states then finish Malformed_stream
@@ -1317,6 +1318,7 @@ let stream table ~state ~instance ~symbols ~ended =
           let reply = attempt table ~state ~instance ~input in
           match reply.[0] with
           | '\000' ->
+              incr steps;
               let b i = Char.code reply.[i] in
               let dest = (b 3 lsl 8) lor b 4 in
               let width = bytes_of_bits (width_bits table) in

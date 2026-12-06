@@ -117,6 +117,27 @@ def longest_chain(spec):
     c = chains(spec)
     return None if c is None else max(c.values())
 
+def emit_per_symbol(spec):
+    """the most output bytes between two symbols, independent of Weave: the most output along any path of compute edges, and a reading edge's output
+    with the path that follows it; 0 when there is a compute cycle"""
+    g = {s: [] for s in spec['states']}
+    for e in spec['edges']:
+        if scrutinee(spec, e['frm']) != ('symbol',): g[e['frm']].append(e)
+    memo, on_path = {}, set()
+    def go(s):
+        if s in memo: return memo[s]
+        if s in on_path: raise RecursionError
+        on_path.add(s)
+        best = max([len(e.get('output') or []) + go(e['to']) for e in g[s]] + [0])
+        on_path.discard(s); memo[s] = best
+        return best
+    try: path = {s: go(s) for s in spec['states']}
+    except RecursionError: return 0
+    best = max(path.values())
+    for e in spec['edges']:
+        if scrutinee(spec, e['frm']) == ('symbol',): best = max(best, len(e.get('output') or []) + path[e['to']])
+    return best
+
 def run_bounds(spec):
     """(steps_per_symbol, run_bound) as the design fsm/rune-data-run-bound-v1 states them; None when there is a compute cycle"""
     L = longest_chain(spec)
@@ -166,7 +187,7 @@ def plan(spec):
     lines = ['machine-data-v1 data-demo',
              f'certificate width_bits={off} components={len(comps)} states={len(spec["states"])} edges={len(spec["edges"])} '
              f'cost_bound={cost} question_bound={1 if W is not None else 0} stream_max={8 if W is not None else 0} '
-             f'steps_per_symbol={run_bounds(spec)[0]} run_bound={run_bounds(spec)[1]} emit_bound={max([len(e.get("output") or []) for e in spec["edges"]] + [0])}']
+             f'steps_per_symbol={run_bounds(spec)[0]} run_bound={run_bounds(spec)[1]} emit_bound={max([len(e.get("output") or []) for e in spec["edges"]] + [0])} emit_per_symbol={emit_per_symbol(spec)}']
     for i, (n, t) in enumerate(comps):
         tt = f'u{t[1]}' if t[0] == 'u' else 'enum:' + ','.join(t[1])
         lines.append(f'component {i} {n} {tt} offset={offs[i]} bits={bits(t)}')
