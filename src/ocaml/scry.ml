@@ -789,7 +789,7 @@ let read_stage0_file ~kind path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"; "domain"; "domain-test"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"; "domain"; "domain-test"; "composition"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -3382,6 +3382,91 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
    | _ -> add (Node_error "a fold rune is (fold NAME (rosetta …) (rule TAG role …)*)"));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
+(* A composition (req/machine-compose-v1.md) is a straight-line, closed, non-Turing list of statements over byte strings: stages are declared, inputs are bounded
+   byte strings, a statement names only what an earlier statement defined, every name is defined once, every length is a constant of the source, and the
+   output is the one last statement. Scry checks what the source alone decides; what needs the plans of the stages (an instance wider than a stage, a stream
+   that does not fit its cut and maximum, a symbol that is not one byte) is Weave's, which has the stage objects. *)
+let validate_composition (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add m = errs := Node_error m :: !errs in
+  let chk_rosetta ctx tok rest =
+    match parse_rosetta rest with
+    | Error e -> errs := e :: !errs
+    | Ok r ->
+      List.iter
+        (fun k -> errs := Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok) :: !errs)
+        (rosetta_missing r)
+  in
+  let valid_name v =
+    String.length v > 0
+    && (let c = v.[0] in (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+    && String.for_all (fun c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '-' || c = '_') v
+  in
+  let number v = String.length v > 0 && String.length v < 10 && String.for_all (fun c -> c >= '0' && c <= '9') v && (String.length v = 1 || v.[0] <> '0') in
+  let nat ctx v = if number v then int_of_string v else (add (Printf.sprintf "composition: %s: %s is not a constant of the source" ctx v); 0) in
+  let rec expr defined e =
+    match e with
+    | Sexp.Atom n -> if not (List.mem n defined) then add (Printf.sprintf "composition: %s is used before it is defined" n)
+    | Sexp.List (Sexp.Atom "bytes" :: bs) ->
+      List.iter (function Sexp.Atom b when number b && int_of_string b < 256 -> () | _ -> add "composition: (bytes ...) takes constants from 0 to 255") bs
+    | Sexp.List [ Sexp.Atom "zeros"; Sexp.Atom n ] -> ignore (nat "zeros" n)
+    | Sexp.List (Sexp.Atom "cat" :: (_ :: _ as es)) -> List.iter (expr defined) es
+    | Sexp.List [ Sexp.Atom "slice"; e1; Sexp.Atom o; Sexp.Atom l ] -> expr defined e1; ignore (nat "slice offset" o); ignore (nat "slice length" l)
+    | _ -> add "composition: a byte expression is a name, (bytes B...), (zeros N), (cat E...) or (slice E OFFSET LENGTH)"
+  in
+  (match s with
+   | Sexp.List (Sexp.Atom "composition" :: Sexp.Atom name :: body) ->
+     if not (valid_name name) then add (Printf.sprintf "composition: %s is not a name" name);
+     chk_rosetta "composition" name body;
+     (match reject_unknown_clauses ~ctx:"composition" ~allowed:[ "rosetta"; "stage"; "input"; "let"; "output" ] body with
+      | Error e -> errs := e :: !errs | Ok () -> ());
+     let stages = ref [] and defined = ref [] and outputs = ref 0 and after_output = ref false in
+     let define n =
+       if List.mem n !defined || List.mem n !stages then add (Printf.sprintf "composition: %s is defined more than once" n)
+       else if not (valid_name n) then add (Printf.sprintf "composition: %s is not a name" n)
+       else defined := n :: !defined
+     in
+     List.iter
+       (fun c ->
+         (match c with
+          | Sexp.List (Sexp.Atom ("stage" | "input" | "let" | "output") :: _) when !after_output -> add "composition: a statement after the output"
+          | _ -> ());
+         match c with
+         | Sexp.List [ Sexp.Atom "stage"; Sexp.Atom n; Sexp.Atom m ] ->
+           if List.mem n !stages || List.mem n !defined then add (Printf.sprintf "composition: %s is declared more than once" n)
+           else if not (valid_name n && valid_name m) then add (Printf.sprintf "composition: stage %s %s: names are needed" n m)
+           else stages := n :: !stages
+         | Sexp.List (Sexp.Atom "stage" :: _) -> add "composition: a stage is (stage NAME MACHINE)"
+         | Sexp.List [ Sexp.Atom "input"; Sexp.Atom n; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom l ] ] -> ignore (nat "input length" l); define n
+         | Sexp.List (Sexp.Atom "input" :: _) -> add "composition: an input is (input NAME (bytes LENGTH))"
+         | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; (Sexp.List (Sexp.Atom (("run" | "product") as k) :: Sexp.Atom st :: opts)) ] ->
+           if not (List.mem st !stages) then add (Printf.sprintf "composition: %s is not a declared stage" st);
+           let allowed = if k = "run" then [ "instance"; "stream"; "bound" ] else [ "cut"; "max"; "instance"; "stream"; "bound" ] in
+           let seen = ref [] in
+           List.iter
+             (function
+               | Sexp.List [ Sexp.Atom o; v ] when List.mem o allowed ->
+                 if List.mem o !seen then add (Printf.sprintf "composition: (%s ...) is given twice in a %s" o k);
+                 seen := o :: !seen;
+                 (match o, v with
+                  | ("instance" | "stream"), e -> expr !defined e
+                  | ("cut" | "max"), Sexp.Atom a -> if nat o a = 0 then add (Printf.sprintf "composition: (%s ...) is a positive constant" o)
+                  | "bound", Sexp.Atom a -> ignore (nat o a)
+                  | _ -> add (Printf.sprintf "composition: (%s ...) is a constant" o))
+               | _ -> add (Printf.sprintf "composition: a %s takes only %s" k (String.concat ", " allowed)))
+             opts;
+           if k = "product" && not (List.mem "cut" !seen && List.mem "max" !seen && List.mem "stream" !seen) then
+             add "composition: a product needs (cut C), (max N) and (stream E)";
+           define n
+         | Sexp.List (Sexp.Atom "let" :: _) -> add "composition: a statement is (let NAME (run STAGE ...)), (let NAME (product STAGE ...)) or (let NAME BYTES)"
+         | Sexp.List [ Sexp.Atom "output"; e ] -> expr !defined e; incr outputs; after_output := true
+         | Sexp.List (Sexp.Atom "output" :: _) -> add "composition: an output is (output E)"
+         | _ -> ())
+       body;
+     if !outputs <> 1 then add "composition: exactly one (output E) is required"
+   | _ -> add "a composition is (composition NAME (rosetta ...) (stage NAME MACHINE)* (input NAME (bytes N))* (let NAME STATEMENT)* (output E))");
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
 (* A domain artifact is a closed, non-Turing schema/program.  Scry emits the
    validated form as typed IR; Smith performs reference/type compatibility and
    deterministic material lowering.  There is deliberately no raw target text. *)
@@ -3944,6 +4029,11 @@ let run_scry_semantics args =
        (match validate_fold sexp with
         | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
+     | "composition" ->
+       (* machine-compose-v1 (req/machine-compose-v1.md): the straight-line composition of machines, whose graph is acyclic by construction *)
+       (match validate_composition sexp with
+        | Ok () -> emit_public_ir sexp
+        | Error errs -> report errs)
      | "domain" ->
        (match validate_domain sexp with
         | Ok typed_ir -> emit_public_ir typed_ir
@@ -3974,7 +4064,7 @@ let run_scry_semantics args =
        report
          [ Node_error
              (Printf.sprintf
-                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, fold, domain, or domain-test"
+                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, fold, domain, domain-test, or composition"
                 other) ])
   | _ ->
     prerr_endline "usage: scry [--lean] [--stage0-law FILE] [--emit-semantic-ir-id] <file.rune>";

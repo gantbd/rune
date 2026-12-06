@@ -38,6 +38,7 @@ class Composition:
                 if len(s) != 3 or s[1] in defined or s[1] in self.stages: raise Refusal(f'name {s[1]} defined twice')
                 self.lets.append((s[1], s[2])); defined[s[1]] = None
             elif k == 'output': self.out = s
+            elif k == 'rosetta': pass
             else: raise Refusal(f'unknown statement {k}')
         if self.out is None or len(self.out) != 2: raise Refusal('no output')
     # ---- the bounds of expressions: names are checked to be defined earlier, which makes the graph acyclic

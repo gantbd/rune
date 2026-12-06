@@ -1,0 +1,98 @@
+#!/bin/sh
+# machine-compose-v1, slice 2 (req/machine-compose-v1.md): Scry accepts the form `(composition ...)` (suffix `.composition.rune`) and refuses what the source alone decides:
+# a name used before it is defined, a name defined twice, a stage that is not declared, a cut or a maximum that is not a positive constant, a statement after the output,
+# no output or two, a product without its cut, maximum and stream, a byte outside 0..255, an unknown clause, a missing rosetta, a name that is not one. What needs the plans of
+# the stages (an instance wider than a stage, a slice outside its bytes, a product stream over its cut times its maximum, a symbol that is not one byte) is Weave's, and
+# Scry accepts it. The verdicts are the oracle's (compose_ref.py parses the typed IR and the source to the same tree; its own refusals agree on the shared cases), and each
+# mutant of the validator is caught by a source it must refuse.
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
+build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null); }
+[ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
+
+suite() { # QUIET
+  python3 - "$rune" "$root" "$tmp/w" "$here" "$1" <<'PY'
+import sys, os, subprocess, shutil
+rune, root, work, here, quiet = sys.argv[1:]
+sys.path.insert(0, here)
+import compose_ref as cr
+shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+log = (lambda m: None) if quiet == '1' else print
+bad = 0
+def note(m):
+    global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
+src = open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-v1.composition.rune')).read()
+n = [0]
+def scry(text, suffix='composition'):
+    n[0] += 1; d = os.path.join(work, str(n[0])); os.makedirs(d)
+    p = os.path.join(d, f'c.{suffix}.rune'); open(p, 'w').write(text); out = os.path.join(d, 'c.rune.ir')
+    r = subprocess.run([rune, 'scry', p, '-o', out], capture_output=True)
+    return r.returncode == 0, (open(out).read() if r.returncode == 0 else None)
+ok, ir = scry(src)
+if not ok: note('the cascade composition is refused by Scry'); sys.exit(1)
+if cr.parse(ir) != cr.parse(src): note('the typed IR of a composition is not its source')
+else: log('  PASS Scry accepts the cascade composition, and its typed IR parses to the tree of its source')
+def mut(old, new, text=src):
+    assert text.count(old) == 1, old
+    return text.replace(old, new)
+refuse = [
+ ('a name used before it is defined', mut('(let body0 (run body (instance (cat bnum (zeros 16))) (stream tags) (bound 524288)))', '(let body0 (run body (instance (cat bnum (zeros 16))) (stream later) (bound 524288)))\n  (let later (run body (stream tags)))')),
+ ('a name defined twice', mut('(let digest', '(let tags (run hash (stream pump)))\n  (let digest')),
+ ('an input named like a stage', mut('(input snum (bytes 24))', '(input sig (bytes 24))')),
+ ('a stage that is not declared', mut('(stage hash sha256-stream-v1)', '')),
+ ('a product with a maximum of zero', mut('(max 32)', '(max 0)')),
+ ('a cut that is not a constant', mut('(cut 16384)', '(cut n)')),
+ ('a product without its maximum', mut('(max 32) ', '')),
+ ('a statement after the output', mut('(output (cat body1 sigout))', '(output (cat body1 sigout))\n  (let late (run hash (stream pump)))')),
+ ('no output', mut('(output (cat body1 sigout))', '')),
+ ('two outputs', mut('(output (cat body1 sigout))', '(output body1)\n  (output (cat body1 sigout))')),
+ ('a byte of 256', mut('(bytes 0 0 0 1 0 2 0 3 7)', '(bytes 0 0 0 1 0 2 0 3 256)')),
+ ('an unknown clause', mut('(input snum (bytes 24))', '(input snum (bytes 24))\n  (frob x)')),
+ ('a clause that does not belong to a run', mut('(let digest (run hash (stream body0) (bound 32)))', '(let digest (run hash (stream body0) (bound 32) (cut 4)))')),
+ ('a slice of a non constant', mut('(slice digest 0 16)', '(slice digest n 16)')),
+ ('a name that is not one', mut('(input snum (bytes 24))', '(input 1snum (bytes 24))')),
+ ('an input without its bytes', mut('(input snum (bytes 24))', '(input snum 24)')),
+ ('a missing rosetta', src[:src.index('  (rosetta')] + src[src.index('  (stage frame'):]),
+]
+for why, text in refuse:
+    ok, _ = scry(text)
+    if ok: note(f'Scry accepts {why}')
+    else: log(f'  PASS Scry refuses {why}')
+# what needs the plans of the stages is Weave's: Scry accepts it, and the reference refuses it with the plans
+weave_level = [
+ ('an instance wider than the stage', mut('(instance (cat bnum (zeros 16)))', '(instance (cat bnum (zeros 400)))')),
+ ('a slice outside its bytes', mut('(slice digest 0 16)', '(slice digest 16 32)')),
+]
+for why, text in weave_level:
+    ok, _ = scry(text)
+    if not ok: note(f'Scry refuses {why}, which needs the plans of the stages')
+    else: log(f'  PASS Scry accepts {why} (Weave refuses it with the plans)')
+sys.exit(1 if bad else 0)
+PY
+}
+
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry composition: the form is accepted and every refusal of the source alone is made"; else fail "the Scry composition suite"; fi; fi
+
+mutant "a name used before it is defined is accepted" '| Sexp.Atom n -> if not (List.mem n defined) then add' '| Sexp.Atom n -> if false then add'
+mutant "a name defined twice is accepted" 'if List.mem n !defined || List.mem n !stages then add (Printf.sprintf "composition: %s is defined more' 'if false then add (Printf.sprintf "composition: %s is defined more'
+mutant "a stage that is not declared is accepted" 'if not (List.mem st !stages) then add' 'if false then add'
+mutant "a cut or a maximum of zero is accepted" 'if nat o a = 0 then add' 'if nat o a < 0 then add'
+mutant "a statement after the output is accepted" 'when !after_output ->' 'when false ->'
+# (a second output is also a statement after the first, so the count of outputs is decided for none; the check of two is not a separate mutant)
+mutant "no output is accepted" 'if !outputs <> 1 then' 'if !outputs > 1 then'
+mutant "a product without its clauses is accepted" 'if k = "product" && not (List.mem "cut" !seen' 'if false && not (List.mem "cut" !seen'
+mutant "a byte of 256 is accepted" 'number b && int_of_string b < 256' 'number b'
+mutant "an unknown clause is accepted" '~allowed:[ "rosetta"; "stage"; "input"; "let"; "output" ] body with' '~allowed:[ "rosetta"; "stage"; "input"; "let"; "output"; "frob" ] body with'
+run_mutants
+[ "$failures" = 0 ] && echo "PASS scry-composition-v1" || { echo "FAIL scry-composition-v1: $failures"; exit 1; }

@@ -1,6 +1,6 @@
 #!/bin/sh
 # machine-compose-v1, slice 1 (req/machine-compose-v1.md): the reference of the composition form, compose_ref.py, executes the container cascade written as a
-# composition (fixtures/compose/container-cascade-v1.compose.rune) over the stage objects through Invoke, and the file it yields must equal, byte for byte, the image the
+# composition (fixtures/compose/container-cascade-v1.composition.rune) over the stage objects through Invoke, and the file it yields must equal, byte for byte, the image the
 # OCaml builder wrote (the independent oracle). The refusals of the form are each exercised by a source that must be refused; the observed steps and bytes of every
 # statement must stay within the certificate, and each faulty certificate is exceeded by the run; a fault of the composition itself changes the file.
 set -eu
@@ -35,7 +35,7 @@ def build(base, entry, tag, engrave=False):
     return obj, exe
 stages = {n: cr.Stage(rune, build(b, e, n)[0]) for n, b, e in (('frame', 'rune-container-frame-v1', 'container-frame-v1'), ('body', 'rune-container-body-v1', 'container-body-v1'),
           ('hash', 'rune-sha256-stream-v1', 'sha256-stream-v1'), ('sig', 'rune-container-sig-v1', 'container-sig-v1'))}
-src = open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-v1.compose.rune')).read()
+src = open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-v1.composition.rune')).read()
 def layout_numbers(image_obj, nw, cl, il):
     st = cr.Stage(rune, image_obj)
     return None

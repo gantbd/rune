@@ -1,4 +1,16 @@
 (composition container-cascade-v1
+  (rosetta
+    (intent "write the signed Mach-O container of an engraved image as a composition of the machines of the cascade")
+    (values exact-input exact-identity)
+    (outcomes "the file equals the file of the OCaml builder byte for byte")
+    (who "the container cascade")
+    (what "run the frame, the body twice, the digest of the body and of each page, and the signature, in a fixed order")
+    (when "after the layout of the container")
+    (where "the machine-compose-v1 product of the machines of the container")
+    (why "the host of the cascade is a composition of machines and not a script")
+    (how "one straight-line statement for each run of a stage")
+    (extent "one composition")
+    (examples "the flat printer, 33,025 bytes, is written from its program, const and bind stream"))
   (stage frame container-frame-v1)
   (stage body container-body-v1)
   (stage hash sha256-stream-v1)
