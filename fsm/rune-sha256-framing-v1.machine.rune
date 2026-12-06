@@ -1,0 +1,342 @@
+(machine RuneSha256FramingV1
+  (rosetta
+    (intent "frame SHA-256 over a stream of bytes: blocks of sixty four read one byte at a time, the padding the end of the stream decides, the length in bits by doublings, the unrolled compression of the block, and the chaining words folded across blocks, so that the digest of any message in the stream bound is a machine and the container builder can hash its body and its pages in Rune")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the digest written by the machine equals an independent SHA-256 for every message tried, whatever the chunks of the stream; the machine holds one block, eight chaining words and a count, never the message; its run bound is certified before the run and no atom is added")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that frames blocks, decides the padding, computes the length, compresses, folds the chain and settles against hashlib")
+    (when "after the byte selection, before the cascade of the container builder")
+    (where "beside RuneSha256BlockV1 (the unrolled compression) and RuneDataByteOutputV1 (the digest as bytes)")
+    (why "the container builder hashes its body twice and each page of it once; a digest of a stream is the one function of the builder that is not fixed width fields. The unrolled block was already an exact machine; what a stream needs is the framing, and the framing is a bounded counter and a padding rule, both of which are states")
+    (how "frame the block; decide the padding; compute the length; compress; fold the chain; compare with hashlib; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It covers messages below 512 MiB (the bit length is thirty two bits) and one digest per run; a second digest is a second instance")
+    (examples "\"abc\" hashes to ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad; the empty stream hashes to e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855; a stream of 56 bytes needs two blocks, one of 64 needs two, one of 55 needs one"))
+  (initial bytes-streamed)
+
+  (state bytes-streamed
+    (rosetta
+      (intent "hold the bytes of one message as a stream of symbols of one byte, in order, cut into chunks that make no difference, with the end of the stream marked")
+      (values exact-input)
+      (outcomes "hold the bytes of one message as a stream of symbols of one byte, in order, cut into chunks that make no difference, with the end of the stream marked")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the bytes of one message as a stream of symbols of one byte, in order, cut into chunks that make no difference, with the end of the stream marked")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bytes-streamed")))
+
+  (state block-framed
+    (rosetta
+      (intent "hold the bytes of the message in blocks of sixty four, each byte read into its own component by a reading state of its own and counted in a number of thirty two bits, so a block is complete after the sixty fourth byte and the machine holds one block and never the message")
+      (values exact-input)
+      (outcomes "hold the bytes of the message in blocks of sixty four, each byte read into its own component by a reading state of its own and counted in a number of thirty two bits, so a block is complete after the sixty fourth byte and the machine holds one block and never the message")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the bytes of the message in blocks of sixty four, each byte read into its own component by a reading state of its own and counted in a number of thirty two bits, so a block is complete after the sixty fourth byte and the machine holds one block and never the message")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "block-framed")))
+
+  (state padding-decided
+    (rosetta
+      (intent "hold the padding the end of the stream decides: one byte of 128, zeros to the end of the block, and the length in the last eight bytes if it fits, which it does when fewer than fifty six bytes are in the block; if it does not fit the block is hashed as it is and one more block of zeros and the length follows, which asks the end of the stream a second time")
+      (values exact-input)
+      (outcomes "hold the padding the end of the stream decides: one byte of 128, zeros to the end of the block, and the length in the last eight bytes if it fits, which it does when fewer than fifty six bytes are in the block; if it does not fit the block is hashed as it is and one more block of zeros and the length follows, which asks the end of the stream a second time")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the padding the end of the stream decides: one byte of 128, zeros to the end of the block, and the length in the last eight bytes if it fits, which it does when fewer than fifty six bytes are in the block; if it does not fit the block is hashed as it is and one more block of zeros and the length follows, which asks the end of the stream a second time")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "padding-decided")))
+
+  (state length-computed
+    (rosetta
+      (intent "hold the length of the message in bits as eight times the count, by three doublings with the addition of thirty two bits, its upper word zero because a message of the machine is below 512 MiB")
+      (values exact-input)
+      (outcomes "hold the length of the message in bits as eight times the count, by three doublings with the addition of thirty two bits, its upper word zero because a message of the machine is below 512 MiB")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the length of the message in bits as eight times the count, by three doublings with the addition of thirty two bits, its upper word zero because a message of the machine is below 512 MiB")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "length-computed")))
+
+  (state block-compressed
+    (rosetta
+      (intent "hold the compression of one block by the unrolled machine of rune-sha256-block-v1, its sixteen words read from four bytes each by the view operand and its working variables started from the chaining words")
+      (values exact-input)
+      (outcomes "hold the compression of one block by the unrolled machine of rune-sha256-block-v1, its sixteen words read from four bytes each by the view operand and its working variables started from the chaining words")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the compression of one block by the unrolled machine of rune-sha256-block-v1, its sixteen words read from four bytes each by the view operand and its working variables started from the chaining words")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "block-compressed")))
+
+  (state chain-folded
+    (rosetta
+      (intent "hold the chaining words kept apart from the working variables and folded by one addition per word after each block, so a stream of any number of blocks has one digest")
+      (values exact-input)
+      (outcomes "hold the chaining words kept apart from the working variables and folded by one addition per word after each block, so a stream of any number of blocks has one digest")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the chaining words kept apart from the working variables and folded by one addition per word after each block, so a stream of any number of blocks has one digest")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "chain-folded")))
+
+  (state framing-settled
+    (rosetta
+      (intent "settle the engraved machine equal to an independent SHA-256 on every length from 0 to 200 and on random lengths of several blocks, in chunks of 1, 7 and 4096 alike, in Invoke and in the image")
+      (values exact-input)
+      (outcomes "settle the engraved machine equal to an independent SHA-256 on every length from 0 to 200 and on random lengths of several blocks, in chunks of 1, 7 and 4096 alike, in Invoke and in the image")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the engraved machine equal to an independent SHA-256 on every length from 0 to 200 and on random lengths of several blocks, in chunks of 1, 7 and 4096 alike, in Invoke and in the image")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "framing-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from bytes-streamed)
+    (to block-framed)
+
+    (rosetta
+      (intent "frame the block")
+      (values exact-identity fail-closed)
+      (outcomes "frame the block")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "frame the block")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bytes-streamed to block-framed"))
+    (precondition "a reading state for each position of the block keeps the byte of the symbol and counts it; the sixty fourth byte leaves the reading states for the compression; a reading state has one symbol edge and one end edge, and every other state reads nothing"))
+
+  (edge
+    (from block-framed)
+    (to padding-decided)
+
+    (rosetta
+      (intent "decide the padding")
+      (values exact-identity fail-closed)
+      (outcomes "decide the padding")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "decide the padding")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "block-framed to padding-decided"))
+    (precondition "the end edge of the state of position k writes the marker at k, zeros after k, and chooses one block or two by k below fifty six; a stream of exactly sixty four bytes ends in position zero and has a block of padding of its own; the end of the stream is a request that may be repeated, and the second block waits in a reading state that takes only the end"))
+
+  (edge
+    (from padding-decided)
+    (to length-computed)
+
+    (rosetta
+      (intent "compute the length")
+      (values exact-identity fail-closed)
+      (outcomes "compute the length")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "compute the length")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "padding-decided to length-computed"))
+    (precondition "the count is doubled three times by add32, so no shift atom is needed and none is added to the catalogue; the upper word of the length is zero and a count of 2 to the 29 or more is outside the version, which the stream bound of the certificate does not reach in one request and the container does not reach at all (at most 262,144 bytes)"))
+
+  (edge
+    (from length-computed)
+    (to block-compressed)
+
+    (rosetta
+      (intent "compress the block")
+      (values exact-identity fail-closed)
+      (outcomes "compress the block")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "compress the block")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "length-computed to block-compressed"))
+    (precondition "the sixteen words are the add32 of a view of four byte components and zero, which is the big endian reading of the bytes; the last block takes the length in its last two words; the unrolled block is spliced as it stands from the generator, 737 edges; no component of the block is changed but the framing ones"))
+
+  (edge
+    (from block-compressed)
+    (to chain-folded)
+
+    (rosetta
+      (intent "fold the chain")
+      (values exact-identity fail-closed)
+      (outcomes "fold the chain")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "fold the chain")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "block-compressed to chain-folded"))
+    (precondition "the working variables a to h are loaded from the chaining words before the block and added to them after; the chaining words start as the eight words of the initial hash, set by the first edge of the machine, so the instance of a fresh stream is all zeros"))
+
+  (edge
+    (from chain-folded)
+    (to framing-settled)
+
+    (rosetta
+      (intent "settle against hashlib")
+      (values exact-identity fail-closed)
+      (outcomes "settle against hashlib")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against hashlib")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "chain-folded to framing-settled"))
+    (precondition "for every length from 0 to 200, and for random lengths of several blocks, the digest written by the byte selection equals hashlib, in Invoke and in the image, with the chunks of 1, 7 and 4096 giving the same digest; a mutant of the initial hash, the marker, the spill, the bit length, the zero fill or the length words is caught; a byte after the end of the stream is refused in the state that waits for the second end"))
+
+  (edge
+    (from bytes-streamed)
+    (to held)
+
+    (rosetta
+      (intent "hold a stream the framing cannot take")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a stream the framing cannot take")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a symbol wider than one byte or more bytes than the stream bound of a request"))
+
+  (edge
+    (from block-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold a block that is not sixty four bytes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a block that is not sixty four bytes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a block compressed before its sixty fourth byte or after it"))
+
+  (edge
+    (from padding-decided)
+    (to held)
+
+    (rosetta
+      (intent "hold a padding that is not the standard one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a padding that is not the standard one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a marker other than 128, a non zero byte after it, or a length in the wrong block"))
+
+  (edge
+    (from length-computed)
+    (to held)
+
+    (rosetta
+      (intent "hold a length that is not the bit length")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a length that is not the bit length")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a count not multiplied by eight, or words in the wrong order"))
+
+  (edge
+    (from block-compressed)
+    (to held)
+
+    (rosetta
+      (intent "hold a block that is not the compression")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a block that is not the compression")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a word read in the wrong byte order or a working variable not loaded from the chain"))
+
+  (edge
+    (from chain-folded)
+    (to held)
+
+    (rosetta
+      (intent "hold a chain that does not carry over")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a chain that does not carry over")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a chaining word that is not the sum of the old word and the working variable")))

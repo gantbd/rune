@@ -176,25 +176,38 @@ let check_tiling ~what ~top edges_intervals =
 (* An edge is consuming when its state reads the input symbol or the end, compute otherwise. The compute edges must be acyclic: a cycle
    of them is an unbounded computation inside one symbol. Kahn's order over the compute edges ranks the states, and the longest chain
    of compute edges follows by one pass. Ok (longest chain) or Error of the number of states a cycle keeps out of the order. *)
-let chains table =
+let chains_by weight table =
   let n = Array.length table.states in
   let compute e = table.scruts.(e.src) <> Symbol_scrut in
   let indeg = Array.make n 0 and out = Array.make n [] in
-  Array.iter (fun e -> if compute e then (indeg.(e.dst) <- indeg.(e.dst) + 1; out.(e.src) <- e.dst :: out.(e.src))) table.edges;
+  Array.iter (fun e -> if compute e then (indeg.(e.dst) <- indeg.(e.dst) + 1; out.(e.src) <- (weight e, e.dst) :: out.(e.src))) table.edges;
   let queue = Queue.create () and order = ref [] in
   Array.iteri (fun s d -> if d = 0 then Queue.add s queue) indeg;
   while not (Queue.is_empty queue) do
     let s = Queue.pop queue in
     order := s :: !order;
-    List.iter (fun t -> indeg.(t) <- indeg.(t) - 1; if indeg.(t) = 0 then Queue.add t queue) out.(s)
+    List.iter (fun (_, t) -> indeg.(t) <- indeg.(t) - 1; if indeg.(t) = 0 then Queue.add t queue) out.(s)
   done;
   if List.length !order <> n then Error (n - List.length !order)
   else begin
     (* !order is the reverse topological order, so every successor of a state is settled before it *)
     let chain = Array.make n 0 in
-    List.iter (fun s -> chain.(s) <- List.fold_left (fun m t -> max m (1 + chain.(t))) 0 out.(s)) !order;
+    List.iter (fun s -> chain.(s) <- List.fold_left (fun m (w, t) -> max m (w + chain.(t))) 0 out.(s)) !order;
     Ok chain
   end
+
+let chains table = chains_by (fun _ -> 1) table
+
+(* the most output bytes between two symbols: a reading edge's output and the output of the compute chain after it, or a chain from any
+   state. Computed over the same acyclic compute subgraph as the step bound, so the engraved frame holds what a run can emit, not the
+   product of the longest chain and the widest edge. *)
+let emit_per_symbol table =
+  match chains_by (fun e -> List.length e.output) table with
+  | Error _ -> 0
+  | Ok c ->
+      let reading e = table.scruts.(e.src) = Symbol_scrut in
+      let m = Array.fold_left max 0 c in
+      Array.fold_left (fun m e -> if reading e then max m (List.length e.output + c.(e.dst)) else m) m table.edges
 
 let longest_compute_chain table =
   match chains table with Error k -> Error k | Ok c -> Ok (Array.fold_left max 0 c)

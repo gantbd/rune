@@ -47,10 +47,11 @@ let fsm_digest_hex = "618e2ea02dd89205717a8f70224c7ac8b9a9f8abbe87329544b68ad03b
 (* the bounds of this image: the frame is on the stack, sized from the certificate *)
 let max_width_bits = 32_768
 let max_components = 1_024
-(* derived, not guessed: the largest image measured is the unrolled SHA-256 block (197,185 bytes); the bound is the next strict
-   binary over it, as rune-scry-limits-v3 did for the source limits. The first version, 4 pages and 1 KiB, was a chosen constant
-   that the first real machine exceeded. *)
-let max_image = 262_144
+(* derived, not guessed: the largest image measured is the SHA-256 stream machine (262,849 bytes: the unrolled block and the framing
+   of sixty four reading states); the bound is the next strict binary over it, as rune-scry-limits-v3 did for the source limits. The
+   first version, 4 pages and 1 KiB, was a chosen constant that the first real machine exceeded; the second, 262,144, was the next
+   binary over the bare block (197,185 bytes) and the stream machine exceeded it by 705. *)
+let max_image = 524_288
 
 type refusal = Atoms | Too_wide | Too_many_components | Stream_frame
 
@@ -67,13 +68,13 @@ let emits (t : M.table) = Array.exists (fun (e : M.edge) -> e.M.output <> []) t.
 
 (* the stream mode (fsm/rune-engrave-data-stream-v1): mode 3, a chunk of symbols per request, only for an object that reads input of
    at least one byte. The chunk of the image is the chunk bound of Invoke or the stream bound of the object, whichever is smaller;
-   one request is at most (chunk + 2) x steps_per_symbol attempts, each of at most emit_bound bytes. The frame holds that output;
+   one request is at most chunk + 2 attempts that read, each followed by a chain of compute steps, and the output of one
+   attempt is at most M.emit_per_symbol bytes (the most output along any chain). The frame holds that output;
    it is refused above 1 MiB, the next binary over what the 8 MiB stack of a process leaves one frame. *)
 let streams (t : M.table) = match t.M.symbol_width with Some w -> w >= 1 | None -> false
 let stream_chunk (t : M.table) = min M.max_chunk t.M.stream_max
 let stream_emit_max (t : M.table) =
-  let c = M.certificate t in
-  (stream_chunk t + 2) * c.M.c_steps_per_symbol * c.M.c_emit_bound
+  (stream_chunk t + 2) * M.emit_per_symbol t
 let max_stream_output = 1_048_576
 
 (* an atom is engravable when the object names the aarch64 lowering and the native module has a sequence for the entry *)

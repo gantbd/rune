@@ -361,7 +361,7 @@ mutant "a state that reads is counted as a compute state" 'let compute e = table
 mutant "steps per symbol omits the consuming step" '| Some _ -> Ok (l + 1, ' '| Some _ -> Ok (l, '
 mutant "the run bound forgets the chain after the last symbol" '((table.stream_max + 1) * (l + 1)) + l)' '((table.stream_max + 1) * (l + 1)))'
 mutant "the run bound ignores the stream bound" '((table.stream_max + 1) * (l + 1)) + l)' '(l + 1) + l)'
-mutant "a state chain ignores the chain after its successor" 'max m (1 + chain.(t))' 'max m chain.(t)'
+mutant "a state chain ignores the chain after its successor" 'max m (w + chain.(t))' 'max m (w + (0 * chain.(t)))'
 mutant "the inspector does not compare the run bound" '|| c.c_steps_per_symbol <> steps || c.c_run_bound <> run then' '|| (ignore (steps, run); false) then'
 mutant "a view reads its bytes least significant first" 'Array.fold_left (fun acc c -> (acc lsl 8) lor Int64.to_int tuple.(c)) 0 cs)' 'Array.fold_right (fun c acc -> (acc lsl 8) lor Int64.to_int tuple.(c)) cs 0)'
 mutant "a view over a component that is not u8 is admitted" 'if table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components"' 'if false && table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components"'

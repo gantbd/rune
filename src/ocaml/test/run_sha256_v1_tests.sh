@@ -66,7 +66,7 @@ obj, exe, ir = built
 plan = subprocess.run([rune, 'invoke', obj, '--plan'], capture_output=True, text=True).stdout.split('\n')[1]
 want = 'width_bits=3424 components=107 states=738 edges=737'
 if want not in plan or 'run_bound=737' not in plan: fail(f'certificate is {plan!r}')
-if os.path.getsize(exe) > 262144: fail('the image is above the derived image bound')
+if os.path.getsize(exe) > 524288: fail('the image is above the derived image bound')
 rng = random.Random(20261204)
 msgs = [b'', b'abc', b'a' * 55] + [bytes(rng.randrange(256) for _ in range(rng.randrange(56))) for _ in range(21)]
 agree = 0
