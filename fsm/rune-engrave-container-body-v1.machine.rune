@@ -1,0 +1,292 @@
+(machine RuneEngraveContainerBodyV1
+  (rosetta
+    (intent "write every byte of the signed Mach-O container before its signature, the header, the program with its patched words, the const, the zero fill and the bind stream, from the numbers of the layout and the UUID, so that the digest chain and the signature emitter of the container cascade take their body from a Rune machine")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the bytes before the signature equal those of Macho_container.build for the images of the flat printer, the layout machine, the stream SHA-256 and the body machine itself, in Invoke and in the image; the machine needs no atom the catalogue lacks and halts within 17 steps a symbol")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that shifts the pages, writes the header, patches the words, copies the runs and settles against the builder")
+    (when "after the layout of the container, before the digest chain and the signature")
+    (where "beside RuneEngraveContainerV1, of which it is the second stage")
+    (why "the bytes the signature covers are a template of constants and of numbers the layout decided, three patched words and the copy of the program, the const and the bind stream; a stream machine for them is small and total and has an exact oracle in the files the OCaml builder wrote")
+    (how "shift; write; patch; copy; compare with the files of the builder; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It covers images up to the image bound of 524,288 bytes, whose pages differ by less than two to the twenty one; the UUID is an input, so the digest chain runs the machine twice")
+    (examples "the flat printer, 721 program words and 4,434 const bytes, gives the 32,800 bytes before its signature; the stream SHA-256, 1,765 words and 234,042 const bytes, gives 262,176"))
+  (initial numbers-given)
+
+  (state numbers-given
+    (rosetta
+      (intent "hold the numbers of the layout, the length of the const and the sixteen bytes of the UUID as numbers of thirty two bits in the instance, so the body reads only tags and bytes")
+      (values exact-input)
+      (outcomes "hold the numbers of the layout, the length of the const and the sixteen bytes of the UUID as numbers of thirty two bits in the instance, so the body reads only tags and bytes")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the numbers of the layout, the length of the const and the sixteen bytes of the UUID as numbers of thirty two bits in the instance, so the body reads only tags and bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "numbers-given")))
+
+  (state pages-shifted
+    (rosetta
+      (intent "hold the page of the text segment and of the const, by four shifts of three bits since a shift by twelve is not an atom, the size of the linkedit by a complement and two additions, and the low bits of the const offset shifted into the add word by ten doublings")
+      (values exact-input)
+      (outcomes "hold the page of the text segment and of the const, by four shifts of three bits since a shift by twelve is not an atom, the size of the linkedit by a complement and two additions, and the low bits of the const offset shifted into the add word by ten doublings")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the page of the text segment and of the const, by four shifts of three bits since a shift by twelve is not an atom, the size of the linkedit by a complement and two additions, and the low bits of the const offset shifted into the add word by ten doublings")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "pages-shifted")))
+
+  (state header-rowed
+    (rosetta
+      (intent "hold the 784 bytes of the header as twenty five rows of at most thirty two bytes, each a constant byte or the byte of a number selected by position, the fields of the layout written little endian")
+      (values exact-input)
+      (outcomes "hold the 784 bytes of the header as twenty five rows of at most thirty two bytes, each a constant byte or the byte of a number selected by position, the fields of the layout written little endian")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the 784 bytes of the header as twenty five rows of at most thirty two bytes, each a constant byte or the byte of a number selected by position, the fields of the layout written little endian")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "header-rowed")))
+
+  (state words-patched
+    (rosetta
+      (intent "hold the two adrp words and the add word: the page of the position of the word counted by the machine, the difference of the pages taken by the complement, the low two bits and the rest of the immediate moved into place by doublings")
+      (values exact-input)
+      (outcomes "hold the two adrp words and the add word: the page of the position of the word counted by the machine, the difference of the pages taken by the complement, the low two bits and the rest of the immediate moved into place by doublings")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the two adrp words and the add word: the page of the position of the word counted by the machine, the difference of the pages taken by the complement, the low two bits and the rest of the immediate moved into place by doublings")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "words-patched")))
+
+  (state runs-copied
+    (rosetta
+      (intent "hold the program words, the const and the bind stream copied byte for byte in runs, the position counted for the program, and the zero fill by tags of thirty two bytes and of one")
+      (values exact-input)
+      (outcomes "hold the program words, the const and the bind stream copied byte for byte in runs, the position counted for the program, and the zero fill by tags of thirty two bytes and of one")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the program words, the const and the bind stream copied byte for byte in runs, the position counted for the program, and the zero fill by tags of thirty two bytes and of one")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "runs-copied")))
+
+  (state body-settled
+    (rosetta
+      (intent "settle the machine equal to the bytes before the signature of the images the OCaml builder wrote, for the flat printer, the layout machine, the stream SHA-256 and the body machine itself, equal in Invoke and in the image, and each fault of the generator caught")
+      (values exact-input)
+      (outcomes "settle the machine equal to the bytes before the signature of the images the OCaml builder wrote, for the flat printer, the layout machine, the stream SHA-256 and the body machine itself, equal in Invoke and in the image, and each fault of the generator caught")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the machine equal to the bytes before the signature of the images the OCaml builder wrote, for the flat printer, the layout machine, the stream SHA-256 and the body machine itself, equal in Invoke and in the image, and each fault of the generator caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "body-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from numbers-given)
+    (to pages-shifted)
+
+    (rosetta
+      (intent "shift the pages")
+      (values exact-identity fail-closed)
+      (outcomes "shift the pages")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "shift the pages")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "numbers-given to pages-shifted"))
+    (precondition "the page of the text segment and of the const are four shifts by three bits each; the size of the linkedit is the file size and the complement of the bind offset, plus one; the low twelve bits of the const offset are moved ten places by doubling and added to the opcode of the add"))
+
+  (edge
+    (from pages-shifted)
+    (to header-rowed)
+
+    (rosetta
+      (intent "write the header")
+      (values exact-identity fail-closed)
+      (outcomes "write the header")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "write the header")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "pages-shifted to header-rowed"))
+    (precondition "a row of the header is asked by a tag and its index; every row is one edge of at most thirty two bytes written from the pre-step values; the fields the layout decides are the bytes of a number selected by position, little endian, and the base address of the image is the constant one in the high word"))
+
+  (edge
+    (from header-rowed)
+    (to words-patched)
+
+    (rosetta
+      (intent "patch the words")
+      (values exact-identity fail-closed)
+      (outcomes "patch the words")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "patch the words")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "header-rowed to words-patched"))
+    (precondition "the position of the next program word is counted from 784; the adrp words of the GOT and of the table are written from the difference of the pages of the position and of the target, whose low two bits and remaining bits are placed by doubling"))
+
+  (edge
+    (from words-patched)
+    (to runs-copied)
+
+    (rosetta
+      (intent "copy the runs")
+      (values exact-identity fail-closed)
+      (outcomes "copy the runs")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "copy the runs")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "words-patched to runs-copied"))
+    (precondition "a run of program words, of const bytes or of bind bytes is copied as it is by a state that loops on its symbol; a request restarts in the tag state after a run, since a run has no end symbol"))
+
+  (edge
+    (from runs-copied)
+    (to body-settled)
+
+    (rosetta
+      (intent "settle against the builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "runs-copied to body-settled"))
+    (precondition "the bytes written for the flat printer, the layout machine, the stream SHA-256 and the body machine itself equal the bytes before the signature of the images the OCaml builder wrote, in the image and in Invoke; a mutant of the text size, the base address or the opcode of the add changes them"))
+
+  (edge
+    (from numbers-given)
+    (to held)
+
+    (rosetta
+      (intent "hold a number that is not the layout")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a number that is not the layout")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a number of the layout that is not the one the layout machine wrote"))
+
+  (edge
+    (from pages-shifted)
+    (to held)
+
+    (rosetta
+      (intent "hold a page that is not shifted")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a page that is not shifted")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a shift by nine bits instead of twelve"))
+
+  (edge
+    (from header-rowed)
+    (to held)
+
+    (rosetta
+      (intent "hold a row that is not the header")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a row that is not the header")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a byte of a field selected from the wrong position"))
+
+  (edge
+    (from words-patched)
+    (to held)
+
+    (rosetta
+      (intent "hold a word that is not patched")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a word that is not patched")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an adrp whose page is that of the const instead of the text"))
+
+  (edge
+    (from runs-copied)
+    (to held)
+
+    (rosetta
+      (intent "hold a run that is not copied")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a run that is not copied")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a position that does not count the bytes of a run")))
