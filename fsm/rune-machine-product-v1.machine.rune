@@ -1,0 +1,242 @@
+(machine RuneMachineProductV1
+  (rosetta
+    (intent "compose machines of the data profile as a monoid, sequentially at a seam of byte symbols and in parallel over a number of cuts the certificate names, so that the container cascade is a composition of Rune machines and not a script or a loop")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the certificate of a composition is computed before the run from the certificates of its parts and is associative with a unit; the result of a composition is the same whatever the cuts of the stream; the cascade written as a composition equals the OCaml builder; Rune stays non Turing")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that types machines, joins them at a seam, counts the cuts of a product, holds the laws and settles against the builder")
+    (when "after the stages of the container cascade, before the cascade is engraved")
+    (where "beside RuneEngraveContainerV1, whose host it replaces; design and model only, no form of the language yet")
+    (why "the host of the cascade cut pages and carried digests, which looks like a loop; it is a product over a number of cuts and a composition at a seam, both monoidal and bounded, and so Rune remains holofractal: the same machine at every scale")
+    (how "type; join; count; hold the laws; compare with the builder; settle")
+    (extent "version one is design and a model: the certificates are those of the plans (steps per symbol and the bytes of an edge); the exact bytes of a chain and a measure of steps in a run are not yet reported by the image, so the steps of a composition are algebra without an oracle. A form of the language needs its own profile version")
+    (examples "the frame then the body over the flat printer is the 32,800 bytes of the builder, however it is cut; the SHA-256 over its three pages is the three digests"))
+  (initial machines-typed)
+
+  (state machines-typed
+    (rosetta
+      (intent "hold each machine as a bounded transducer with a certificate of the steps and of the bytes for one input symbol, and the bytes it writes as the symbols of the next, so that two machines meet at a seam of one byte symbols")
+      (values exact-input)
+      (outcomes "hold each machine as a bounded transducer with a certificate of the steps and of the bytes for one input symbol, and the bytes it writes as the symbols of the next, so that two machines meet at a seam of one byte symbols")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold each machine as a bounded transducer with a certificate of the steps and of the bytes for one input symbol, and the bytes it writes as the symbols of the next, so that two machines meet at a seam of one byte symbols")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "machines-typed")))
+
+  (state seam-joined
+    (rosetta
+      (intent "hold the sequential composition of two machines at a seam, whose certificate is the steps of the first and of the second for every byte the first can write, and the product of the bytes, the unit being the machine that copies a byte")
+      (values exact-input)
+      (outcomes "hold the sequential composition of two machines at a seam, whose certificate is the steps of the first and of the second for every byte the first can write, and the product of the bytes, the unit being the machine that copies a byte")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the sequential composition of two machines at a seam, whose certificate is the steps of the first and of the second for every byte the first can write, and the product of the bytes, the unit being the machine that copies a byte")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "seam-joined")))
+
+  (state cuts-counted
+    (rosetta
+      (intent "hold the parallel product of one machine over a number of cuts of the input, a number the layout names and the certificate carries, each cut on an instance of its own, the outputs in order, so that there is no loop and the number is known before the run")
+      (values exact-input)
+      (outcomes "hold the parallel product of one machine over a number of cuts of the input, a number the layout names and the certificate carries, each cut on an instance of its own, the outputs in order, so that there is no loop and the number is known before the run")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the parallel product of one machine over a number of cuts of the input, a number the layout names and the certificate carries, each cut on an instance of its own, the outputs in order, so that there is no loop and the number is known before the run")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "cuts-counted")))
+
+  (state laws-held
+    (rosetta
+      (intent "hold the composition associative with its unit, and a stream cut anywhere, in the input or at a seam, giving the same bytes, which is the chunked replay law at each seam")
+      (values exact-input)
+      (outcomes "hold the composition associative with its unit, and a stream cut anywhere, in the input or at a seam, giving the same bytes, which is the chunked replay law at each seam")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the composition associative with its unit, and a stream cut anywhere, in the input or at a seam, giving the same bytes, which is the chunked replay law at each seam")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "laws-held")))
+
+  (state product-settled
+    (rosetta
+      (intent "settle the composition equal to the OCaml builder for the frame then the body then the stream SHA-256 on a real image, equal under any cuts and any bracketing, the product of the SHA-256 over the pages equal to the page digests, and the certificate algebra a monoid with its fault caught")
+      (values exact-input)
+      (outcomes "settle the composition equal to the OCaml builder for the frame then the body then the stream SHA-256 on a real image, equal under any cuts and any bracketing, the product of the SHA-256 over the pages equal to the page digests, and the certificate algebra a monoid with its fault caught")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the composition equal to the OCaml builder for the frame then the body then the stream SHA-256 on a real image, equal under any cuts and any bracketing, the product of the SHA-256 over the pages equal to the page digests, and the certificate algebra a monoid with its fault caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "product-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from machines-typed)
+    (to seam-joined)
+
+    (rosetta
+      (intent "join at a seam")
+      (values exact-identity fail-closed)
+      (outcomes "join at a seam")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "join at a seam")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "machines-typed to seam-joined"))
+    (precondition "the second machine reads the bytes the first writes, one symbol each; steps S = S_A + E_A S_B and emitted bytes E = E_A E_B bound the composition for one input symbol of the first"))
+
+  (edge
+    (from seam-joined)
+    (to cuts-counted)
+
+    (rosetta
+      (intent "count the cuts")
+      (values exact-identity fail-closed)
+      (outcomes "count the cuts")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "count the cuts")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "seam-joined to cuts-counted"))
+    (precondition "a product over n cuts has the certificate of one machine and a run bound of n times it; n comes from a number of the layout, not from a test of the data, so the run halts by calculation"))
+
+  (edge
+    (from cuts-counted)
+    (to laws-held)
+
+    (rosetta
+      (intent "hold the laws")
+      (values exact-identity fail-closed)
+      (outcomes "hold the laws")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the laws")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "cuts-counted to laws-held"))
+    (precondition "associativity and the unit are laws of the certificate; the cut of a stream is free because two requests equal one"))
+
+  (edge
+    (from laws-held)
+    (to product-settled)
+
+    (rosetta
+      (intent "settle against the builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "laws-held to product-settled"))
+    (precondition "the cascade is written as the product, and its file is the builder's file; no part of it is a loop"))
+
+  (edge
+    (from machines-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold a machine that is not bounded")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a machine that is not bounded")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a machine without a certificate"))
+
+  (edge
+    (from seam-joined)
+    (to held)
+
+    (rosetta
+      (intent "hold a seam that is not a composition")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a seam that is not a composition")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a certificate of the steps that adds instead of multiplying by the bytes of the seam"))
+
+  (edge
+    (from cuts-counted)
+    (to held)
+
+    (rosetta
+      (intent "hold a product that is a loop")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a product that is a loop")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a number of cuts decided by the data"))
+
+  (edge
+    (from laws-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a composition that is not associative")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a composition that is not associative")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a certificate of the bytes that adds instead of multiplying")))
