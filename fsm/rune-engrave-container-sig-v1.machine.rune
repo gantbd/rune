@@ -1,0 +1,242 @@
+(machine RuneEngraveContainerSigV1
+  (rosetta
+    (intent "write the ad hoc signature of the signed Mach-O container and chain the digests of the body, so that the cascade of four Rune machines writes the same file as the OCaml builder")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the cascade of layout, body, stream SHA-256 and signature writes a file equal, byte for byte, to the image of the OCaml builder for three machines, which codesign verifies and which runs")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that writes the rows, copies the runs, chains the digests and settles against the builder")
+    (when "after the body of the container")
+    (where "beside RuneEngraveContainerV1, of which it is the third stage")
+    (why "the signature is a template of numbers of the layout, the identity and one digest a page; the digests are the machine of the stream SHA-256 run on the cuts of the body, so the cascade has no part that is not a Rune machine but the driver that passes streams")
+    (how "write; copy; chain; compare with the files of the builder; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It covers images up to the image bound of 524,288 bytes; the driver is not yet a machine")
+    (examples "the flat printer gives a file of 33,025 bytes with three slots; the stream SHA-256 gives 262,849 bytes with 17"))
+  (initial numbers-given)
+
+  (state numbers-given
+    (rosetta
+      (intent "hold the blob length, the directory length, the identity length with its terminator, the slots, the signature offset and the text size as numbers of thirty two bits in the instance")
+      (values exact-input)
+      (outcomes "hold the blob length, the directory length, the identity length with its terminator, the slots, the signature offset and the text size as numbers of thirty two bits in the instance")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the blob length, the directory length, the identity length with its terminator, the slots, the signature offset and the text size as numbers of thirty two bits in the instance")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "numbers-given")))
+
+  (state rows-written
+    (rosetta
+      (intent "hold the 108 bytes of the superblob and the fixed part of the code directory as four rows, every number big endian, the sixty four bit fields with a zero high word")
+      (values exact-input)
+      (outcomes "hold the 108 bytes of the superblob and the fixed part of the code directory as four rows, every number big endian, the sixty four bit fields with a zero high word")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the 108 bytes of the superblob and the fixed part of the code directory as four rows, every number big endian, the sixty four bit fields with a zero high word")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "rows-written")))
+
+  (state runs-copied
+    (rosetta
+      (intent "hold the identity with its terminator and the hash of every page copied as they are in one run")
+      (values exact-input)
+      (outcomes "hold the identity with its terminator and the hash of every page copied as they are in one run")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the identity with its terminator and the hash of every page copied as they are in one run")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "runs-copied")))
+
+  (state digests-chained
+    (rosetta
+      (intent "hold the cascade: the layout from three lengths, the body with a zero UUID, its digest and the first sixteen bytes as the UUID, the body again, the digest of each page of 16,384 bytes, then the signature")
+      (values exact-input)
+      (outcomes "hold the cascade: the layout from three lengths, the body with a zero UUID, its digest and the first sixteen bytes as the UUID, the body again, the digest of each page of 16,384 bytes, then the signature")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the cascade: the layout from three lengths, the body with a zero UUID, its digest and the first sixteen bytes as the UUID, the body again, the digest of each page of 16,384 bytes, then the signature")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "digests-chained")))
+
+  (state file-settled
+    (rosetta
+      (intent "settle the cascade equal, byte for byte, to the images the OCaml builder wrote for the flat printer, the layout machine and the stream SHA-256, the written file verified by codesign and answering what the built image answers, and each fault of the signature generator caught")
+      (values exact-input)
+      (outcomes "settle the cascade equal, byte for byte, to the images the OCaml builder wrote for the flat printer, the layout machine and the stream SHA-256, the written file verified by codesign and answering what the built image answers, and each fault of the signature generator caught")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the cascade equal, byte for byte, to the images the OCaml builder wrote for the flat printer, the layout machine and the stream SHA-256, the written file verified by codesign and answering what the built image answers, and each fault of the signature generator caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "file-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from numbers-given)
+    (to rows-written)
+
+    (rosetta
+      (intent "write the rows")
+      (values exact-identity fail-closed)
+      (outcomes "write the rows")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "write the rows")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "numbers-given to rows-written"))
+    (precondition "the superblob magic, its length, one blob and the offset 20; the directory magic and version, its length, the flags, the offset of the identity and 88, the slots, the limit, the hash size 32, type 2, page size exponent 14, the code limit and the text size as sixty four bit numbers, and the executable segment flag 1"))
+
+  (edge
+    (from rows-written)
+    (to runs-copied)
+
+    (rosetta
+      (intent "copy the identity and the hashes")
+      (values exact-identity fail-closed)
+      (outcomes "copy the identity and the hashes")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "copy the identity and the hashes")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "rows-written to runs-copied"))
+    (precondition "the identity with its terminator and then thirty two bytes a page are copied by a state that loops on its symbol"))
+
+  (edge
+    (from runs-copied)
+    (to digests-chained)
+
+    (rosetta
+      (intent "chain the digests")
+      (values exact-identity fail-closed)
+      (outcomes "chain the digests")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "chain the digests")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "runs-copied to digests-chained"))
+    (precondition "the UUID is the first sixteen bytes of the digest of the body written with a zero UUID; each hash is the digest of a page of the body written with that UUID; the driver cuts the pages and carries the digests, and every digest is the stream SHA-256 asked for its end until it halts"))
+
+  (edge
+    (from digests-chained)
+    (to file-settled)
+
+    (rosetta
+      (intent "settle against the builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "digests-chained to file-settled"))
+    (precondition "the file equals the image the OCaml builder wrote for three machines of 33,025 to 262,849 bytes, codesign verifies it, it runs, and a fault of the hash type or of the slots limit changes it"))
+
+  (edge
+    (from numbers-given)
+    (to held)
+
+    (rosetta
+      (intent "hold a number that is not the layout")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a number that is not the layout")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a limit that is the text size instead of the signature offset"))
+
+  (edge
+    (from rows-written)
+    (to held)
+
+    (rosetta
+      (intent "hold a row that is not the directory")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a row that is not the directory")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a hash type that is not SHA-256"))
+
+  (edge
+    (from runs-copied)
+    (to held)
+
+    (rosetta
+      (intent "hold a run that is not copied")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a run that is not copied")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the hashes written before the identity"))
+
+  (edge
+    (from digests-chained)
+    (to held)
+
+    (rosetta
+      (intent "hold a digest that is not of the page")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a digest that is not of the page")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a UUID taken from the body that already carries one")))

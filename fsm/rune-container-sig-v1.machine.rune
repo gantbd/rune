@@ -1,0 +1,539 @@
+(machine container-sig-v1
+  (rosetta
+    (intent "write the signature of the container up to the identity")
+    (values exact-input exact-identity)
+    (outcomes "write the signature of the container up to the identity")
+    (who "the container signature machine")
+    (what "write the signature of the container up to the identity")
+    (when "after the digests of the pages")
+    (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+    (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+    (how "one parallel edge over the pre-step values")
+    (extent "one step")
+    (examples "write the signature of the container up to the identity"))
+  (initial init)
+  (component bl (u 32))
+  (component cd (u 32))
+  (component ids (u 32))
+  (component sl (u 32))
+  (component so (u 32))
+  (component ts (u 32))
+  (component ai (u 32))
+  (component tg (u 8))
+  (component rw (u 8))
+
+  (state init
+    (rosetta
+      (intent "hold the init state")
+      (values exact-input exact-identity)
+      (outcomes "hold the init state")
+      (who "the container signature machine")
+      (what "hold the init state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the init state")))
+
+  (state i1
+    (rosetta
+      (intent "hold the i1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the i1 state")
+      (who "the container signature machine")
+      (what "hold the i1 state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the i1 state")))
+
+  (state t
+    (rosetta
+      (intent "hold the t state")
+      (values exact-input exact-identity)
+      (outcomes "hold the t state")
+      (who "the container signature machine")
+      (what "hold the t state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the t state")))
+
+  (state dt
+    (rosetta
+      (intent "hold the dt state")
+      (values exact-input exact-identity)
+      (outcomes "hold the dt state")
+      (who "the container signature machine")
+      (what "hold the dt state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the dt state")))
+
+  (state hr
+    (rosetta
+      (intent "hold the hr state")
+      (values exact-input exact-identity)
+      (outcomes "hold the hr state")
+      (who "the container signature machine")
+      (what "hold the hr state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the hr state")))
+
+  (state hd
+    (rosetta
+      (intent "hold the hd state")
+      (values exact-input exact-identity)
+      (outcomes "hold the hd state")
+      (who "the container signature machine")
+      (what "hold the hd state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the hd state")))
+
+  (state cb
+    (rosetta
+      (intent "hold the cb state")
+      (values exact-input exact-identity)
+      (outcomes "hold the cb state")
+      (who "the container signature machine")
+      (what "hold the cb state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the cb state")))
+
+  (state done
+    (rosetta
+      (intent "hold the done state")
+      (values exact-input exact-identity)
+      (outcomes "hold the done state")
+      (who "the container signature machine")
+      (what "hold the done state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the done state")))
+
+  (state bad
+    (rosetta
+      (intent "hold the bad state")
+      (values exact-input exact-identity)
+      (outcomes "hold the bad state")
+      (who "the container signature machine")
+      (what "hold the bad state")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "hold the bad state")))
+
+  (edge
+    (from init)
+    (to i1)
+
+    (rosetta
+      (intent "the identity length and the fixed part of the directory")
+      (values exact-input exact-identity)
+      (outcomes "the identity length and the fixed part of the directory")
+      (who "the container signature machine")
+      (what "the identity length and the fixed part of the directory")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the identity length and the fixed part of the directory"))
+    (next ai (atom add32 (old ids) 88)))
+
+  (edge
+    (from i1)
+    (to t)
+
+    (rosetta
+      (intent "ready for tags")
+      (values exact-input exact-identity)
+      (outcomes "ready for tags")
+      (who "the container signature machine")
+      (what "ready for tags")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "ready for tags")))
+
+  (edge
+    (from t)
+    (to dt)
+
+    (rosetta
+      (intent "a tag")
+      (values exact-input exact-identity)
+      (outcomes "a tag")
+      (who "the container signature machine")
+      (what "a tag")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a tag"))
+    (on-symbol sym any)
+    (next tg (symbol)))
+
+  (edge
+    (from t)
+    (to done)
+
+    (rosetta
+      (intent "the end of the stream")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream")
+      (who "the container signature machine")
+      (what "the end of the stream")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream"))
+    (on-end))
+
+  (edge
+    (from dt)
+    (to hr)
+
+    (rosetta
+      (intent "the tag 0 to 0")
+      (values exact-input exact-identity)
+      (outcomes "the tag 0 to 0")
+      (who "the container signature machine")
+      (what "the tag 0 to 0")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the tag 0 to 0"))
+    (on-value tg (range 0 0)))
+
+  (edge
+    (from dt)
+    (to bad)
+
+    (rosetta
+      (intent "the tag 1 to 6")
+      (values exact-input exact-identity)
+      (outcomes "the tag 1 to 6")
+      (who "the container signature machine")
+      (what "the tag 1 to 6")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the tag 1 to 6"))
+    (on-value tg (range 1 6)))
+
+  (edge
+    (from dt)
+    (to cb)
+
+    (rosetta
+      (intent "the tag 7 to 7")
+      (values exact-input exact-identity)
+      (outcomes "the tag 7 to 7")
+      (who "the container signature machine")
+      (what "the tag 7 to 7")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the tag 7 to 7"))
+    (on-value tg (range 7 7)))
+
+  (edge
+    (from dt)
+    (to bad)
+
+    (rosetta
+      (intent "the tag 8 to 255")
+      (values exact-input exact-identity)
+      (outcomes "the tag 8 to 255")
+      (who "the container signature machine")
+      (what "the tag 8 to 255")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the tag 8 to 255"))
+    (on-value tg (range 8 255)))
+
+  (edge
+    (from hr)
+    (to hd)
+
+    (rosetta
+      (intent "the row of the signature")
+      (values exact-input exact-identity)
+      (outcomes "the row of the signature")
+      (who "the container signature machine")
+      (what "the row of the signature")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the row of the signature"))
+    (on-symbol sym any)
+    (next rw (symbol)))
+
+  (edge
+    (from hr)
+    (to done)
+
+    (rosetta
+      (intent "the end of the stream where a row was asked")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream where a row was asked")
+      (who "the container signature machine")
+      (what "the end of the stream where a row was asked")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream where a row was asked"))
+    (on-end))
+
+  (edge
+    (from hd)
+    (to t)
+
+    (rosetta
+      (intent "row 0 of the signature")
+      (values exact-input exact-identity)
+      (outcomes "row 0 of the signature")
+      (who "the container signature machine")
+      (what "row 0 of the signature")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "row 0 of the signature"))
+    (on-value rw (range 0 0))
+
+    (output 250 222 12 192
+      (byte 0 bl)
+      (byte 1 bl)
+      (byte 2 bl)
+      (byte 3 bl)
+      0
+      0
+      0
+      1
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      20
+      250
+      222
+      12
+      2
+      (byte 0 cd)
+      (byte 1 cd)
+      (byte 2 cd)
+      (byte 3 cd)
+      0
+      2
+      4
+      0))
+
+  (edge
+    (from hd)
+    (to t)
+
+    (rosetta
+      (intent "row 1 of the signature")
+      (values exact-input exact-identity)
+      (outcomes "row 1 of the signature")
+      (who "the container signature machine")
+      (what "row 1 of the signature")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "row 1 of the signature"))
+    (on-value rw (range 1 1))
+
+    (output 0 0 0 2
+      (byte 0 ai)
+      (byte 1 ai)
+      (byte 2 ai)
+      (byte 3 ai)
+      0
+      0
+      0
+      88
+      0
+      0
+      0
+      0
+      (byte 0 sl)
+      (byte 1 sl)
+      (byte 2 sl)
+      (byte 3 sl)
+      (byte 0 so)
+      (byte 1 so)
+      (byte 2 so)
+      (byte 3 so)
+      32
+      2
+      0
+      14
+      0
+      0
+      0
+      0))
+
+  (edge
+    (from hd)
+    (to t)
+
+    (rosetta
+      (intent "row 2 of the signature")
+      (values exact-input exact-identity)
+      (outcomes "row 2 of the signature")
+      (who "the container signature machine")
+      (what "row 2 of the signature")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "row 2 of the signature"))
+    (on-value rw (range 2 2))
+
+    (output 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      (byte 0 so)
+      (byte 1 so)
+      (byte 2 so)
+      (byte 3 so)
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0
+      0))
+
+  (edge
+    (from hd)
+    (to t)
+
+    (rosetta
+      (intent "row 3 of the signature")
+      (values exact-input exact-identity)
+      (outcomes "row 3 of the signature")
+      (who "the container signature machine")
+      (what "row 3 of the signature")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "row 3 of the signature"))
+    (on-value rw (range 3 3))
+    (output (byte 0 ts) (byte 1 ts) (byte 2 ts) (byte 3 ts) 0 0 0 0 0 0 0 1))
+
+  (edge
+    (from hd)
+    (to bad)
+
+    (rosetta
+      (intent "a row beyond the signature")
+      (values exact-input exact-identity)
+      (outcomes "a row beyond the signature")
+      (who "the container signature machine")
+      (what "a row beyond the signature")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a row beyond the signature"))
+    (on-value rw (range 4 255)))
+
+  (edge
+    (from cb)
+    (to cb)
+
+    (rosetta
+      (intent "a byte, as it is")
+      (values exact-input exact-identity)
+      (outcomes "a byte, as it is")
+      (who "the container signature machine")
+      (what "a byte, as it is")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "a byte, as it is"))
+    (on-symbol sym any)
+    (output (symbol)))
+
+  (edge
+    (from cb)
+    (to done)
+
+    (rosetta
+      (intent "the end of the stream")
+      (values exact-input exact-identity)
+      (outcomes "the end of the stream")
+      (who "the container signature machine")
+      (what "the end of the stream")
+      (when "after the digests of the pages")
+      (where "the machine-data-v1 product of the layout numbers and a stream of tags and bytes")
+      (why "the ad hoc signature is a superblob, a code directory, the identity and a hash for each page")
+      (how "one parallel edge over the pre-step values")
+      (extent "one step")
+      (examples "the end of the stream"))
+    (on-end))
+  (input-symbol sym (bytes 1))
+  (input-stream (vector 4096 sym))
+  (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1)))
