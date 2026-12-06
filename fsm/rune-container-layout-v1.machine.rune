@@ -1,0 +1,2467 @@
+(machine container-layout-v1
+  (rosetta
+    (intent "compute the layout of the signed Mach-O container from three lengths")
+    (values exact-input exact-identity)
+    (outcomes "compute the layout of the signed Mach-O container from three lengths")
+    (who "the container layout machine")
+    (what "compute the layout of the signed Mach-O container from three lengths")
+    (when "before the body of the container is written")
+    (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+    (why "every offset, size and count of the container follows from three lengths")
+    (how "one parallel edge per step of the arithmetic")
+    (extent "one step")
+    (examples "compute the layout of the signed Mach-O container from three lengths"))
+  (initial s0)
+  (component nw (u 32))
+  (component cl (u 32))
+  (component il (u 32))
+  (component pb (u 32))
+  (component co (u 32))
+  (component ts (u 32))
+  (component bo (u 32))
+  (component so (u 32))
+  (component sl (u 32))
+  (component ids (u 32))
+  (component cd (u 32))
+  (component bl (u 32))
+  (component tot (u 32))
+  (component x1 (u 32))
+  (component x2 (u 32))
+  (component m (u 32))
+
+  (state s0
+    (rosetta
+      (intent "hold the s0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s0 state")
+      (who "the container layout machine")
+      (what "hold the s0 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s0 state")))
+
+  (state s1
+    (rosetta
+      (intent "hold the s1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s1 state")
+      (who "the container layout machine")
+      (what "hold the s1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s1 state")))
+
+  (state s2
+    (rosetta
+      (intent "hold the s2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s2 state")
+      (who "the container layout machine")
+      (what "hold the s2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s2 state")))
+
+  (state s3
+    (rosetta
+      (intent "hold the s3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s3 state")
+      (who "the container layout machine")
+      (what "hold the s3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s3 state")))
+
+  (state s4
+    (rosetta
+      (intent "hold the s4 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s4 state")
+      (who "the container layout machine")
+      (what "hold the s4 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s4 state")))
+
+  (state s5
+    (rosetta
+      (intent "hold the s5 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s5 state")
+      (who "the container layout machine")
+      (what "hold the s5 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s5 state")))
+
+  (state s6
+    (rosetta
+      (intent "hold the s6 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s6 state")
+      (who "the container layout machine")
+      (what "hold the s6 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s6 state")))
+
+  (state s7
+    (rosetta
+      (intent "hold the s7 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s7 state")
+      (who "the container layout machine")
+      (what "hold the s7 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s7 state")))
+
+  (state s8
+    (rosetta
+      (intent "hold the s8 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s8 state")
+      (who "the container layout machine")
+      (what "hold the s8 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s8 state")))
+
+  (state s9
+    (rosetta
+      (intent "hold the s9 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s9 state")
+      (who "the container layout machine")
+      (what "hold the s9 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s9 state")))
+
+  (state s10
+    (rosetta
+      (intent "hold the s10 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the s10 state")
+      (who "the container layout machine")
+      (what "hold the s10 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the s10 state")))
+
+  (state pg1
+    (rosetta
+      (intent "hold the pg1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg1 state")
+      (who "the container layout machine")
+      (what "hold the pg1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg1 state")))
+
+  (state pg2
+    (rosetta
+      (intent "hold the pg2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg2 state")
+      (who "the container layout machine")
+      (what "hold the pg2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg2 state")))
+
+  (state pg3
+    (rosetta
+      (intent "hold the pg3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg3 state")
+      (who "the container layout machine")
+      (what "hold the pg3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg3 state")))
+
+  (state pg4
+    (rosetta
+      (intent "hold the pg4 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg4 state")
+      (who "the container layout machine")
+      (what "hold the pg4 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg4 state")))
+
+  (state pg5
+    (rosetta
+      (intent "hold the pg5 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg5 state")
+      (who "the container layout machine")
+      (what "hold the pg5 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg5 state")))
+
+  (state pg6
+    (rosetta
+      (intent "hold the pg6 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg6 state")
+      (who "the container layout machine")
+      (what "hold the pg6 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg6 state")))
+
+  (state pg7
+    (rosetta
+      (intent "hold the pg7 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg7 state")
+      (who "the container layout machine")
+      (what "hold the pg7 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg7 state")))
+
+  (state pg8
+    (rosetta
+      (intent "hold the pg8 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg8 state")
+      (who "the container layout machine")
+      (what "hold the pg8 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg8 state")))
+
+  (state pg9
+    (rosetta
+      (intent "hold the pg9 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg9 state")
+      (who "the container layout machine")
+      (what "hold the pg9 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg9 state")))
+
+  (state pg10
+    (rosetta
+      (intent "hold the pg10 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg10 state")
+      (who "the container layout machine")
+      (what "hold the pg10 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg10 state")))
+
+  (state pg11
+    (rosetta
+      (intent "hold the pg11 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg11 state")
+      (who "the container layout machine")
+      (what "hold the pg11 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg11 state")))
+
+  (state pg12
+    (rosetta
+      (intent "hold the pg12 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg12 state")
+      (who "the container layout machine")
+      (what "hold the pg12 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg12 state")))
+
+  (state pg13
+    (rosetta
+      (intent "hold the pg13 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg13 state")
+      (who "the container layout machine")
+      (what "hold the pg13 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg13 state")))
+
+  (state pg14
+    (rosetta
+      (intent "hold the pg14 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg14 state")
+      (who "the container layout machine")
+      (what "hold the pg14 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg14 state")))
+
+  (state pg15
+    (rosetta
+      (intent "hold the pg15 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg15 state")
+      (who "the container layout machine")
+      (what "hold the pg15 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg15 state")))
+
+  (state pg16
+    (rosetta
+      (intent "hold the pg16 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg16 state")
+      (who "the container layout machine")
+      (what "hold the pg16 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg16 state")))
+
+  (state pg17
+    (rosetta
+      (intent "hold the pg17 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg17 state")
+      (who "the container layout machine")
+      (what "hold the pg17 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg17 state")))
+
+  (state pg18
+    (rosetta
+      (intent "hold the pg18 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg18 state")
+      (who "the container layout machine")
+      (what "hold the pg18 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg18 state")))
+
+  (state pg19
+    (rosetta
+      (intent "hold the pg19 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg19 state")
+      (who "the container layout machine")
+      (what "hold the pg19 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg19 state")))
+
+  (state pg20
+    (rosetta
+      (intent "hold the pg20 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg20 state")
+      (who "the container layout machine")
+      (what "hold the pg20 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg20 state")))
+
+  (state pg21
+    (rosetta
+      (intent "hold the pg21 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg21 state")
+      (who "the container layout machine")
+      (what "hold the pg21 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg21 state")))
+
+  (state pg22
+    (rosetta
+      (intent "hold the pg22 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg22 state")
+      (who "the container layout machine")
+      (what "hold the pg22 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg22 state")))
+
+  (state pg23
+    (rosetta
+      (intent "hold the pg23 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg23 state")
+      (who "the container layout machine")
+      (what "hold the pg23 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg23 state")))
+
+  (state pg24
+    (rosetta
+      (intent "hold the pg24 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg24 state")
+      (who "the container layout machine")
+      (what "hold the pg24 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg24 state")))
+
+  (state pg25
+    (rosetta
+      (intent "hold the pg25 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg25 state")
+      (who "the container layout machine")
+      (what "hold the pg25 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg25 state")))
+
+  (state pg26
+    (rosetta
+      (intent "hold the pg26 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg26 state")
+      (who "the container layout machine")
+      (what "hold the pg26 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg26 state")))
+
+  (state pg27
+    (rosetta
+      (intent "hold the pg27 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg27 state")
+      (who "the container layout machine")
+      (what "hold the pg27 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg27 state")))
+
+  (state pg28
+    (rosetta
+      (intent "hold the pg28 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg28 state")
+      (who "the container layout machine")
+      (what "hold the pg28 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg28 state")))
+
+  (state pg29
+    (rosetta
+      (intent "hold the pg29 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg29 state")
+      (who "the container layout machine")
+      (what "hold the pg29 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg29 state")))
+
+  (state pg30
+    (rosetta
+      (intent "hold the pg30 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg30 state")
+      (who "the container layout machine")
+      (what "hold the pg30 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg30 state")))
+
+  (state pg31
+    (rosetta
+      (intent "hold the pg31 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg31 state")
+      (who "the container layout machine")
+      (what "hold the pg31 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg31 state")))
+
+  (state pg32
+    (rosetta
+      (intent "hold the pg32 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pg32 state")
+      (who "the container layout machine")
+      (what "hold the pg32 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pg32 state")))
+
+  (state pgd
+    (rosetta
+      (intent "hold the pgd state")
+      (values exact-input exact-identity)
+      (outcomes "hold the pgd state")
+      (who "the container layout machine")
+      (what "hold the pgd state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the pgd state")))
+
+  (state u0
+    (rosetta
+      (intent "hold the u0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the u0 state")
+      (who "the container layout machine")
+      (what "hold the u0 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the u0 state")))
+
+  (state u1
+    (rosetta
+      (intent "hold the u1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the u1 state")
+      (who "the container layout machine")
+      (what "hold the u1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the u1 state")))
+
+  (state u2
+    (rosetta
+      (intent "hold the u2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the u2 state")
+      (who "the container layout machine")
+      (what "hold the u2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the u2 state")))
+
+  (state u3
+    (rosetta
+      (intent "hold the u3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the u3 state")
+      (who "the container layout machine")
+      (what "hold the u3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the u3 state")))
+
+  (state u4
+    (rosetta
+      (intent "hold the u4 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the u4 state")
+      (who "the container layout machine")
+      (what "hold the u4 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the u4 state")))
+
+  (state i0
+    (rosetta
+      (intent "hold the i0 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the i0 state")
+      (who "the container layout machine")
+      (what "hold the i0 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the i0 state")))
+
+  (state i1
+    (rosetta
+      (intent "hold the i1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the i1 state")
+      (who "the container layout machine")
+      (what "hold the i1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the i1 state")))
+
+  (state i2
+    (rosetta
+      (intent "hold the i2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the i2 state")
+      (who "the container layout machine")
+      (what "hold the i2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the i2 state")))
+
+  (state i3
+    (rosetta
+      (intent "hold the i3 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the i3 state")
+      (who "the container layout machine")
+      (what "hold the i3 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the i3 state")))
+
+  (state e1
+    (rosetta
+      (intent "hold the e1 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the e1 state")
+      (who "the container layout machine")
+      (what "hold the e1 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the e1 state")))
+
+  (state e2
+    (rosetta
+      (intent "hold the e2 state")
+      (values exact-input exact-identity)
+      (outcomes "hold the e2 state")
+      (who "the container layout machine")
+      (what "hold the e2 state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the e2 state")))
+
+  (state over
+    (rosetta
+      (intent "hold the over state")
+      (values exact-input exact-identity)
+      (outcomes "hold the over state")
+      (who "the container layout machine")
+      (what "hold the over state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the over state")))
+
+  (state done
+    (rosetta
+      (intent "hold the done state")
+      (values exact-input exact-identity)
+      (outcomes "hold the done state")
+      (who "the container layout machine")
+      (what "hold the done state")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "hold the done state")))
+
+  (edge
+    (from s0)
+    (to s1)
+
+    (rosetta
+      (intent "four bytes to a word: the program is four times its words")
+      (values exact-input exact-identity)
+      (outcomes "four bytes to a word: the program is four times its words")
+      (who "the container layout machine")
+      (what "four bytes to a word: the program is four times its words")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "four bytes to a word: the program is four times its words"))
+    (next pb (atom add32 (old nw) (old nw))))
+
+  (edge
+    (from s1)
+    (to s2)
+
+    (rosetta
+      (intent "four times, second doubling")
+      (values exact-input exact-identity)
+      (outcomes "four times, second doubling")
+      (who "the container layout machine")
+      (what "four times, second doubling")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "four times, second doubling"))
+    (next pb (atom add32 (old pb) (old pb))))
+
+  (edge
+    (from s2)
+    (to s3)
+
+    (rosetta
+      (intent "the end of the program rounded up to 16 needs the program and fifteen more than the start of the text")
+      (values exact-input exact-identity)
+      (outcomes "the end of the program rounded up to 16 needs the program and fifteen more than the start of the text")
+      (who "the container layout machine")
+      (what "the end of the program rounded up to 16 needs the program and fifteen more than the start of the text")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the end of the program rounded up to 16 needs the program and fifteen more than the start of the text"))
+    (next x1 (atom add32 (old pb) 799)))
+
+  (edge
+    (from s3)
+    (to s4)
+
+    (rosetta
+      (intent "the offset of the const is that end rounded down to 16")
+      (values exact-input exact-identity)
+      (outcomes "the offset of the const is that end rounded down to 16")
+      (who "the container layout machine")
+      (what "the offset of the const is that end rounded down to 16")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the offset of the const is that end rounded down to 16"))
+    (next co (atom and32 (old x1) 4294967280)))
+
+  (edge
+    (from s4)
+    (to s5)
+
+    (rosetta
+      (intent "the end of the const")
+      (values exact-input exact-identity)
+      (outcomes "the end of the const")
+      (who "the container layout machine")
+      (what "the end of the const")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the end of the const"))
+    (next x2 (atom add32 (old co) (old cl))))
+
+  (edge
+    (from s5)
+    (to s6)
+
+    (rosetta
+      (intent "the end of the const plus the page less one")
+      (values exact-input exact-identity)
+      (outcomes "the end of the const plus the page less one")
+      (who "the container layout machine")
+      (what "the end of the const plus the page less one")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the end of the const plus the page less one"))
+    (next x2 (atom add32 (old x2) 16383)))
+
+  (edge
+    (from s6)
+    (to s7)
+
+    (rosetta
+      (intent "the size of the text segment is that rounded down to a page")
+      (values exact-input exact-identity)
+      (outcomes "the size of the text segment is that rounded down to a page")
+      (who "the container layout machine")
+      (what "the size of the text segment is that rounded down to a page")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the size of the text segment is that rounded down to a page"))
+    (next ts (atom and32 (old x2) 4294950912)))
+
+  (edge
+    (from s7)
+    (to s8)
+
+    (rosetta
+      (intent "the bind stream is one page after the text segment")
+      (values exact-input exact-identity)
+      (outcomes "the bind stream is one page after the text segment")
+      (who "the container layout machine")
+      (what "the bind stream is one page after the text segment")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the bind stream is one page after the text segment"))
+    (next bo (atom add32 (old ts) 16384)))
+
+  (edge
+    (from s8)
+    (to s9)
+
+    (rosetta
+      (intent "the signature follows the bind stream, rounded up to 32")
+      (values exact-input exact-identity)
+      (outcomes "the signature follows the bind stream, rounded up to 32")
+      (who "the container layout machine")
+      (what "the signature follows the bind stream, rounded up to 32")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature follows the bind stream, rounded up to 32"))
+    (next x1 (atom add32 (old bo) 61)))
+
+  (edge
+    (from s9)
+    (to s10)
+
+    (rosetta
+      (intent "the offset of the signature is that rounded down to 32")
+      (values exact-input exact-identity)
+      (outcomes "the offset of the signature is that rounded down to 32")
+      (who "the container layout machine")
+      (what "the offset of the signature is that rounded down to 32")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the offset of the signature is that rounded down to 32"))
+    (next so (atom and32 (old x1) 4294967264)))
+
+  (edge
+    (from s10)
+    (to pg1)
+
+    (rosetta
+      (intent "start the page count")
+      (values exact-input exact-identity)
+      (outcomes "start the page count")
+      (who "the container layout machine")
+      (what "start the page count")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "start the page count")))
+
+  (edge
+    (from pg1)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 1 pages: 1 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 1 pages: 1 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 1 pages: 1 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 1 pages: 1 slots"))
+    (on-value so (range 0 16384))
+    (next sl 1))
+
+  (edge
+    (from pg1)
+    (to pg2)
+
+    (rosetta
+      (intent "the signature offset needs more than 1 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 1 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 1 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 1 pages"))
+    (on-value so (range 16385 4294967295)))
+
+  (edge
+    (from pg2)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 2 pages: 2 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 2 pages: 2 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 2 pages: 2 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 2 pages: 2 slots"))
+    (on-value so (range 0 32768))
+    (next sl 2))
+
+  (edge
+    (from pg2)
+    (to pg3)
+
+    (rosetta
+      (intent "the signature offset needs more than 2 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 2 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 2 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 2 pages"))
+    (on-value so (range 32769 4294967295)))
+
+  (edge
+    (from pg3)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 3 pages: 3 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 3 pages: 3 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 3 pages: 3 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 3 pages: 3 slots"))
+    (on-value so (range 0 49152))
+    (next sl 3))
+
+  (edge
+    (from pg3)
+    (to pg4)
+
+    (rosetta
+      (intent "the signature offset needs more than 3 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 3 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 3 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 3 pages"))
+    (on-value so (range 49153 4294967295)))
+
+  (edge
+    (from pg4)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 4 pages: 4 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 4 pages: 4 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 4 pages: 4 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 4 pages: 4 slots"))
+    (on-value so (range 0 65536))
+    (next sl 4))
+
+  (edge
+    (from pg4)
+    (to pg5)
+
+    (rosetta
+      (intent "the signature offset needs more than 4 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 4 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 4 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 4 pages"))
+    (on-value so (range 65537 4294967295)))
+
+  (edge
+    (from pg5)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 5 pages: 5 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 5 pages: 5 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 5 pages: 5 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 5 pages: 5 slots"))
+    (on-value so (range 0 81920))
+    (next sl 5))
+
+  (edge
+    (from pg5)
+    (to pg6)
+
+    (rosetta
+      (intent "the signature offset needs more than 5 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 5 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 5 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 5 pages"))
+    (on-value so (range 81921 4294967295)))
+
+  (edge
+    (from pg6)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 6 pages: 6 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 6 pages: 6 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 6 pages: 6 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 6 pages: 6 slots"))
+    (on-value so (range 0 98304))
+    (next sl 6))
+
+  (edge
+    (from pg6)
+    (to pg7)
+
+    (rosetta
+      (intent "the signature offset needs more than 6 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 6 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 6 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 6 pages"))
+    (on-value so (range 98305 4294967295)))
+
+  (edge
+    (from pg7)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 7 pages: 7 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 7 pages: 7 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 7 pages: 7 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 7 pages: 7 slots"))
+    (on-value so (range 0 114688))
+    (next sl 7))
+
+  (edge
+    (from pg7)
+    (to pg8)
+
+    (rosetta
+      (intent "the signature offset needs more than 7 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 7 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 7 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 7 pages"))
+    (on-value so (range 114689 4294967295)))
+
+  (edge
+    (from pg8)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 8 pages: 8 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 8 pages: 8 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 8 pages: 8 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 8 pages: 8 slots"))
+    (on-value so (range 0 131072))
+    (next sl 8))
+
+  (edge
+    (from pg8)
+    (to pg9)
+
+    (rosetta
+      (intent "the signature offset needs more than 8 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 8 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 8 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 8 pages"))
+    (on-value so (range 131073 4294967295)))
+
+  (edge
+    (from pg9)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 9 pages: 9 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 9 pages: 9 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 9 pages: 9 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 9 pages: 9 slots"))
+    (on-value so (range 0 147456))
+    (next sl 9))
+
+  (edge
+    (from pg9)
+    (to pg10)
+
+    (rosetta
+      (intent "the signature offset needs more than 9 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 9 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 9 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 9 pages"))
+    (on-value so (range 147457 4294967295)))
+
+  (edge
+    (from pg10)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 10 pages: 10 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 10 pages: 10 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 10 pages: 10 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 10 pages: 10 slots"))
+    (on-value so (range 0 163840))
+    (next sl 10))
+
+  (edge
+    (from pg10)
+    (to pg11)
+
+    (rosetta
+      (intent "the signature offset needs more than 10 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 10 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 10 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 10 pages"))
+    (on-value so (range 163841 4294967295)))
+
+  (edge
+    (from pg11)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 11 pages: 11 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 11 pages: 11 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 11 pages: 11 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 11 pages: 11 slots"))
+    (on-value so (range 0 180224))
+    (next sl 11))
+
+  (edge
+    (from pg11)
+    (to pg12)
+
+    (rosetta
+      (intent "the signature offset needs more than 11 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 11 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 11 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 11 pages"))
+    (on-value so (range 180225 4294967295)))
+
+  (edge
+    (from pg12)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 12 pages: 12 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 12 pages: 12 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 12 pages: 12 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 12 pages: 12 slots"))
+    (on-value so (range 0 196608))
+    (next sl 12))
+
+  (edge
+    (from pg12)
+    (to pg13)
+
+    (rosetta
+      (intent "the signature offset needs more than 12 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 12 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 12 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 12 pages"))
+    (on-value so (range 196609 4294967295)))
+
+  (edge
+    (from pg13)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 13 pages: 13 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 13 pages: 13 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 13 pages: 13 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 13 pages: 13 slots"))
+    (on-value so (range 0 212992))
+    (next sl 13))
+
+  (edge
+    (from pg13)
+    (to pg14)
+
+    (rosetta
+      (intent "the signature offset needs more than 13 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 13 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 13 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 13 pages"))
+    (on-value so (range 212993 4294967295)))
+
+  (edge
+    (from pg14)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 14 pages: 14 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 14 pages: 14 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 14 pages: 14 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 14 pages: 14 slots"))
+    (on-value so (range 0 229376))
+    (next sl 14))
+
+  (edge
+    (from pg14)
+    (to pg15)
+
+    (rosetta
+      (intent "the signature offset needs more than 14 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 14 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 14 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 14 pages"))
+    (on-value so (range 229377 4294967295)))
+
+  (edge
+    (from pg15)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 15 pages: 15 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 15 pages: 15 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 15 pages: 15 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 15 pages: 15 slots"))
+    (on-value so (range 0 245760))
+    (next sl 15))
+
+  (edge
+    (from pg15)
+    (to pg16)
+
+    (rosetta
+      (intent "the signature offset needs more than 15 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 15 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 15 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 15 pages"))
+    (on-value so (range 245761 4294967295)))
+
+  (edge
+    (from pg16)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 16 pages: 16 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 16 pages: 16 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 16 pages: 16 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 16 pages: 16 slots"))
+    (on-value so (range 0 262144))
+    (next sl 16))
+
+  (edge
+    (from pg16)
+    (to pg17)
+
+    (rosetta
+      (intent "the signature offset needs more than 16 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 16 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 16 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 16 pages"))
+    (on-value so (range 262145 4294967295)))
+
+  (edge
+    (from pg17)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 17 pages: 17 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 17 pages: 17 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 17 pages: 17 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 17 pages: 17 slots"))
+    (on-value so (range 0 278528))
+    (next sl 17))
+
+  (edge
+    (from pg17)
+    (to pg18)
+
+    (rosetta
+      (intent "the signature offset needs more than 17 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 17 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 17 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 17 pages"))
+    (on-value so (range 278529 4294967295)))
+
+  (edge
+    (from pg18)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 18 pages: 18 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 18 pages: 18 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 18 pages: 18 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 18 pages: 18 slots"))
+    (on-value so (range 0 294912))
+    (next sl 18))
+
+  (edge
+    (from pg18)
+    (to pg19)
+
+    (rosetta
+      (intent "the signature offset needs more than 18 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 18 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 18 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 18 pages"))
+    (on-value so (range 294913 4294967295)))
+
+  (edge
+    (from pg19)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 19 pages: 19 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 19 pages: 19 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 19 pages: 19 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 19 pages: 19 slots"))
+    (on-value so (range 0 311296))
+    (next sl 19))
+
+  (edge
+    (from pg19)
+    (to pg20)
+
+    (rosetta
+      (intent "the signature offset needs more than 19 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 19 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 19 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 19 pages"))
+    (on-value so (range 311297 4294967295)))
+
+  (edge
+    (from pg20)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 20 pages: 20 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 20 pages: 20 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 20 pages: 20 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 20 pages: 20 slots"))
+    (on-value so (range 0 327680))
+    (next sl 20))
+
+  (edge
+    (from pg20)
+    (to pg21)
+
+    (rosetta
+      (intent "the signature offset needs more than 20 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 20 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 20 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 20 pages"))
+    (on-value so (range 327681 4294967295)))
+
+  (edge
+    (from pg21)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 21 pages: 21 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 21 pages: 21 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 21 pages: 21 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 21 pages: 21 slots"))
+    (on-value so (range 0 344064))
+    (next sl 21))
+
+  (edge
+    (from pg21)
+    (to pg22)
+
+    (rosetta
+      (intent "the signature offset needs more than 21 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 21 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 21 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 21 pages"))
+    (on-value so (range 344065 4294967295)))
+
+  (edge
+    (from pg22)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 22 pages: 22 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 22 pages: 22 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 22 pages: 22 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 22 pages: 22 slots"))
+    (on-value so (range 0 360448))
+    (next sl 22))
+
+  (edge
+    (from pg22)
+    (to pg23)
+
+    (rosetta
+      (intent "the signature offset needs more than 22 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 22 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 22 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 22 pages"))
+    (on-value so (range 360449 4294967295)))
+
+  (edge
+    (from pg23)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 23 pages: 23 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 23 pages: 23 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 23 pages: 23 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 23 pages: 23 slots"))
+    (on-value so (range 0 376832))
+    (next sl 23))
+
+  (edge
+    (from pg23)
+    (to pg24)
+
+    (rosetta
+      (intent "the signature offset needs more than 23 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 23 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 23 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 23 pages"))
+    (on-value so (range 376833 4294967295)))
+
+  (edge
+    (from pg24)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 24 pages: 24 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 24 pages: 24 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 24 pages: 24 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 24 pages: 24 slots"))
+    (on-value so (range 0 393216))
+    (next sl 24))
+
+  (edge
+    (from pg24)
+    (to pg25)
+
+    (rosetta
+      (intent "the signature offset needs more than 24 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 24 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 24 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 24 pages"))
+    (on-value so (range 393217 4294967295)))
+
+  (edge
+    (from pg25)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 25 pages: 25 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 25 pages: 25 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 25 pages: 25 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 25 pages: 25 slots"))
+    (on-value so (range 0 409600))
+    (next sl 25))
+
+  (edge
+    (from pg25)
+    (to pg26)
+
+    (rosetta
+      (intent "the signature offset needs more than 25 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 25 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 25 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 25 pages"))
+    (on-value so (range 409601 4294967295)))
+
+  (edge
+    (from pg26)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 26 pages: 26 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 26 pages: 26 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 26 pages: 26 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 26 pages: 26 slots"))
+    (on-value so (range 0 425984))
+    (next sl 26))
+
+  (edge
+    (from pg26)
+    (to pg27)
+
+    (rosetta
+      (intent "the signature offset needs more than 26 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 26 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 26 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 26 pages"))
+    (on-value so (range 425985 4294967295)))
+
+  (edge
+    (from pg27)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 27 pages: 27 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 27 pages: 27 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 27 pages: 27 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 27 pages: 27 slots"))
+    (on-value so (range 0 442368))
+    (next sl 27))
+
+  (edge
+    (from pg27)
+    (to pg28)
+
+    (rosetta
+      (intent "the signature offset needs more than 27 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 27 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 27 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 27 pages"))
+    (on-value so (range 442369 4294967295)))
+
+  (edge
+    (from pg28)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 28 pages: 28 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 28 pages: 28 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 28 pages: 28 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 28 pages: 28 slots"))
+    (on-value so (range 0 458752))
+    (next sl 28))
+
+  (edge
+    (from pg28)
+    (to pg29)
+
+    (rosetta
+      (intent "the signature offset needs more than 28 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 28 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 28 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 28 pages"))
+    (on-value so (range 458753 4294967295)))
+
+  (edge
+    (from pg29)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 29 pages: 29 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 29 pages: 29 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 29 pages: 29 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 29 pages: 29 slots"))
+    (on-value so (range 0 475136))
+    (next sl 29))
+
+  (edge
+    (from pg29)
+    (to pg30)
+
+    (rosetta
+      (intent "the signature offset needs more than 29 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 29 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 29 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 29 pages"))
+    (on-value so (range 475137 4294967295)))
+
+  (edge
+    (from pg30)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 30 pages: 30 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 30 pages: 30 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 30 pages: 30 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 30 pages: 30 slots"))
+    (on-value so (range 0 491520))
+    (next sl 30))
+
+  (edge
+    (from pg30)
+    (to pg31)
+
+    (rosetta
+      (intent "the signature offset needs more than 30 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 30 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 30 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 30 pages"))
+    (on-value so (range 491521 4294967295)))
+
+  (edge
+    (from pg31)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 31 pages: 31 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 31 pages: 31 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 31 pages: 31 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 31 pages: 31 slots"))
+    (on-value so (range 0 507904))
+    (next sl 31))
+
+  (edge
+    (from pg31)
+    (to pg32)
+
+    (rosetta
+      (intent "the signature offset needs more than 31 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 31 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 31 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 31 pages"))
+    (on-value so (range 507905 4294967295)))
+
+  (edge
+    (from pg32)
+    (to pgd)
+
+    (rosetta
+      (intent "the signature offset fits in 32 pages: 32 slots")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset fits in 32 pages: 32 slots")
+      (who "the container layout machine")
+      (what "the signature offset fits in 32 pages: 32 slots")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset fits in 32 pages: 32 slots"))
+    (on-value so (range 0 524288))
+    (next sl 32))
+
+  (edge
+    (from pg32)
+    (to over)
+
+    (rosetta
+      (intent "the signature offset needs more than 32 pages")
+      (values exact-input exact-identity)
+      (outcomes "the signature offset needs more than 32 pages")
+      (who "the container layout machine")
+      (what "the signature offset needs more than 32 pages")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the signature offset needs more than 32 pages"))
+    (on-value so (range 524289 4294967295)))
+
+  (edge
+    (from pgd)
+    (to u0)
+
+    (rosetta
+      (intent "the slots times two")
+      (values exact-input exact-identity)
+      (outcomes "the slots times two")
+      (who "the container layout machine")
+      (what "the slots times two")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the slots times two"))
+    (next m (atom add32 (old sl) (old sl))))
+
+  (edge
+    (from u0)
+    (to u1)
+
+    (rosetta
+      (intent "the slots times 4")
+      (values exact-input exact-identity)
+      (outcomes "the slots times 4")
+      (who "the container layout machine")
+      (what "the slots times 4")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the slots times 4"))
+    (next m (atom add32 (old m) (old m))))
+
+  (edge
+    (from u1)
+    (to u2)
+
+    (rosetta
+      (intent "the slots times 8")
+      (values exact-input exact-identity)
+      (outcomes "the slots times 8")
+      (who "the container layout machine")
+      (what "the slots times 8")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the slots times 8"))
+    (next m (atom add32 (old m) (old m))))
+
+  (edge
+    (from u2)
+    (to u3)
+
+    (rosetta
+      (intent "the slots times 16")
+      (values exact-input exact-identity)
+      (outcomes "the slots times 16")
+      (who "the container layout machine")
+      (what "the slots times 16")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the slots times 16"))
+    (next m (atom add32 (old m) (old m))))
+
+  (edge
+    (from u3)
+    (to u4)
+
+    (rosetta
+      (intent "the slots times 32")
+      (values exact-input exact-identity)
+      (outcomes "the slots times 32")
+      (who "the container layout machine")
+      (what "the slots times 32")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the slots times 32"))
+    (next m (atom add32 (old m) (old m))))
+
+  (edge
+    (from u4)
+    (to i0)
+
+    (rosetta
+      (intent "the identity with its terminator")
+      (values exact-input exact-identity)
+      (outcomes "the identity with its terminator")
+      (who "the container layout machine")
+      (what "the identity with its terminator")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the identity with its terminator"))
+    (next ids (atom add32 (old il) 1)))
+
+  (edge
+    (from i0)
+    (to i1)
+
+    (rosetta
+      (intent "the code directory: its fixed part and the identity")
+      (values exact-input exact-identity)
+      (outcomes "the code directory: its fixed part and the identity")
+      (who "the container layout machine")
+      (what "the code directory: its fixed part and the identity")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the code directory: its fixed part and the identity"))
+    (next cd (atom add32 (old ids) 88)))
+
+  (edge
+    (from i1)
+    (to i2)
+
+    (rosetta
+      (intent "the code directory: and the slot hashes")
+      (values exact-input exact-identity)
+      (outcomes "the code directory: and the slot hashes")
+      (who "the container layout machine")
+      (what "the code directory: and the slot hashes")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the code directory: and the slot hashes"))
+    (next cd (atom add32 (old cd) (old m))))
+
+  (edge
+    (from i2)
+    (to i3)
+
+    (rosetta
+      (intent "the blob: the superblob header and the code directory")
+      (values exact-input exact-identity)
+      (outcomes "the blob: the superblob header and the code directory")
+      (who "the container layout machine")
+      (what "the blob: the superblob header and the code directory")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the blob: the superblob header and the code directory"))
+    (next bl (atom add32 (old cd) 20)))
+
+  (edge
+    (from i3)
+    (to e1)
+
+    (rosetta
+      (intent "the whole file: the signature offset and the blob")
+      (values exact-input exact-identity)
+      (outcomes "the whole file: the signature offset and the blob")
+      (who "the container layout machine")
+      (what "the whole file: the signature offset and the blob")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "the whole file: the signature offset and the blob"))
+    (next tot (atom add32 (old so) (old bl))))
+
+  (edge
+    (from e1)
+    (to e2)
+
+    (rosetta
+      (intent "write the offset of the const, the sizes and the offsets, each as four bytes")
+      (values exact-input exact-identity)
+      (outcomes "write the offset of the const, the sizes and the offsets, each as four bytes")
+      (who "the container layout machine")
+      (what "write the offset of the const, the sizes and the offsets, each as four bytes")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "write the offset of the const, the sizes and the offsets, each as four bytes"))
+
+    (output
+      (byte 0 co)
+      (byte 1 co)
+      (byte 2 co)
+      (byte 3 co)
+      (byte 0 ts)
+      (byte 1 ts)
+      (byte 2 ts)
+      (byte 3 ts)
+      (byte 0 bo)
+      (byte 1 bo)
+      (byte 2 bo)
+      (byte 3 bo)
+      (byte 0 so)
+      (byte 1 so)
+      (byte 2 so)
+      (byte 3 so)
+      (byte 0 sl)
+      (byte 1 sl)
+      (byte 2 sl)
+      (byte 3 sl)
+      (byte 0 cd)
+      (byte 1 cd)
+      (byte 2 cd)
+      (byte 3 cd)
+      (byte 0 bl)
+      (byte 1 bl)
+      (byte 2 bl)
+      (byte 3 bl)
+      (byte 0 tot)
+      (byte 1 tot)
+      (byte 2 tot)
+      (byte 3 tot)))
+
+  (edge
+    (from e2)
+    (to done)
+
+    (rosetta
+      (intent "write the program size and the identity length with its terminator")
+      (values exact-input exact-identity)
+      (outcomes "write the program size and the identity length with its terminator")
+      (who "the container layout machine")
+      (what "write the program size and the identity length with its terminator")
+      (when "before the body of the container is written")
+      (where "the machine-data-v1 product of three lengths and the numbers computed from them")
+      (why "every offset, size and count of the container follows from three lengths")
+      (how "one parallel edge per step of the arithmetic")
+      (extent "one step")
+      (examples "write the program size and the identity length with its terminator"))
+
+    (output
+      (byte 0 pb)
+      (byte 1 pb)
+      (byte 2 pb)
+      (byte 3 pb)
+      (byte 0 ids)
+      (byte 1 ids)
+      (byte 2 ids)
+      (byte 3 ids))))

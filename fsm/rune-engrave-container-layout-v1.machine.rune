@@ -1,0 +1,292 @@
+(machine RuneEngraveContainerLayoutV1
+  (rosetta
+    (intent "compute every offset, size and count of the signed Mach-O container from three lengths, with integer arithmetic and no atom beyond the addition and the and of thirty two bits, and write the numbers as bytes, so that the body emitter and the signature emitter of the container cascade take their layout from a Rune machine")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the ten numbers equal those of Macho_container.build for every triple of lengths, and equal those read back from the images the builder wrote; the machine reads no stream, halts within 55 steps and needs no atom the catalogue lacks")
+    (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that rounds the offsets, counts the pages, sizes the directory, writes the numbers and settles against the builder")
+    (when "after the SHA-256 over a stream, before the body emitter of the container")
+    (where "beside RuneEngraveContainerV1, of which it is the first stage")
+    (why "every field of the container is a function of three lengths, and the functions are additions, roundings by a mask and one count of pages; a machine for them is small, total and has an exact oracle in the files the OCaml builder wrote, and the body and the signature then have their numbers without their own arithmetic")
+    (how "round; count; size; write; compare with the files of the builder; settle")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It covers images up to the image bound of 524,288 bytes, at most 32 slots; the decision chain of pages is the count of a shift that is not an atom")
+    (examples "100 words, 300 const bytes and an identity of 15 give the const at 1184, the text segment 16384 bytes, the bind stream at 32768, the signature at 32800, 3 slots, a directory of 200, a blob of 220 and a file of 33020 bytes; the 197,185 byte image of SHA-256 gives 13 slots"))
+  (initial lengths-given)
+
+  (state lengths-given
+    (rosetta
+      (intent "hold the three lengths the layout needs as numbers of thirty two bits in the instance of the machine: the words of the program, the bytes of the const and the bytes of the identity, so the layout reads no stream")
+      (values exact-input)
+      (outcomes "hold the three lengths the layout needs as numbers of thirty two bits in the instance of the machine: the words of the program, the bytes of the const and the bytes of the identity, so the layout reads no stream")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the three lengths the layout needs as numbers of thirty two bits in the instance of the machine: the words of the program, the bytes of the const and the bytes of the identity, so the layout reads no stream")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "lengths-given")))
+
+  (state offsets-rounded
+    (rosetta
+      (intent "hold the offset of the const, the size of the text segment, the offset of the bind stream and the offset of the signature, each by an addition and a rounding down by the and of a literal mask, since a rounding up is the addition of the unit less one and the mask")
+      (values exact-input)
+      (outcomes "hold the offset of the const, the size of the text segment, the offset of the bind stream and the offset of the signature, each by an addition and a rounding down by the and of a literal mask, since a rounding up is the addition of the unit less one and the mask")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the offset of the const, the size of the text segment, the offset of the bind stream and the offset of the signature, each by an addition and a rounding down by the and of a literal mask, since a rounding up is the addition of the unit less one and the mask")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "offsets-rounded")))
+
+  (state pages-counted
+    (rosetta
+      (intent "hold the count of signature slots as the number of pages of the signature offset, found by a decision chain of ranges from one page to thirty two, since a shift by fourteen is not an atom and a comparison of two variables is not one either")
+      (values exact-input)
+      (outcomes "hold the count of signature slots as the number of pages of the signature offset, found by a decision chain of ranges from one page to thirty two, since a shift by fourteen is not an atom and a comparison of two variables is not one either")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the count of signature slots as the number of pages of the signature offset, found by a decision chain of ranges from one page to thirty two, since a shift by fourteen is not an atom and a comparison of two variables is not one either")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "pages-counted")))
+
+  (state directory-sized
+    (rosetta
+      (intent "hold the length of the code directory as its fixed part, the identity with its terminator and thirty two bytes a slot, taken by five doublings, then the length of the blob and of the whole file")
+      (values exact-input)
+      (outcomes "hold the length of the code directory as its fixed part, the identity with its terminator and thirty two bytes a slot, taken by five doublings, then the length of the blob and of the whole file")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the length of the code directory as its fixed part, the identity with its terminator and thirty two bytes a slot, taken by five doublings, then the length of the blob and of the whole file")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "directory-sized")))
+
+  (state numbers-emitted
+    (rosetta
+      (intent "hold the ten numbers written as four big endian bytes each by the byte selection, in two edges of at most thirty two bytes")
+      (values exact-input)
+      (outcomes "hold the ten numbers written as four big endian bytes each by the byte selection, in two edges of at most thirty two bytes")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the ten numbers written as four big endian bytes each by the byte selection, in two edges of at most thirty two bytes")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "numbers-emitted")))
+
+  (state layout-settled
+    (rosetta
+      (intent "settle the machine equal to a transcription of the arithmetic of Macho_container.build on random and boundary triples and equal to the numbers read back from the images the builder wrote, and each fault of the generator caught")
+      (values exact-input)
+      (outcomes "settle the machine equal to a transcription of the arithmetic of Macho_container.build on random and boundary triples and equal to the numbers read back from the images the builder wrote, and each fault of the generator caught")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the machine equal to a transcription of the arithmetic of Macho_container.build on random and boundary triples and equal to the numbers read back from the images the builder wrote, and each fault of the generator caught")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "layout-settled")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from lengths-given)
+    (to offsets-rounded)
+
+    (rosetta
+      (intent "round the offsets")
+      (values exact-identity fail-closed)
+      (outcomes "round the offsets")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "round the offsets")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "lengths-given to offsets-rounded"))
+    (precondition "the program starts at 784, the const at the next multiple of 16, the text segment ends at the next multiple of 16384, the bind stream is one page later and the signature at the next multiple of 32 after the thirty bytes of the bind stream; every number is below 2 to the 20 because the image bound is 524,288, so thirty two bits never wrap"))
+
+  (edge
+    (from offsets-rounded)
+    (to pages-counted)
+
+    (rosetta
+      (intent "count the pages")
+      (values exact-identity fail-closed)
+      (outcomes "count the pages")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "count the pages")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "offsets-rounded to pages-counted"))
+    (precondition "one slot for each page of the file before the signature: the chain asks whether the signature offset is at most 16384 k for k from 1, and the first yes is the count; the signature offset is always the text size plus 16416, so it is never a multiple of a page and the chain has no edge case at a page; above 32 pages the image is over the bound and the chain halts in a state of its own"))
+
+  (edge
+    (from pages-counted)
+    (to directory-sized)
+
+    (rosetta
+      (intent "size the directory")
+      (values exact-identity fail-closed)
+      (outcomes "size the directory")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "size the directory")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "pages-counted to directory-sized"))
+    (precondition "the code directory is 88 bytes, the identity and its terminator, and a hash of 32 bytes for each slot; the blob adds 20 bytes of header; the file is the signature offset and the blob; all by add32 and doubling"))
+
+  (edge
+    (from directory-sized)
+    (to numbers-emitted)
+
+    (rosetta
+      (intent "write the numbers")
+      (values exact-identity fail-closed)
+      (outcomes "write the numbers")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "write the numbers")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "directory-sized to numbers-emitted"))
+    (precondition "the const offset, the text size, the bind offset, the signature offset, the slots, the directory length, the blob length and the file size, then the program size and the identity length with its terminator, so the body emitter and the signature emitter take their numbers from one place"))
+
+  (edge
+    (from numbers-emitted)
+    (to layout-settled)
+
+    (rosetta
+      (intent "settle against the builder")
+      (values exact-identity fail-closed)
+      (outcomes "settle against the builder")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle against the builder")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "numbers-emitted to layout-settled"))
+    (precondition "for the images of the flat printer, of the stream SHA-256 and of the layout machine itself, the numbers the machine computes from their three lengths equal the numbers read from the files the OCaml builder wrote; a mutant of a rounding mask, a page limit or the slot hash term is caught"))
+
+  (edge
+    (from lengths-given)
+    (to held)
+
+    (rosetta
+      (intent "hold lengths that do not make an image")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold lengths that do not make an image")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a length above the image bound, which the machine does not check: the layout of an oversized image halts in the state over"))
+
+  (edge
+    (from offsets-rounded)
+    (to held)
+
+    (rosetta
+      (intent "hold an offset that is not rounded")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold an offset that is not rounded")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a mask that is not a multiple of the unit"))
+
+  (edge
+    (from pages-counted)
+    (to held)
+
+    (rosetta
+      (intent "hold a count that is not the pages")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a count that is not the pages")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a limit that is not a multiple of a page"))
+
+  (edge
+    (from directory-sized)
+    (to held)
+
+    (rosetta
+      (intent "hold a length that does not hold its hashes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a length that does not hold its hashes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a hash length not multiplied by the slots"))
+
+  (edge
+    (from numbers-emitted)
+    (to held)
+
+    (rosetta
+      (intent "hold a number written in the wrong order")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a number written in the wrong order")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a byte position that is not from the most significant")))

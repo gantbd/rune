@@ -1,4 +1,4 @@
-.PHONY: test-fast test-sha256-stream test-layout-model test-flat test-machine-data-stream test-sha256 test-machine-data-engrave test-machine-data-invoke test-atom-resolution test-machine-data-weave test-scry-limits test-data-forms qualify-atoms test-atom-receipts test-completeness test-refine test-expand test-scribe-repo test-weave-targets test-augur test-scribe test-consumer-contract test-engrave-targets test-elf-execution test-x86-64-encoder test-container-elf test-isa-subset test-native-golden test-target-table test-standalone help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-target-table test-scribe test-augur test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
+.PHONY: test-fast test-sha256-stream test-container-layout test-layout-model test-flat test-machine-data-stream test-sha256 test-machine-data-engrave test-machine-data-invoke test-atom-resolution test-machine-data-weave test-scry-limits test-data-forms qualify-atoms test-atom-receipts test-completeness test-refine test-expand test-scribe-repo test-weave-targets test-augur test-scribe test-consumer-contract test-engrave-targets test-elf-execution test-x86-64-encoder test-container-elf test-isa-subset test-native-golden test-target-table test-standalone help build rust ocaml link self-assess test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-target-table test-scribe test-augur test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-oracle test-lifecycle test-projection test-tool-entrypoints test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1 clean clean-links
 
 RUST_DIR := src/rust
 OCAML_DIR := src/ocaml
@@ -37,7 +37,7 @@ help:
 build: rust ocaml link
 
 self-assess: build
-	$(MAKE) test-standalone test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-atom-receipts test-target-table test-scribe test-scribe-repo test-weave-targets test-augur test-expand test-refine test-completeness test-data-forms test-scry-limits test-machine-data-weave test-atom-resolution test-machine-data-invoke test-machine-data-stream test-machine-data-engrave test-sha256 test-sha256-stream test-flat test-layout-model test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
+	$(MAKE) test-standalone test-tool-entrypoints test-oracle test-observation test-machine-kernel test-kernel-unification test-engrave-machine-kernel test-self-hosting test-domain-native test-sexp-reference test-lifecycle-driver test-machine-data-design test-machine-data-fsms test-lowering-catalogue test-atom-receipts test-target-table test-scribe test-scribe-repo test-weave-targets test-augur test-expand test-refine test-completeness test-data-forms test-scry-limits test-machine-data-weave test-atom-resolution test-machine-data-invoke test-machine-data-stream test-machine-data-engrave test-sha256 test-sha256-stream test-container-layout test-flat test-layout-model test-consumer-contract test-engrave-targets test-container-elf test-elf-execution test-isa-subset test-x86-64-encoder test-native-golden test-lifecycle test-projection test-scry-file-profile test-flow-export test-language-grammar test-actor-profile-v1
 
 # The baseline checks of every suite; the mutation checks are skipped and said to be skipped. For day-to-day work, never a gate.
 test-fast:
@@ -80,6 +80,9 @@ test-sha256:
 
 test-sha256-stream:
 	@sh src/ocaml/test/run_sha256_stream_v1_tests.sh
+
+test-container-layout:
+	@sh src/ocaml/test/run_container_layout_v1_tests.sh
 
 test-flat:
 	@sh src/ocaml/test/run_flat_v1_tests.sh
