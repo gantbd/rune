@@ -1330,7 +1330,64 @@ let run_invoke_compose arguments =
       (match Machine_compose.inspect_object bytes with
        | Ok (t, c, _) -> { status = 0; stdout_bytes = Machine_compose.plan_text t c; stderr_bytes = "" }
        | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-compose-object")
-  | _ -> error "invoke" "InvocationMalformed" "a-composition-object-answers-plan-only-in-this-slice"
+  | path :: rest ->
+      (* rune invoke COMP [--stage LOCAL=OBJECT]... [--input NAME=FILE]... -o OUT: the run, every statement held against the sealed certificate *)
+      let rec split stages inputs out = function
+        | "--stage" :: v :: tl -> split (v :: stages) inputs out tl
+        | "--input" :: v :: tl -> split stages (v :: inputs) out tl
+        | "-o" :: v :: tl when out = None && v <> "" && v <> "-" -> split stages inputs (Some v) tl
+        | [] -> (List.rev stages, List.rev inputs, out)
+        | _ -> error "invoke" "InvocationMalformed" "provide-plan-or-stages-inputs-and-an-output"
+      in
+      let stage_specs, input_specs, out = split [] [] None rest in
+      let destination = match out with Some d -> d | None -> error "invoke" "InvocationMalformed" "a-run-needs-an-output-file" in
+      let bytes = read "invoke" ~maximum:Machine_compose.max_object path in
+      let t, c, source_sha =
+        match Machine_compose.inspect_object bytes with
+        | Ok v -> v
+        | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-compose-object"
+      in
+      Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+      let pair what spec =
+        match String.index_opt spec '=' with
+        | Some i when i > 0 && i < String.length spec - 1 -> (String.sub spec 0 i, String.sub spec (i + 1) (String.length spec - i - 1))
+        | _ -> error "invoke" "InvocationMalformed" (what ^ "-is-name-equals-path")
+      in
+      let supplied = List.map (pair "stage") stage_specs in
+      let tables =
+        Array.map
+          (fun (s : Machine_compose.stage) ->
+            match List.filter (fun (l, _) -> l = s.Machine_compose.local) supplied with
+            | [ (_, p) ] ->
+                let b = read "invoke" ~maximum:Machine_data.max_object p in
+                if not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error "invoke" "PhaseRefused" "stage-object-is-not-the-sealed-one";
+                (match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest b with
+                 | Ok (table, _) -> table
+                 | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-data-object")
+            | _ -> error "invoke" "InvocationMalformed" "every-stage-is-supplied-once")
+          t.Machine_compose.stages
+      in
+      if List.length supplied <> Array.length tables then error "invoke" "InvocationMalformed" "a-stage-that-is-not-declared";
+      let given = List.map (pair "input") input_specs in
+      let inputs =
+        Array.map
+          (fun (n, mx) ->
+            match List.filter (fun (l, _) -> l = n) given with
+            | [ (_, p) ] -> read "invoke" ~maximum:mx p
+            | _ -> error "invoke" "InvocationMalformed" "every-input-is-supplied-once")
+          t.Machine_compose.inputs
+      in
+      if List.length given <> Array.length inputs then error "invoke" "InvocationMalformed" "an-input-that-is-not-declared";
+      (match Weave_core.preflight_destination destination with Ok () -> () | _ -> error "invoke" "InvocationMalformed" "output-destination-is-refused");
+      (match Machine_compose.run t c ~tables ~inputs with
+       | exception Machine_compose.Run_refused reason -> error "invoke" "PhaseRefused" ("composition-run-refused-" ^ String.map (fun ch -> if ch = ' ' then '-' else ch) reason)
+       | result, trace ->
+           (try Weave_core.atomic_publish destination result with _ -> error "invoke" "PhaseRefused" "output-not-published");
+           let b = Buffer.create 256 in
+           Buffer.add_string b (Printf.sprintf "composition %s output=%d steps=%d\n" t.Machine_compose.name (String.length result) (Array.fold_left (fun a (_, s) -> a + s) 0 trace));
+           Array.iteri (fun j (n, _) -> let l, s = trace.(j) in Buffer.add_string b (Printf.sprintf "let %s bytes=%d steps=%d\n" n l s)) t.Machine_compose.lets;
+           { status = 0; stdout_bytes = Buffer.contents b; stderr_bytes = "" })
+  | _ -> error "invoke" "InvocationMalformed" "provide-an-object"
 
 let run_invoke_data arguments =
   let hex_bytes what text =

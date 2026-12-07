@@ -387,6 +387,78 @@ let plan_text t c =
     t.lets;
   Buffer.contents b
 
+(* ---- the run (slice 4) ------------------------------------------------------------------------------------------------------- *)
+
+(* Invoke of a composition: the statements in order over the stage tables the caller supplies, each statement held against the sealed certificate. A stage run
+   is the chunked replay (requests of at most min(4096, stream_max) symbols, the state and instance carried), so the cut is free. A slice of a value shorter
+   than its bound is the bytes that exist (the monoid is total), the way the reference reads it. *)
+exception Run_refused of string
+let run_refuse reason = raise (Run_refused reason)
+
+let stage_run (table : Machine_data.table) ~initial ~instance data =
+  let width = Machine_data.bytes_of_bits (Machine_data.width_bits table) in
+  if String.length instance > width then run_refuse "an instance wider than its stage";
+  let chunk = min Machine_data.max_chunk table.Machine_data.stream_max in
+  if chunk < 1 then run_refuse "a stage that reads no symbols";
+  let total = String.length data in
+  let limit = (total / chunk) + 6 in
+  let out = Buffer.create 64 in
+  let rec go n state instance pos steps =
+    if n > limit then run_refuse "a stage did not halt"
+    else
+      let part = String.sub data pos (min chunk (total - pos)) in
+      let ended = pos + String.length part >= total in
+      let r = Machine_data.stream table ~state ~instance ~symbols:part ~ended in
+      Buffer.add_string out r.Machine_data.emitted;
+      let steps = steps + r.Machine_data.steps and pos = pos + r.Machine_data.consumed in
+      match r.Machine_data.cls with
+      | Machine_data.Halted -> (Buffer.contents out, steps)
+      | Machine_data.Waiting -> go (n + 1) r.Machine_data.sstate r.Machine_data.sinstance pos steps
+      | _ -> run_refuse "a stage refused its stream"
+  in
+  go 0 initial (instance ^ String.make (width - String.length instance) '\000') 0 0
+
+(* the result, and the bytes and steps of every let; refuses (Run_refused) a supplied input too long, a stream over a cut times its maximum, and any run that
+   leaves its certificate *)
+let run t c ~(tables : Machine_data.table array) ~(inputs : string array) =
+  let ni = Array.length t.inputs in
+  let values = Array.make (ni + Array.length t.lets) "" in
+  Array.iteri (fun i (_, mx) -> if String.length inputs.(i) > mx then run_refuse "an input longer than its declared bytes"; values.(i) <- inputs.(i)) t.inputs;
+  let rec ev = function
+    | Name i -> values.(i)
+    | Bytes s -> s
+    | Zeros n -> String.make n '\000'
+    | Cat l -> String.concat "" (List.map ev l)
+    | Slice (e, o, l) -> let v = ev e in let o = min o (String.length v) in String.sub v o (min l (String.length v - o))
+  in
+  let opt = function None -> "" | Some e -> ev e in
+  let trace = Array.make (Array.length t.lets) (0, 0) in
+  Array.iteri
+    (fun j (_, s) ->
+      let at = ni + j in
+      let value, steps =
+        match s with
+        | Value e -> (ev e, 0)
+        | Run { stage; instance; stream; _ } -> stage_run tables.(stage) ~initial:t.stages.(stage).initial ~instance:(opt instance) (opt stream)
+        | Product { stage; cut; max; instance; stream; _ } ->
+            let data = opt stream and instance = opt instance in
+            if String.length data > cut * max then run_refuse "a stream longer than its cut times its maximum";
+            let out = Buffer.create 64 and steps = ref 0 in
+            let pos = ref 0 in
+            while !pos < String.length data do
+              let o, st = stage_run tables.(stage) ~initial:t.stages.(stage).initial ~instance (String.sub data !pos (min cut (String.length data - !pos))) in
+              Buffer.add_string out o; steps := !steps + st; pos := !pos + cut
+            done;
+            (Buffer.contents out, !steps)
+      in
+      if String.length value > c.value_bound.(at) then run_refuse "a statement wrote more than its bound";
+      if steps > c.step_bound.(j) then run_refuse "a statement took more steps than its certificate";
+      values.(at) <- value; trace.(j) <- (String.length value, steps))
+    t.lets;
+  let result = ev t.output in
+  if String.length result > c.output_bound then run_refuse "the output is longer than its bound";
+  (result, trace)
+
 (* ---- the Weave route --------------------------------------------------------------------------------------------------------- *)
 
 let work_ceiling = Int64.add (Int64.mul 3L (Int64.of_int max_ir)) 1L

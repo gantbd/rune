@@ -62,6 +62,8 @@ refuse = [
  ('a slice of a non constant', mut('(slice digest 0 16)', '(slice digest n 16)')),
  ('a name that is not one', mut('(input snum (bytes 24))', '(input 1snum (bytes 24))')),
  ('an input without its bytes', mut('(input snum (bytes 24))', '(input snum 24)')),
+ ('a value statement that uses a name before it is defined', mut('(let digest', '(let early (cat later pump))\n  (let later (slice pump 0 4))\n  (let digest')),
+ ('a value statement that defines a name twice', mut('(let digest', '(let tags (slice pump 0 4))\n  (let digest')),
  ('a missing rosetta', src[:src.index('  (rosetta')] + src[src.index('  (stage frame'):]),
 ]
 for why, text in refuse:
@@ -77,6 +79,10 @@ for why, text in weave_level:
     ok, _ = scry(text)
     if not ok: note(f'Scry refuses {why}, which needs the plans of the stages')
     else: log(f'  PASS Scry accepts {why} (Weave refuses it with the plans)')
+# a value statement (let NAME BYTES) is a statement of the form, and its name is defined for the statements after it
+okv, _ = scry(mut('(let digest', '(let first4 (slice pump 0 4))\n  (let digest').replace('(output (cat body1 sigout))', '(output (cat body1 sigout first4))'))
+if not okv: note('Scry refuses a value statement and the use of its name')
+else: log('  PASS Scry accepts a value statement and the use of its name')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -94,5 +100,6 @@ mutant "no output is accepted" 'if !outputs <> 1 then' 'if !outputs > 1 then'
 mutant "a product without its clauses is accepted" 'if k = "product" && not (List.mem "cut" !seen' 'if false && not (List.mem "cut" !seen'
 mutant "a byte of 256 is accepted" 'number b && int_of_string b < 256' 'number b'
 mutant "an unknown clause is accepted" '~allowed:[ "rosetta"; "stage"; "input"; "let"; "output" ] body with' '~allowed:[ "rosetta"; "stage"; "input"; "let"; "output"; "frob" ] body with'
+mutant "the name of a value statement is not defined" '| Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; define n' '| Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; ignore n'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS scry-composition-v1" || { echo "FAIL scry-composition-v1: $failures"; exit 1; }

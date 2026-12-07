@@ -3458,6 +3458,7 @@ let validate_composition (s : Sexp.t) : (unit, error list) result =
            if k = "product" && not (List.mem "cut" !seen && List.mem "max" !seen && List.mem "stream" !seen) then
              add "composition: a product needs (cut C), (max N) and (stream E)";
            define n
+         | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; define n
          | Sexp.List (Sexp.Atom "let" :: _) -> add "composition: a statement is (let NAME (run STAGE ...)), (let NAME (product STAGE ...)) or (let NAME BYTES)"
          | Sexp.List [ Sexp.Atom "output"; e ] -> expr !defined e; incr outputs; after_output := true
          | Sexp.List (Sexp.Atom "output" :: _) -> add "composition: an output is (output E)"
