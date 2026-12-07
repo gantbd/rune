@@ -254,12 +254,17 @@ let weave_to_path ~profile ~entry ir destination =
   let cleanup () = try Sys.remove scratch with _ -> () in
   Fun.protect ~finally:cleanup (fun () ->
       let extra = !weave_atom_arguments in
-      if extra <> [] && not (String.equal profile Machine_data.profile_id) then
+      if extra <> [] && not (String.equal profile Machine_data.profile_id) && not (String.equal profile Machine_compose.profile_id) then
         error "weave" "InvocationMalformed" "atom-inputs-belong-to-machine-data-v1";
+      if String.equal profile Machine_compose.profile_id && List.exists (fun a -> a = "--catalogue" || a = "--receipts" || a = "--lowering") extra then
+        error "weave" "InvocationMalformed" "stage-objects-belong-to-machine-compose-v1";
+      if String.equal profile Machine_data.profile_id && List.mem "--stage" extra then
+        error "weave" "InvocationMalformed" "stage-objects-belong-to-machine-compose-v1";
       let arguments = [ "--profile"; profile; "--entry"; entry; "-o"; scratch ] @ extra @ [ ir ] in
       let phase =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.execute arguments
         else if String.equal profile Machine_data.profile_id then Machine_data.execute arguments
+        else if String.equal profile Machine_compose.profile_id then Machine_compose.execute arguments
         else if String.equal profile Domain_native.profile_id then Domain_native.execute arguments
         else Weave_core.execute arguments
       in
@@ -268,6 +273,7 @@ let weave_to_path ~profile ~entry ir destination =
       let maximum =
         if String.equal profile Machine_kernel.profile_id then Machine_kernel.max_object
         else if String.equal profile Machine_data.profile_id then Machine_data.max_object
+        else if String.equal profile Machine_compose.profile_id then Machine_compose.max_object
         else if String.equal profile Domain_native.profile_id then Domain_native.max_object
         else Weave_core.max_object
       in
@@ -295,6 +301,7 @@ let parse_weave arguments =
   let rec strip acc = function
     | ("--catalogue" | "--receipts" | "--lowering" as flag) :: value :: rest when value <> "" && not (List.mem_assoc flag acc) ->
         strip ((flag, value) :: acc) rest
+    | "--stage" :: value :: rest when value <> "" -> strip (("--stage", value) :: acc) rest
     | x :: rest -> let found, others = strip acc rest in (found, x :: others)
     | [] -> (acc, [])
   in
@@ -1315,6 +1322,16 @@ let run_weave ~scry_path arguments = observed "weave" arguments (fun () -> run_w
      rune invoke OBJ --state N --instance HEX [--symbol HEX | --end]
    One attempt: the reply bytes (Machine_data.attempt) as one hex line, then a decoded description; the exit status is the
    reply class. Invoke never judges the object beyond the one inspector, and it never keeps an instance. *)
+(* an object of machine-compose-v1 (slice 3): the certificate it carries, printed; running it is the next slice *)
+let run_invoke_compose arguments =
+  match arguments with
+  | [ path; "--plan" ] ->
+      let bytes = read "invoke" ~maximum:Machine_compose.max_object path in
+      (match Machine_compose.inspect_object bytes with
+       | Ok (t, c, _) -> { status = 0; stdout_bytes = Machine_compose.plan_text t c; stderr_bytes = "" }
+       | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-compose-object")
+  | _ -> error "invoke" "InvocationMalformed" "a-composition-object-answers-plan-only-in-this-slice"
+
 let run_invoke_data arguments =
   let hex_bytes what text =
     let n = String.length text in
@@ -1401,6 +1418,7 @@ let run_invoke ~scry_path arguments =
       match arguments with
       | "machine-kernel-v1" :: _ -> run_invoke_machine arguments
       | path :: _ :: _ when object_profile path = Some Machine_data.profile_id -> run_invoke_data arguments
+      | path :: _ :: _ when object_profile path = Some Machine_compose.profile_id -> run_invoke_compose arguments
       | _ -> run_invoke ~scry_path arguments)
 let run_engrave ~scry_path arguments = observed "engrave" arguments (fun () -> run_engrave ~scry_path arguments)
 let run_scribe ~scry_path arguments = observed "scribe" arguments (fun () -> run_scribe ~scry_path arguments)

@@ -1,0 +1,292 @@
+(machine RuneWeaveMachineComposeV1
+  (rosetta
+    (intent "weave a composition of machines of machine-data-v1 into an object that seals its certificate and the digest of every stage, so that the cascade of the container builder is a composition certified before it runs")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an object whose certificate equals the reference for every composition admitted, a refusal for every composition the reference refuses, and an inspector that recomputes the certificate and refuses any mismatch")
+    (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+    (what "the body that reads the IR, binds the stages, checks the shapes, derives the bounds, seals the certificate and publishes the object")
+    (when "after Scry has accepted the composition and the stage objects exist")
+    (where "beside RuneWeaveMachineDataV1, whose objects it composes")
+    (why "the host of the container cascade is a composition of machines; Weave is where the plans of the stages meet the source, and where the certificate is derived before any run")
+    (how "read; bind; check; derive; seal; publish")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It admits stages that read symbols of one byte; a stage without a stream, a composition as a stage of another, and the run of the object are later versions")
+    (examples "the cascade of four stages and an output bound of 524,288 bytes seals a certificate of 824 million steps; a product over 3 pages of 16,384 bytes is 3 runs of 743 times 16,386 steps"))
+  (initial ir-read)
+
+  (state ir-read
+    (rosetta
+      (intent "hold the typed IR of a composition read as an S-expression, the entry named, every name defined once and before its use, so that the graph is acyclic by construction")
+      (values exact-input)
+      (outcomes "hold the typed IR of a composition read as an S-expression, the entry named, every name defined once and before its use, so that the graph is acyclic by construction")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the typed IR of a composition read as an S-expression, the entry named, every name defined once and before its use, so that the graph is acyclic by construction")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "ir-read")))
+
+  (state stages-bound
+    (rosetta
+      (intent "hold every declared stage matched to an object the caller supplied, once, inspected as a machine of machine-data-v1 with the name the source gives, and its plan (steps per symbol, bytes between two symbols, instance width, symbol width, initial state) read from the object and not from the source")
+      (values exact-input)
+      (outcomes "hold every declared stage matched to an object the caller supplied, once, inspected as a machine of machine-data-v1 with the name the source gives, and its plan (steps per symbol, bytes between two symbols, instance width, symbol width, initial state) read from the object and not from the source")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold every declared stage matched to an object the caller supplied, once, inspected as a machine of machine-data-v1 with the name the source gives, and its plan (steps per symbol, bytes between two symbols, instance width, symbol width, initial state) read from the object and not from the source")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stages-bound")))
+
+  (state shapes-checked
+    (rosetta
+      (intent "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
+      (values exact-input)
+      (outcomes "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "shapes-checked")))
+
+  (state bounds-derived
+    (rosetta
+      (intent "hold the bound of every value and the steps of every run derived from the plans: a run of n bytes takes at most S (n + 2) steps and writes at most E (n + 2) bytes, a product at most N runs of a cut, and a declared bound the smaller of the two")
+      (values exact-input)
+      (outcomes "hold the bound of every value and the steps of every run derived from the plans: a run of n bytes takes at most S (n + 2) steps and writes at most E (n + 2) bytes, a product at most N runs of a cut, and a declared bound the smaller of the two")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the bound of every value and the steps of every run derived from the plans: a run of n bytes takes at most S (n + 2) steps and writes at most E (n + 2) bytes, a product at most N runs of a cut, and a declared bound the smaller of the two")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bounds-derived")))
+
+  (state certificate-sealed
+    (rosetta
+      (intent "hold the certificate and the digest of every stage object sealed in the object, so that an inspector recomputes the certificate from the composition and the plans and refuses any mismatch")
+      (values exact-input)
+      (outcomes "hold the certificate and the digest of every stage object sealed in the object, so that an inspector recomputes the certificate from the composition and the plans and refuses any mismatch")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold the certificate and the digest of every stage object sealed in the object, so that an inspector recomputes the certificate from the composition and the plans and refuses any mismatch")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "certificate-sealed")))
+
+  (state composition-woven
+    (rosetta
+      (intent "settle the object published atomically with the receipt of its inputs, refusing every composition the reference refuses and agreeing with the reference on the certificate of every one it admits")
+      (values exact-input)
+      (outcomes "settle the object published atomically with the receipt of its inputs, refusing every composition the reference refuses and agreeing with the reference on the certificate of every one it admits")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "settle the object published atomically with the receipt of its inputs, refusing every composition the reference refuses and agreeing with the reference on the certificate of every one it admits")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "composition-woven")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from ir-read)
+    (to stages-bound)
+
+    (rosetta
+      (intent "bind the stages")
+      (values exact-identity fail-closed)
+      (outcomes "bind the stages")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "bind the stages")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "ir-read to stages-bound"))
+    (precondition "each declared stage names a machine and is supplied by its local name; a stage supplied that is not declared, declared twice or not a machine-data-v1 object is refused, and the object digest is the digest of its bytes"))
+
+  (edge
+    (from stages-bound)
+    (to shapes-checked)
+
+    (rosetta
+      (intent "check the shapes")
+      (values exact-identity fail-closed)
+      (outcomes "check the shapes")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "check the shapes")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "stages-bound to shapes-checked"))
+    (precondition "the plan of a stage is read from its object; the checks that need it are the ones Scry leaves to Weave"))
+
+  (edge
+    (from shapes-checked)
+    (to bounds-derived)
+
+    (rosetta
+      (intent "derive the bounds")
+      (values exact-identity fail-closed)
+      (outcomes "derive the bounds")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "derive the bounds")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "shapes-checked to bounds-derived"))
+    (precondition "lengths and steps are computed by the algebra of the design of composition and every number is held below 2 to the 40, so the arithmetic cannot overflow"))
+
+  (edge
+    (from bounds-derived)
+    (to certificate-sealed)
+
+    (rosetta
+      (intent "seal the certificate")
+      (values exact-identity fail-closed)
+      (outcomes "seal the certificate")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "seal the certificate")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bounds-derived to certificate-sealed"))
+    (precondition "the digest covers the certificate and the digests of the stage objects"))
+
+  (edge
+    (from certificate-sealed)
+    (to composition-woven)
+
+    (rosetta
+      (intent "publish")
+      (values exact-identity fail-closed)
+      (outcomes "publish")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "publish")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "certificate-sealed to composition-woven"))
+    (precondition "the object is checked by the inspector before it is published, and the work and memory are held to the ceilings of the profile"))
+
+  (edge
+    (from ir-read)
+    (to held)
+
+    (rosetta
+      (intent "hold an IR that is not a composition")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold an IR that is not a composition")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an IR of another head, or an entry that names no composition"))
+
+  (edge
+    (from stages-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a stage that is not the machine of the source")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a stage that is not the machine of the source")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a stage object of another name, one not supplied, or one supplied and not declared"))
+
+  (edge
+    (from shapes-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold a shape the plans refuse")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a shape the plans refuse")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an instance wider than its stage, or a slice outside its bytes"))
+
+  (edge
+    (from bounds-derived)
+    (to held)
+
+    (rosetta
+      (intent "hold a bound that is not derived")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a bound that is not derived")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a product that counts one run, or a declared bound that is not the smaller"))
+
+  (edge
+    (from certificate-sealed)
+    (to held)
+
+    (rosetta
+      (intent "hold a certificate that is not the one derived")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Weave cell, the first compiler component of milestone 3, Level 3")
+      (what "hold a certificate that is not the one derived")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a seal that does not cover the stage digests")))
