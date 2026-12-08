@@ -189,7 +189,14 @@ let lsr_x ~rd ~rn ~amount = A.w (0xD340FC00 lor (amount lsl 16) lor (A.reg rn ls
 
 let round16 n = (n + 15) / 16 * 16
 
-let program_sites (t : M.table) =
+(* what a caller of an engine routine needs of its frame: the request is built at the frame (state u16, 3, 0, count u16, end u8, the instance, the symbols), x19 is its length, the
+   reply is read at the frame plus reply_off, its length is returned in x3 *)
+type geometry = { frame : int; reply_off : int; capacity : int; chunk : int; inst_bytes : int; emitted_max : int }
+
+(* The engine as items. An image reads its request on its own and writes its reply (routine = false: the bytes every image has had). A routine is the same engine entered with
+   x24 the table, x28 a frame of geometry.frame bytes holding the request, x19 its length, and returns with x3 the length of the reply at x28 + reply_off; it clobbers x0 to x30
+   except x28, and does no host call. Labels are the same in both and are prefixed by the caller that links several routines. *)
+let engine_items ~routine (t : M.table) =
   let ncomp = Array.length t.M.comps in
   let inst_bytes = M.bytes_of_bits (M.width_bits t) in
   let streaming = streams t in
@@ -245,25 +252,29 @@ let program_sites (t : M.table) =
   let s_count = 0 and s_used = 1 and s_end = 2 and s_sent = 3 and s_emitlen = 4 and s_fuel = 5 and s_flag = 6 in
   let in_stream target = if streaming then (ldslot ~rt:0 s_flag; emit (A.Cbnz (0, target))) in
   (* ---- main ---- *)
-  w A.stp_fp_lr_push; w A.mov_fp_sp;
-  let q = frame / 4080 and r = frame mod 4080 in
-  for _ = 1 to q do w (A.sub_sp ~imm:4080) done;
-  if r > 0 then w (A.sub_sp ~imm:r);
-  w (A.add_imm ~rd:28 ~rn:31 ~imm:0);
-  table_site := !pos;
-  (* the container patches the pair that addresses the table, and it does so in x7 *)
-  w (A.adrp_placeholder ~rd:7); w (A.add_imm ~rd:7 ~rn:7 ~imm:0); w (A.mov ~rd:24 ~rm:7);
+  if not routine then begin
+    w A.stp_fp_lr_push; w A.mov_fp_sp;
+    let q = frame / 4080 and r = frame mod 4080 in
+    for _ = 1 to q do w (A.sub_sp ~imm:4080) done;
+    if r > 0 then w (A.sub_sp ~imm:r);
+    w (A.add_imm ~rd:28 ~rn:31 ~imm:0);
+    table_site := !pos;
+    (* the container patches the pair that addresses the table, and it does so in x7 *)
+    w (A.adrp_placeholder ~rd:7); w (A.add_imm ~rd:7 ~rn:7 ~imm:0); w (A.mov ~rd:24 ~rm:7)
+  end;
   add_big ~rd:25 ~rn:28 values_off; add_big ~rd:26 ~rn:28 next_off; add_big ~rd:27 ~rn:28 reply_off;
   if streaming then (imm ~rd:0 0; stslot ~rt:0 s_flag);
-  (* read the request until end of input or a full buffer *)
-  imm ~rd:19 0;
-  lbl "rd";
-  imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); emit (A.Cbz (2, "rd_done"));
-  w (A.add_reg_lsl ~rd:1 ~rn:28 ~rm:19 ~amount:0); imm ~rd:0 0;
-  got_call 0;
-  emit (A.Cbz (0, "rd_done"));
-  imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); w (A.cmp_reg ~rn:0 ~rm:2); emit (A.Bcond (A.hi, "malformed"));
-  w (A.add_reg_lsl ~rd:19 ~rn:19 ~rm:0 ~amount:0); emit (A.B "rd");
+  (* read the request until end of input or a full buffer (a routine is handed it) *)
+  if not routine then begin
+    imm ~rd:19 0;
+    lbl "rd";
+    imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); emit (A.Cbz (2, "rd_done"));
+    w (A.add_reg_lsl ~rd:1 ~rn:28 ~rm:19 ~amount:0); imm ~rd:0 0;
+    got_call 0;
+    emit (A.Cbz (0, "rd_done"));
+    imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); w (A.cmp_reg ~rn:0 ~rm:2); emit (A.Bcond (A.hi, "malformed"));
+    w (A.add_reg_lsl ~rd:19 ~rn:19 ~rm:0 ~amount:0); emit (A.B "rd")
+  end;
   lbl "rd_done";
   (* parse: state, mode, symbol length *)
   w (A.cmp_imm ~rn:19 ~imm:4); emit (A.Bcond (A.lo, "malformed"));
@@ -616,21 +627,28 @@ let program_sites (t : M.table) =
     imm ~rd:3 (9 + inst_bytes); w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:6 ~amount:0);
     emit (A.B "send")
   end;
-  (* write the reply (x3 bytes at x27), then exit with its class *)
+  (* write the reply (x3 bytes at x27), then exit with its class; a routine returns it *)
   lbl "send";
-  w (A.mov ~rd:13 ~rm:27); w (A.mov ~rd:14 ~rm:3);
-  lbl "wr";
-  emit (A.Cbz (14, "wr_done"));
-  imm ~rd:0 1; w (A.mov ~rd:1 ~rm:13); w (A.mov ~rd:2 ~rm:14);
-  got_call 1;
-  w (A.cmp_imm ~rn:0 ~imm:0); emit (A.Bcond (A.eq, "wr_bad"));
-  w (A.cmp_reg ~rn:0 ~rm:14); emit (A.Bcond (A.hi, "wr_bad"));
-  w (A.add_reg_lsl ~rd:13 ~rn:13 ~rm:0 ~amount:0); w (A.sub_reg ~rd:14 ~rn:14 ~rm:0); emit (A.B "wr");
-  lbl "wr_bad"; imm ~rd:0 64; got_call 2; w A.brk;
-  lbl "wr_done";
-  w (A.ldurb ~rt:0 ~rn:27 ~imm:0);
-  got_call 2; w A.brk;
-  (A.assemble (List.rev !items), List.rev !got, !table_site)
+  if routine then w A.ret
+  else begin
+    w (A.mov ~rd:13 ~rm:27); w (A.mov ~rd:14 ~rm:3);
+    lbl "wr";
+    emit (A.Cbz (14, "wr_done"));
+    imm ~rd:0 1; w (A.mov ~rd:1 ~rm:13); w (A.mov ~rd:2 ~rm:14);
+    got_call 1;
+    w (A.cmp_imm ~rn:0 ~imm:0); emit (A.Bcond (A.eq, "wr_bad"));
+    w (A.cmp_reg ~rn:0 ~rm:14); emit (A.Bcond (A.hi, "wr_bad"));
+    w (A.add_reg_lsl ~rd:13 ~rn:13 ~rm:0 ~amount:0); w (A.sub_reg ~rd:14 ~rn:14 ~rm:0); emit (A.B "wr");
+    lbl "wr_bad"; imm ~rd:0 64; got_call 2; w A.brk;
+    lbl "wr_done";
+    w (A.ldurb ~rt:0 ~rn:27 ~imm:0);
+    got_call 2; w A.brk;
+  end;
+  (List.rev !items, List.rev !got, !table_site, { frame; reply_off; capacity = cap; chunk; inst_bytes; emitted_max = stream_out })
+
+let program_sites (t : M.table) =
+  let items, got, site, _ = engine_items ~routine:false t in
+  (A.assemble items, got, site)
 
 let encode (t : M.table) ~object_sha ~fsm_digest =
   (match eligible t with Some r -> invalid_arg (refusal_text r) | None -> ());

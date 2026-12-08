@@ -1,0 +1,292 @@
+(machine RuneEngraveMachineComposeV1
+  (rosetta
+    (intent "engrave a composition of machines of machine-data-v1 into one signed native executable whose schedule is a table and whose stages are routines of the one engine, so that the host of the container cascade is native")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an image that answers for every request what the Invoke of the composition answers, byte for byte, and a refusal for every composition it cannot hold")
+    (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+    (what "the body that verifies the object and the stages, flattens the schedule, derives the frame, builds the image and publishes it")
+    (when "after Weave has sealed the composition and the stage objects exist")
+    (where "beside RuneEngraveMachineDataV1, whose engine it enters as a routine for each stage")
+    (why "the host of the container cascade is a composition; Engrave makes it native, with the certificate that Weave sealed and Invoke as the denotation")
+    (how "verify; check; flatten; derive; build; publish")
+    (extent "version one is a body: acyclic, with its rank the authored state order. The image does not count steps; the bytes of every statement are held to the sealed bounds; a slice of a computed value, and a composition as a stage of another, are later versions")
+    (examples "the cascade of five stages in a frame of about five mebibytes writes the 33,025 bytes of the flat printer; a request of three inputs of 100, 40 and 4,500 bytes yields the digests of the small composition"))
+  (initial object-verified)
+
+  (state object-verified
+    (rosetta
+      (intent "hold a composition object recomputed by the one inspector, with every stage object supplied once and equal to the digest the composition sealed, so that the image links the objects that were certified")
+      (values exact-input)
+      (outcomes "hold a composition object recomputed by the one inspector, with every stage object supplied once and equal to the digest the composition sealed, so that the image links the objects that were certified")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold a composition object recomputed by the one inspector, with every stage object supplied once and equal to the digest the composition sealed, so that the image links the objects that were certified")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "object-verified")))
+
+  (state stages-eligible
+    (rosetta
+      (intent "hold every stage table accepted by the engine of the machine-data image: atoms with a qualified native lowering, a width and a component count inside the frame, a stream frame inside one mebibyte")
+      (values exact-input)
+      (outcomes "hold every stage table accepted by the engine of the machine-data image: atoms with a qualified native lowering, a width and a component count inside the frame, a stream frame inside one mebibyte")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold every stage table accepted by the engine of the machine-data image: atoms with a qualified native lowering, a width and a component count inside the frame, a stream frame inside one mebibyte")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stages-eligible")))
+
+  (state schedule-flattened
+    (rosetta
+      (intent "hold every expression flattened into segments (a literal, zeros, or a slice of a value) so that the schedule is a table interpreted by one generic loop; a slice of a computed value has no native schedule and is refused")
+      (values exact-input)
+      (outcomes "hold every expression flattened into segments (a literal, zeros, or a slice of a value) so that the schedule is a table interpreted by one generic loop; a slice of a computed value has no native schedule and is refused")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold every expression flattened into segments (a literal, zeros, or a slice of a value) so that the schedule is a table interpreted by one generic loop; a slice of a computed value has no native schedule and is refused")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "schedule-flattened")))
+
+  (state frame-derived
+    (rosetta
+      (intent "hold the frame derived from the sealed bounds: the slots, the address and length of each value, the instance and stream buffers, one engine frame, the request, and a region for each value, refused above the bound of the image")
+      (values exact-input)
+      (outcomes "hold the frame derived from the sealed bounds: the slots, the address and length of each value, the instance and stream buffers, one engine frame, the request, and a region for each value, refused above the bound of the image")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold the frame derived from the sealed bounds: the slots, the address and length of each value, the instance and stream buffers, one engine frame, the request, and a region for each value, refused above the bound of the image")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "frame-derived")))
+
+  (state image-built
+    (rosetta
+      (intent "hold the constant data and the program: the tables of the stages, the declared bytes of the inputs, the statements as records, the segments and the literals, and a scheduler with one routine of the engine for each stage")
+      (values exact-input)
+      (outcomes "hold the constant data and the program: the tables of the stages, the declared bytes of the inputs, the statements as records, the segments and the literals, and a scheduler with one routine of the engine for each stage")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold the constant data and the program: the tables of the stages, the declared bytes of the inputs, the statements as records, the segments and the literals, and a scheduler with one routine of the engine for each stage")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "image-built")))
+
+  (state composition-engraved
+    (rosetta
+      (intent "settle the image published, a pure function of the composition object and the tables of its stages, answering for every request exactly what rune invoke of the composition answers, or refusing with a class and nothing else written")
+      (values exact-input)
+      (outcomes "settle the image published, a pure function of the composition object and the tables of its stages, answering for every request exactly what rune invoke of the composition answers, or refusing with a class and nothing else written")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "settle the image published, a pure function of the composition object and the tables of its stages, answering for every request exactly what rune invoke of the composition answers, or refusing with a class and nothing else written")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "composition-engraved")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from object-verified)
+    (to stages-eligible)
+
+    (rosetta
+      (intent "check the stages")
+      (values exact-identity fail-closed)
+      (outcomes "check the stages")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "check the stages")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "object-verified to stages-eligible"))
+    (precondition "each stage table is checked as a stage image is checked, atoms against the catalogue and the receipts it binds"))
+
+  (edge
+    (from stages-eligible)
+    (to schedule-flattened)
+
+    (rosetta
+      (intent "flatten the schedule")
+      (values exact-identity fail-closed)
+      (outcomes "flatten the schedule")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "flatten the schedule")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "stages-eligible to schedule-flattened"))
+    (precondition "a name, a slice of a name, a literal and zeros are segments; a cat is the concatenation of its segments; a slice of a slice is one slice"))
+
+  (edge
+    (from schedule-flattened)
+    (to frame-derived)
+
+    (rosetta
+      (intent "derive the frame")
+      (values exact-identity fail-closed)
+      (outcomes "derive the frame")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "derive the frame")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "schedule-flattened to frame-derived"))
+    (precondition "every region is sized by the sealed bound of its value, so no run can write outside its region; a statement that would write beyond its bound refuses"))
+
+  (edge
+    (from frame-derived)
+    (to image-built)
+
+    (rosetta
+      (intent "build the image")
+      (values exact-identity fail-closed)
+      (outcomes "build the image")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "build the image")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "frame-derived to image-built"))
+    (precondition "the engine of a stage is the generator of the stage image entered as a routine, so that there is one step law and one generator"))
+
+  (edge
+    (from image-built)
+    (to composition-engraved)
+
+    (rosetta
+      (intent "publish")
+      (values exact-identity fail-closed)
+      (outcomes "publish")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "publish")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "image-built to composition-engraved"))
+    (precondition "the image is published atomically; the executable reads one request from standard input and writes one reply to standard output"))
+
+  (edge
+    (from object-verified)
+    (to held)
+
+    (rosetta
+      (intent "hold an object that is not the certified one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold an object that is not the certified one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a composition object the inspector refuses, a stage not supplied, one supplied and not declared, or one whose digest is not the sealed one"))
+
+  (edge
+    (from stages-eligible)
+    (to held)
+
+    (rosetta
+      (intent "hold a stage the engine cannot hold")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold a stage the engine cannot hold")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a stage with an atom that has no native lowering, or a table wider than the frame of the engine"))
+
+  (edge
+    (from schedule-flattened)
+    (to held)
+
+    (rosetta
+      (intent "hold a slice of a computed value")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold a slice of a computed value")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a slice of a cat or of a run has no static segment"))
+
+  (edge
+    (from frame-derived)
+    (to held)
+
+    (rosetta
+      (intent "hold a frame above the bound of the image")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold a frame above the bound of the image")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a composition whose sealed bounds sum above six mebibytes"))
+
+  (edge
+    (from image-built)
+    (to held)
+
+    (rosetta
+      (intent "hold an image that is not a pure function of its inputs")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for machine-compose-v1, beside RuneEngraveMachineDataV1 whose engine it links")
+      (what "hold an image that is not a pure function of its inputs")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an image above the bound of the image")))

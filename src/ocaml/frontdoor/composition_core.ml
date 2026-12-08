@@ -798,6 +798,9 @@ let parse_native_engrave = function
    (rune engrave --catalogue C --receipts R ...); empty otherwise *)
 let engrave_atom_files : (string * string) option ref = ref None
 
+(* the stage objects an Engrave of a machine-compose-v1 object links (rune engrave COMP --stage LOCAL=OBJECT ...) *)
+let engrave_stage_files : string list ref = ref []
+
 let native_target = "aarch64-apple-darwin-bcm4-literal-v1"
 
 (* Engrave over a machine-kernel-v1 object (fsm/rune-engrave-machine-kernel-v1). The
@@ -968,8 +971,67 @@ let run_native_data_engrave ~scry_path command =
   Observation.advance "image-settled";
   { status = 0; stdout_bytes = ""; stderr_bytes = pre_stderr }
 
+(* Engrave over a machine-compose-v1 object (fsm/rune-engrave-machine-compose-v1): the stage objects named by --stage must be the objects whose digests the composition
+   sealed; the executable is a pure function of the composition and the tables of its stages, and answers what `rune invoke COMP` answers. *)
+let run_native_compose_engrave command =
+  if command.native_profile <> None || command.native_entry <> None then error "engrave" "InvocationMalformed" "object-is-self-bound";
+  let destination = match command.native_output with Some path -> path | None -> error "engrave" "OutputSuffixMismatch" "use-file-output" in
+  if destination = "" || destination = "-" || String.length destination > 4096 then error "engrave" "OutputSuffixMismatch" "use-file-output";
+  let bytes = read "engrave" ~maximum:Machine_compose.max_object command.native_input in
+  let t, c, source_sha =
+    match Machine_compose.inspect_object bytes with
+    | Ok v -> v
+    | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-machine-compose-object"
+  in
+  Observation.advance "object-verified";
+  Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
+  let pair spec =
+    match String.index_opt spec '=' with
+    | Some i when i > 0 && i < String.length spec - 1 -> (String.sub spec 0 i, String.sub spec (i + 1) (String.length spec - i - 1))
+    | _ -> error "engrave" "InvocationMalformed" "stage-is-name-equals-path"
+  in
+  let supplied = List.map pair !engrave_stage_files in
+  if List.length supplied <> Array.length t.Machine_compose.stages then error "engrave" "InvocationMalformed" "every-stage-is-supplied-once-and-no-other";
+  let tables =
+    Array.map
+      (fun (s : Machine_compose.stage) ->
+        match List.filter (fun (l, _) -> l = s.Machine_compose.local) supplied with
+        | [ (_, p) ] ->
+            let b = read "engrave" ~maximum:Machine_data.max_object p in
+            if not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error "engrave" "NeutralObjectRefused" "stage-object-is-not-the-sealed-one";
+            let table =
+              match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest b with
+              | Ok (table, _) -> table
+              | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-machine-data-object"
+            in
+            if Native_data_image.has_atoms table then begin
+              match !engrave_atom_files with
+              | None -> error "engrave" "MissingLoweringImplementation" "atoms-need-catalogue-and-receipts"
+              | Some (cat, rec_) ->
+                  let read_file path = match Weave_core.read_file ~maximum:Machine_data.max_ir path with Ok b -> b | Error _ | exception _ ->
+                    error "engrave" "InvocationMalformed" "atom-input-unreadable" in
+                  (match Machine_data.verify_atoms table { Machine_data.catalogue = read_file cat; receipts = read_file rec_; lowering = "aarch64" } with
+                   | Ok () -> ()
+                   | Error _ -> error "engrave" "MissingLoweringImplementation" "atom-lowering-is-stale-or-unqualified")
+            end;
+            table
+        | _ -> error "engrave" "InvocationMalformed" "every-stage-is-supplied-once-and-no-other")
+      t.Machine_compose.stages
+  in
+  Observation.advance "stages-verified";
+  let image =
+    try Native_compose_image.encode t c tables ~object_sha:(Finite_input_sha256.digest bytes) ~fsm_digest:(Weave_core.digest_of_hex Native_compose_image.fsm_digest_hex)
+    with Native_compose_image.Refused reason -> error "engrave" "BoundExceeded" (String.map (fun ch -> if ch = ' ' then '-' else ch) reason)
+  in
+  Observation.advance "image-built";
+  if String.length image > Native_compose_image.max_image then error "engrave" "BoundExceeded" "image-exceeds-the-bound";
+  publish_executable_or_reuse "engrave" ~maximum:Native_compose_image.max_image destination image;
+  Observation.advance "image-settled";
+  { status = 0; stdout_bytes = ""; stderr_bytes = "" }
+
 let run_native_engrave ~scry_path arguments =
   let command = parse_native_engrave arguments in
+  if command.native_target = Native_compose_image.target then run_native_compose_engrave command else
   if command.native_target = Native_data_image.target then run_native_data_engrave ~scry_path command else
   if command.native_target = Native_machine_image.target then
     run_native_machine_engrave ~scry_path command
@@ -1271,6 +1333,13 @@ let run_scribe ~scry_path arguments =
 
 (* the engrave flags --catalogue C --receipts R are removed from the arguments and recorded for the machine-data atoms check *)
 let strip_engrave_atom_files arguments =
+  let rec stages acc = function
+    | "--stage" :: v :: rest when v <> "" -> let found, others = stages (v :: acc) rest in (found, others)
+    | x :: rest -> let found, others = stages acc rest in (found, x :: others)
+    | [] -> (List.rev acc, [])
+  in
+  let stage_found, arguments = stages [] arguments in
+  engrave_stage_files := stage_found;
   let rec strip acc = function
     | ("--catalogue" | "--receipts" as flag) :: value :: rest when value <> "" && not (List.mem_assoc flag acc) -> strip ((flag, value) :: acc) rest
     | x :: rest -> let found, others = strip acc rest in (found, x :: others)

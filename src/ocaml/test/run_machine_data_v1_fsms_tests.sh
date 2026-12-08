@@ -100,6 +100,7 @@ body rune-engrave-container-tag-v1 RuneEngraveContainerTagV1 tags-settled held
 body rune-engrave-container-frame-v1 RuneEngraveContainerFrameV1 frame-settled held
 body rune-machine-product-v1 RuneMachineProductV1 product-settled held
 body rune-weave-machine-compose-v1 RuneWeaveMachineComposeV1 composition-woven held
+body rune-engrave-machine-compose-v1 RuneEngraveMachineComposeV1 composition-engraved held
 body rune-engrave-container-v1 RuneEngraveContainerV1 container-settled held
 
 # the daemon

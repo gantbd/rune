@@ -49,7 +49,7 @@
       (abi darwin-libsystem)
       (signing ad-hoc-required)
       (readiness implemented)
-      (profiles machine-kernel-v1 bcm4-literal-v1 domain-native-v1 machine-data-v1)
+      (profiles machine-kernel-v1 bcm4-literal-v1 domain-native-v1 machine-data-v1 machine-compose-v1)
       (grounds-in (receipt test-engrave-machine-kernel)))
 
     (target aarch64-unknown-linux

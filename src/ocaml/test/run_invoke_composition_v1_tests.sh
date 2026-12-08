@@ -232,7 +232,7 @@ PY
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Invoke of a composition: two oracles agree on every statement, the cascade equals the OCaml builder, every refusal leaves nothing written"; else fail "the Invoke composition suite"; fi; fi
 
 core=src/ocaml/frontdoor/composition_core.ml
-mutant "the digest of a stage object is not compared with the sealed one" 'if not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error' 'if false && not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error' 1 "$core"
+mutant "the digest of a stage object is not compared with the sealed one" 'if not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error "invoke"' 'if false && not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error "invoke"' 1 "$core"
 mutant "a stage supplied and not declared is accepted" 'if List.length supplied <> Array.length tables then error' 'if false && List.length supplied <> Array.length tables then error' 1 "$core"
 mutant "an input supplied and not declared is accepted" 'if List.length given <> Array.length inputs then error' 'if false && List.length given <> Array.length inputs then error' 1 "$core"
 mutant "the output is written when a run is refused" 'match Machine_compose.run t c ~tables ~inputs with' 'match (try Machine_compose.run t c ~tables ~inputs with Machine_compose.Run_refused _ -> (try Weave_core.atomic_publish destination "x" with _ -> ()); raise (Machine_compose.Run_refused "x")) with' 1 "$core"
