@@ -11,7 +11,7 @@
 module Sexp = Sexplib0.Sexp
 
 let profile_id = "machine-compose-v1"
-let profile_version = 1
+let profile_version = 2   (* 2: a stage that reads no symbols is walked on its instance and fed no stream *)
 let payload_kind = "machine-compose-plan"
 
 let max_ir = 16_777_216
@@ -37,7 +37,7 @@ let refuse ordinal reason = raise (Refuse (ordinal, reason))
 let digest = Weave_core.digest
 
 (* Digest of fsm/rune-weave-machine-compose-v1.machine.rune; the tests recompute it. *)
-let profile_digest_hex = "7cb02b76d71c14197cf85014d389a67edd9699bb0680eefa00e5567ce7bf1ee7"
+let profile_digest_hex = "7050a5baaf4ff864bbf7ca254778990e81cd31c96b9af103278e9b9bbac324aa"
 let profile_digest = Weave_core.digest_of_hex profile_digest_hex
 
 type expr =
@@ -91,11 +91,13 @@ let certify t =
        | Value e -> values.(ni + j) <- check_number (expr_bound t (Array.sub values 0 !defined) e)
        | Run { stage; instance; stream; bound } ->
            let st = t.stages.(stage) in
-           if st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
+           (* a stage that reads no symbols is walked from its initial state on its instance: it takes no stream, and one chain is all it can do *)
+           if st.symbol = 0 && stream <> None then refuse ord_ir "a stream into a stage that reads no symbols";
+           if st.symbol <> 0 && st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
            if eb instance > st.width then refuse ord_bound "an instance wider than the stage";
            let n = eb stream in
-           let emit = check_number (st.emit * (n + 2)) in
-           steps.(j) <- check_number (st.steps * (n + 2));
+           let emit = if st.symbol = 0 then st.emit else check_number (st.emit * (n + 2)) in
+           steps.(j) <- (if st.symbol = 0 then st.steps else check_number (st.steps * (n + 2)));
            values.(ni + j) <- (match bound with Some b -> min emit (check_number b) | None -> emit)
        | Product { stage; cut; max; instance; stream; bound } ->
            let st = t.stages.(stage) in
@@ -420,6 +422,15 @@ let stage_run (table : Machine_data.table) ~initial ~instance data =
 
 (* the result, and the bytes and steps of every let; refuses (Run_refused) a supplied input too long, a stream over a cut times its maximum, and any run that
    leaves its certificate *)
+(* a stage that reads no symbols: one walk of its chain from the initial state, which must halt *)
+let stage_walk (table : Machine_data.table) ~initial ~instance =
+  let width = Machine_data.bytes_of_bits (Machine_data.width_bits table) in
+  if String.length instance > width then run_refuse "an instance wider than its stage";
+  let r = Machine_data.stream table ~state:initial ~instance:(instance ^ String.make (width - String.length instance) '\000') ~symbols:"" ~ended:true in
+  match r.Machine_data.cls with
+  | Machine_data.Halted -> (r.Machine_data.emitted, r.Machine_data.steps)
+  | _ -> run_refuse "a stage did not halt"
+
 let run t c ~(tables : Machine_data.table array) ~(inputs : string array) =
   let ni = Array.length t.inputs in
   let values = Array.make (ni + Array.length t.lets) "" in
@@ -439,6 +450,7 @@ let run t c ~(tables : Machine_data.table array) ~(inputs : string array) =
       let value, steps =
         match s with
         | Value e -> (ev e, 0)
+        | Run { stage; instance; stream = None; _ } when t.stages.(stage).symbol = 0 -> stage_walk tables.(stage) ~initial:t.stages.(stage).initial ~instance:(opt instance)
         | Run { stage; instance; stream; _ } -> stage_run tables.(stage) ~initial:t.stages.(stage).initial ~instance:(opt instance) (opt stream)
         | Product { stage; cut; max; instance; stream; _ } ->
             let data = opt stream and instance = opt instance in

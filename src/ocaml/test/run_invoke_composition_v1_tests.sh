@@ -135,13 +135,48 @@ else: log('  PASS Invoke refuses a run with no output file')
 # a declared bound the stage exceeds is refused by the run, and the destination is not written
 tight = weave(small.replace('(let whole (run hash (stream (cat a b))))', '(let whole (run hash (stream (cat a b)) (bound 16)))'), objs)
 refused('a stage that writes more than its declared bound', tight, objs, ins, want_text='bound')
+# ---- a stage that reads no symbols is walked on its instance (profile version two): the layout machine, against the reference, which walks it one attempt at a time
+lay_obj = stage_obj('rune-container-layout-v1', 'container-layout-v1')
+walk = '''(composition walk-v1
+  (rosetta
+    (intent "walk the layout machine on three lengths")
+    (values exact-input)
+    (outcomes "the ten numbers of the layout equal the numbers the reference walks")
+    (who "the invoke of a composition")
+    (what "a run of a stage that reads no symbols")
+    (when "after the weave of the composition")
+    (where "the machine-compose-v1 invoke test")
+    (why "the layout of the container is a stage of the cascade")
+    (how "one run with an instance and no stream")
+    (extent "one composition")
+    (examples "8192 words, 4096 const bytes, 80 bytes of identity"))
+  (stage lay container-layout-v1)
+  (input lens (bytes 12))
+  (let nums (run lay (instance lens)))
+  (let first (slice nums 0 4))
+  (output (cat nums first)))
+'''
+wobjs = {'lay': lay_obj}
+wcomp = weave(walk, wobjs)
+lens = (8192).to_bytes(4, 'big') + (4096).to_bytes(4, 'big') + (80).to_bytes(4, 'big')
+wout = os.path.join(work, 'walk.bin'); r = invoke(wcomp, wobjs, {'lens': put('lens', lens)}, wout)
+if r.returncode != 0: note('Invoke refused the walk of the layout machine: ' + r.stderr.decode()[:200])
+else:
+    wc = cr.Composition(walk); wref, wtrace, _ = wc.run({'lay': cr.Stage(rune, lay_obj)}, {'lens': lens})
+    got = open(wout, 'rb').read(); mine = lets_of(r.stdout)
+    if got != wref or len(got) != 44 or got[:4] != got[40:]: note(f'the walk yields {got.hex()}, the reference {wref.hex()}')
+    elif mine['nums'] != wtrace['nums']: note(f'the walk takes {mine["nums"]} (bytes, steps), the reference {wtrace["nums"]}')
+    else: log(f'  PASS the layout machine walked as a stage yields the numbers the reference walks, in {mine["nums"][1]} steps')
+tight_walk = weave(walk.replace('(let nums (run lay (instance lens)))', '(let nums (run lay (instance lens) (bound 8)))'), wobjs)
+refused('a walk that writes more than its declared bound', tight_walk, wobjs, {'lens': put('lens', lens)}, want_text='bound')
+refused('a walk fed an input longer than its declared bytes', wcomp, wobjs, {'lens': put('lens13', lens + b'x')})
 # ---- the container cascade equals the file the OCaml builder wrote (the full suite only)
 if quiet != '1':
     frame_obj, body_obj = stage_obj('rune-container-frame-v1', 'container-frame-v1'), stage_obj('rune-container-body-v1', 'container-body-v1')
     cobjs = {'frame': frame_obj, 'body': body_obj, 'hash': hash_obj, 'sig': sig_obj}
     csrc = open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-v1.composition.rune')).read()
     ccomp = weave(csrc, cobjs)
-    lay_obj = stage_obj('rune-container-layout-v1', 'container-layout-v1'); lay = cr.Stage(rune, lay_obj)
+    lay = cr.Stage(rune, lay_obj)
     def build_image(base, entry, tag):
         d = os.path.join(work, 'img-' + tag); os.makedirs(d)
         s = os.path.join(d, base.replace('rune-', '') + '.machine.rune'); open(s, 'w').write(open(os.path.join(root, 'fsm', base + '.machine.rune')).read())
@@ -164,6 +199,11 @@ if quiet != '1':
         pump = b[784:784 + pb] + b[le(304, 4):le(304, 4) + cl] + bytes(L[2] - L[0] - cl) + b[L[2]:L[2] + 30]
         n32 = lambda *v: b''.join(x.to_bytes(4, 'big') for x in v)
         return dict(fnum=n32(L[0], L[2], L[3], pb, cl), bnum=n32(L[0], L[1], L[2], L[3], L[6], L[7], L[8], cl), snum=n32(L[6], L[5], L[9], L[4], L[3], L[1]), pump=pump, identity=b[cdo + 88:cdo + 88 + il + 1])
+    lcomp = weave(open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-layout-v1.composition.rune')).read(), dict(cobjs, lay=lay_obj))
+    def lensof(b):
+        le = lambda o, n: int.from_bytes(b[o:o + n], 'little')
+        pb, cl = le(216, 8), le(296, 8); cdo = le(776, 4) + 20; il = int.from_bytes(b[cdo + 16:cdo + 20], 'big') - 88 - 1
+        return (pb // 4).to_bytes(4, 'big') + cl.to_bytes(4, 'big') + il.to_bytes(4, 'big')
     for label, base, entry in (('the flat printer', 'rune-flat-v1', 'flat-v1'), ('the layout machine', 'rune-container-layout-v1', 'container-layout-v1')):
         image = build_image(base, entry, base)
         files = {k: put('in-' + k, v) for k, v in inputs_of(image).items()}
@@ -173,6 +213,13 @@ if quiet != '1':
         got = open(o, 'rb').read()
         if got != image: note(f'{label}: the cascade yields {len(got)} bytes, the OCaml builder wrote {len(image)}')
         else: log(f'  PASS {label}: Invoke of the cascade yields the {len(got)} bytes the OCaml builder wrote ({sum(s for _, s in lets_of(r.stdout).values())} steps)')
+        # the same file with the numbers of the layout computed by the layout machine, the host supplying only the lengths, the program bytes and the identity
+        lfiles = {k: put('lin-' + k, v) for k, v in dict(lens=lensof(image), pump=inputs_of(image)['pump'], identity=inputs_of(image)['identity']).items()}
+        lo = os.path.join(work, 'lcascade-' + base)
+        r = invoke(lcomp, dict(cobjs, lay=lay_obj), lfiles, lo)
+        if r.returncode != 0: note(f'{label}: Invoke refused the cascade with the layout stage: ' + r.stderr.decode()[:200])
+        elif open(lo, 'rb').read() != image: note(f'{label}: the cascade with the layout machine as a stage differs from the OCaml builder file')
+        else: log(f'  PASS {label}: the cascade with the layout machine as a stage, fed three lengths, yields the same {len(image)} bytes')
         if base == 'rune-flat-v1':
             os.chmod(o, 0o755)
             if sh('codesign', '--verify', '--strict', o).returncode != 0: note('codesign does not verify the file Invoke wrote')
@@ -198,6 +245,8 @@ mutant "a slice past the end is not cut to the bytes that exist" 'let o = min o 
 mutant "a second request starts again from the initial state" '| Machine_data.Waiting -> go (n + 1) r.Machine_data.sstate r.Machine_data.sinstance pos steps' '| Machine_data.Waiting -> go (n + 1) initial r.Machine_data.sinstance pos steps'
 mutant "a second request forgets the instance" '| Machine_data.Waiting -> go (n + 1) r.Machine_data.sstate r.Machine_data.sinstance pos steps' '| Machine_data.Waiting -> go (n + 1) r.Machine_data.sstate instance pos steps'
 mutant "the steps of a run are not counted" 'let steps = steps + r.Machine_data.steps and pos' 'let steps = steps and pos'
+mutant "a stage that reads no symbols is run as a stream" 'stream = None; _ } when t.stages.(stage).symbol = 0 ->' 'stream = None; _ } when false && t.stages.(stage).symbol = 0 ->'
+mutant "the steps of a walk are not counted" '| Machine_data.Halted -> (r.Machine_data.emitted, r.Machine_data.steps)' '| Machine_data.Halted -> (r.Machine_data.emitted, 0)'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS invoke-composition-v1"

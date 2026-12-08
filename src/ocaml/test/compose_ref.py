@@ -67,8 +67,9 @@ class Composition:
             if k in ('run', 'product'):
                 if e[1] not in self.stages: raise Refusal(f'stage {e[1]} is not declared')
                 S, E, width, sym = plans[e[1]]
-                if sym != 1: raise Refusal(f'stage {e[1]} reads symbols of {sym} bytes')
+                if sym not in (0, 1): raise Refusal(f'stage {e[1]} reads symbols of {sym} bytes')
                 opts = {o[0]: o for o in e[2:] if isinstance(o, list)}
+                if sym == 0 and ('stream' in opts or k == 'product'): raise Refusal(f'stage {e[1]} reads no symbols and takes no stream')
                 stream = self.expr_bound(opts['stream'][1], env) if 'stream' in opts else 0
                 if 'instance' in opts and self.expr_bound(opts['instance'][1], env) > width: raise Refusal('an instance wider than the stage')
                 if k == 'run':
@@ -81,6 +82,7 @@ class Composition:
                     if fault == 'product-once': runs = 1
                 emit = E + n if fault == 'emit-add' else E * (n + 2)
                 st = S + n if fault == 'steps-add' else S * (n + 2)
+                if sym == 0: emit, st = E, S    # a walk: one chain, no symbol and no end
                 env[name] = runs * emit if k == 'product' else emit
                 if 'bound' in opts:
                     if not isinstance(opts['bound'][1], int) or opts['bound'][1] < 0: raise Refusal('a bound that is not a constant')
@@ -113,7 +115,8 @@ class Composition:
                 opts = {o[0]: o for o in e[2:] if isinstance(o, list)}
                 data = ev(opts['stream'][1]) if 'stream' in opts else b''
                 inst = ev(opts['instance'][1]) if 'instance' in opts else b''
-                if e[0] == 'run': out, steps = st.stream_run(inst, data)
+                if e[0] == 'run' and st.plan[3] == 0: out, steps = st.walk(inst)
+                elif e[0] == 'run': out, steps = st.stream_run(inst, data)
                 else:
                     cut, mx = opts['cut'][1], opts['max'][1]
                     if len(data) > cut * mx: raise Refusal('a stream longer than cut * max')
@@ -139,6 +142,17 @@ class Stage:
         self.plan = (num('steps_per_symbol'), num('emit_per_symbol'), self.WB, int(sym[0].split('=')[1]) if sym else 0)
         names = [l.split()[2] for l in plan if l.startswith('state ')]
         self.initial = [i for i, l in enumerate([l for l in plan if l.startswith('state ')]) if ' initial' in l][0]
+    def walk(self, inst):
+        """a stage that reads no symbols: its attempts one at a time through `rune invoke --state` (not the stream route), until it halts"""
+        inst = inst + bytes(self.WB - len(inst)); state, out, steps = self.initial, b'', 0
+        for _ in range(self.plan[0] + 2):
+            p = subprocess.run([self.rune, 'invoke', self.obj, '--state', str(state), '--instance', inst.hex()], capture_output=True)
+            o = bytes.fromhex(p.stdout.decode().split('\n')[0])
+            if o[0] == 1: return out, steps
+            if o[0] != 0: raise Refusal(f'a stage refused: class {o[0]}')
+            state = int.from_bytes(o[3:5], 'big'); inst = o[5:5 + self.WB]; steps += 1
+            if len(o) > 5 + self.WB: k = o[5 + self.WB]; out += o[6 + self.WB:6 + self.WB + k]
+        raise Refusal('a stage did not halt')
     def stream_run(self, inst, data):
         inst = inst + bytes(self.WB - len(inst)); state, out, pos, steps = self.initial, b'', 0, 0
         limit = len(data) // CHUNK + 6

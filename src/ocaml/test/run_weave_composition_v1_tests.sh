@@ -48,6 +48,7 @@ objs = {'frame': stage_obj('rune-container-frame-v1', 'container-frame-v1'), 'bo
 layout_obj = stage_obj('rune-container-layout-v1', 'container-layout-v1')
 stages = {n: cr.Stage(rune, o) for n, o in objs.items()}
 plans = {n: s.plan for n, s in stages.items()}
+plans['lay'] = cr.Stage(rune, layout_obj).plan
 src = open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-v1.composition.rune')).read()
 cnt = [0]
 def weave(text, stage_paths=None, entry=None, tag=None):
@@ -71,8 +72,8 @@ def numbers(plan):
         if m and m.group(1) == 'let': lets[m.group(2)] = (int(re.search(r'bytes=(\d+)', l).group(1)), int(re.search(r'steps=(\d+)', l).group(1)))
     tot = int(re.search(r'total_steps=(\d+)', plan).group(1)); out = int(re.search(r'output_bound=(\d+)', plan).group(1))
     return lets, tot, out
-def agrees(text, label):
-    obj, _ = weave(text)
+def agrees(text, label, **kw):
+    obj, _ = weave(text, **kw)
     if obj is None: note(f'{label}: Weave refused a composition the reference admits'); return None
     plan = plan_of(obj)
     if plan is None: note(f'{label}: the object is refused by its own inspector'); return None
@@ -96,6 +97,10 @@ for label, text in variants:
     except cr.Refusal:
         log(f'  (the reference refuses {label}; skipped as a variant)'); continue
     if agrees(text, label): log(f'  PASS {label}: the certificate equals the reference')
+# a stage that reads no symbols is walked on its instance: the cascade with the layout machine as a stage (version two of the profile)
+lsrc = open(os.path.join(here, 'fixtures', 'compose', 'container-cascade-layout-v1.composition.rune')).read()
+lobjs = dict(objs, lay=layout_obj)
+if agrees(lsrc, 'the cascade with the layout machine', stage_paths=lobjs): log('  PASS the cascade with the layout machine as a stage: the certificate equals the reference (a walk is one chain, no symbol and no end)')
 # ---- determinism, and the stage objects are part of the object
 a = open(cascade, 'rb').read(); b2, _ = weave(src); b = open(b2, 'rb').read()
 if a != b: note('two weaves of one composition differ')
@@ -112,6 +117,9 @@ refused('an instance wider than the stage', mut('(instance (cat bnum (zeros 16))
 refused('a slice outside its bytes', mut('(slice digest 0 16)', '(slice digest 16 32)'))
 refused('a product stream over its cut times its maximum', mut('(max 32)', '(max 2)'))
 refused('an entry that names no composition', src, entry='another-name')
+refused('a stream into a stage that reads no symbols', lsrc.replace('(let lout (run lay (instance lens)))', '(let lout (run lay (instance lens) (stream pump)))'), stage_paths=lobjs)
+refused('a product of a stage that reads no symbols', lsrc.replace('(let lout (run lay (instance lens)))', '(let lout (product lay (cut 4) (max 4) (stream lens)))'), stage_paths=lobjs)
+refused('an instance wider than the layout machine', lsrc.replace('(let lout (run lay (instance lens)))', '(let lout (run lay (instance (cat lens (zeros 400)))))'), stage_paths=lobjs)
 refused('a stage that was not supplied', src, stage_paths={k: v for k, v in objs.items() if k != 'sig'})
 refused('a stage that was supplied and not declared', src, stage_paths=dict(objs, extra=objs['sig']))
 refused('a stage object of another machine', src, stage_paths=dict(objs, sig=objs['frame']))
@@ -157,14 +165,16 @@ mutant "a declared stage that was not supplied is accepted" 'if not (List.mem_as
 mutant "a stage supplied and not declared is accepted" 'if not (List.exists (fun (x, _) -> x = l) decls) then refuse ord_object' 'if false && not (List.exists (fun (x, _) -> x = l) decls) then refuse ord_object'
 mutant "a stage object of another machine is accepted" 'if not (String.equal table.Machine_data.name m) then refuse ord_identity' 'if false && not (String.equal table.Machine_data.name m) then refuse ord_identity'
 mutant "an entry that names no composition is accepted" 'if not (String.equal entry name) then refuse ord_entry' 'if false && not (String.equal entry name) then refuse ord_entry'
-mutant2 "a stage that does not read symbols of one byte is accepted" 'if st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
-           if eb instance' 'if false && st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
-           if eb instance' 'if st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
+mutant "a product of a stage that does not read symbols of one byte is accepted" 'if st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
            if cut < 1' 'if false && st.symbol <> 1 then refuse ord_ir "a stage that does not read symbols of one byte";
            if cut < 1'
 mutant "a slice outside its bytes is accepted" 'if o + l > expr_bound t values e then' 'if false && o + l > expr_bound t values e then'
 mutant "a product stream over its cut times its maximum is accepted" 'if eb stream > check_number (cut * max) then' 'if false && eb stream > check_number (cut * max) then'
-mutant "the steps of a run are for one byte less" 'steps.(j) <- check_number (st.steps * (n + 2));' 'steps.(j) <- check_number (st.steps * (n + 1));'
+mutant "the steps of a run are for one byte less" 'else check_number (st.steps * (n + 2)));
+           values.(ni + j) <- (match bound with Some b -> min emit (check_number b) | None -> emit)
+       | Product' 'else check_number (st.steps * (n + 1)));
+           values.(ni + j) <- (match bound with Some b -> min emit (check_number b) | None -> emit)
+       | Product'
 mutant "a product is certified as one run" 'steps.(j) <- check_number (max * check_number (st.steps * (cut + 2)));' 'steps.(j) <- check_number (st.steps * (cut + 2));'
 mutant "the bytes of a run take the larger of the declared bound" 'values.(ni + j) <- (match bound with Some b -> min emit (check_number b) | None -> emit)
        | Product' 'values.(ni + j) <- (match bound with Some b -> max emit (check_number b) | None -> emit)
@@ -177,5 +187,7 @@ mutant "the seal does not cover the stage digests" 'Array.iter (fun s -> Buffer.
   digest'
 mutant "the inspector does not compare the certificate" 'if c'"'"'.value_bound <> c.value_bound || c'"'"'.step_bound <> c.step_bound || c'"'"'.total_steps <> c.total_steps || c'"'"'.output_bound <> c.output_bound then Error ord_digest' 'if (c'"'"'.value_bound <> c.value_bound || c'"'"'.step_bound <> c.step_bound || c'"'"'.total_steps <> c.total_steps || c'"'"'.output_bound <> c.output_bound) && false then Error ord_digest'
 mutant "the inspector does not check the seal" 'else if seal <> certificate_digest t c'"'"' then Error ord_digest' 'else if false && seal <> certificate_digest t c'"'"' then Error ord_digest'
+mutant "a stream into a stage that reads no symbols is accepted" 'if st.symbol = 0 && stream <> None then refuse ord_ir' 'if false && st.symbol = 0 && stream <> None then refuse ord_ir'
+mutant "a walk is certified as a run of the symbols and the end" 'steps.(j) <- (if st.symbol = 0 then st.steps else' 'steps.(j) <- (if false then st.steps else'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS weave-composition-v1" || { echo "FAIL weave-composition-v1: $failures"; exit 1; }

@@ -9,7 +9,7 @@
     (where "beside RuneWeaveMachineDataV1, whose objects it composes")
     (why "the host of the container cascade is a composition of machines; Weave is where the plans of the stages meet the source, and where the certificate is derived before any run")
     (how "read; bind; check; derive; seal; publish")
-    (extent "version one is a body: acyclic, with its rank the authored state order. It admits stages that read symbols of one byte; a stage without a stream, a composition as a stage of another, and the run of the object are later versions")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It admits stages that read symbols of one byte, and (version two) a stage that reads no symbols, walked on an instance and fed no stream; a composition as a stage of another is a later version")
     (examples "the cascade of four stages and an output bound of 524,288 bytes seals a certificate of 824 million steps; a product over 3 pages of 16,384 bytes is 3 runs of 743 times 16,386 steps"))
   (initial ir-read)
 
@@ -43,11 +43,11 @@
 
   (state shapes-checked
     (rosetta
-      (intent "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
+      (intent "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, a stage that reads no symbols is fed none, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
       (values exact-input)
-      (outcomes "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
+      (outcomes "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, a stage that reads no symbols is fed none, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
       (who "the Weave cell, the first compiler component of milestone 3, Level 3")
-      (what "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
+      (what "hold the checks that need the plans: a stage fed a stream reads symbols of one byte, a stage that reads no symbols is fed none, an instance is no wider than the stage, a slice lies inside its bytes, a product stream is no longer than its cut times its maximum")
       (when "on the path")
       (where "boundary")
       (why "fidelity to the FSM")
