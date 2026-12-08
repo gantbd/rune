@@ -259,6 +259,13 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
   in
   let reply_byte ~off v = imm ~rd:0 v; w (A.sturb ~rt:0 ~rn:27 ~imm:off) in
   let finish ~len = imm ~rd:3 len; emit (A.B "send") in
+  (* (fixed) acc = rm * the symbol width, by a loop bounded by the width of the header; x16 counts, and acc starts as rm *)
+  let times_sw ~rd ~acc ~rm tag =
+    ignore acc; w (A.mov ~rd ~rm); gld ~rt:16 "sw" sw; w (A.sub_imm ~rd:16 ~rn:16 ~imm:1);
+    lbl ("sw_" ^ tag); emit (A.Cbz (16, "sw_" ^ tag ^ "_done"));
+    w (A.add_reg_lsl ~rd ~rn:rd ~rm ~amount:0); w (A.sub_imm ~rd:16 ~rn:16 ~imm:1); emit (A.B ("sw_" ^ tag));
+    lbl ("sw_" ^ tag ^ "_done")
+  in
   let slot_addr k = gadd ~rd:14 ~rn:28 "slots" slots_off (8 * k) in
   let ldslot ~rt k = slot_addr k; w (A.ldur ~rt ~rn:14 ~imm:0) in           (* x14 is the scratch of a slot access *)
   let stslot ~rt k = slot_addr k; w (A.stur ~rt ~rn:14 ~imm:0) in
@@ -573,14 +580,14 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
     w (A.ldurb ~rt:8 ~rn:28 ~imm:6); w (A.cmp_imm ~rn:8 ~imm:1); emit (A.Bcond (A.hi, "malformed"));              (* x8 end flag *)
     gld ~rt:9 "chunk" chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));
     w (A.mov ~rd:10 ~rm:7);
-    for _ = 2 to sw do w (A.add_reg_lsl ~rd:10 ~rn:10 ~rm:7 ~amount:0) done;                                      (* x10 = count x symbol width *)
+    (if fixed then times_sw ~rd:10 ~acc:10 ~rm:7 "mul_a" else for _ = 2 to sw do w (A.add_reg_lsl ~rd:10 ~rn:10 ~rm:7 ~amount:0) done);                                      (* x10 = count x symbol width *)
     gadd ~rd:10 ~rn:10 "inst" inst_bytes 7;
     w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.ne, "malformed"));
     stslot ~rt:7 s_count; stslot ~rt:8 s_end;
     imm ~rd:0 0; stslot ~rt:0 s_used; stslot ~rt:0 s_sent; stslot ~rt:0 s_emitlen;
     gld ~rt:0 "fuel0" fuel0; stslot ~rt:0 s_fuel;
     imm ~rd:0 1; stslot ~rt:0 s_flag;
-    imm ~rd:3 sw; w (A.sturb ~rt:3 ~rn:28 ~imm:3);          (* the symbol width, where the width check of a single attempt reads it *)
+    gld ~rt:3 "sw" sw; w (A.sturb ~rt:3 ~rn:28 ~imm:3);          (* the symbol width, where the width check of a single attempt reads it *)
     add_big ~rd:23 ~rn:28 7;
     (* one iteration: the input of the state, then one attempt *)
     lbl "s_iter";
@@ -592,10 +599,17 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
     w (A.cmp_imm ~rn:13 ~imm:2); emit (A.Bcond (A.ne, "s_noinput"));
     ldslot ~rt:2 s_used; ldslot ~rt:3 s_count; w (A.cmp_reg ~rn:2 ~rm:3); emit (A.Bcond (A.hs, "s_last"));
     w (A.mov ~rd:4 ~rm:2);
-    for _ = 2 to sw do w (A.add_reg_lsl ~rd:4 ~rn:4 ~rm:2 ~amount:0) done;                                          (* x4 = used x symbol width *)
+    (if fixed then times_sw ~rd:4 ~acc:4 ~rm:2 "mul_b" else for _ = 2 to sw do w (A.add_reg_lsl ~rd:4 ~rn:4 ~rm:2 ~amount:0) done);                                          (* x4 = used x symbol width *)
     w (A.add_reg_lsl ~rd:4 ~rn:28 ~rm:4 ~amount:0); gadd ~rd:4 ~rn:4 "inst" inst_bytes 7;
     imm ~rd:22 0;
-    for k = 0 to sw - 1 do w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8) done;
+    if fixed then begin
+      (* the symbol, big endian, a loop bounded by the width of the header *)
+      w (A.mov ~rd:17 ~rm:4); gld ~rt:16 "sw" sw;
+      lbl "sym_rd"; emit (A.Cbz (16, "sym_rd_done"));
+      w (A.ldurb ~rt:5 ~rn:17 ~imm:0); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8); w (A.add_imm ~rd:17 ~rn:17 ~imm:1); w (A.sub_imm ~rd:16 ~rn:16 ~imm:1); emit (A.B "sym_rd");
+      lbl "sym_rd_done"
+    end else
+      for k = 0 to sw - 1 do w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8) done;
     imm ~rd:21 1; emit (A.B "padding");
     lbl "s_last";
     ldslot ~rt:2 s_end; emit (A.Cbz (2, "s_wait")); ldslot ~rt:2 s_sent; emit (A.Cbnz (2, "s_wait"));

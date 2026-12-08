@@ -34,11 +34,21 @@ assert sh(rune, 'scry', os.path.join(root, 'fsm', 'rune-atom-receipts-v1.config.
 FIXED = 'aarch64-apple-darwin-machine-data-fixed-v1'
 machines = [('rune-sha256-stream-v1', 'sha256-stream-v1'), ('rune-flat-v1', 'flat-v1'), ('rune-container-body-v1', 'container-body-v1'), ('rune-container-frame-v1', 'container-frame-v1'),
             ('rune-container-tag-v1', 'container-tag-v1'), ('rune-container-sig-v1', 'container-sig-v1')]
+def ros(t): return f'(rosetta (intent "{t}") (values exact-input) (outcomes "{t}") (who "the fixed-shape test") (what "{t}") (when "on the path") (where "boundary") (why "width") (how "generated") (extent "one") (examples "{t}"))'
+def wide(width):
+    # a stream machine over symbols of WIDTH bytes that emits one byte for each symbol: the width is the only thing that differs between the cases
+    e = [f'(machine wide-{width}', '  ' + ros('wide'), '  (initial rd)', f'  (input-symbol word (bytes {width}))', '  (input-stream (vector 4096 word))',
+         f'  (input-cost (on-symbol {width + 1}) (on-end 1) (transition 1) (emit 1))', '  (component c (u 8))']
+    for n in ('rd', 'done'): e.append(f'  (state {n} {ros(n)})')
+    e.append(f'  (edge (from rd) (to rd) {ros("rr")} (on-symbol word any) (output 7))')
+    e.append(f'  (edge (from rd) (to done) {ros("rd")} (on-end))')
+    return '\n'.join(e) + ')\n'
 if quiet == '1': machines = machines[:2] + machines[3:4]
+machines += [(f'wide-{w}', f'wide-{w}') for w in ((2, 3) if quiet == '1' else (2, 3, 5, 8))]
 rng = random.Random(5)
 for base, entry in machines:
     d = os.path.join(work, base); os.makedirs(d, exist_ok=True)
-    src = open(os.path.join(root, 'fsm', base + '.machine.rune')).read(); s = os.path.join(d, base[5:] + '.machine.rune'); open(s, 'w').write(src)
+    src = wide(int(base[5:])) if base.startswith('wide-') else open(os.path.join(root, 'fsm', base + '.machine.rune')).read(); s = os.path.join(d, base.replace('rune-', '', 1) + '.machine.rune'); open(s, 'w').write(src)
     ir, obj, a, f = [os.path.join(d, x) for x in ('m.rune.ir', 'm.rune.obj', 'm.exe', 'fixed.exe')]
     if sh(rune, 'scry', s, '-o', ir).returncode != 0 or sh(rune, 'weave', '--profile', 'machine-data-v1', '--entry', entry, '--catalogue', CAT, '--receipts', REC, '--lowering', 'aarch64', ir, '-o', obj).returncode != 0:
         note(f'{base}: refused before Engrave'); continue
@@ -86,6 +96,9 @@ mutant "the instance width is read from the wrong field" '"inst" -> 10' '"inst" 
 mutant "the fuel and the chunk of the record are swapped" 'g.fuel0; g.chunk;' 'g.chunk; g.fuel0;'
 mutant "the frame is never taken from the stack" 'w (Int32.of_int 0xCB2063FF);' 'w (Int32.of_int 0xD503201F);'
 mutant "the table is taken at the head of the record" 'w (A.add_imm ~rd:7 ~rn:7 ~imm:96); w (A.mov ~rd:24 ~rm:7);' 'w (A.mov ~rd:24 ~rm:7);'
+mutant "the count of symbols is multiplied by one width too many" 'gld ~rt:16 "sw" sw; w (A.sub_imm ~rd:16 ~rn:16 ~imm:1);' 'gld ~rt:16 "sw" sw;'
+mutant "the symbol is read from the second byte" 'w (A.ldurb ~rt:5 ~rn:17 ~imm:0); w (A.orr_lsl ~rd:22' 'w (A.ldurb ~rt:5 ~rn:17 ~imm:1); w (A.orr_lsl ~rd:22'
+mutant "the symbol is read one byte short" 'w (A.mov ~rd:17 ~rm:4); gld ~rt:16 "sw" sw;' 'w (A.mov ~rd:17 ~rm:4); gld ~rt:16 "sw" sw; w (A.sub_imm ~rd:16 ~rn:16 ~imm:1);'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS engrave-fixed-v1"
