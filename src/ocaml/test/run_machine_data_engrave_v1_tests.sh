@@ -339,7 +339,7 @@ mutant "the output of an attempt is not gathered" 'w (A.add_reg_lsl ~rd:5 ~rn:5 
 mutant "the next instance is not carried by the image" 'w (A.add_imm ~rd:23 ~rn:27 ~imm:5);
     emit (A.B "s_iter");' 'w (A.add_imm ~rd:23 ~rn:28 ~imm:7);
     emit (A.B "s_iter");'
-mutant "the stream count is not bounded" 'imm ~rd:9 chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));' 'imm ~rd:9 chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.eq, "malformed"));'
+mutant "the stream count is not bounded" 'gld ~rt:9 "chunk" chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));' 'gld ~rt:9 "chunk" chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.eq, "malformed"));'
 mutant "a short stream request is accepted" 'w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.ne, "malformed"));' 'w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.hi, "malformed"));'
 mutant "the state is not replied by the stream" 'w (A.sturb ~rt:20 ~rn:27 ~imm:2);
     ldslot' 'w (A.sturb ~rt:31 ~rn:27 ~imm:2);
@@ -349,7 +349,7 @@ mutant "the destination is not taken" 'lbl "s_adv";
     w (A.ldurb ~rt:1 ~rn:27 ~imm:3); w (A.ldurb ~rt:2 ~rn:27 ~imm:4); w (A.orr_lsl ~rd:19 ~rn:2 ~rm:1 ~amount:8);'
 mutant "an unmatched symbol is a halt in the stream" 'emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 2;' 'emit (A.Bcond (A.ne, "s_fin")); imm ~rd:0 1;'
 mutant "a stream symbol is read little endian" 'w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8)' 'w (A.ldurb ~rt:5 ~rn:4 ~imm:(sw - 1 - k)); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8)'
-mutant "the output bytes of the stream are put one byte early" 'add_big ~rd:6 ~rn:27 (9 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);' 'add_big ~rd:6 ~rn:27 (8 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);'
+mutant "the output bytes of the stream are put one byte early" 'gadd ~rd:6 ~rn:27 "inst" inst_bytes 9; w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);' 'gadd ~rd:6 ~rn:27 "inst" inst_bytes 8; w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);'
 mutant "a selected byte reads the next values" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0);
     lbl "out_shift"' 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:26 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0);
     lbl "out_shift"'

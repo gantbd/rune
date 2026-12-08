@@ -191,12 +191,13 @@ let round16 n = (n + 15) / 16 * 16
 
 (* what a caller of an engine routine needs of its frame: the request is built at the frame (state u16, 3, 0, count u16, end u8, the instance, the symbols), x19 is its length, the
    reply is read at the frame plus reply_off, its length is returned in x3 *)
-type geometry = { frame : int; reply_off : int; capacity : int; chunk : int; inst_bytes : int; emitted_max : int }
+type geometry = { frame : int; reply_off : int; capacity : int; chunk : int; inst_bytes : int; emitted_max : int; values_off : int; next_off : int; out_off : int; slots_off : int; fuel0 : int; sw : int }
 
 (* The engine as items. An image reads its request on its own and writes its reply (routine = false: the bytes every image has had). A routine is the same engine entered with
    x24 the table, x28 a frame of geometry.frame bytes holding the request, x19 its length, and returns with x3 the length of the reply at x28 + reply_off; it clobbers x0 to x30
    except x28, and does no host call. Labels are the same in both and are prefixed by the caller that links several routines. *)
-let engine_items ~routine (t : M.table) =
+let engine_items ?(fixed = false) ~routine (t : M.table) =
+  if fixed && routine then invalid_arg "fixed routine";
   let ncomp = Array.length t.M.comps in
   let inst_bytes = M.bytes_of_bits (M.width_bits t) in
   let streaming = streams t in
@@ -244,9 +245,21 @@ let engine_items ~routine (t : M.table) =
     for _ = 2 to n do w (A.add_reg_lsl ~rd ~rn:rd ~rm:rd ~amount:0) done
   in
   let ldtab ~rt ~off = w (A.ldur ~rt ~rn:24 ~imm:off) in
+  (* the geometry: a constant of the generator, or (fixed) a u64 of the record that precedes the table, read where it is used *)
+  let gk = function "frame" -> 0 | "cap" -> 1 | "values" -> 2 | "next" -> 3 | "reply" -> 4 | "out" -> 5 | "slots" -> 6 | "fuel0" -> 7 | "chunk" -> 8 | "sw" -> 9 | "inst" -> 10 | _ -> 11 in
+  let gld ~rt name v = if fixed then w (A.ldur ~rt ~rn:24 ~imm:(-96 + (8 * gk name))) else imm ~rd:rt v in
+  (* rd = rn + the quantity + plus *)
+  let gadd ~rd ~rn name v plus =
+    if not fixed then add_big ~rd ~rn (v + plus)
+    else begin
+      let tmp = if rd = rn then 16 else rd in
+      w (A.ldur ~rt:tmp ~rn:24 ~imm:(-96 + (8 * gk name))); w (A.add_reg_lsl ~rd ~rn ~rm:tmp ~amount:0);
+      if plus > 0 then add_big ~rd ~rn:rd plus
+    end
+  in
   let reply_byte ~off v = imm ~rd:0 v; w (A.sturb ~rt:0 ~rn:27 ~imm:off) in
   let finish ~len = imm ~rd:3 len; emit (A.B "send") in
-  let slot_addr k = add_big ~rd:14 ~rn:28 (slots_off + (8 * k)) in
+  let slot_addr k = gadd ~rd:14 ~rn:28 "slots" slots_off (8 * k) in
   let ldslot ~rt k = slot_addr k; w (A.ldur ~rt ~rn:14 ~imm:0) in           (* x14 is the scratch of a slot access *)
   let stslot ~rt k = slot_addr k; w (A.stur ~rt ~rn:14 ~imm:0) in
   let s_count = 0 and s_used = 1 and s_end = 2 and s_sent = 3 and s_emitlen = 4 and s_fuel = 5 and s_flag = 6 in
@@ -254,25 +267,33 @@ let engine_items ~routine (t : M.table) =
   (* ---- main ---- *)
   if not routine then begin
     w A.stp_fp_lr_push; w A.mov_fp_sp;
-    let q = frame / 4080 and r = frame mod 4080 in
-    for _ = 1 to q do w (A.sub_sp ~imm:4080) done;
-    if r > 0 then w (A.sub_sp ~imm:r);
-    w (A.add_imm ~rd:28 ~rn:31 ~imm:0);
+    if not fixed then begin
+      let q = frame / 4080 and r = frame mod 4080 in
+      for _ = 1 to q do w (A.sub_sp ~imm:4080) done;
+      if r > 0 then w (A.sub_sp ~imm:r);
+      w (A.add_imm ~rd:28 ~rn:31 ~imm:0)
+    end;
     table_site := !pos;
     (* the container patches the pair that addresses the table, and it does so in x7 *)
-    w (A.adrp_placeholder ~rd:7); w (A.add_imm ~rd:7 ~rn:7 ~imm:0); w (A.mov ~rd:24 ~rm:7)
+    w (A.adrp_placeholder ~rd:7); w (A.add_imm ~rd:7 ~rn:7 ~imm:0);
+    if fixed then begin
+      (* the record of geometry (96 bytes) is the head of the constant, and the table follows it *)
+      w (A.add_imm ~rd:7 ~rn:7 ~imm:96); w (A.mov ~rd:24 ~rm:7);
+      w (A.ldur ~rt:0 ~rn:24 ~imm:(-96)); w (Int32.of_int 0xCB2063FF);   (* sub sp, sp, x0 *)
+      w (A.add_imm ~rd:28 ~rn:31 ~imm:0)
+    end else w (A.mov ~rd:24 ~rm:7)
   end;
-  add_big ~rd:25 ~rn:28 values_off; add_big ~rd:26 ~rn:28 next_off; add_big ~rd:27 ~rn:28 reply_off;
+  gadd ~rd:25 ~rn:28 "values" values_off 0; gadd ~rd:26 ~rn:28 "next" next_off 0; gadd ~rd:27 ~rn:28 "reply" reply_off 0;
   if streaming then (imm ~rd:0 0; stslot ~rt:0 s_flag);
   (* read the request until end of input or a full buffer (a routine is handed it) *)
   if not routine then begin
     imm ~rd:19 0;
     lbl "rd";
-    imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); emit (A.Cbz (2, "rd_done"));
+    gld ~rt:2 "cap" cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); emit (A.Cbz (2, "rd_done"));
     w (A.add_reg_lsl ~rd:1 ~rn:28 ~rm:19 ~amount:0); imm ~rd:0 0;
     got_call 0;
     emit (A.Cbz (0, "rd_done"));
-    imm ~rd:2 cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); w (A.cmp_reg ~rn:0 ~rm:2); emit (A.Bcond (A.hi, "malformed"));
+    gld ~rt:2 "cap" cap; w (A.sub_reg ~rd:2 ~rn:2 ~rm:19); w (A.cmp_reg ~rn:0 ~rm:2); emit (A.Bcond (A.hi, "malformed"));
     w (A.add_reg_lsl ~rd:19 ~rn:19 ~rm:0 ~amount:0); emit (A.B "rd")
   end;
   lbl "rd_done";
@@ -458,7 +479,7 @@ let engine_items ~routine (t : M.table) =
     times 4 ~rd:6 ~rn:9; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);                  (* x6 the descriptor of this edge *)
     w (A.ldur ~rt:7 ~rn:6 ~imm:0); w (A.ldur ~rt:8 ~rn:6 ~imm:8);                        (* x7 count, x8 first record *)
     ldtab ~rt:10 ~off:16; times 4 ~rd:10 ~rn:10; w (A.add_reg_lsl ~rd:10 ~rn:5 ~rm:10 ~amount:0);   (* x10 records *)
-    add_big ~rd:11 ~rn:28 out_off;
+    gadd ~rd:11 ~rn:28 "out" out_off 0;
     w (A.sturb ~rt:7 ~rn:11 ~imm:0);
     imm ~rd:2 0;
     lbl "out_loop";
@@ -523,7 +544,7 @@ let engine_items ~routine (t : M.table) =
   in_stream "s_adv";
   if emitting then begin
     (* the count byte and the bytes follow the instance *)
-    add_big ~rd:11 ~rn:28 out_off;
+    gadd ~rd:11 ~rn:28 "out" out_off 0;
     w (A.ldurb ~rt:4 ~rn:11 ~imm:0); w (A.add_imm ~rd:4 ~rn:4 ~imm:1);
     imm ~rd:2 0;
     lbl "app_loop";
@@ -550,14 +571,14 @@ let engine_items ~routine (t : M.table) =
     w (A.cmp_imm ~rn:19 ~imm:7); emit (A.Bcond (A.lo, "malformed"));
     w (A.ldurb ~rt:3 ~rn:28 ~imm:4); w (A.ldurb ~rt:4 ~rn:28 ~imm:5); w (A.orr_lsl ~rd:7 ~rn:4 ~rm:3 ~amount:8);   (* x7 count *)
     w (A.ldurb ~rt:8 ~rn:28 ~imm:6); w (A.cmp_imm ~rn:8 ~imm:1); emit (A.Bcond (A.hi, "malformed"));              (* x8 end flag *)
-    imm ~rd:9 chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));
+    gld ~rt:9 "chunk" chunk; w (A.cmp_reg ~rn:7 ~rm:9); emit (A.Bcond (A.hi, "malformed"));
     w (A.mov ~rd:10 ~rm:7);
     for _ = 2 to sw do w (A.add_reg_lsl ~rd:10 ~rn:10 ~rm:7 ~amount:0) done;                                      (* x10 = count x symbol width *)
-    add_big ~rd:10 ~rn:10 (7 + inst_bytes);
+    gadd ~rd:10 ~rn:10 "inst" inst_bytes 7;
     w (A.cmp_reg ~rn:19 ~rm:10); emit (A.Bcond (A.ne, "malformed"));
     stslot ~rt:7 s_count; stslot ~rt:8 s_end;
     imm ~rd:0 0; stslot ~rt:0 s_used; stslot ~rt:0 s_sent; stslot ~rt:0 s_emitlen;
-    imm ~rd:0 fuel0; stslot ~rt:0 s_fuel;
+    gld ~rt:0 "fuel0" fuel0; stslot ~rt:0 s_fuel;
     imm ~rd:0 1; stslot ~rt:0 s_flag;
     imm ~rd:3 sw; w (A.sturb ~rt:3 ~rn:28 ~imm:3);          (* the symbol width, where the width check of a single attempt reads it *)
     add_big ~rd:23 ~rn:28 7;
@@ -572,7 +593,7 @@ let engine_items ~routine (t : M.table) =
     ldslot ~rt:2 s_used; ldslot ~rt:3 s_count; w (A.cmp_reg ~rn:2 ~rm:3); emit (A.Bcond (A.hs, "s_last"));
     w (A.mov ~rd:4 ~rm:2);
     for _ = 2 to sw do w (A.add_reg_lsl ~rd:4 ~rn:4 ~rm:2 ~amount:0) done;                                          (* x4 = used x symbol width *)
-    w (A.add_reg_lsl ~rd:4 ~rn:28 ~rm:4 ~amount:0); add_big ~rd:4 ~rn:4 (7 + inst_bytes);
+    w (A.add_reg_lsl ~rd:4 ~rn:28 ~rm:4 ~amount:0); gadd ~rd:4 ~rn:4 "inst" inst_bytes 7;
     imm ~rd:22 0;
     for k = 0 to sw - 1 do w (A.ldurb ~rt:5 ~rn:4 ~imm:k); w (A.orr_lsl ~rd:22 ~rn:5 ~rm:22 ~amount:8) done;
     imm ~rd:21 1; emit (A.B "padding");
@@ -593,9 +614,9 @@ let engine_items ~routine (t : M.table) =
     imm ~rd:0 1; stslot ~rt:0 s_sent;
     lbl "s_a2";
     if emitting then begin
-      add_big ~rd:11 ~rn:28 out_off; w (A.ldurb ~rt:4 ~rn:11 ~imm:0);                 (* x4 the count of this attempt *)
+      gadd ~rd:11 ~rn:28 "out" out_off 0; w (A.ldurb ~rt:4 ~rn:11 ~imm:0);                 (* x4 the count of this attempt *)
       ldslot ~rt:5 s_emitlen;
-      add_big ~rd:6 ~rn:27 (9 + inst_bytes); w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);
+      gadd ~rd:6 ~rn:27 "inst" inst_bytes 9; w (A.add_reg_lsl ~rd:6 ~rn:6 ~rm:5 ~amount:0);
       imm ~rd:8 0;
       lbl "s_copy";
       w (A.cmp_reg ~rn:8 ~rm:4); emit (A.Bcond (A.hs, "s_copied"));
@@ -612,7 +633,7 @@ let engine_items ~routine (t : M.table) =
     w (A.mov ~rd:15 ~rm:0);
     imm ~rd:2 0;
     lbl "s_inst";
-    imm ~rd:3 inst_bytes; w (A.cmp_reg ~rn:2 ~rm:3); emit (A.Bcond (A.hs, "s_inst_done"));
+    gld ~rt:3 "inst" inst_bytes; w (A.cmp_reg ~rn:2 ~rm:3); emit (A.Bcond (A.hs, "s_inst_done"));
     w (A.add_reg_lsl ~rd:3 ~rn:23 ~rm:2 ~amount:0); w (A.ldurb ~rt:4 ~rn:3 ~imm:0);
     w (A.add_reg_lsl ~rd:3 ~rn:27 ~rm:2 ~amount:0); w (A.sturb ~rt:4 ~rn:3 ~imm:5);
     w (A.add_imm ~rd:2 ~rn:2 ~imm:1); emit (A.B "s_inst");
@@ -620,11 +641,11 @@ let engine_items ~routine (t : M.table) =
     w (A.sturb ~rt:15 ~rn:27 ~imm:0);
     w (A.lsr_w ~rd:3 ~rn:20 ~amount:8); w (A.sturb ~rt:3 ~rn:27 ~imm:1); w (A.sturb ~rt:20 ~rn:27 ~imm:2);
     ldslot ~rt:5 s_used; w (A.lsr_w ~rd:3 ~rn:5 ~amount:8); w (A.sturb ~rt:3 ~rn:27 ~imm:3); w (A.sturb ~rt:5 ~rn:27 ~imm:4);
-    ldslot ~rt:6 s_emitlen; add_big ~rd:7 ~rn:27 (5 + inst_bytes);
+    ldslot ~rt:6 s_emitlen; gadd ~rd:7 ~rn:27 "inst" inst_bytes 5;
     w (A.lsr_w ~rd:3 ~rn:6 ~amount:24); w (A.sturb ~rt:3 ~rn:7 ~imm:0);
     w (A.lsr_w ~rd:3 ~rn:6 ~amount:16); w (A.sturb ~rt:3 ~rn:7 ~imm:1);
     w (A.lsr_w ~rd:3 ~rn:6 ~amount:8); w (A.sturb ~rt:3 ~rn:7 ~imm:2); w (A.sturb ~rt:6 ~rn:7 ~imm:3);
-    imm ~rd:3 (9 + inst_bytes); w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:6 ~amount:0);
+    (if fixed then (gld ~rt:3 "inst" inst_bytes; add_big ~rd:3 ~rn:3 9) else imm ~rd:3 (9 + inst_bytes)); w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:6 ~amount:0);
     emit (A.B "send")
   end;
   (* write the reply (x3 bytes at x27), then exit with its class; a routine returns it *)
@@ -644,14 +665,33 @@ let engine_items ~routine (t : M.table) =
     w (A.ldurb ~rt:0 ~rn:27 ~imm:0);
     got_call 2; w A.brk;
   end;
-  (List.rev !items, List.rev !got, !table_site, { frame; reply_off; capacity = cap; chunk; inst_bytes; emitted_max = stream_out })
+  (List.rev !items, List.rev !got, !table_site, { frame; reply_off; capacity = cap; chunk; inst_bytes; emitted_max = stream_out; values_off; next_off; out_off; slots_off; fuel0; sw })
 
-let program_sites (t : M.table) =
-  let items, got, site, _ = engine_items ~routine:false t in
-  (A.assemble items, got, site)
+let program_sites ?(fixed = false) (t : M.table) =
+  let items, got, site, geo = engine_items ~fixed ~routine:false t in
+  (A.assemble items, got, site, geo)
+
+(* the record of geometry that heads the constant of a fixed-shape image: twelve u64, little endian, in the order engine_items reads them *)
+let geometry_bytes (g : geometry) =
+  let b = Buffer.create 96 in
+  List.iter (fun v -> for i = 0 to 7 do Buffer.add_char b (Char.chr ((v lsr (8 * i)) land 0xff)) done)
+    [ g.frame; g.capacity; g.values_off; g.next_off; g.reply_off; g.out_off; g.slots_off; g.fuel0; g.chunk; g.sw; g.inst_bytes; g.emitted_max ];
+  Buffer.contents b
 
 let encode (t : M.table) ~object_sha ~fsm_digest =
   (match eligible t with Some r -> invalid_arg (refusal_text r) | None -> ());
-  let program, got_adrps, table_site = program_sites t in
+  let program, got_adrps, table_site, _ = program_sites t in
   Macho_container.build ~identity ~program ~got_adrps ~table_patch:(Some (table_site, table_site + 1))
     ~const:(table_bytes t ^ "rune machine-data engrave\000" ^ object_sha ^ fsm_digest)
+
+(* The fixed-shape target (fsm/rune-engrave-machine-data-fixed-v1, req/machine-compose-v1.md 8.1): the same engine, whose geometry is a record that heads the constant and is
+   read where it is used. Slice 1: the code shape still follows the table; later slices make the program the same bytes for every table. *)
+let target_fixed = "aarch64-apple-darwin-machine-data-fixed-v1"
+let identity_fixed = "rune.machine-data-fixed.v1"
+let fsm_digest_fixed_hex = "65f7ca9712b697e02bbd82f8be403d9c867e0ea615cc9ce964eaf927ab083208"
+
+let encode_fixed (t : M.table) ~object_sha ~fsm_digest =
+  (match eligible t with Some r -> invalid_arg (refusal_text r) | None -> ());
+  let program, got_adrps, table_site, geo = program_sites ~fixed:true t in
+  Macho_container.build ~identity:identity_fixed ~program ~got_adrps ~table_patch:(Some (table_site, table_site + 1))
+    ~const:(geometry_bytes geo ^ table_bytes t ^ "rune machine-data engrave\000" ^ object_sha ^ fsm_digest)

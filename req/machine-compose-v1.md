@@ -114,3 +114,19 @@ The three lattices, each fixed before the run:
 Required of the new target: a new target name and a profile version (never a change to the shipped `machine-data-v1` images, which stay byte-identical as the OCaml oracle's output); the OCaml `encode` of the new target is the independent oracle (the composition must equal it byte for byte); the features (emits, streams, atoms) are all present in `program` and selected by header flags, so the image has one shape. Cost: a few more instructions per step and a fixed, larger image.
 
 Next slice, design first: the FSM of the fixed-shape engine (`header` layout, entry check, maxima), then `engine_items` entered with sizes from memory, checked by every existing stage test run against the new target and against `machine-data-v1` (same replies).
+
+### 8.2 Scope of the fixed-shape engine (read of `engine_items`, 2026-12-08)
+
+The engine is specialised on the table in more than its immediates. What a fixed program must turn into data read at entry:
+- **Immediates:** the table size checks, `cap`, `chunk`, `sw`, `inst_bytes` and every frame offset (`values_off`, `next_off`, `reply_off`, `out_off`, `slots_off`, the frame itself) are constants of the generator, and `add_big` and `imm` change the length of the code with their value.
+- **Structure chosen by flags:** `streaming` and `emitting` include or leave out whole blocks (the stream entry, the emit block, the stream slots); the fixed program holds all of them and the header flags select, which is also what the entry lattice needs (a flag outside its set refuses).
+- **Loops unrolled by width:** `for _ = 2 to sw` and `for k = 0 to sw - 1` unroll by the symbol width; a fixed program needs a loop bounded by `sw` (checked at entry against the compiled maximum).
+- **Atoms:** the native words of each atom are inlined per edge from the lowering catalogue (`Atom_native.word_lowering`). The program must hold the whole catalogue once, each atom a routine, and the table selects by index. This is the largest change, and the one the growth rule must see: the catalogue is finite and sealed, so the bound is its size.
+
+Slices, each its own oracle (the machine-data-v1 image of the same object answers the same reply):
+1. frame geometry from a header in memory (no change to code shape yet), checked by every stage suite;
+2. loops bounded by header sizes instead of unrolled; flags select blocks;
+3. the atom catalogue as routines selected by index;
+4. the program constant: two tables of different sizes yield the same program bytes (the monoid unit test), then the parse and concatenate stages as a composition.
+
+Slice 1 implemented 2026-12-08: `rune engrave --target aarch64-apple-darwin-machine-data-fixed-v1 OBJ -o IMG` (`Native_data_image.encode_fixed`, `engine_items ~fixed:true`). The constant of the image is a record of twelve u64 (frame, request capacity, the offsets of the values, next values, reply, output and slots, the fuel, the chunk, the symbol width, the instance width, the emitted maximum), then the table; the code reads the quantities from the record where it uses them and takes the frame with `sub sp, sp, x0`. The shipped target is byte-identical (the seven images hash as before; `test-native-golden`). Not yet fixed: the symbol width `sw` (still an unrolled loop and a constant), the streaming and emitting blocks, the atom dispatch; so the program still differs between tables. `run_engrave_fixed_v1_tests.sh` drives six stream machines (SHA-256 stream, flat printer, container body, frame, tag and signature) through both images in cuts of 1 to 4096 and requires the same replies byte for byte, with 7 mutants caught. Equivalent and left out: reading the request capacity from the frame field, since the framing is exact and refuses the same requests.

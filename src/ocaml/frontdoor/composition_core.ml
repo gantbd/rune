@@ -908,7 +908,7 @@ let run_native_domain_engrave ~scry_path command =
 (* Engrave over a machine-data-v1 object (fsm/rune-engrave-machine-data-v1). The object is verified by the one inspector; the
    executable is a pure function of its table, and answers what `rune invoke` answers. An object with an atom refuses until the
    atom has a native lowering with a valid receipt. *)
-let run_native_data_engrave ~scry_path command =
+let run_native_data_engrave ?(fixed = false) ~scry_path command =
   let kind =
     match classify command.native_input with
     | Some kind -> kind
@@ -962,8 +962,8 @@ let run_native_data_engrave ~scry_path command =
          | Error _ -> error "engrave" "MissingLoweringImplementation" "atom-lowering-is-stale-or-unqualified")
   end;
   let image =
-    Native_data_image.encode table ~object_sha:(Finite_input_sha256.digest bytes)
-      ~fsm_digest:(Weave_core.digest_of_hex Native_data_image.fsm_digest_hex)
+    (if fixed then Native_data_image.encode_fixed else Native_data_image.encode) table ~object_sha:(Finite_input_sha256.digest bytes)
+      ~fsm_digest:(Weave_core.digest_of_hex (if fixed then Native_data_image.fsm_digest_fixed_hex else Native_data_image.fsm_digest_hex))
   in
   Observation.advance "image-built";
   if String.length image > Native_data_image.max_image then error "engrave" "BoundExceeded" "image-exceeds-the-bound";
@@ -1033,6 +1033,7 @@ let run_native_engrave ~scry_path arguments =
   let command = parse_native_engrave arguments in
   if command.native_target = Native_compose_image.target then run_native_compose_engrave command else
   if command.native_target = Native_data_image.target then run_native_data_engrave ~scry_path command else
+  if command.native_target = Native_data_image.target_fixed then run_native_data_engrave ~fixed:true ~scry_path command else
   if command.native_target = Native_machine_image.target then
     run_native_machine_engrave ~scry_path command
   else if command.native_target = Domain_native.target then

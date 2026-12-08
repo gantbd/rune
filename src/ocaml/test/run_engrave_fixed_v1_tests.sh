@@ -1,0 +1,91 @@
+#!/bin/sh
+# machine-data fixed-shape target, slice 1 (req/machine-compose-v1.md 8.1 and 8.2, fsm/rune-engrave-machine-data-fixed-v1): `rune engrave --target aarch64-apple-darwin-machine-data-fixed-v1 OBJ`
+# writes the same engine as the machine-data-v1 image, whose frame geometry is a record of twelve u64 that heads the constant and is read where it is used, so that no size of the frame is an immediate
+# of the code. The oracle is the shipped target: for every stream machine of the container cascade and the SHA-256 stream, the same stream of requests, cut at several sizes, gets the same replies
+# byte for byte from both images (every class, state, count, instance and emitted byte), and every request cut wrongly gets the same refusal. The shipped images are held by test-native-golden.
+# Each mutant of the generator (a field read from the wrong place, a frame never taken, a table that is not where the code looks) is caught.
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
+build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null); }
+[ "${1:-}" = "--mutant" ] || [ "${1:-}" = "--suite" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
+
+suite() { # QUIET: 1 is the fail-fast run of the mutants (fewer machines and trials)
+  python3 - "$rune" "$root" "$tmp/w" "$1" <<'PY'
+import sys, os, re, random, subprocess
+rune, root, work, quiet = sys.argv[1:5]; os.makedirs(work, exist_ok=True)
+bad = 0
+def note(m):
+    global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
+def log(m):
+    if quiet != '1': print(m)
+def sh(*a, inp=None): return subprocess.run(list(a), input=inp, capture_output=True)
+CAT, REC = os.path.join(work, 'cat.rune.ir'), os.path.join(work, 'rec.rune.ir')
+assert sh(rune, 'scry', os.path.join(root, 'fsm', 'rune-lowering-catalogue-v1.config.rune'), '-o', CAT).returncode == 0
+assert sh(rune, 'scry', os.path.join(root, 'fsm', 'rune-atom-receipts-v1.config.rune'), '-o', REC).returncode == 0
+FIXED = 'aarch64-apple-darwin-machine-data-fixed-v1'
+machines = [('rune-sha256-stream-v1', 'sha256-stream-v1'), ('rune-flat-v1', 'flat-v1'), ('rune-container-body-v1', 'container-body-v1'), ('rune-container-frame-v1', 'container-frame-v1'),
+            ('rune-container-tag-v1', 'container-tag-v1'), ('rune-container-sig-v1', 'container-sig-v1')]
+if quiet == '1': machines = machines[:2] + machines[3:4]
+rng = random.Random(5)
+for base, entry in machines:
+    d = os.path.join(work, base); os.makedirs(d, exist_ok=True)
+    src = open(os.path.join(root, 'fsm', base + '.machine.rune')).read(); s = os.path.join(d, base[5:] + '.machine.rune'); open(s, 'w').write(src)
+    ir, obj, a, f = [os.path.join(d, x) for x in ('m.rune.ir', 'm.rune.obj', 'm.exe', 'fixed.exe')]
+    if sh(rune, 'scry', s, '-o', ir).returncode != 0 or sh(rune, 'weave', '--profile', 'machine-data-v1', '--entry', entry, '--catalogue', CAT, '--receipts', REC, '--lowering', 'aarch64', ir, '-o', obj).returncode != 0:
+        note(f'{base}: refused before Engrave'); continue
+    ra = sh(rune, 'engrave', '--catalogue', CAT, '--receipts', REC, obj, '-o', a); rf = sh(rune, 'engrave', '--target', FIXED, '--catalogue', CAT, '--receipts', REC, obj, '-o', f)
+    if ra.returncode != 0 or rf.returncode != 0: note(f'{base}: Engrave refused: ' + (ra.stderr + rf.stderr).decode()[:200]); continue
+    if sh('codesign', '--verify', '--strict', f).returncode != 0: note(f'{base}: codesign does not verify the fixed-shape image')
+    text = open(ir, 'rb').read().decode('latin1'); states = text[text.index('(states') + 8:].split(')')[0].split(); init = states.index(re.search(r'\(initial (\S+?)\)', src).group(1))
+    plan = sh(rune, 'invoke', obj, '--plan').stdout.decode(); wb = (int(plan.split('width_bits=')[1].split()[0]) + 7) // 8
+    sm = re.search(r'stream_max=(\d+)', plan); smax = int(sm.group(1)) if sm else 0
+    symm = re.search(r'\(input-symbol \S+ \(bytes (\d+)\)', src); sym = int(symm.group(1)) if symm else 1
+    if not smax: note(f'{base}: not a stream machine'); continue
+    done = ended = 0; trials = 12 if quiet == '1' else 60
+    for trial in range(trials):
+        n = rng.choice([0, 1, 2, 7, 63, 64, 65, 200, 1000]); data = bytes(rng.randrange(256) for _ in range(n * sym)) if trial % 3 else bytes(n * sym)
+        chunk = rng.choice([1, 7, 64, min(4096, smax)]); st, inst, pos = init, bytes(wb), 0; same = True
+        for _ in range(2 * n + 8):
+            part = data[pos:pos + chunk * sym]; end = 1 if pos + len(part) >= len(data) else 0
+            q = st.to_bytes(2, 'big') + b'\x03\x00' + (len(part) // sym).to_bytes(2, 'big') + bytes([end]) + inst + part
+            x, y = sh(a, inp=q), sh(f, inp=q)
+            if (x.returncode, x.stdout) != (y.returncode, y.stdout): note(f'{base}: trial {trial}: the fixed-shape image answers {y.stdout[:9].hex()} (exit {y.returncode}), the shipped {x.stdout[:9].hex()} (exit {x.returncode})'); same = False; break
+            o = x.stdout
+            if len(o) < 9 + wb: break
+            st, used, inst = int.from_bytes(o[1:3], 'big'), int.from_bytes(o[3:5], 'big'), o[5:5 + wb]; pos += used * sym
+            if o[0] != 0: ended += 1; break
+        if not same: break
+        done += 1
+    # requests cut wrongly: the same refusal from both
+    for q in (b'', b'\x00', bytes(7), bytes([0, 0, 3, 0, 0, 1, 1]) + bytes(wb - 1), bytes([0, 0, 3, 0, 0xff, 0xff, 1]) + bytes(wb), bytes([0xff, 0xff, 3, 0, 0, 0, 1]) + bytes(wb), bytes([0, 0, 3, 0, 0, 0, 2]) + bytes(wb),
+              init.to_bytes(2, 'big') + b'\x03\x00' + min(4096, smax).to_bytes(2, 'big') + b'\x01' + bytes(wb) + bytes(min(4096, smax) * sym + 1)):   # the last is one byte past the capacity of the request
+        x, y = sh(a, inp=q), sh(f, inp=q)
+        if (x.returncode, x.stdout) != (y.returncode, y.stdout): note(f'{base}: a request cut wrongly ({q[:8].hex()}) is answered differently'); break
+    else: log(f'  PASS {base}: {done} streams in cuts of 1 to {min(4096, smax)} get the same replies from the fixed-shape image ({os.path.getsize(f)} bytes) as from the shipped one ({os.path.getsize(a)} bytes), {ended} to the end; wrong cuts are refused alike')
+    if done == 0 or ended == 0: note(f'{base}: no stream reached its end, so the check holds nothing')
+sys.exit(1 if bad else 0)
+PY
+}
+
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/native_data_image.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS fixed-shape target: the engine whose geometry is a record answers what the shipped engine answers"; else fail "the fixed-shape suite"; fi; fi
+
+mutant "the values buffer is read from the next-values field" '"values" -> 2' '"values" -> 3'
+mutant "the output buffer is read from the wrong field" '"out" -> 5' '"out" -> 4'
+mutant "the slots are read from the wrong field" '"slots" -> 6' '"slots" -> 5'
+mutant "the instance width is read from the wrong field" '"inst" -> 10' '"inst" -> 9'
+mutant "the fuel and the chunk of the record are swapped" 'g.fuel0; g.chunk;' 'g.chunk; g.fuel0;'
+mutant "the frame is never taken from the stack" 'w (Int32.of_int 0xCB2063FF);' 'w (Int32.of_int 0xD503201F);'
+mutant "the table is taken at the head of the record" 'w (A.add_imm ~rd:7 ~rn:7 ~imm:96); w (A.mov ~rd:24 ~rm:7);' 'w (A.mov ~rd:24 ~rm:7);'
+run_mutants
+[ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
+echo "PASS engrave-fixed-v1"
