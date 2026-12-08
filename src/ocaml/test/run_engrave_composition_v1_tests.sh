@@ -233,6 +233,13 @@ if quiet != '1':
                     o = put('native-cascade.out', body); os.chmod(o, 0o755)
                     if sh('codesign', '--verify', '--strict', o).returncode != 0: note('codesign does not verify the file the image wrote')
                     else: log('  PASS codesign verifies the file the image wrote')
+    # the fixed point: the engraved cascade, given its own bytes, writes its own bytes
+    for what, exe, mk in (('the cascade', cimg, lambda b: request(*[inputs_of(b)[k] for k in ('fnum', 'bnum', 'snum', 'pump', 'identity')])),
+                          ('the cascade with the layout machine as a stage', limg, lambda b: request(lensof(b), inputs_of(b)['pump'], inputs_of(b)['identity']))):
+        image = open(exe, 'rb').read()
+        p = sh(exe, input=mk(image)); cls, n, body = reply(p)
+        if cls != 0 or body != image: note(f'fixed point: {what} given its own {len(image)} bytes yields class {cls} and {len(body)} bytes, which are not its own')
+        else: log(f'  PASS fixed point: {what} given its own {len(image)} bytes writes them back')
 sys.exit(1 if bad else 0)
 PY
 }

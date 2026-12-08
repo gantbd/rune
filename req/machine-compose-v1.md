@@ -87,3 +87,30 @@ Each stage of work needs its profile-version entry and its mutants, and the full
 - A composition as a stage of another (holofractal closure) is v2.
 - The count of pieces is `ceil(length / C)`; whether a later version lets a number of an instance set the cut is a question for the owner (it would move a bound from the source to a datum, and so must be checked before the run).
 - The stage name is resolved when the composition is woven, from objects the caller names; the sealed digests make the choice part of the certified object.
+
+## 8. Toward a native Engrave (design finding, 2026-12-08; nothing implemented)
+
+Fixed point observed: the engraved cascade, given the bytes of its own image, writes those bytes back (`run_engrave_composition_v1_tests.sh`). The image was still engraved by the OCaml `rune engrave`; Engrave itself is the remaining OCaml step in the path.
+
+What an engraved stage image is: `Macho_container.build (program ∥ const)` with `const = table ∥ banner ∥ object_sha ∥ fsm_digest`. The container half is already a composition (the cascade). The new half is `program`, a function of the table's sizes and of which features the table uses (emits, streams, atoms).
+
+Finding: `program` is not a patched template today. `imm` in `native_data_image.ml` emits `movz` and, only when the value exceeds 0xFFFF, `movk`; so the length of the code, and every branch offset after it, depends on the values of the constants. A native Engrave as a composition cannot patch slots into a fixed byte string until the instruction stream has a fixed shape.
+
+Candidate (a new target, never a change to a shipped image): `machine-data-v2-fixed`, in which every constant load is `movz`+`movk`, and every feature is always present in the code and selected by constants. Then `program` is a fixed prefix with N 32-bit patch slots, and Engrave is a composition: a parse machine (object to table bytes and the N numbers), a patch machine (a walk that writes the numbers into the slots), and the cascade. Costs: larger images, a second oracle (the OCaml `encode` of the same target must equal the composition byte for byte), and a growth-rule review of the patch machine (named need: native Engrave; bound: N slots; profile version; oracle: OCaml encoder).
+
+Not done: no loop, no assembler in Rune. The assembler remains OCaml as the oracle; Rune holds only the fixed template and the patch.
+
+Open for the owner: whether to take the fixed-shape target (above), or to hold Engrave of stage images in OCaml and keep native Engrave to compositions (where the image already is a generic scheduler with a table, and only the table and constants vary).
+
+### 8.1 Decision toward the target state (2026-12-08, owner: self-hosting without Turing completeness, keeping the holofractal and monoid laws, with bounded lattices for entry, traversal and termination)
+
+The patch machine of section 8 is the weaker form. The form that keeps the laws is that the engine is a constant and the image is its concatenation with data: `image = container(program ⊕ header ⊕ table ⊕ banner ⊕ object_sha ⊕ fsm_digest)`, where `program` is one fixed byte string for every table (the unit of the monoid, the same bytes in every image of the target), and the sizes the code needs today as immediates live in `header`, read at entry. Then Engrave of a stage image is `cat` plus the cascade, with no patching and no assembler; the parse machine only splits the object into `header` and `table`.
+
+The three lattices, each fixed before the run:
+- **Entry.** The program holds compiled maxima (width, components, chunk, emitted, frame). At entry it checks every header size against its maximum and refuses otherwise (class 3, no output). An image that passes is inside the lattice by construction.
+- **Traversal.** Every loop of `program` is bounded by a header size already checked at entry (the table walk by the edge count, the stream by `stream_max`, a run by the chunk law); the frame is the sum of the checked sizes and is refused above its cap before any byte is written.
+- **Termination.** The step certificate `S` of the stage is a function of the header sizes and is sealed in the object; the composition certificate `S = S_A + E_A·S_B` composes it. No construct admits a loop without a certified bound, and none is added.
+
+Required of the new target: a new target name and a profile version (never a change to the shipped `machine-data-v1` images, which stay byte-identical as the OCaml oracle's output); the OCaml `encode` of the new target is the independent oracle (the composition must equal it byte for byte); the features (emits, streams, atoms) are all present in `program` and selected by header flags, so the image has one shape. Cost: a few more instructions per step and a fixed, larger image.
+
+Next slice, design first: the FSM of the fixed-shape engine (`header` layout, entry check, maxima), then `engine_items` entered with sizes from memory, checked by every existing stage test run against the new target and against `machine-data-v1` (same replies).
