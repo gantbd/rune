@@ -1,0 +1,242 @@
+(machine RuneEngraveMachineDataFixedV1
+  (rosetta
+    (intent "engrave a machine-data-v1 object into one signed native executable whose program is the same constant bytes for every table and whose sizes are read from a header checked at entry, so that Engrave is concatenation and can itself be a composition")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "an image that answers for every request what the Invoke of the object answers and what the machine-data-v1 image answers, and a refusal at entry for every header it cannot hold")
+    (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+    (what "the body that verifies the object, derives the header, splits the object and concatenates the image")
+    (when "after Weave has sealed the object")
+    (where "beside RuneEngraveMachineDataV1, whose shipped images stay byte-identical")
+    (why "native Engrave of a stage must be a bounded composition; a program that depends on the sizes cannot be patched, a program that reads them can be concatenated")
+    (how "verify; derive; split; concatenate; publish")
+    (extent "version one is a body: acyclic, with its rank the authored state order. The lattices are the maxima compiled into the program (entry), the loops bounded by header sizes (traversal) and the sealed step certificate (termination); features are selected by header flags and are all present in the program")
+    (examples "a table of 7 states and 9 edges yields the same program bytes as a table of 400 states; the same request answers the same reply on the image of machine-data-v1 and on the fixed-shape image"))
+  (initial object-verified)
+
+  (state object-verified
+    (rosetta
+      (intent "hold a machine-data-v1 object recomputed by the one inspector, so that the image carries the table that was certified")
+      (values exact-input)
+      (outcomes "hold a machine-data-v1 object recomputed by the one inspector, so that the image carries the table that was certified")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold a machine-data-v1 object recomputed by the one inspector, so that the image carries the table that was certified")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "object-verified")))
+
+  (state header-derived
+    (rosetta
+      (intent "hold the header: the sizes the engine reads at entry (states, edges, width, components, chunk, instance bytes, emitted maximum, flags for emits, streams and atoms) derived from the table, each below the compiled maximum of the engine")
+      (values exact-input)
+      (outcomes "hold the header: the sizes the engine reads at entry (states, edges, width, components, chunk, instance bytes, emitted maximum, flags for emits, streams and atoms) derived from the table, each below the compiled maximum of the engine")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold the header: the sizes the engine reads at entry (states, edges, width, components, chunk, instance bytes, emitted maximum, flags for emits, streams and atoms) derived from the table, each below the compiled maximum of the engine")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "header-derived")))
+
+  (state table-split
+    (rosetta
+      (intent "hold the object split into the header and the table bytes, a pure function of the object, with nothing patched into any code")
+      (values exact-input)
+      (outcomes "hold the object split into the header and the table bytes, a pure function of the object, with nothing patched into any code")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold the object split into the header and the table bytes, a pure function of the object, with nothing patched into any code")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "table-split")))
+
+  (state image-built
+    (rosetta
+      (intent "hold the image as the concatenation of the one program, the header, the table, the banner, the object digest and the digest of this machine, inside the container, with the program the same bytes for every table")
+      (values exact-input)
+      (outcomes "hold the image as the concatenation of the one program, the header, the table, the banner, the object digest and the digest of this machine, inside the container, with the program the same bytes for every table")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold the image as the concatenation of the one program, the header, the table, the banner, the object digest and the digest of this machine, inside the container, with the program the same bytes for every table")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "image-built")))
+
+  (state stage-engraved
+    (rosetta
+      (intent "settle the image published, answering for every request exactly what rune invoke of the object answers, or refusing at entry with a class and nothing else written")
+      (values exact-input)
+      (outcomes "settle the image published, answering for every request exactly what rune invoke of the object answers, or refusing at entry with a class and nothing else written")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "settle the image published, answering for every request exactly what rune invoke of the object answers, or refusing at entry with a class and nothing else written")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stage-engraved")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from object-verified)
+    (to header-derived)
+
+    (rosetta
+      (intent "derive the header")
+      (values exact-identity fail-closed)
+      (outcomes "derive the header")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "derive the header")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "object-verified to header-derived"))
+    (precondition "every size is read from the table and compared with the maximum compiled into the program; the entry lattice is fixed before the image exists"))
+
+  (edge
+    (from header-derived)
+    (to table-split)
+
+    (rosetta
+      (intent "split the object")
+      (values exact-identity fail-closed)
+      (outcomes "split the object")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "split the object")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "header-derived to table-split"))
+    (precondition "the table bytes are the bytes the shipped engine reads, and the header is the only place a size lives; the split patches nothing"))
+
+  (edge
+    (from table-split)
+    (to image-built)
+
+    (rosetta
+      (intent "concatenate")
+      (values exact-identity fail-closed)
+      (outcomes "concatenate")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "concatenate")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "table-split to image-built"))
+    (precondition "the program is a constant, so the image is a product of the unit and the data; the container is the cascade of the container machines"))
+
+  (edge
+    (from image-built)
+    (to stage-engraved)
+
+    (rosetta
+      (intent "publish")
+      (values exact-identity fail-closed)
+      (outcomes "publish")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "publish")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "image-built to stage-engraved"))
+    (precondition "the image is published atomically; at entry the program checks every header size against its maxima and refuses before any byte is written, and every loop is bounded by a size so checked"))
+
+  (edge
+    (from object-verified)
+    (to held)
+
+    (rosetta
+      (intent "hold an object that is not the certified one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold an object that is not the certified one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an object the inspector refuses or an atom without a qualified native lowering"))
+
+  (edge
+    (from header-derived)
+    (to held)
+
+    (rosetta
+      (intent "hold a size above a maximum of the engine")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold a size above a maximum of the engine")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a width, a component count, a chunk or a frame above what the program holds"))
+
+  (edge
+    (from table-split)
+    (to held)
+
+    (rosetta
+      (intent "hold a split that is not the object")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold a split that is not the object")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a header or a table that does not rebuild the object byte for byte"))
+
+  (edge
+    (from image-built)
+    (to held)
+
+    (rosetta
+      (intent "hold an image that is not a product of the unit and the data")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, beside RuneEngraveMachineDataV1 whose replies it must equal")
+      (what "hold an image that is not a product of the unit and the data")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a program that differs between two tables, or an image above the bound")))
