@@ -27,7 +27,10 @@ def note(m):
     global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
 def log(m):
     if quiet != '1': print(m)
-def sh(*a, inp=None): return subprocess.run(list(a), input=inp, capture_output=True)
+def sh(*a, inp=None):
+    # a mutant of the engine may loop for ever: an image that does not answer in thirty seconds has answered wrongly
+    try: return subprocess.run(list(a), input=inp, capture_output=True, timeout=30)
+    except subprocess.TimeoutExpired: return subprocess.CompletedProcess(list(a), -9, b'timeout', b'')
 CAT, REC = os.path.join(work, 'cat.rune.ir'), os.path.join(work, 'rec.rune.ir')
 assert sh(rune, 'scry', os.path.join(root, 'fsm', 'rune-lowering-catalogue-v1.config.rune'), '-o', CAT).returncode == 0
 assert sh(rune, 'scry', os.path.join(root, 'fsm', 'rune-atom-receipts-v1.config.rune'), '-o', REC).returncode == 0
@@ -35,20 +38,27 @@ FIXED = 'aarch64-apple-darwin-machine-data-fixed-v1'
 machines = [('rune-sha256-stream-v1', 'sha256-stream-v1'), ('rune-flat-v1', 'flat-v1'), ('rune-container-body-v1', 'container-body-v1'), ('rune-container-frame-v1', 'container-frame-v1'),
             ('rune-container-tag-v1', 'container-tag-v1'), ('rune-container-sig-v1', 'container-sig-v1')]
 def ros(t): return f'(rosetta (intent "{t}") (values exact-input) (outcomes "{t}") (who "the fixed-shape test") (what "{t}") (when "on the path") (where "boundary") (why "width") (how "generated") (extent "one") (examples "{t}"))'
-def wide(width):
+def wide(width, emit=True):
     # a stream machine over symbols of WIDTH bytes that emits one byte for each symbol: the width is the only thing that differs between the cases
     e = [f'(machine wide-{width}', '  ' + ros('wide'), '  (initial rd)', f'  (input-symbol word (bytes {width}))', '  (input-stream (vector 4096 word))',
          f'  (input-cost (on-symbol {width + 1}) (on-end 1) (transition 1) (emit 1))', '  (component c (u 8))']
     for n in ('rd', 'done'): e.append(f'  (state {n} {ros(n)})')
-    e.append(f'  (edge (from rd) (to rd) {ros("rr")} (on-symbol word any) (output 7))')
+    e.append(f'  (edge (from rd) (to rd) {ros("rr")} (on-symbol word any)' + (' (output 7))' if emit else ')'))
     e.append(f'  (edge (from rd) (to done) {ros("rd")} (on-end))')
     return '\n'.join(e) + ')\n'
 if quiet == '1': machines = machines[:2] + machines[3:4]
 machines += [(f'wide-{w}', f'wide-{w}') for w in ((2, 3) if quiet == '1' else (2, 3, 5, 8))]
+# a stream machine that emits nothing, a walk that emits (the layout machine) and a walk that neither streams nor emits: the flags of the record select what each image does
+machines += [(f'quiet-{w}', f'wide-{w}') for w in ((2,) if quiet == '1' else (1, 3))] + [('rune-container-layout-v1', 'container-layout-v1'), ('plain-1', 'plain-1')]
+def plain():
+    e = ['(machine plain-1', '  ' + ros('p'), '  (initial a)', '  (component c (u 8))']
+    for n in ('a', 'b', 'done'): e.append(f'  (state {n} {ros(n)})')
+    e.append(f'  (edge (from a) (to b) {ros("ab")})'); e.append(f'  (edge (from b) (to done) {ros("bd")})')
+    return '\n'.join(e) + ')\n'
 rng = random.Random(5)
 for base, entry in machines:
     d = os.path.join(work, base); os.makedirs(d, exist_ok=True)
-    src = wide(int(base[5:])) if base.startswith('wide-') else open(os.path.join(root, 'fsm', base + '.machine.rune')).read(); s = os.path.join(d, base.replace('rune-', '', 1) + '.machine.rune'); open(s, 'w').write(src)
+    src = wide(int(base[5:])) if base.startswith('wide-') else wide(int(base[6:]), False).replace('wide-', 'wide-', 1) if base.startswith('quiet-') else plain() if base == 'plain-1' else open(os.path.join(root, 'fsm', base + '.machine.rune')).read(); s = os.path.join(d, base.replace('rune-', '', 1) + '.machine.rune'); open(s, 'w').write(src)
     ir, obj, a, f = [os.path.join(d, x) for x in ('m.rune.ir', 'm.rune.obj', 'm.exe', 'fixed.exe')]
     if sh(rune, 'scry', s, '-o', ir).returncode != 0 or sh(rune, 'weave', '--profile', 'machine-data-v1', '--entry', entry, '--catalogue', CAT, '--receipts', REC, '--lowering', 'aarch64', ir, '-o', obj).returncode != 0:
         note(f'{base}: refused before Engrave'); continue
@@ -59,7 +69,25 @@ for base, entry in machines:
     plan = sh(rune, 'invoke', obj, '--plan').stdout.decode(); wb = (int(plan.split('width_bits=')[1].split()[0]) + 7) // 8
     sm = re.search(r'stream_max=(\d+)', plan); smax = int(sm.group(1)) if sm else 0
     symm = re.search(r'\(input-symbol \S+ \(bytes (\d+)\)', src); sym = int(symm.group(1)) if symm else 1
-    if not smax: note(f'{base}: not a stream machine'); continue
+    if not smax:
+        # a walk: single attempts from the initial state, the same replies from both images at every step
+        inst0 = (100).to_bytes(4, 'big') + (1000).to_bytes(4, 'big') + (20).to_bytes(4, 'big') if 'layout' in base else b''
+        inst0 += bytes(wb - len(inst0)); st, inst, steps, halted = init, inst0, 0, False
+        for _ in range(300):
+            q = st.to_bytes(2, 'big') + b'\x00\x00' + inst
+            x, y = sh(a, inp=q), sh(f, inp=q)
+            if (x.returncode, x.stdout) != (y.returncode, y.stdout): note(f'{base}: step {steps}: the fixed-shape image answers {y.stdout[:9].hex()}, the shipped {x.stdout[:9].hex()}'); break
+            o = x.stdout; steps += 1
+            if len(o) < 5 + wb or o[0] != 0: halted = True; break
+            st, inst = int.from_bytes(o[3:5], 'big'), o[5:5 + wb]
+        else: pass
+        refused = sh(f, inp=init.to_bytes(2, 'big') + b'\x03\x00\x00\x00\x01' + bytes(wb))
+        if refused.stdout[:2] != b'\x02\x05' and refused.stdout[:1] != b'\x02': note(f'{base}: a table that does not stream must refuse the stream mode, it answered {refused.stdout[:4].hex()}')
+        x = sh(a, inp=init.to_bytes(2, 'big') + b'\x03\x00\x00\x00\x01' + bytes(wb))
+        if (x.returncode, x.stdout) != (refused.returncode, refused.stdout): note(f'{base}: the stream mode is refused differently')
+        if not halted or steps < 2: note(f'{base}: the walk did not reach a halt ({steps} steps)')
+        else: log(f'  PASS {base}: a walk of {steps} attempts gets the same replies from the fixed-shape image as from the shipped one, and the stream mode is refused alike')
+        continue
     done = ended = 0; trials = 12 if quiet == '1' else 60
     for trial in range(trials):
         n = rng.choice([0, 1, 2, 7, 63, 64, 65, 200, 1000]); data = bytes(rng.randrange(256) for _ in range(n * sym)) if trial % 3 else bytes(n * sym)
@@ -95,10 +123,15 @@ mutant "the slots are read from the wrong field" '"slots" -> 6' '"slots" -> 5'
 mutant "the instance width is read from the wrong field" '"inst" -> 10' '"inst" -> 9'
 mutant "the fuel and the chunk of the record are swapped" 'g.fuel0; g.chunk;' 'g.chunk; g.fuel0;'
 mutant "the frame is never taken from the stack" 'w (Int32.of_int 0xCB2063FF);' 'w (Int32.of_int 0xD503201F);'
-mutant "the table is taken at the head of the record" 'w (A.add_imm ~rd:7 ~rn:7 ~imm:96); w (A.mov ~rd:24 ~rm:7);' 'w (A.mov ~rd:24 ~rm:7);'
+mutant "the table is taken at the head of the record" 'w (A.add_imm ~rd:7 ~rn:7 ~imm:geom_size); w (A.mov ~rd:24 ~rm:7);' 'w (A.mov ~rd:24 ~rm:7);'
 mutant "the count of symbols is multiplied by one width too many" 'gld ~rt:16 "sw" sw; w (A.sub_imm ~rd:16 ~rn:16 ~imm:1);' 'gld ~rt:16 "sw" sw;'
 mutant "the symbol is read from the second byte" 'w (A.ldurb ~rt:5 ~rn:17 ~imm:0); w (A.orr_lsl ~rd:22' 'w (A.ldurb ~rt:5 ~rn:17 ~imm:1); w (A.orr_lsl ~rd:22'
 mutant "the symbol is read one byte short" 'w (A.mov ~rd:17 ~rm:4); gld ~rt:16 "sw" sw;' 'w (A.mov ~rd:17 ~rm:4); gld ~rt:16 "sw" sw; w (A.sub_imm ~rd:16 ~rn:16 ~imm:1);'
+mutant "a table that does not stream accepts the stream mode" 'if fixed then (gld ~rt:16 "streams" 0; emit (A.Cbz (16, "malformed")));' '();'
+mutant "a table that emits never gathers its output" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_a")));' 'if fixed then (emit (A.B "emit_skip_a"));'
+mutant "a table that does not emit gathers output" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_a")));' '();'
+mutant "a stream that emits never appends its bytes to the reply" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_b")));' 'if fixed then (emit (A.B "emit_skip_b"));'
+mutant "a stream that emits never copies the bytes of an attempt" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_c")));' 'if fixed then (emit (A.B "emit_skip_c"));'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS engrave-fixed-v1"

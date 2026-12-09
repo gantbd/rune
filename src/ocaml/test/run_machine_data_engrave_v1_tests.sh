@@ -327,9 +327,9 @@ mutant "an atom of the vm lowering is engraved" 'a.Atom_catalogue.lowering = "aa
 mutant "an output reads the next values" 'w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");' 'w (A.add_reg_lsl ~rd:15 ~rn:26 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");'
 mutant "the count byte of the output is not stored" 'w (A.sturb ~rt:7 ~rn:11 ~imm:0);' 'w (A.sturb ~rt:31 ~rn:11 ~imm:0);'
 mutant "a literal output byte is not carried" 'M.Out_lit v -> u16 0; u16 0; pad 4; u64 (Int64.of_int v)' 'M.Out_lit v -> ignore v; u16 0; u16 0; pad 4; u64 0L'
-mutant "the output bytes are not appended to the reply" 'w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0)
-  end;' 'ignore (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0)
-  end;'
+mutant "the output bytes are not appended to the reply" 'lbl "app_done";
+    w (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0);' 'lbl "app_done";
+    ignore (A.add_reg_lsl ~rd:3 ~rn:3 ~rm:4 ~amount:0);'
 mutant "an output record is taken from the wrong index" 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:2 ~amount:0); times 4 ~rd:3 ~rn:3;' 'w (A.add_reg_lsl ~rd:3 ~rn:8 ~rm:8 ~amount:0); times 4 ~rd:3 ~rn:3;'
 mutant "an output copy reads the wrong component" 'times 3 ~rd:15 ~rn:13; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");' 'times 3 ~rd:15 ~rn:12; w (A.add_reg_lsl ~rd:15 ~rn:25 ~rm:15 ~amount:0); w (A.ldur ~rt:14 ~rn:15 ~imm:0); emit (A.B "out_val");'
 mutant "the descriptor of another edge is used" 'times 4 ~rd:6 ~rn:9; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);' 'times 4 ~rd:6 ~rn:20; w (A.add_reg_lsl ~rd:6 ~rn:5 ~rm:6 ~amount:0);'
