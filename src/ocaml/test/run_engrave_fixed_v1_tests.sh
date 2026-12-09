@@ -125,6 +125,30 @@ if fixed_imgs:
         t, n = text_of(path)
         if t != ref or n != nref: note(f'{base}: the code section of the fixed-shape image differs from that of {fixed_imgs[0][0]} in {sum(1 for x, y in zip(t, ref) if x != y)} words')
     else: log(f'  PASS the program is a constant: the code section ({len(ref) * 4} bytes) of the {len(fixed_imgs)} fixed-shape images, from tables of widths, components, atoms and flags that differ, is the same bytes but for the {nref} loads of the GOT')
+# the entry lattice: a record of geometry or a table header above the compiled maxima is refused before anything is read, with class 3 (the exit code) and no reply
+import struct, shutil, stat
+if fixed_imgs:
+    src = fixed_imgs[0][1]; raw = open(src, 'rb').read()
+    o = sh('otool', '-l', src).stdout.decode(); i = o.index('sectname __const'); coff = int(re.search(r'offset (\d+)', o[i:i + 400]).group(1))
+    frame = struct.unpack('<Q', raw[coff:coff + 8])[0]; probe = os.path.join(work, 'probe.exe')
+    def tampered(at, v):
+        d = bytearray(raw); d[at:at + 8] = struct.pack('<Q', v); open(probe, 'wb').write(d); sh('codesign', '-f', '-s', '-', probe); os.chmod(probe, 0o755)
+        r = sh(probe, inp=bytes(4)); return r.returncode, r.stdout
+    ok = tampered(coff + 8 * 10, struct.unpack('<Q', raw[coff + 80:coff + 88])[0])   # the same record, re-signed: not refused at entry
+    if ok[0] == 3: note('a record that is within the maxima is refused at entry')
+    cases = [('frame above the compiled maximum', 0, 2097153), ('request capacity at the frame', 1, frame), ('values offset at the frame', 2, frame), ('next offset at the frame', 3, frame),
+             ('reply offset at the frame', 4, frame), ('output offset at the frame', 5, frame), ('slots offset at the frame', 6, frame), ('chunk above the compiled maximum', 8, 4097), ('symbol width above eight', 9, 9),
+             ('instance width above the compiled maximum', 10, 4097), ('streams flag not a flag', 12, 2), ('emits flag not a flag', 13, 2)]
+    refused = 0
+    for name, k, v in cases:
+        got = tampered(coff + 8 * k, v)
+        if got != (3, b''): note(f'entry: {name}: the image answered exit {got[0]}, {got[1][:4].hex()} and not class 3 with no reply')
+        else: refused += 1
+    for name, at, v in [('components above the compiled maximum', coff + 112, 1025), ('instance bits above the compiled maximum', coff + 112 + 32, 32769)]:
+        got = tampered(at, v)
+        if got != (3, b''): note(f'entry: {name}: the image answered exit {got[0]}, {got[1][:4].hex()} and not class 3 with no reply')
+        else: refused += 1
+    log(f'  PASS entry lattice: {refused} of {len(cases) + 2} records and headers above the compiled maxima are refused at entry with class 3 and no reply, and the same record within them is not')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -151,6 +175,13 @@ mutant "a table stores the index into its own atoms, not the catalogue position"
 mutant "a table stores the position after the one of its atom" 'with Some p -> p | None -> invalid_arg "atom outside' 'with Some p -> p + 1 | None -> invalid_arg "atom outside'
 mutant "the program dispatches on the atoms of the table, not the catalogue" 'let names = if fixed then Array.of_list fixed_atoms else' 'let names = if false then Array.of_list fixed_atoms else'
 mutant "a geometry field is a constant of the table again, so the program depends on it" 'let gld ~rt name v = if fixed then' 'let gld ~rt name v = if false then'
+mutant "the frame is not bounded at entry" 'le_const ~off:(goff "frame") ~bound:max_frame;' '();'
+mutant "an offset of the record may equal the frame" 'emit (A.Bcond (A.hs, "entry_refused")))' 'emit (A.Bcond (A.hi, "entry_refused")))'
+mutant "the symbol width is not bounded at entry" 'le_const ~off:(goff "sw") ~bound:M.max_symbol_bytes;' '();'
+mutant "the components of the header are not bounded at entry" 'le_const ~off:0 ~bound:max_components;' '();'
+mutant "the bits of an instance are not bounded at entry" 'le_const ~off:32 ~bound:max_width_bits;' '();'
+mutant "the flags are not bounded at entry" 'le_const ~off:(goff "emits") ~bound:1;' '();'
+mutant "an entry refusal answers class 2" 'lbl "entry_refused"; imm ~rd:0 3;' 'lbl "entry_refused"; imm ~rd:0 2;'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS engrave-fixed-v1"

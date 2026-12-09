@@ -201,6 +201,12 @@ let table_bytes ?(fixed = false) (t : M.table) =
    aarch64.ml (Atom_bindings.native_digest): an edit there stales every receipt, and no atom lowering uses this instruction. *)
 let lsr_x ~rd ~rn ~amount = A.w (0xD340FC00 lor (amount lsl 16) lor (A.reg rn lsl 5) lor A.reg rd)
 
+(* The entry lattice of the fixed-shape program (req/machine-compose-v1.md 8.1): the compiled maxima. A record of geometry or a table header above them is refused at entry,
+   before the frame is taken and before anything is read: the process exits with class 3 and writes no reply. The maxima are constants of the generator, so the program stays
+   the same bytes for every table. *)
+let max_frame = 2_097_152
+let max_inst_bytes = max_width_bits / 8
+
 let geom_size = 112   (* the record of geometry that heads the constant of a fixed-shape image: fourteen u64 *)
 
 let round16 n = (n + 15) / 16 * 16
@@ -303,6 +309,20 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
     if fixed then begin
       (* the record of geometry (geom_size bytes) is the head of the constant, and the table follows it *)
       w (A.add_imm ~rd:7 ~rn:7 ~imm:geom_size); w (A.mov ~rd:24 ~rm:7);
+      (* entry: every size of the record and the header is within the compiled maxima, and every offset of the record is within the frame *)
+      let goff name = - geom_size + (8 * gk name) in
+      let le_const ~off ~bound = w (A.ldur ~rt:16 ~rn:24 ~imm:off); imm ~rd:17 bound; w (A.cmp_reg ~rn:16 ~rm:17); emit (A.Bcond (A.hi, "entry_refused")) in
+      le_const ~off:(goff "frame") ~bound:max_frame;
+      List.iter (fun n ->
+        w (A.ldur ~rt:16 ~rn:24 ~imm:(goff n)); w (A.ldur ~rt:17 ~rn:24 ~imm:(goff "frame")); w (A.cmp_reg ~rn:16 ~rm:17); emit (A.Bcond (A.hs, "entry_refused")))
+        [ "cap"; "values"; "next"; "reply"; "out"; "slots" ];
+      le_const ~off:(goff "chunk") ~bound:M.max_chunk;
+      le_const ~off:(goff "sw") ~bound:M.max_symbol_bytes;
+      le_const ~off:(goff "inst") ~bound:max_inst_bytes;
+      le_const ~off:(goff "streams") ~bound:1;
+      le_const ~off:(goff "emits") ~bound:1;
+      le_const ~off:0 ~bound:max_components;      (* the components of the table *)
+      le_const ~off:32 ~bound:max_width_bits;     (* the bits of an instance *)
       w (A.ldur ~rt:0 ~rn:24 ~imm:(- geom_size)); w (Int32.of_int 0xCB2063FF);   (* sub sp, sp, x0 *)
       w (A.add_imm ~rd:28 ~rn:31 ~imm:0)
     end else w (A.mov ~rd:24 ~rm:7)
@@ -700,6 +720,7 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
     w (A.cmp_reg ~rn:0 ~rm:14); emit (A.Bcond (A.hi, "wr_bad"));
     w (A.add_reg_lsl ~rd:13 ~rn:13 ~rm:0 ~amount:0); w (A.sub_reg ~rd:14 ~rn:14 ~rm:0); emit (A.B "wr");
     lbl "wr_bad"; imm ~rd:0 64; got_call 2; w A.brk;
+    if fixed then (lbl "entry_refused"; imm ~rd:0 3; got_call 2; w A.brk);
     lbl "wr_done";
     w (A.ldurb ~rt:0 ~rn:27 ~imm:0);
     got_call 2; w A.brk;
@@ -732,5 +753,6 @@ let fsm_digest_fixed_hex = "65f7ca9712b697e02bbd82f8be403d9c867e0ea615cc9ce964ea
 let encode_fixed (t : M.table) ~object_sha ~fsm_digest =
   (match eligible t with Some r -> invalid_arg (refusal_text r) | None -> ());
   let program, got_adrps, table_site, geo = program_sites ~fixed:true t in
+  if geo.frame > max_frame then invalid_arg "the frame of the table is above the compiled maximum of the fixed-shape image";
   Macho_container.build ~identity:identity_fixed ~program ~got_adrps ~table_patch:(Some (table_site, table_site + 1))
     ~const:(geometry_bytes geo ^ table_bytes ~fixed:true t ^ "rune machine-data engrave\000" ^ object_sha ^ fsm_digest)
