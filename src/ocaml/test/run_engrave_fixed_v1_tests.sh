@@ -56,6 +56,7 @@ def plain():
     e.append(f'  (edge (from a) (to b) {ros("ab")})'); e.append(f'  (edge (from b) (to done) {ros("bd")})')
     return '\n'.join(e) + ')\n'
 rng = random.Random(5)
+fixed_imgs = []
 for base, entry in machines:
     d = os.path.join(work, base); os.makedirs(d, exist_ok=True)
     src = wide(int(base[5:])) if base.startswith('wide-') else wide(int(base[6:]), False).replace('wide-', 'wide-', 1) if base.startswith('quiet-') else plain() if base == 'plain-1' else open(os.path.join(root, 'fsm', base + '.machine.rune')).read(); s = os.path.join(d, base.replace('rune-', '', 1) + '.machine.rune'); open(s, 'w').write(src)
@@ -65,6 +66,7 @@ for base, entry in machines:
     ra = sh(rune, 'engrave', '--catalogue', CAT, '--receipts', REC, obj, '-o', a); rf = sh(rune, 'engrave', '--target', FIXED, '--catalogue', CAT, '--receipts', REC, obj, '-o', f)
     if ra.returncode != 0 or rf.returncode != 0: note(f'{base}: Engrave refused: ' + (ra.stderr + rf.stderr).decode()[:200]); continue
     if sh('codesign', '--verify', '--strict', f).returncode != 0: note(f'{base}: codesign does not verify the fixed-shape image')
+    fixed_imgs.append((base, f))
     text = open(ir, 'rb').read().decode('latin1'); states = text[text.index('(states') + 8:].split(')')[0].split(); init = states.index(re.search(r'\(initial (\S+?)\)', src).group(1))
     plan = sh(rune, 'invoke', obj, '--plan').stdout.decode(); wb = (int(plan.split('width_bits=')[1].split()[0]) + 7) // 8
     sm = re.search(r'stream_max=(\d+)', plan); smax = int(sm.group(1)) if sm else 0
@@ -110,6 +112,19 @@ for base, entry in machines:
         if (x.returncode, x.stdout) != (y.returncode, y.stdout): note(f'{base}: a request cut wrongly ({q[:8].hex()}) is answered differently'); break
     else: log(f'  PASS {base}: {done} streams in cuts of 1 to {min(4096, smax)} get the same replies from the fixed-shape image ({os.path.getsize(f)} bytes) as from the shipped one ({os.path.getsize(a)} bytes), {ended} to the end; wrong cuts are refused alike')
     if done == 0 or ended == 0: note(f'{base}: no stream reached its end, so the check holds nothing')
+# the program is a constant (req/machine-compose-v1.md 8.1): the code section of every fixed-shape image is the same bytes, whatever the table, except the page of the
+# four loads of the GOT that the container patches (adrp x16) and whose distance is the size of the constant
+def text_of(path):
+    o = sh('otool', '-l', path).stdout.decode(); i = o.index('sectname __text'); seg = o[i:i + 400]
+    size = int(re.search(r'size (0x[0-9a-f]+)', seg).group(1), 16); off = int(re.search(r'offset (\d+)', seg).group(1)); raw = open(path, 'rb').read()[off:off + size]
+    words = [int.from_bytes(raw[k:k + 4], 'little') for k in range(0, len(raw), 4)]
+    return [0x90000010 if (w & 0x9F00001F) == 0x90000010 else w for w in words], sum(1 for w in words if (w & 0x9F00001F) == 0x90000010)
+if fixed_imgs:
+    ref, nref = text_of(fixed_imgs[0][1])
+    for base, path in fixed_imgs[1:]:
+        t, n = text_of(path)
+        if t != ref or n != nref: note(f'{base}: the code section of the fixed-shape image differs from that of {fixed_imgs[0][0]} in {sum(1 for x, y in zip(t, ref) if x != y)} words')
+    else: log(f'  PASS the program is a constant: the code section ({len(ref) * 4} bytes) of the {len(fixed_imgs)} fixed-shape images, from tables of widths, components, atoms and flags that differ, is the same bytes but for the {nref} loads of the GOT')
 sys.exit(1 if bad else 0)
 PY
 }
@@ -135,6 +150,7 @@ mutant "a stream that emits never copies the bytes of an attempt" 'if fixed then
 mutant "a table stores the index into its own atoms, not the catalogue position" 'let ai = if fixed then (match fixed_position t.M.atoms.(ai).Atom_catalogue.atom with Some p -> p | None -> invalid_arg "atom outside the fixed catalogue") else ai in' 'let ai = ai in'
 mutant "a table stores the position after the one of its atom" 'with Some p -> p | None -> invalid_arg "atom outside' 'with Some p -> p + 1 | None -> invalid_arg "atom outside'
 mutant "the program dispatches on the atoms of the table, not the catalogue" 'let names = if fixed then Array.of_list fixed_atoms else' 'let names = if false then Array.of_list fixed_atoms else'
+mutant "a geometry field is a constant of the table again, so the program depends on it" 'let gld ~rt name v = if fixed then' 'let gld ~rt name v = if false then'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS engrave-fixed-v1"
