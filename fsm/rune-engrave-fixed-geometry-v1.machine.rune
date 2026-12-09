@@ -1,0 +1,242 @@
+(machine RuneEngraveFixedGeometryV1
+  (rosetta
+    (intent "derive the record of geometry of a fixed-shape image from the numbers of the sealed plan of an object, by sums and rounding only, so that Engrave of a stage needs no arithmetic that is not a bounded sum")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the fourteen u64 that head the constant of a fixed-shape image, equal to the record the OCaml engine derives, or a refusal when a size is above the maximum the program holds")
+    (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+    (what "the body that reads the plan, frames the request, lays the frame, counts the fuel and seals the record")
+    (when "after the object is verified and before the image is concatenated")
+    (where "between RuneEngraveMachineDataFixedV1 deriving the header and the container cascade")
+    (why "the geometry is the one place where the sizes of a table become numbers; if it is a bounded sum it is a machine, and the OCaml derivation stays its oracle")
+    (how "read; frame; lay; count; seal")
+    (extent "version one is a body: acyclic, with its rank the authored state order. Every product is a sum bounded by a compiled maximum (the chunk law of 4096, the symbol width of 8, the instance of 4096 bytes), so the machine needs the atoms add32 and the compare of an interval scrutinee and no multiply")
+    (examples "a plan of 8 bits that reads no symbol gives a request capacity of 14 and a frame of 224 bytes; a stream of 4096 one byte symbols over an instance of 2 bytes, 3 steps a symbol and 2 bytes of output a symbol, gives a capacity of 4,106, a fuel of 12,295 and at most 8,196 bytes emitted; a plan above 32,768 bits is refused"))
+  (initial plan-read)
+
+  (state plan-read
+    (rosetta
+      (intent "hold the numbers of the sealed plan the geometry is a function of and nothing else: the bits of an instance, the symbol width, the stream bound, the steps of one symbol, the most output along a chain, and whether the table emits and whether it streams")
+      (values exact-input)
+      (outcomes "hold the numbers of the sealed plan the geometry is a function of and nothing else: the bits of an instance, the symbol width, the stream bound, the steps of one symbol, the most output along a chain, and whether the table emits and whether it streams")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the numbers of the sealed plan the geometry is a function of and nothing else: the bits of an instance, the symbol width, the stream bound, the steps of one symbol, the most output along a chain, and whether the table emits and whether it streams")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "plan-read")))
+
+  (state request-framed
+    (rosetta
+      (intent "hold the instance bytes (the bits rounded up to bytes), the chunk (the smaller of the stream bound and the chunk law), and the capacity of a request: the larger of the instance bytes plus thirteen and, for a stream, seven plus the instance bytes plus the chunk times the symbol width plus one, each product a bounded sum")
+      (values exact-input)
+      (outcomes "hold the instance bytes (the bits rounded up to bytes), the chunk (the smaller of the stream bound and the chunk law), and the capacity of a request: the larger of the instance bytes plus thirteen and, for a stream, seven plus the instance bytes plus the chunk times the symbol width plus one, each product a bounded sum")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the instance bytes (the bits rounded up to bytes), the chunk (the smaller of the stream bound and the chunk law), and the capacity of a request: the larger of the instance bytes plus thirteen and, for a stream, seven plus the instance bytes plus the chunk times the symbol width plus one, each product a bounded sum")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "request-framed")))
+
+  (state frame-laid
+    (rosetta
+      (intent "hold the offsets of the frame in order, each rounded up to sixteen: the request, the values, the next values, the reply, the output buffer and the stream slots, and the frame as their sum with sixteen over")
+      (values exact-input)
+      (outcomes "hold the offsets of the frame in order, each rounded up to sixteen: the request, the values, the next values, the reply, the output buffer and the stream slots, and the frame as their sum with sixteen over")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the offsets of the frame in order, each rounded up to sixteen: the request, the values, the next values, the reply, the output buffer and the stream slots, and the frame as their sum with sixteen over")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "frame-laid")))
+
+  (state fuel-counted
+    (rosetta
+      (intent "hold the fuel of one request as the chunk plus two times the steps of one symbol plus one, and the most a request can emit as the chunk plus two times the most output along a chain")
+      (values exact-input)
+      (outcomes "hold the fuel of one request as the chunk plus two times the steps of one symbol plus one, and the most a request can emit as the chunk plus two times the most output along a chain")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the fuel of one request as the chunk plus two times the steps of one symbol plus one, and the most a request can emit as the chunk plus two times the most output along a chain")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "fuel-counted")))
+
+  (state record-sealed
+    (rosetta
+      (intent "settle the record of fourteen u64 in the order the engine reads them, each below the maximum compiled into the program, equal to the geometry the OCaml engine derives for the same table")
+      (values exact-input)
+      (outcomes "settle the record of fourteen u64 in the order the engine reads them, each below the maximum compiled into the program, equal to the geometry the OCaml engine derives for the same table")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "settle the record of fourteen u64 in the order the engine reads them, each below the maximum compiled into the program, equal to the geometry the OCaml engine derives for the same table")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "record-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from plan-read)
+    (to request-framed)
+
+    (rosetta
+      (intent "frame the request")
+      (values exact-identity fail-closed)
+      (outcomes "frame the request")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "frame the request")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "plan-read to request-framed"))
+    (precondition "a size is the sum of bounded sizes; the one product, the chunk times the symbol width, is a sum of at most the chunk law terms of at most eight, and no size is read from the request"))
+
+  (edge
+    (from request-framed)
+    (to frame-laid)
+
+    (rosetta
+      (intent "lay the frame")
+      (values exact-identity fail-closed)
+      (outcomes "lay the frame")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "lay the frame")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "request-framed to frame-laid"))
+    (precondition "each offset is the previous offset plus a rounded size, so the layout is a prefix sum over six terms in one fixed order; no offset is chosen by a value"))
+
+  (edge
+    (from frame-laid)
+    (to fuel-counted)
+
+    (rosetta
+      (intent "count the fuel")
+      (values exact-identity fail-closed)
+      (outcomes "count the fuel")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "count the fuel")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "frame-laid to fuel-counted"))
+    (precondition "the fuel is a sum of the chunk law plus two terms of the steps of a symbol, bounded by the sealed certificate; no count is guessed"))
+
+  (edge
+    (from fuel-counted)
+    (to record-sealed)
+
+    (rosetta
+      (intent "seal the record")
+      (values exact-identity fail-closed)
+      (outcomes "seal the record")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "seal the record")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "fuel-counted to record-sealed"))
+    (precondition "each field is compared with the maximum of the entry lattice and the record is written in the order the engine reads it; a field above its maximum is refused and nothing is written"))
+
+  (edge
+    (from plan-read)
+    (to held)
+
+    (rosetta
+      (intent "hold a plan that is not the sealed one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold a plan that is not the sealed one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a number that the inspector would not have sealed or an emit or stream flag that is not a flag"))
+
+  (edge
+    (from request-framed)
+    (to held)
+
+    (rosetta
+      (intent "hold a size above a maximum of the engine")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold a size above a maximum of the engine")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an instance wider than the compiled bytes or a chunk above the chunk law"))
+
+  (edge
+    (from frame-laid)
+    (to held)
+
+    (rosetta
+      (intent "hold a frame above its cap")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold a frame above its cap")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a frame above the compiled maximum or an offset that is not below it"))
+
+  (edge
+    (from fuel-counted)
+    (to held)
+
+    (rosetta
+      (intent "hold a count that is not the certified one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold a count that is not the certified one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a fuel or a most-emitted that differs from the sealed steps and the sealed output bound")))
