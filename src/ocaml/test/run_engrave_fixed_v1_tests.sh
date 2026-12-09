@@ -132,6 +132,9 @@ mutant "a table that emits never gathers its output" 'if fixed then (gld ~rt:16 
 mutant "a table that does not emit gathers output" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_a")));' '();'
 mutant "a stream that emits never appends its bytes to the reply" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_b")));' 'if fixed then (emit (A.B "emit_skip_b"));'
 mutant "a stream that emits never copies the bytes of an attempt" 'if fixed then (gld ~rt:16 "emits" 0; emit (A.Cbz (16, "emit_skip_c")));' 'if fixed then (emit (A.B "emit_skip_c"));'
+mutant "a table stores the index into its own atoms, not the catalogue position" 'let ai = if fixed then (match fixed_position t.M.atoms.(ai).Atom_catalogue.atom with Some p -> p | None -> invalid_arg "atom outside the fixed catalogue") else ai in' 'let ai = ai in'
+mutant "a table stores the position after the one of its atom" 'with Some p -> p | None -> invalid_arg "atom outside' 'with Some p -> p + 1 | None -> invalid_arg "atom outside'
+mutant "the program dispatches on the atoms of the table, not the catalogue" 'let names = if fixed then Array.of_list fixed_atoms else' 'let names = if false then Array.of_list fixed_atoms else'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS engrave-fixed-v1"

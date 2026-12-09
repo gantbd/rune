@@ -78,8 +78,21 @@ let stream_emit_max (t : M.table) =
 let max_stream_output = 1_048_576
 
 (* an atom is engravable when the object names the aarch64 lowering and the native module has a sequence for the entry *)
+
+(* the catalogue of the fixed-shape program: every atom the native module can lower, ascending by name; the position in this list is
+   what a fixed-shape table stores in place of the index into its own atoms *)
+let fixed_atoms =
+  List.sort String.compare
+    ([ "and32"; "xor32"; "add32"; "and1"; "xor1"; "not32"; "not1" ]
+     @ List.map (Printf.sprintf "rotr32-%02d") Atom_builtins.rotr32_amounts
+     @ List.map (Printf.sprintf "shr32-%02d") Atom_builtins.shr32_amounts)
+let fixed_position name =
+  let rec go i = function [] -> None | x :: r -> if x = name then Some i else go (i + 1) r in
+  go 0 fixed_atoms
+
 let atom_engravable (a : Atom_catalogue.resolved) =
   a.Atom_catalogue.lowering = "aarch64" && Atom_native.word_entry a.Atom_catalogue.atom <> None
+  && fixed_position a.Atom_catalogue.atom <> None
 
 let eligible (t : M.table) =
   if Array.exists (fun a -> not (atom_engravable a)) t.M.atoms then Some Atoms
@@ -147,6 +160,7 @@ let table_bytes ?(fixed = false) (t : M.table) =
            | M.Copy c -> u16 1; pad 4; u64 (Int64.of_int c)
            | M.Symbol -> u16 2; pad 4; u64 0L
            | M.Atom (ai, ops) ->
+               let ai = if fixed then (match fixed_position t.M.atoms.(ai).Atom_catalogue.atom with Some p -> p | None -> invalid_arg "atom outside the fixed catalogue") else ai in
                u16 3; u16 ai; u16 (List.length ops); u64 (Int64.of_int (Buffer.length operands));
                List.iter
                  (fun op ->
@@ -437,12 +451,12 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
   w (A.cmp_imm ~rn:12 ~imm:1); emit (A.Bcond (A.ne, "w_symbol"));
   times 3 ~rd:14 ~rn:13; w (A.add_reg_lsl ~rd:14 ~rn:25 ~rm:14 ~amount:0); w (A.ldur ~rt:13 ~rn:14 ~imm:0); emit (A.B "w_value");
   lbl "w_symbol";
-  if has_atoms t then (w (A.cmp_imm ~rn:12 ~imm:2); emit (A.Bcond (A.ne, "w_atom")));
+  if has_atoms t || fixed then (w (A.cmp_imm ~rn:12 ~imm:2); emit (A.Bcond (A.ne, "w_atom")));
   w (A.mov ~rd:13 ~rm:22);
   lbl "w_value";
   times 3 ~rd:14 ~rn:11; w (A.add_reg_lsl ~rd:14 ~rn:26 ~rm:14 ~amount:0); w (A.stur ~rt:13 ~rn:14 ~imm:0);
   w (A.add_imm ~rd:4 ~rn:4 ~imm:1); emit (A.B "wloop");
-  if has_atoms t then begin
+  if has_atoms t || fixed then begin
     (* an atom write: x5 the write record, x13 the offset of its operands. x1 and x3 are held in x17 and x16 around the
        sequence, which reads x0 and x1 and writes x3 only (the straight-line proof). Operands are read from the PRE-step
        values at x25 and never from the next values at x26. *)
@@ -469,14 +483,15 @@ let engine_items ?(fixed = false) ~routine (t : M.table) =
     operand ~rd:1 ~tag:"op1";
     lbl "op_done";
     w (A.ldrh_off ~rt:10 ~rn:5 ~imm:4);                                              (* x10 = the atom index *)
+    let names = if fixed then Array.of_list fixed_atoms else Array.map (fun (a : Atom_catalogue.resolved) -> a.Atom_catalogue.atom) t.M.atoms in
     Array.iteri
-      (fun ai (a : Atom_catalogue.resolved) ->
+      (fun ai name ->
         let next = Printf.sprintf "atom_next_%d" ai in
         w (A.cmp_imm ~rn:10 ~imm:ai); emit (A.Bcond (A.ne, next));
-        Array.iter w (Atom_native.word_lowering a.Atom_catalogue.atom).Atom_native.words;
+        Array.iter w (Atom_native.word_lowering name).Atom_native.words;
         emit (A.B "atom_done");
         lbl next)
-      t.M.atoms;
+      names;
     emit (A.B "malformed");                                                          (* an index outside the table: unreachable for a verified object *)
     lbl "atom_done";
     w (A.mov ~rd:13 ~rm:3); w (A.mov ~rd:3 ~rm:16); w (A.mov ~rd:1 ~rm:17); emit (A.B "w_value")
