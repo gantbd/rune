@@ -104,8 +104,9 @@ def stream_of_table(t, fault=None):
 
 FAULTS = ('edge-first-iv', 'edge-first-write', 'operand-offset', 'atom-position', 'short', 'long', 'flag', 'count-over-cap', 'sum-of-writes', 'magic')
 
-def serialise(s):
-    """the transcription: a stream in, the table of the fixed shape out, or a refusal as a string"""
+def serialise(s, header_only=False):
+    """the transcription: a stream in, the table of the fixed shape out, or a refusal as a string.
+    header_only: the first slice of the machine reads the 52 bytes of the header and writes the 104 bytes of the table header (the stream ends there)"""
     if len(s) < HEAD or s[:8] != MAGIC: return 'header'
     n = struct.unpack_from('<11I', s, 8)
     comps, states, edges, ivs, writes, outs, ops, flags, sw, bits, nbytes = n
@@ -118,16 +119,17 @@ def serialise(s):
     sizes = [('comp', comps), ('state', states), ('edge', edges), ('iv', ivs), ('write', writes)] + ([('desc', edges), ('out', outs)] if emits else []) + [('op', ops)]
     body = sum(SIZE[k] * c for k, c in sizes)
     if 104 + body > IMAGE_BOUND: return 'image bound'
-    if len(s) != HEAD + body: return 'length'
+    if not flags and ops: return 'operands without atoms'
     off = {}; o = 104
     for k, c in sizes: off[k] = o; o += SIZE[k] * c
     writes_end = off['write'] + 16 * writes
     ops_off = (writes_end + (16 * edges + 16 * outs if emits else 0)) if flags else 0
-    if not flags and ops: return 'operands without atoms'
     t = bytearray(104)
     struct.pack_into('<QQQQQQ', t, 0, comps, states, edges, (1 << 64) - 1 if sw == NONE else sw, bits, nbytes)
     struct.pack_into('<QQQQQ', t, 48, 104, off['state'], off['edge'], off['iv'], off['write'])
     struct.pack_into('<QQ', t, 88, ops_off, writes_end if emits else 0)
+    if header_only: return bytes(t) if len(s) == HEAD else 'length'
+    if len(s) != HEAD + body: return 'length'
     b = bytearray(s[HEAD:])
     pos = {}; p = 0
     for k, c in sizes: pos[k] = p; p += SIZE[k] * c
