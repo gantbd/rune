@@ -4,8 +4,7 @@
 # of the image, and writes the 104 bytes of the header of the table of the fixed shape. Oracles: the header of the table that Engrave wrote into the fixed-shape image of
 # every real machine of fsm/ (the first 104 bytes), the transcription of the serialiser (table_stream_gen.serialise, header_only) on every cap, one above every cap, the
 # symbol width and the flags, and on random headers; a stream cut anywhere in the header or extended by a symbol is refused; the same output for every cut of the
-# stream; the engraved fixed-shape image answers what Invoke answers. The committed machine is the canonical layout of the generator, and each fault of the generator
-# changes an answer.
+# stream; the engraved fixed-shape image answers what Invoke answers. Each fault of the header slice of the generator changes an answer.
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -45,11 +44,8 @@ def engrave(obj):
     exe = obj[:-len('.rune.obj')] + '.exe'
     return exe if sh(rune, 'engrave', '--target', FIXED, '--catalogue', CAT, '--receipts', REC, obj, '-o', exe).returncode == 0 else None
 
-# ---- the committed machine is the canonical layout of the generator
-committed = open(os.path.join(root, 'fsm', 'rune-table-stream-v1.machine.rune')).read()
-gp = os.path.join(tmp, 'gen.rune'); open(gp, 'w').write(mg.build())
-if sh(rune, 'scribe', '-o', os.path.join(tmp, 'gen-canonical.rune'), gp).returncode != 0 or open(os.path.join(tmp, 'gen-canonical.rune')).read() != committed:
-    note('fsm/rune-table-stream-v1.machine.rune is not the canonical layout of the output of table_stream_machine_gen.py')
+# ---- the header slice is the generator without its sections (the committed machine is the whole serialiser, held by run_table_stream_v1_tests.sh)
+committed = mg.build(sections=False)
 obj = weave(committed, 'table-stream-v1', 'table-stream-v1', 'good'); exe = obj and engrave(obj)
 if exe is None: note('the table stream machine was refused'); sys.exit(1)
 plan = sh(rune, 'invoke', obj, '--plan').stdout.decode().split('\n')
@@ -137,8 +133,8 @@ w = agree(exe, cases[:8] + cases[real:real + 12], 4096, True)
 for r in w[:3]: note(f'the engraved image differs from the transcription on {r[0]}: class {r[1]}')
 print('  PASS the output is the same for requests of 1, 7 and 52 symbols and for the engraved fixed-shape image')
 # ---- the faults of the generator each change an answer
-for fault in mg.FAULTS:
-    o = weave(mg.build(fault), 'table-stream-v1', 'table-stream-v1', 'f-' + fault)
+for fault in mg.HEADER_FAULTS:
+    o = weave(mg.build(fault, sections=False), 'table-stream-v1', 'table-stream-v1', 'f-' + fault)
     if o is None: print(f'  PASS caught: {fault} is refused at Weave'); continue
     if agree(o, cases): print(f'  PASS caught: {fault} changes an answer')
     else: note(f'fault survived: {fault}')

@@ -92,6 +92,15 @@ def stream_of_table(t, fault=None):
             o = HEAD + (writes_off - 104) + 16 * i
             if s[o + 2] == 3: s[o + 4] = CATALOGUE; break
         else: return None
+    elif fault == 'edge-niv' and c['edges']: s[HEAD + (edges_off - 104) + 6] ^= 1
+    elif fault == 'edge-nwr' and c['edges']: s[HEAD + (edges_off - 104) + 16] ^= 1
+    elif fault == 'desc-count' and out_off: s[HEAD + (out_off - 104)] ^= 1
+    elif fault == 'write-nov':
+        for i in range(c['writes']):
+            o = HEAD + (writes_off - 104) + 16 * i
+            if s[o + 2] == 3: s[o + 6] ^= 1; break
+        else: return None
+    elif fault in ('edge-niv', 'edge-nwr', 'desc-count'): return None
     elif fault == 'short': s = s[:-1]
     elif fault == 'long': s += b'\x00'
     elif fault == 'flag': s[8 + 28] = 2
@@ -102,7 +111,7 @@ def stream_of_table(t, fault=None):
     elif fault: raise ValueError(fault)
     return bytes(s)
 
-FAULTS = ('edge-first-iv', 'edge-first-write', 'operand-offset', 'atom-position', 'short', 'long', 'flag', 'count-over-cap', 'sum-of-writes', 'magic')
+FAULTS = ('edge-niv', 'edge-nwr', 'desc-count', 'write-nov', 'edge-first-iv', 'edge-first-write', 'operand-offset', 'atom-position', 'short', 'long', 'flag', 'count-over-cap', 'sum-of-writes', 'magic')
 
 def serialise(s, header_only=False):
     """the transcription: a stream in, the table of the fixed shape out, or a refusal as a string.

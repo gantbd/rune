@@ -22,14 +22,149 @@ def ros(what):
             f'(why "the layout of a table is a sum of counts times sizes, and the oracle is table_bytes") (how "one symbol a state, one edge a step of the arithmetic") (extent "one step") (examples {Q(what)}))')
 
 
-FAULTS = ('tag', 'no-cap-iv', 'ops-without-atoms', 'edge-times', 'ops-offset', 'swhi', 'image-bound')
+HEADER_FAULTS = ('tag', 'no-cap-iv', 'ops-without-atoms', 'edge-times', 'ops-offset', 'swhi', 'image-bound')
+SECTION_FAULTS = ('sum-iv', 'w24', 'pos-19', 'zero-iv', 'cop', 'eq-iv', 'eq-wr', 'eq-out', 'eq-ops')
+FAULTS = HEADER_FAULTS + SECTION_FAULTS
 
 
-def build(fault=None):
-    comps = ['b0', 'b1', 'b2', 'b3'] + FIELDS + ['t', 'u', 'd', 'swhi', 'o_state', 'o_edge', 'o_iv', 'o_wr', 'o_wend', 'o_ops', 'o_outs', 'olen', 'total']
+def add_sections(edge, state, new, entry, fault):
+    """the sections of the stream, in table order, each for exactly the count of its header; a record passes byte for byte but for the computed fields, which are
+    zero in the stream and are replaced by running sums. A reading state also takes the end, which is a refusal."""
+    cur = [entry]
+    def step(what, body):
+        t = new(); edge(cur[0], t, what, body); cur[0] = t
+    def rd(a, b, what, body):
+        edge(a, b, what, ' (on-symbol word any)' + body); edge(a, 'over', what + ': the stream ends here', ' (on-end)')
+    def zero_check(a, b, what, upd='', comp='b0'):
+        edge(a, b, what + ': zero', f' (on-value {comp} (range 0 0))' + upd); edge(a, 'over', what + ': not zero', f' (on-value {comp} (range 1 255))')
+    def eq(a, b, what):
+        """refuse unless the components a and b are equal"""
+        step(what + ': the complement', f' (next d (atom not32 (old {b})))')
+        step(what + ': plus one', ' (next d (atom add32 (old d) 1))')
+        step(what + ': the difference', f' (next d (atom add32 (old {a}) (old d)))')
+        ok = new(); edge(cur[0], ok, what + ': equal', ' (on-value d (range 0 0))'); edge(cur[0], 'over', what + ': not equal', ' (on-value d (range 1 4294967295))'); cur[0] = ok
+    def field_bytes(pfx, k0, comp, what, upd, nxt):
+        """eight bytes of a field that is zero in the stream and the running sum in the output: the sum bytes are written as each zero is read"""
+        for k in range(8):
+            a = f'{pfx}{k0 + k}'; c = f'{pfx}{k0 + k}z'
+            outb = f'(byte {3 - k} {comp})' if k < 4 else '0'
+            rd(a, c, f'{what}, byte {k}: read the zero and write the sum', f' (next b0 (symbol)) (output {outb})')
+            last = k == 7
+            if fault == 'zero-iv' and comp == 's_iv': edge(c, nxt if last else f'{pfx}{k0 + k + 1}', what + ': not checked (fault)', upd if last else ''); continue
+            zero_check(c, nxt if last else f'{pfx}{k0 + k + 1}', f'{what}, byte {k}', upd if last else '')
+    def section(name, count, size, build_records, after_cond=None):
+        """enter: skip when the count is zero; else the record states p0.., a decrement and a decision"""
+        enter, p0, dec, fin = f'in_{name}', f'{name}0', f'dec_{name}', f'af_{name}'
+        edge(enter, p0, f'{name}: records follow', f' (on-value {count} (range 1 4294967295)) (next cnt (atom add32 (old {count}) 0))')
+        edge(enter, fin, f'{name}: no records', f' (on-value {count} (range 0 0))')
+        build_records(name, dec)
+        edge(dec, fin, f'{name}: the last record', ' (on-value cnt (range 0 0))')
+        edge(dec, p0, f'{name}: another record', ' (on-value cnt (range 1 4294967295))')
+        return enter, fin
+    def passthrough(size):
+        def b(name, dec):
+            for k in range(size):
+                a = f'{name}{k}'; nxt = f'{name}{k + 1}' if k < size - 1 else f'{name}e'
+                rd(a, nxt, f'{name}: byte {k} passes', ' (output (symbol))')
+            edge(f'{name}e', dec, f'{name}: one record fewer', ' (next cnt (atom add32 (old cnt) 4294967295))')
+        return b
+    # components, states
+    for name, count, size in (('comp', 'ncomp', 32), ('state', 'nstate', 8)):
+        enter, fin = section(name, count, size, passthrough(size))
+        edge(cur[0], enter, f'{name}s: the section', ''); cur[0] = fin
+    # edges: source, destination, end, the count of intervals (kept), the first interval (computed), the count of writes (kept, high word zero), the first write (computed)
+    def edge_records(name, dec):
+        P = name
+        for k in range(6): rd(f'{P}{k}', f'{P}{k + 1}', f'edge: byte {k} passes', ' (output (symbol))')
+        rd(f'{P}6', f'{P}7', 'edge: the low byte of the count of intervals', ' (next b0 (symbol)) (output (symbol))')
+        rd(f'{P}7', f'{P}7c', 'edge: the high byte of the count of intervals', ' (next b1 (symbol)) (output (symbol))')
+        edge(f'{P}7c', f'{P}8', 'edge: the count of intervals', ' (next ev (atom add32 (view z0 z1 b1 b0) 0))')
+        field_bytes(P, 8, 's_iv', 'edge: the first interval', ' (next s_iv (atom add32 (old s_iv) (old ev)))' if fault != 'sum-iv' else '', f'{P}16')
+        for k in range(4): rd(f'{P}{16 + k}', f'{P}{17 + k}', f'edge: byte {k} of the count of writes', f' (next b{k} (symbol)) (output (symbol))')
+        for k in range(4): rd(f'{P}{20 + k}', f'{P}{20 + k}z', f'edge: byte {4 + k} of the count of writes', ' (next h0 (symbol)) (output (symbol))')
+        for k in range(4):
+            zero_check(f'{P}{20 + k}z', f'{P}{21 + k}' if k < 3 else f'{P}23c', f'edge: byte {4 + k} of the count of writes', '', 'h0')
+        edge(f'{P}23c', f'{P}24', 'edge: the count of writes', ' (next nwv (atom add32 (view b3 b2 b1 b0) 0))')
+        field_bytes(P, 24, 's_wr', 'edge: the first write', ' (next s_wr (atom add32 (old s_wr) (old nwv)))', f'{P}e')
+        edge(f'{P}e', dec, 'edge: one record fewer', ' (next cnt (atom add32 (old cnt) 4294967295))')
+    edge(cur[0], 'in_edge', 'the edges', ' (next s_iv 0) (next s_wr 0)')
+    state('in_edge')
+    # the edge record: byte states are named edge0 .. edge31; the field bytes reuse the names of the section prefix
+    enter, fin = section('edge', 'nedge', 32, edge_records)
+    cur[0] = fin
+    eq_before = cur[0]
+    # the sums of the edges are the counts of the header
+    if fault != 'eq-iv':
+        step('the first interval after the last edge', ' (next t (atom add32 (old s_iv) 0))')
+        eq('t', 'niv', 'the intervals of the edges are the intervals of the header')
+    if fault != 'eq-wr':
+        step('the first write after the last edge', ' (next t (atom add32 (old s_wr) 0))')
+        eq('t', 'nwr', 'the writes of the edges are the writes of the header')
+    edge(cur[0], 'in_iv', 'the intervals', ''); cur[0] = 'af_iv_pending'
+    enter, fin = section('iv', 'niv', 16, passthrough(16))
+    cur[0] = fin
+    edge(cur[0], 'in_write', 'the writes', ' (next s_op 0) (next cop 0)')
+    def write_records(name, dec):
+        P = name
+        rd(f'{P}0', f'{P}1', 'write: byte 0 passes', ' (output (symbol))'); rd(f'{P}1', f'{P}2', 'write: byte 1 passes', ' (output (symbol))')
+        rd(f'{P}2', f'{P}3', 'write: the low byte of the kind', ' (next b0 (symbol)) (output (symbol))')
+        rd(f'{P}3', f'{P}3c', 'write: the high byte of the kind', ' (next b1 (symbol)) (output (symbol))')
+        edge(f'{P}3c', f'{P}3d', 'write: the kind', ' (next kind (atom add32 (view z0 z1 b1 b0) 0))')
+        edge(f'{P}3d', f'{P}4', 'write: a kind that is not an atom: bytes 4 to 15 pass', ' (on-value kind (range 0 2))')
+        edge(f'{P}3d', f'{P}4', 'write: a kind above the atom', ' (on-value kind (range 4 4294967295))')
+        edge(f'{P}3d', f'{P}a4', 'write: an atom', ' (on-value kind (range 3 3))')
+        for k in range(4, 16): rd(f'{P}{k}', f'{P}{k + 1}' if k < 15 else f'{P}e', f'write: byte {k} passes', ' (output (symbol))')
+        # an atom: the position below nineteen, the count of operands, the offset of its operands
+        rd(f'{P}a4', f'{P}a5', 'write: the low byte of the position of the atom', ' (next b0 (symbol)) (output (symbol))')
+        rd(f'{P}a5', f'{P}a5c', 'write: the high byte of the position of the atom', ' (next b1 (symbol)) (output (symbol))')
+        edge(f'{P}a5c', f'{P}a5d', 'write: the position of the atom', ' (next pos (atom add32 (view z0 z1 b1 b0) 0))')
+        edge(f'{P}a5d', f'{P}a6', 'write: the position is in the catalogue', f' (on-value pos (range 0 {18 if fault != "pos-19" else 19}))')
+        edge(f'{P}a5d', 'over', 'write: the position is not in the catalogue', f' (on-value pos (range {19 if fault != "pos-19" else 20} 4294967295))')
+        rd(f'{P}a6', f'{P}a7', 'write: the low byte of the count of operands', ' (next b0 (symbol)) (output (symbol))')
+        rd(f'{P}a7', f'{P}a7c', 'write: the high byte of the count of operands', ' (next b1 (symbol)) (output (symbol))')
+        edge(f'{P}a7c', f'{P}a7d', 'write: the count of operands', ' (next nov (atom add32 (view z0 z1 b1 b0) 0))')
+        cur2 = [f'{P}a7d']
+        def st(what, body):
+            t = new(); edge(cur2[0], t, what, body); cur2[0] = t
+        st('twice the operands', ' (next t (atom add32 (old nov) (old nov)))'); st('four times', ' (next t (atom add32 (old t) (old t)))'); st('eight times', ' (next t (atom add32 (old t) (old t)))')
+        st('sixteen times', ' (next u (atom add32 (old t) (old t)))'); st('twenty four times: the bytes of the operands of this write', ' (next w24 (atom add32 (old u) (old t)))' if fault != 'w24' else ' (next w24 (atom add32 (old u) 0))')
+        edge(cur2[0], f'{P}a8', 'write: the offset of the operands', '')
+        field_bytes(P + 'a', 8, 's_op', 'write: the operand offset', ' (next s_op (atom add32 (old s_op) (old w24)))' + (' (next cop (atom add32 (old cop) (old nov)))' if fault != 'cop' else ''), f'{P}e')
+        edge(f'{P}e', dec, 'write: one record fewer', ' (next cnt (atom add32 (old cnt) 4294967295))')
+    enter, fin = section('write', 'nwr', 16, write_records)
+    cur[0] = fin
+    if fault != 'eq-ops': eq('cop', 'nops', 'the operands of the writes are the operands of the header')
+    # the output: a descriptor per edge and a record per byte, when the table emits
+    emit_no, emit_yes = new(), new()
+    edge(cur[0], emit_no, 'the table does not emit', ' (on-value nout (range 0 0))'); edge(cur[0], emit_yes, 'the table emits', ' (on-value nout (range 1 4294967295))')
+    edge(emit_yes, 'in_desc', 'the descriptors of output', ' (next s_out 0)')
+    def desc_records(name, dec):
+        P = name
+        for k in range(4): rd(f'{P}{k}', f'{P}{k + 1}', f'descriptor: byte {k} of the count', f' (next b{k} (symbol)) (output (symbol))')
+        for k in range(4): rd(f'{P}{4 + k}', f'{P}{4 + k}z', f'descriptor: byte {4 + k} of the count', ' (next h0 (symbol)) (output (symbol))')
+        for k in range(4): zero_check(f'{P}{4 + k}z', f'{P}{5 + k}' if k < 3 else f'{P}7c', f'descriptor: byte {4 + k} of the count', '', 'h0')
+        edge(f'{P}7c', f'{P}8', 'descriptor: the count', ' (next nwv (atom add32 (view b3 b2 b1 b0) 0))')
+        field_bytes(P, 8, 's_out', 'descriptor: the first record', ' (next s_out (atom add32 (old s_out) (old nwv)))', f'{P}e')
+        edge(f'{P}e', dec, 'descriptor: one record fewer', ' (next cnt (atom add32 (old cnt) 4294967295))')
+    enter, fin = section('desc', 'nedge', 16, desc_records)
+    cur[0] = fin
+    if fault != 'eq-out': eq('s_out', 'nout', 'the records of output of the descriptors are the records of the header')
+    edge(cur[0], 'in_out', 'the records of output', '')
+    enter, fin = section('out', 'nout', 16, passthrough(16))
+    join = new(); edge(fin, join, 'the section of output is read', ''); edge(emit_no, join, 'no section of output', '')
+    cur[0] = join
+    edge(cur[0], 'in_op', 'the operands', '')
+    enter, fin = section('op', 'nops', 24, passthrough(24))
+    edge(fin, 'fin', 'the sections are read', '')
+    edge('fin', 'done', 'the stream ends after the last section', ' (on-end)')
+    edge('fin', 'over', 'a symbol after the last section', ' (on-symbol word any)')
+
+
+def build(fault=None, sections=True):
+    comps = ['b0', 'b1', 'b2', 'b3', 'h0', 'z0', 'z1'] + FIELDS + ['t', 'u', 'd', 'swhi', 'o_state', 'o_edge', 'o_iv', 'o_wr', 'o_wend', 'o_ops', 'o_outs', 'olen', 'total', 'cnt', 'ev', 'nwv', 'kind', 'pos', 'nov', 'w24', 's_iv', 's_wr', 's_out', 's_op', 'cop']
     out = ['(machine table-stream-v1', '  ' + ros('write the table header of the fixed shape from the header of a table stream'), '  (initial r0)',
            '  (input-symbol word (bytes 1))', '  (input-stream (vector 4096 word))', '  (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1))']
-    for c in comps: out.append(f'  (component {c} ({"u 8" if c in ("b0", "b1", "b2", "b3") else "u 32"}))')
+    for c in comps: out.append(f'  (component {c} ({"u 8" if c in ("b0", "b1", "b2", "b3", "h0", "z0", "z1") else "u 32"}))')
     states, edges = [], []
     def state(n):
         if n not in states: states.append(n)
@@ -58,7 +193,7 @@ def build(fault=None):
     for i, byte in enumerate(MAGIC):
         a, c = f'r{pos}', f'r{pos + 1}'
         chk = f'c{pos}'
-        edge(a, chk, f'read tag byte {i}', ' (on-symbol word any) (next b0 (symbol))')
+        edge(a, chk, f'read tag byte {i}', ' (on-symbol word any) (next b0 (symbol))' + (' (next z0 0) (next z1 0)' if i == 0 else ''))
         edge(a, 'over', f'the stream ends in the tag', ' (on-end)')
         lo = byte if fault != 'tag' else byte + 1
         edge(chk, c, f'tag byte {i} is {byte}', f' (on-value b0 (range {lo} {lo}))')
@@ -142,8 +277,11 @@ def build(fault=None):
     for gi, (nm, fs) in enumerate(g):
         t = new() if gi < len(g) - 1 else 'hd'
         edge(cur[0], t, 'write ' + nm + ', each as eight little endian bytes', ' (output ' + ' '.join(fs) + ')'); cur[0] = t
-    edge('hd', 'done', 'the stream ends after the header', ' (on-end)')
-    edge('hd', 'over', 'a symbol after the header (a later slice reads the sections here)', ' (on-symbol word any)')
+    if not sections:
+        edge('hd', 'done', 'the stream ends after the header', ' (on-end)')
+        edge('hd', 'over', 'a symbol after the header (a later slice reads the sections here)', ' (on-symbol word any)')
+    else:
+        add_sections(edge, state, new, 'hd', fault)
     for s in states: out.append(f'  (state {s} {ros("hold the " + s + " state")})')
     for a, b, what, body in edges: out.append(f'  (edge (from {a}) (to {b}) {ros(what)}{body})')
     return '\n'.join(out) + ')\n'
