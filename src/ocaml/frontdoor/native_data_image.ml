@@ -53,13 +53,22 @@ let max_components = 1_024
    binary over the bare block (197,185 bytes) and the stream machine exceeded it by 705. *)
 let max_image = 524_288
 
-type refusal = Atoms | Too_wide | Too_many_components | Stream_frame
+(* the two bounds the fixed-shape geometry machine (fsm/rune-fixed-geometry-v1) holds every product under 2^32 with: one symbol costs at most
+   524,287 steps and writes at most 65,535 bytes. The steps are implied: a chain of compute steps visits each state once, so the certificate
+   of a symbol is at most the states of the kernel, and the assertion below fails to load if the kernel limit ever outgrows the bound. The bytes
+   are enforced here: Engrave refuses a symbol that writes more, so the machine and this engine agree on every object either accepts *)
+let max_steps_per_symbol = 524_287
+let max_emit_per_symbol = 65_535
+let () = assert (M.max_states + 1 <= max_steps_per_symbol)
+
+type refusal = Atoms | Too_wide | Too_many_components | Stream_frame | Symbol_bounds
 
 let refusal_text = function
   | Atoms -> "an atom has no native lowering with a valid receipt: MissingLoweringImplementation"
   | Too_wide -> "the product is wider than this image's frame"
   | Too_many_components -> "more components than this image's frame"
   | Stream_frame -> "the output of one stream request would not fit this image's frame"
+  | Symbol_bounds -> "one symbol writes more bytes than the compiled maximum"
 
 let has_atoms (t : M.table) = Array.length t.M.atoms > 0
 
@@ -98,6 +107,7 @@ let eligible (t : M.table) =
   if Array.exists (fun a -> not (atom_engravable a)) t.M.atoms then Some Atoms
   else if M.width_bits t > max_width_bits then Some Too_wide
   else if Array.length t.M.comps > max_components then Some Too_many_components
+  else if streams t && M.emit_per_symbol t > max_emit_per_symbol then Some Symbol_bounds
   else if streams t && stream_emit_max t > max_stream_output then Some Stream_frame
   else None
 

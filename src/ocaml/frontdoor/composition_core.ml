@@ -947,6 +947,7 @@ let run_native_data_engrave ?(fixed = false) ~scry_path command =
   (match Native_data_image.eligible table with
    | Some Native_data_image.Atoms -> error "engrave" "MissingLoweringImplementation" "atom-has-no-native-lowering"
    | Some Native_data_image.Stream_frame -> error "engrave" "BoundExceeded" "stream-exceeds-the-image-frame"
+   | Some Native_data_image.Symbol_bounds -> error "engrave" "BoundExceeded" "symbol-exceeds-the-compiled-maximum"
    | Some Native_data_image.Too_wide | Some Native_data_image.Too_many_components ->
        error "engrave" "BoundExceeded" "product-exceeds-the-image-frame"
    | None -> ());
