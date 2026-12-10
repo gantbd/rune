@@ -1,6 +1,6 @@
 #!/bin/sh
 # The entry lattice of the fixed-shape geometry (fsm/rune-fixed-geometry-v1) holds every product under 2^32 with two maxima: one symbol writes at most 65,535 bytes
-# and costs at most 524,287 steps. The steps are implied by the kernel (a chain visits each state once, at most 4095; an assertion in native_data_image.ml fails to
+# and costs at most 524,287 steps. The steps are implied by the kernel (a chain visits each state once, at most 65,535; an assertion in native_data_image.ml fails to
 # load if that stops being true). The bytes are enforced by Engrave: a stream machine whose longest chain writes 65,536 bytes is refused `BoundExceeded
 # symbol-exceeds-the-compiled-maximum` by both targets, and one that writes 65,535 is refused only by the bound of the image (the edges that write them do not fit it),
 # so the maximum is the edge of what a machine of the image bound can reach. A machine of 255 bytes per symbol is not touched (run_sha256_stream_v1_tests.sh).
