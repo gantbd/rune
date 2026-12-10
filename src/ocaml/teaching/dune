@@ -1,0 +1,18 @@
+; The closed teaching table of the refusals of a profile, one .rune grounding source, embedded
+; as a string (as the Oracle embeds its own) so that the refusal of Scry and the Oracle read one source.
+(rule
+ (targets teaching_source.ml)
+ (deps rune-refusal-teaching-machine-data-v1.grounding.rune)
+ (action
+  (with-stdout-to
+   teaching_source.ml
+   (progn
+    (echo "let machine_data_v1 = {rune|")
+    (cat rune-refusal-teaching-machine-data-v1.grounding.rune)
+    (echo "|rune}\n")))))
+
+(library
+ (name rune_teaching)
+ (wrapped false)
+ (modules teaching_source refusal_teaching)
+ (libraries parsexp sexplib0))

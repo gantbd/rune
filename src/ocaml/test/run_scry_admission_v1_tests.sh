@@ -20,7 +20,7 @@ fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
 suite() { # QUIET: 1 is the fail-fast run of the mutants (fewer machines)
   python3 - "$rune" "$tmp/w" "$here" "$1" <<'PY'
-import sys, os, random, subprocess, shutil, collections
+import sys, os, re, random, subprocess, shutil, collections
 rune, work, here, quiet = sys.argv[1:]
 sys.path.insert(0, here)
 import data_fixtures as f, weave_data_gen as g, weave_data_oracle as o
@@ -150,22 +150,29 @@ hand.append(('a state that no path reaches', with_edges(base(), rd + [edge('s1',
 hand.append(('an atom whose operand has the wrong width (the catalogue)', with_edges(base(comps=[('x', ('u', 8)), ('y', ('u', 32))]), [edge('s0', 's1', nexts=[('x', ('atom', 'add32', [('old', 'y'), ('lit', '1')]))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), 'catalogue', True))
 # the rule and the subject that the front door names for the first refusal: a closed rule name and the 1-based position of a state or an edge in the source
 LOCATE = {
- 'a gap in a tiling': 'tiling-gap;state=2', 'two edges for one value': 'tiling-overlap;state=2',
- 'a cycle of three compute edges': 'compute-cycle;state=2', 'an edge from a state to itself': 'compute-cycle;state=2',
- 'a cycle through a scrutinised state': 'compute-cycle;state=2', 'two unconditional edges from a state': 'state-needs-scrutinee;state=2',
- 'two end edges': 'state-two-ends;state=1', 'a reading state with no symbol edge': 'state-no-symbol-edge;state=1',
- '33 output bytes': 'edge-output-bound;edge=3', 'a symbol of 9 bytes': 'symbol-width;machine=0',
- 'a literal narrower than the symbol': 'symbol-literal-narrow;state=1', '255 literals leave a gap': 'symbol-cover-gap;state=1',
- 'a literal twice and another missing': 'symbol-duplicate;state=1', '255 literals of a byte and an empty one make 256 values': 'symbol-literal-narrow;state=1',
- 'a u64 without its top value': 'tiling-gap;state=2', 'an enum with a member left out': 'tiling-gap;state=2',
- 'a view that repeats a byte': 'view-distinct;edge=1', 'a view of a component that is not a byte': 'view-width;edge=1',
- '65536 components': 'component-count;machine=0', 'a product of 1048577 bits': 'width-product;machine=0',
+ 'a gap in a tiling': ('tiling-gap;state=2', ['255', '8']), 'two edges for one value': ('tiling-overlap;state=2', ['100']),
+ 'a cycle of three compute edges': ('compute-cycle;state=2', []), 'an edge from a state to itself': ('compute-cycle;state=2', []),
+ 'a cycle through a scrutinised state': ('compute-cycle;state=2', []), 'two unconditional edges from a state': ('state-needs-scrutinee;state=2', ['2']),
+ 'two end edges': ('state-two-ends;state=1', ['2']), 'a reading state with no symbol edge': ('state-no-symbol-edge;state=1', []),
+ '33 output bytes': ('edge-output-bound;edge=3', ['33', '32']), 'a symbol of 9 bytes': ('symbol-width;machine=0', ['9', '8']),
+ 'a literal narrower than the symbol': ('symbol-literal-narrow;state=1', ['2']), '255 literals leave a gap': ('symbol-cover-gap;state=1', ['1']),
+ 'a literal twice and another missing': ('symbol-duplicate;state=1', []), '255 literals of a byte and an empty one make 256 values': ('symbol-literal-narrow;state=1', ['1']),
+ 'a u64 without its top value': ('tiling-gap;state=2', ['18446744073709551615', '64']), 'an enum with a member left out': ('tiling-gap;state=2', ['1', '2']),
+ 'a view that repeats a byte': ('view-distinct;edge=1', []), 'a view of a component that is not a byte': ('view-width;edge=1', []),
+ '65536 components': ('component-count;machine=0', ['65536', '65535']), 'a product of 1048577 bits': ('width-product;machine=0', ['1048577', '1048576']),
 }
+# the teaching table, read here independently of the code that renders it
+TEACH = dict(re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(os.path.join(here, '..', 'teaching', 'rune-refusal-teaching-machine-data-v1.grounding.rune')).read()))
+def teach(rule, facts):
+    t = TEACH[rule]
+    for k, v in enumerate(facts, 1): t = t.replace('{%d}' % k, v)
+    return t
 def located(sp):
     src = os.path.join(work, 'h.rune')
     p = run(rune, 'scry', src, '-o', src + '.ir')
-    line = p.stderr.decode('utf-8', 'replace').strip()
-    return line.split(';phase=5;', 1)[1] if ';phase=5;' in line else line
+    lines = p.stderr.decode('utf-8', 'replace').strip().split('\n')
+    head = lines[0].split(';phase=5;', 1)[1] if ';phase=5;' in lines[0] else lines[0]
+    return head, '\n'.join(lines[1:])
 for i, (name, sp, refused, wv) in enumerate(hand):
     want_refusal = language_refusal(sp) is not None
     ir = scry(sp, 'h')
@@ -176,8 +183,11 @@ for i, (name, sp, refused, wv) in enumerate(hand):
     if want_refusal != refused: note(f'{name}: the oracle says {language_refusal(sp)!r} but the corpus says refused={refused}'); continue
     if refused and ir is not None: note(f'{name}: Scry admitted a machine that Weave must refuse ({language_refusal(sp)})'); continue
     if refused and name in LOCATE:
-        got = located(sp)
-        if got != 'rule=' + LOCATE[name].replace(';', ';', 1): note(f'{name}: the refusal names {got!r}, expected rule={LOCATE[name]}')
+        subject, facts = LOCATE[name]
+        head, text = located(sp)
+        m = re.fullmatch(r'rule=([a-z-]+;[a-z]+=\d+);line=(\d+);col=(\d+)', head)
+        if not m or m.group(1) != subject: note(f'{name}: the refusal names {head!r}, expected rule={subject}')
+        elif text != teach(subject.split(';')[0], facts): note(f'{name}: the text is {text!r}, expected {teach(subject.split(";")[0], facts)!r}')
     elif refused and name not in ('a literal above a zero width component', 'a state that no path reaches'): note(f'{name}: no located expectation')
     if not refused:
         if ir is None: note(f'{name}: Scry refused a lawful machine: ' + why_scry('h')); continue
@@ -198,7 +208,10 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry admits what Weave admits and refuses what Weave must refuse for a language reason"; else fail "the Scry admission suite"; fi; fi
-mutant "the front door drops the rule and the subject" '| Some located -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located' '| Some _ -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n" ordinal detail phase'
+mutant "the front door drops the rule and the subject" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (_, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n%s\n" ordinal detail phase text'
+mutant "the front door drops the teaching text" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (located, _) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
+mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
+mutant "a gap names the wrong value" 'tile_err "tiling-gap" st.n_name !expect ty;' 'tile_err "tiling-gap" st.n_name (dec_succ !expect) ty;'
 mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 c.n_states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 c.n_states'
 mutant "an edge is located one place late" 'if x == e then i else go (i + 1) r in go 1 c.n_edges' 'if x == e then i + 1 else go (i + 1) r in go 1 c.n_edges'
 mutant "more than 65535 components are admitted" 'if List.length comps > 65_535 then' 'if List.length comps > 65_536 then'
@@ -211,8 +224,8 @@ mutant "two end edges are admitted" 'if List.length ends > 1 then err' 'if List.
 mutant "a reading state with no symbol edge is admitted" 'if syms = [] then err' 'if false then err'
 mutant "a symbol literal narrower than the symbol is admitted" 'if List.exists (fun b -> String.length b < width) lits then' 'if List.exists (fun b -> String.length b < width - 1) lits then'
 mutant "255 literals are taken to cover a byte" '(width = 1 && List.length distinct <> 256)' '(width = 1 && List.length distinct <> 255)'
-mutant "a gap between two cases is admitted" 'if k > 0 then (err "tiling-gap"' 'if false then (err "tiling-gap"'
-mutant "two edges for one value are admitted" 'else if k < 0 then (err "tiling-overlap"' 'else if false then (err "tiling-overlap"'
+mutant "a gap between two cases is admitted" 'if k > 0 then (tile_err "tiling-gap"' 'if false then (tile_err "tiling-gap"'
+mutant "two edges for one value are admitted" 'else if k < 0 then (tile_err "tiling-overlap"' 'else if false then (tile_err "tiling-overlap"'
 mutant "a gap at the top of a range is admitted" 'if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then' 'if (not !bad) && dec_cmp !expect (dec_succ top) > 0 then'
 mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 then err "state-needs-scrutinee"' 'else if List.length outs > 2 then err "state-needs-scrutinee"'
 mutant "a cycle of edges that read no symbol is admitted" '(match List.find_opt (fun (s : node) -> not (Hashtbl.mem removed s.n_name)) c.n_states with' '(match None with'

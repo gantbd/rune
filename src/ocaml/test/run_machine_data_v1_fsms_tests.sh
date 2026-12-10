@@ -105,6 +105,7 @@ body rune-engrave-machine-data-fixed-v1 RuneEngraveMachineDataFixedV1 stage-engr
 body rune-engrave-fixed-geometry-v1 RuneEngraveFixedGeometryV1 record-sealed held
 body rune-engrave-table-stream-v1 RuneEngraveTableStreamV1 table-sealed held
 body rune-scry-data-admission-v1 RuneScryDataAdmissionV1 admission-sealed held
+body rune-scry-refusal-teaching-v1 RuneScryRefusalTeachingV1 line-sealed held
 body rune-engrave-container-v1 RuneEngraveContainerV1 container-settled held
 
 # the daemon

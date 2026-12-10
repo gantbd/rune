@@ -1,0 +1,242 @@
+(machine RuneScryRefusalTeachingV1
+  (rosetta
+    (intent "render the first refusal of a source as its closed record and the teaching text of its rule, from one table that the Oracle topic prints as well, with integers as the only variable")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "a refusal names its rule and subject, says in words what the law is, what is wrong and how to fix it, and carries no content of the artifact; the same entry is printed by the Oracle topic; a rule without an entry, and an entry without a rule, are refused at qualification")
+    (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+    (what "the body that renders one refusal line from the closed teaching table")
+    (when "on every refusal of Scry that names a rule, and when the Oracle topic is read")
+    (where "the refusal boundary of Scry and the teaching table that it shares with the Oracle")
+    (why "an agent whose only tool is Rune learns from its refusals, so the refusal must teach at the moment it is made, and it must teach what the Oracle teaches, from the same source, with the closure of a monoid of tables and a homomorphic rendering")
+    (how "name the rule; select its entry; bind its integer facts; render; seal the line")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states line-sealed and held. The first closed sub-monoid is machine-data-v1; refusals outside it are listed as not yet named. See req/machine-compose-v1.md")
+    (examples "tiling-gap at state 2 with the value 255 uncovered renders the law of a tiling, the value, and the fix of adding a case or an any edge"))
+  (initial rule-named)
+
+  (state rule-named
+    (rosetta
+      (intent "hold the first refusal of a source as a closed rule name, a subject kind with a 1-based position, a source line and column, and the integer facts of the rule")
+      (values exact-input)
+      (outcomes "hold the first refusal of a source as a closed rule name, a subject kind with a 1-based position, a source line and column, and the integer facts of the rule")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold the first refusal of a source as a closed rule name, a subject kind with a 1-based position, a source line and column, and the integer facts of the rule")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "rule-named")))
+
+  (state entry-selected
+    (rosetta
+      (intent "hold the one teaching entry that the rule names in the closed teaching table, with its declared maximum length")
+      (values exact-input)
+      (outcomes "hold the one teaching entry that the rule names in the closed teaching table, with its declared maximum length")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold the one teaching entry that the rule names in the closed teaching table, with its declared maximum length")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "entry-selected")))
+
+  (state slots-bound
+    (rosetta
+      (intent "hold every integer slot of the entry bound to an integer fact of the refusal, none missing and none extra")
+      (values exact-input)
+      (outcomes "hold every integer slot of the entry bound to an integer fact of the refusal, none missing and none extra")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold every integer slot of the entry bound to an integer fact of the refusal, none missing and none extra")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "slots-bound")))
+
+  (state text-rendered
+    (rosetta
+      (intent "hold the text of the entry with its slots written as decimal numerals, within its declared maximum")
+      (values exact-input)
+      (outcomes "hold the text of the entry with its slots written as decimal numerals, within its declared maximum")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold the text of the entry with its slots written as decimal numerals, within its declared maximum")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "text-rendered")))
+
+  (state line-sealed
+    (rosetta
+      (intent "seal the refusal line: the closed record, then the rendered text, as one bounded line whose digest the receipt binds")
+      (values exact-input)
+      (outcomes "seal the refusal line: the closed record, then the rendered text, as one bounded line whose digest the receipt binds")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "seal the refusal line: the closed record, then the rendered text, as one bounded line whose digest the receipt binds")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "line-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from rule-named)
+    (to entry-selected)
+
+    (rosetta
+      (intent "select the entry of the rule")
+      (values exact-identity fail-closed)
+      (outcomes "select the entry of the rule")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "select the entry of the rule")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "rule-named to entry-selected"))
+    (precondition "the rule is a member of the closed rule sum and the closed teaching table holds exactly one entry for it; the table is the one source that the Oracle topic prints, so the refusal and the topic cannot differ"))
+
+  (edge
+    (from entry-selected)
+    (to slots-bound)
+
+    (rosetta
+      (intent "bind the integer slots")
+      (values exact-identity fail-closed)
+      (outcomes "bind the integer slots")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "bind the integer slots")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "entry-selected to slots-bound"))
+    (precondition "the integer facts of the refusal are exactly the slots the entry declares, in the order it declares them; the text of the source is never a slot, so a refusal never carries content of the artifact"))
+
+  (edge
+    (from slots-bound)
+    (to text-rendered)
+
+    (rosetta
+      (intent "render the text")
+      (values exact-identity fail-closed)
+      (outcomes "render the text")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "render the text")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "slots-bound to text-rendered"))
+    (precondition "the text is the entry with each slot replaced by its decimal numeral, a pure function of the rule and its integers, and it is at most the maximum the entry declares; it does not depend on any other rule that fired"))
+
+  (edge
+    (from text-rendered)
+    (to line-sealed)
+
+    (rosetta
+      (intent "seal the line")
+      (values exact-identity fail-closed)
+      (outcomes "seal the line")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "seal the line")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "text-rendered to line-sealed"))
+    (precondition "the line is the closed record followed by the text, at most the bound of the refusal line; the observation channel carries the closed record only, the text goes to the author on stderr, and the digest of the line is bound by the receipt"))
+
+  (edge
+    (from rule-named)
+    (to held)
+
+    (rosetta
+      (intent "hold a refusal with no rule")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold a refusal with no rule")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the refusal has no rule in the closed sum: it is listed as not yet named, and the list must be exactly the refusals that are not yet in the table, so it only shrinks"))
+
+  (edge
+    (from entry-selected)
+    (to held)
+
+    (rosetta
+      (intent "hold a rule with no entry or two")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold a rule with no entry or two")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the closed table holds no entry for the rule, or more than one"))
+
+  (edge
+    (from slots-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a refusal whose facts do not fit its entry")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold a refusal whose facts do not fit its entry")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a slot has no fact, a fact has no slot, or a fact is not an integer"))
+
+  (edge
+    (from text-rendered)
+    (to held)
+
+    (rosetta
+      (intent "hold a text above its maximum")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry refusal of the machine-data-v1 profile and the Oracle topic that teaches the authoring of a machine")
+      (what "hold a text above its maximum")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the rendered text is longer than the maximum its entry declares")))
