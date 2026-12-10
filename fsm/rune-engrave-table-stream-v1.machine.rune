@@ -131,7 +131,7 @@
       (how "closed construction")
       (extent "one edge")
       (examples "offsets-laid to records-copied"))
-    (precondition "the stream is read in table order by a counter per section that stops at the count of the header, the running counts are sums, and the position in the catalogue is a lookup over the fixed list of nineteen names; a section is never read twice"))
+    (precondition "the stream is read in table order by a counter per section that stops at the count of the header, the running counts are sums, and the position of an atom in the catalogue is a number the stream holds and the machine compares with nineteen; a section is never read twice"))
 
   (edge
     (from records-copied)
@@ -221,7 +221,7 @@
       (how "first mismatch")
       (extent "one terminal")
       (examples "refusal"))
-    (precondition "a stream that ends before a section is complete, a record of a kind the table has no meaning for, or an atom that is not in the catalogue of nineteen"))
+    (precondition "a stream that ends before a section is complete, a record of a kind the table has no meaning for, a computed field that is not zero, or a position of atom of nineteen or more"))
 
   (edge
     (from operands-appended)
