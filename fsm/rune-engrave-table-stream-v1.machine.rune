@@ -1,0 +1,242 @@
+(machine RuneEngraveTableStreamV1
+  (rosetta
+    (intent "write the table of a machine-data object in the form the fixed-shape image holds, from a stream of its records, by prefix sums and copies only, so that Engrave of a stage needs no serialiser that is not a bounded transducer")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the bytes of the table equal to table_bytes in the fixed shape, or a refusal when a count is above its cap, a section does not meet its count or an atom is outside the catalogue")
+    (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+    (what "the transducer that reads the header, lays the offsets, copies the records with three running sums, appends the operands and seals the table")
+    (when "after the inspector has read the object and before the geometry and the table are concatenated into the constant")
+    (where "between the machine-data inspector and RuneEngraveMachineDataFixedV1")
+    (why "the table is the one place where the object becomes bytes the program reads; if it is a bounded transducer it is a machine, and table_bytes stays its oracle")
+    (how "open; lay; copy; append; seal")
+    (extent "version one is a transducer over a stream of at most 524,288 bytes in requests of at most 4096 symbols: acyclic per symbol, one step chain of constant length, a counter per section bounded by its cap, so its certificate is the worst case at the caps (32,768 intervals, writes and output records; 16,384 edges; 1,024 components) and no loop is unbounded")
+    (examples "a table of two components, three states and four edges with nine intervals and five writes lays its header at 104 bytes and its components at 104; an edge that follows an edge of two intervals and one write holds the first interval 2 and the first write 1; the second atom write of a table whose first write holds two operands holds the operand offset 48; a count of 32,769 intervals is refused"))
+  (initial stream-opened)
+
+  (state stream-opened
+    (rosetta
+      (intent "hold the header of a table stream of the profile rune-table-stream-v1: the counts of components, states, edges, intervals, writes, output records and operand records, the symbol width, the bits of an instance and the flags of emit and stream, each below its cap, and nothing read yet that the header does not bound")
+      (values exact-input)
+      (outcomes "hold the header of a table stream of the profile rune-table-stream-v1: the counts of components, states, edges, intervals, writes, output records and operand records, the symbol width, the bits of an instance and the flags of emit and stream, each below its cap, and nothing read yet that the header does not bound")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the header of a table stream of the profile rune-table-stream-v1: the counts of components, states, edges, intervals, writes, output records and operand records, the symbol width, the bits of an instance and the flags of emit and stream, each below its cap, and nothing read yet that the header does not bound")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "stream-opened")))
+
+  (state offsets-laid
+    (rosetta
+      (intent "hold the offsets of the table in order as prefix sums of the counts times the size of a record (32 a component, 8 a state, 32 an edge, 16 an interval, 16 a write, 16 an edge descriptor and 16 an output record), the header being 104 bytes in the fixed shape, and the length of the table as the last of them")
+      (values exact-input)
+      (outcomes "hold the offsets of the table in order as prefix sums of the counts times the size of a record (32 a component, 8 a state, 32 an edge, 16 an interval, 16 a write, 16 an edge descriptor and 16 an output record), the header being 104 bytes in the fixed shape, and the length of the table as the last of them")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the offsets of the table in order as prefix sums of the counts times the size of a record (32 a component, 8 a state, 32 an edge, 16 an interval, 16 a write, 16 an edge descriptor and 16 an output record), the header being 104 bytes in the fixed shape, and the length of the table as the last of them")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "offsets-laid")))
+
+  (state records-copied
+    (rosetta
+      (intent "hold every record of the table in table order, the stream meeting each section for exactly the count of its header: components, scrutinees, edges, intervals, writes, descriptors of output, records of output; an edge takes the running count of intervals and of writes before it, a write of an atom takes the position of its atom in the catalogue and the running offset into the operands, and every other record passes as it is")
+      (values exact-input)
+      (outcomes "hold every record of the table in table order, the stream meeting each section for exactly the count of its header: components, scrutinees, edges, intervals, writes, descriptors of output, records of output; an edge takes the running count of intervals and of writes before it, a write of an atom takes the position of its atom in the catalogue and the running offset into the operands, and every other record passes as it is")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold every record of the table in table order, the stream meeting each section for exactly the count of its header: components, scrutinees, edges, intervals, writes, descriptors of output, records of output; an edge takes the running count of intervals and of writes before it, a write of an atom takes the position of its atom in the catalogue and the running offset into the operands, and every other record passes as it is")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "records-copied")))
+
+  (state operands-appended
+    (rosetta
+      (intent "hold the operand records, twenty four bytes each, in the order of the writes that name them, after the section of output, so that the offset a write holds is the offset at which its operands are found")
+      (values exact-input)
+      (outcomes "hold the operand records, twenty four bytes each, in the order of the writes that name them, after the section of output, so that the offset a write holds is the offset at which its operands are found")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold the operand records, twenty four bytes each, in the order of the writes that name them, after the section of output, so that the offset a write holds is the offset at which its operands are found")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "operands-appended")))
+
+  (state table-sealed
+    (rosetta
+      (intent "settle the table equal byte for byte to the one the OCaml engine writes for the fixed shape, its length the last offset, the stream consumed exactly, and the same bytes for every cut of the stream")
+      (values exact-input)
+      (outcomes "settle the table equal byte for byte to the one the OCaml engine writes for the fixed shape, its length the last offset, the stream consumed exactly, and the same bytes for every cut of the stream")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "settle the table equal byte for byte to the one the OCaml engine writes for the fixed shape, its length the last offset, the stream consumed exactly, and the same bytes for every cut of the stream")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "table-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from stream-opened)
+    (to offsets-laid)
+
+    (rosetta
+      (intent "lay the offsets")
+      (values exact-identity fail-closed)
+      (outcomes "lay the offsets")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "lay the offsets")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "stream-opened to offsets-laid"))
+    (precondition "each offset is the previous offset plus a count times a constant size, a sum of at most the cap of the count terms; no offset is read from the stream and no count is used before it was compared with its cap"))
+
+  (edge
+    (from offsets-laid)
+    (to records-copied)
+
+    (rosetta
+      (intent "copy the records")
+      (values exact-identity fail-closed)
+      (outcomes "copy the records")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "copy the records")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "offsets-laid to records-copied"))
+    (precondition "the stream is read in table order by a counter per section that stops at the count of the header, the running counts are sums, and the position in the catalogue is a lookup over the fixed list of nineteen names; a section is never read twice"))
+
+  (edge
+    (from records-copied)
+    (to operands-appended)
+
+    (rosetta
+      (intent "append the operands")
+      (values exact-identity fail-closed)
+      (outcomes "append the operands")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "append the operands")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "records-copied to operands-appended"))
+    (precondition "the operand section is the last bytes and its length is the operand count times twenty four; the running offset a write holds equals the offset of its own operands"))
+
+  (edge
+    (from operands-appended)
+    (to table-sealed)
+
+    (rosetta
+      (intent "seal the table")
+      (values exact-identity fail-closed)
+      (outcomes "seal the table")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "seal the table")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "operands-appended to table-sealed"))
+    (precondition "the bytes written are counted and equal the length of the offsets, the stream has no byte left, and a cut anywhere in the stream gives the same output, the monoid law of a stream"))
+
+  (edge
+    (from stream-opened)
+    (to held)
+
+    (rosetta
+      (intent "hold a header that is not the profile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold a header that is not the profile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a count above its cap (32,768 intervals, writes or output records, 16,384 edges, 1,024 components), a symbol width above eight, a flag that is not a flag, or a header shorter than its length"))
+
+  (edge
+    (from offsets-laid)
+    (to held)
+
+    (rosetta
+      (intent "hold an offset that is not below the image bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold an offset that is not below the image bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a length of the table above 524,288 bytes, the bound of the image"))
+
+  (edge
+    (from records-copied)
+    (to held)
+
+    (rosetta
+      (intent "hold a section that does not meet its count")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold a section that does not meet its count")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a stream that ends before a section is complete, a record of a kind the table has no meaning for, or an atom that is not in the catalogue of nineteen"))
+
+  (edge
+    (from operands-appended)
+    (to held)
+
+    (rosetta
+      (intent "hold an operand section or a length that is not the sealed one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Engrave cell for the fixed-shape target of machine-data-v1, as one stage of its composition")
+      (what "hold an operand section or a length that is not the sealed one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a count of operand records that is not the sum of the operands of the writes, an operand record whose kind is not one of the four, a length that is not the last offset, or a byte left in the stream")))
