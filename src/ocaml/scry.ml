@@ -69,6 +69,8 @@ type error =
   | Flow_error of string
   (* a located node error (ADR-0191 §3): message + a token to locate in source. *)
   | Node_error_at of string * string
+  (* a located node error that also names its rule and subject (closed rule name, subject kind, 1-based index) *)
+  | Rule_error of string * string * int * string * string
 
 let error_message = function
   | Expected_list -> "expected an sexp atom where a list appeared (or vice versa)"
@@ -96,6 +98,8 @@ let error_message = function
     Printf.sprintf "flow rune: %s" s
   | Node_error_at (s, _) ->
     Printf.sprintf "node rune: %s" s
+  | Rule_error (rule, kind, ix, s, _) ->
+    Printf.sprintf "node rune: %s [rule=%s;%s=%d]" s rule kind ix
 
 let ( let* ) = Result.bind
 
@@ -859,11 +863,15 @@ let locate_atom contents atom =
     in
     scan 0 1 1
 
+(* the closed rule and subject of the first refusal, when it has one (L16: closed names and integers only) *)
+let first_rule : string option ref = ref None
+
 let error_location contents = function
   | World_bad_number s
   | World_bad_quadrant s
   | World_bad_action s -> locate_atom contents s
   | Node_error_at (_, at) -> locate_atom contents at
+  | Rule_error (_, _, _, _, at) -> locate_atom contents at
   | _ -> (1, 1)
 
 (* ============================================================
@@ -2373,7 +2381,9 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
   | NAtom -> ()
   | NCompound c ->
   let comps : (string * comp_ty) list = c.n_components in
-  let err at fmt = Printf.ksprintf (fun m -> add (Node_error_at (Printf.sprintf "data forms of '%s': %s" n.n_name m, at))) fmt in
+  let state_ix name = let rec go i = function [] -> 0 | (s : node) :: r -> if s.n_name = name then i else go (i + 1) r in go 1 c.n_states in
+  let edge_ix (e : n_edge) = let rec go i = function [] -> 0 | x :: r -> if x == e then i else go (i + 1) r in go 1 c.n_edges in
+  let err rule kind ix at fmt = Printf.ksprintf (fun m -> add (Rule_error (rule, kind, ix, Printf.sprintf "data forms of '%s': %s" n.n_name m, at))) fmt in
   (* what Weave refused for a reason of the language, refused here, so that the first refusal is
      where the author works. Nothing below needs the lowering catalogue; the signature of an atom is the one rule that does. The constants are those of
      machine_data.ml (max_components, max_states, max_edges, max_width_bits, max_symbol_bytes, max_output), held equal by run_scry_admission_v1_tests.sh. *)
@@ -2391,15 +2401,15 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
       | CEnum names -> let k = List.length names in if k <= 1 then 0 else (let rec lg v acc = if v = 0 then acc else lg (v lsr 1) (acc + 1) in lg (k - 1) 0)
     in
     (* the bounds of the profile *)
-    if List.length comps > 65_535 then err first_state "the machine has more than 65535 components";
+    if List.length comps > 65_535 then err "component-count" "machine" 0 first_state "the machine has more than 65535 components";
     (* the states and edges of the profile are at most 65535 as well, and the limit of 8 MiB on a source makes a machine of more of them unreachable here *)
-    if List.fold_left (fun acc (_, t) -> acc + bits_of t) 0 comps > 1_048_576 then err first_state "the product of the components is wider than 1048576 bits";
+    if List.fold_left (fun acc (_, t) -> acc + bits_of t) 0 comps > 1_048_576 then err "width-product" "machine" 0 first_state "the product of the components is wider than 1048576 bits";
     let width = match c.n_input with Some i -> i.fi_width | None -> 0 in
-    if width > 8 then err first_state "a data machine reads a symbol of at most 8 bytes";
+    if width > 8 then err "symbol-width" "machine" 0 first_state "a data machine reads a symbol of at most 8 bytes";
     List.iter
       (fun (e : n_edge) ->
         let nbytes = List.fold_left (fun acc o -> match o with Sexp.List (Sexp.Atom "output" :: bytes) -> acc + List.length bytes | _ -> acc) 0 e.e_output in
-        if nbytes > 32 then err e.e_from "edge %s to %s: an edge declares at most 32 output bytes" e.e_from e.e_to;
+        if nbytes > 32 then err "edge-output-bound" "edge" (edge_ix e) e.e_from "edge %s to %s: an edge declares at most 32 output bytes" e.e_from e.e_to;
         (* a view is four distinct components of eight bits *)
         List.iter
           (function
@@ -2408,9 +2418,9 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
                 (function
                   | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
                     let vs = [ v0; v1; v2; v3 ] in
-                    if List.length (List.sort_uniq compare vs) < 4 then err e.e_from "edge %s to %s: a view is four distinct components" e.e_from e.e_to
+                    if List.length (List.sort_uniq compare vs) < 4 then err "view-distinct" "edge" (edge_ix e) e.e_from "edge %s to %s: a view is four distinct components" e.e_from e.e_to
                     else if List.exists (fun v -> match List.assoc_opt v comps with Some t -> t <> CU 8 | None -> false) vs then
-                      err e.e_from "edge %s to %s: a view is four components of eight bits" e.e_from e.e_to
+                      err "view-width" "edge" (edge_ix e) e.e_from "edge %s to %s: a view is four components of eight bits" e.e_from e.e_to
                   | _ -> ())
                 ops
             | _ -> ())
@@ -2431,16 +2441,16 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
           Hashtbl.replace reading_t st.n_name ();
           let ends = List.filter (fun (e : n_edge) -> e.e_input = Some FEnd) outs in
           let syms = List.filter (fun (e : n_edge) -> match e.e_input with Some (FSymbol _ | FAny _) -> true | _ -> false) outs in
-          if List.length ends > 1 then err st.n_name "state '%s' has two end edges" st.n_name;
-          if syms = [] then err st.n_name "state '%s' reads but has no symbol edge" st.n_name;
+          if List.length ends > 1 then err "state-two-ends" "state" (state_ix st.n_name) st.n_name "state '%s' has two end edges" st.n_name;
+          if syms = [] then err "state-no-symbol-edge" "state" (state_ix st.n_name) st.n_name "state '%s' reads but has no symbol edge" st.n_name;
           let lits = List.filter_map (fun (e : n_edge) -> match e.e_input with Some (FSymbol { fil_bytes; _ }) -> Some fil_bytes | _ -> None) syms in
           (* a literal wider than the symbol is refused with the finite input; one that is narrower is refused here *)
-          if List.exists (fun b -> String.length b < width) lits then err st.n_name "state '%s' has a symbol literal narrower than the %d bytes of the symbol" st.n_name width;
+          if List.exists (fun b -> String.length b < width) lits then err "symbol-literal-narrow" "state" (state_ix st.n_name) st.n_name "state '%s' has a symbol literal narrower than the %d bytes of the symbol" st.n_name width;
           if lits <> [] && List.length lits = List.length syms then begin
             let distinct = List.sort_uniq compare lits in
-            if List.length distinct <> List.length lits then err st.n_name "state '%s' has two edges for one symbol" st.n_name
+            if List.length distinct <> List.length lits then err "symbol-duplicate" "state" (state_ix st.n_name) st.n_name "state '%s' has two edges for one symbol" st.n_name
             else if (width = 0 && List.length distinct <> 1) || (width = 1 && List.length distinct <> 256) || width >= 2 then
-              err st.n_name "state '%s' has symbol literals that do not cover every symbol (use (on-symbol TYPE any) for the rest)" st.n_name
+              err "symbol-cover-gap" "state" (state_ix st.n_name) st.n_name "state '%s' has symbol literals that do not cover every symbol (use (on-symbol TYPE any) for the rest)" st.n_name
           end
         end
         else if valued then begin
@@ -2474,15 +2484,15 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
               (fun (lo, hi) ->
                 if not !bad then begin
                   let k = dec_cmp lo !expect in
-                  if k > 0 then (err st.n_name "state '%s' has a gap in its cases: %s is held by no edge" st.n_name !expect; bad := true)
-                  else if k < 0 then (err st.n_name "state '%s' has two edges for the value %s" st.n_name lo; bad := true)
+                  if k > 0 then (err "tiling-gap" "state" (state_ix st.n_name) st.n_name "state '%s' has a gap in its cases: %s is held by no edge" st.n_name !expect; bad := true)
+                  else if k < 0 then (err "tiling-overlap" "state" (state_ix st.n_name) st.n_name "state '%s' has two edges for the value %s" st.n_name lo; bad := true)
                   else expect := dec_succ hi
                 end)
               flat;
-            if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then err st.n_name "state '%s' has a gap in its cases: %s is held by no edge" st.n_name !expect
+            if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then err "tiling-gap" "state" (state_ix st.n_name) st.n_name "state '%s' has a gap in its cases: %s is held by no edge" st.n_name !expect
           end
         end
-        else if List.length outs > 1 then err st.n_name "state '%s' has %d edges and no scrutinee to tell them apart" st.n_name (List.length outs))
+        else if List.length outs > 1 then err "state-needs-scrutinee" "state" (state_ix st.n_name) st.n_name "state '%s' has %d edges and no scrutinee to tell them apart" st.n_name (List.length outs))
       c.n_states;
     (* the edges that read no symbol are acyclic *)
     let indeg = Hashtbl.create 64 and succ = Hashtbl.create 64 in
@@ -2501,7 +2511,7 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
       List.iter (fun t -> let d = Hashtbl.find indeg t - 1 in Hashtbl.replace indeg t d; if d = 0 then Queue.add t queue) (try Hashtbl.find succ s with Not_found -> [])
     done;
     (match List.find_opt (fun (s : node) -> not (Hashtbl.mem removed s.n_name)) c.n_states with
-     | Some s -> err s.n_name "state '%s' lies on a cycle of edges that read no symbol" s.n_name
+     | Some s -> err "compute-cycle" "state" (state_ix s.n_name) s.n_name "state '%s' lies on a cycle of edges that read no symbol" s.n_name
      | None -> ())
   end
 
@@ -4077,6 +4087,10 @@ let run_scry_semantics args =
     (* scry validates both rune dialects (ADR-0155), dispatching on the head:
        (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
     let report errs =
+      (match List.find_opt (function Rule_error _ -> true | _ -> false) errs with
+       | Some (Rule_error (rule, kind, ix, _, _)) when (match errs with Rule_error _ :: _ -> true | _ -> false) ->
+         first_rule := Some (Printf.sprintf "rule=%s;%s=%d" rule kind ix)
+       | _ -> ());
       List.iter
         (fun e ->
           let (line, col) = error_location contents e in
@@ -4364,7 +4378,9 @@ let refusal_tuple (meter : scry_meter) legacy_status =
   | _ -> (18, 3, 8)
 
 let diagnostic ordinal detail phase =
-  Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n" ordinal detail phase
+  match !first_rule with
+  | Some located -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located
+  | None -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n" ordinal detail phase
 
 let row_of_run executable_digest (run : semantic_run) =
   let source = !captured_source in
