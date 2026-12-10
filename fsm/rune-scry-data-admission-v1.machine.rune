@@ -1,0 +1,342 @@
+(machine RuneScryDataAdmissionV1
+  (rosetta
+    (intent "admit a data machine into the typed IR only if Weave can refuse it for nothing that belongs to the language, so that the first and exact refusal is raised where the author works")
+    (values exact-identity fail-closed calculable-halting honest-capability independent-evidence holofractal-preservation)
+    (outcomes "the typed IR of a machine that satisfies every language rule of machine-data-v1 that does not need the lowering catalogue, or a first refusal that names the rule and the subject")
+    (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+    (what "the body that checks the bounds, the shapes, the tilings, the cycles and the views of a typed data machine")
+    (when "after the data forms are typed and before the IR is sealed")
+    (where "inside Scry, after rune-scry-data-forms-v1")
+    (why "a refusal late in the pipeline is a surprise; a language rule that Weave enforces and Scry does not is a defect of the phase boundary, not a feature")
+    (how "bound; shape; tile; order; view; seal")
+    (extent "version one is a body: acyclic, with its rank the authored state order. It needs no catalogue; the signature of an atom is the one rule it leaves to the catalogue until atom signatures are separated from lowerings. Each check is a walk over the edges of one state or one pass over the edges, so its cost is bounded by the edges of the machine")
+    (examples "a state whose edges hold the values 0 to 200 and 100 to 255 of a u8 is refused for the value that two edges hold; a state whose edges hold 0 to 254 is refused for the gap at 255; two compute edges b to d and d to b are refused as a cycle; an edge that declares 33 output bytes is refused"))
+  (initial machine-typed)
+
+  (state machine-typed
+    (rosetta
+      (intent "hold a machine whose data forms rune-scry-data-forms-v1 has typed: components, writes, scrutinees and atoms as plain data, with no catalogue knowledge")
+      (values exact-input)
+      (outcomes "hold a machine whose data forms rune-scry-data-forms-v1 has typed: components, writes, scrutinees and atoms as plain data, with no catalogue knowledge")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a machine whose data forms rune-scry-data-forms-v1 has typed: components, writes, scrutinees and atoms as plain data, with no catalogue knowledge")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "machine-typed")))
+
+  (state bounds-held
+    (rosetta
+      (intent "hold the counts of components, states and edges, the bits of the product, the bytes of the symbol and of the output of an edge, each at or below the maximum of the profile")
+      (values exact-input)
+      (outcomes "hold the counts of components, states and edges, the bits of the product, the bytes of the symbol and of the output of an edge, each at or below the maximum of the profile")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold the counts of components, states and edges, the bits of the product, the bytes of the symbol and of the output of an edge, each at or below the maximum of the profile")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "bounds-held")))
+
+  (state shapes-held
+    (rosetta
+      (intent "hold, for every state, exactly one shape: a reading state (an edge carries a label) with at least one symbol edge, at most one end edge and symbol literals of the declared width; a state scrutinised by one component; or a state of at most one edge that is scrutinised by nothing")
+      (values exact-input)
+      (outcomes "hold, for every state, exactly one shape: a reading state (an edge carries a label) with at least one symbol edge, at most one end edge and symbol literals of the declared width; a state scrutinised by one component; or a state of at most one edge that is scrutinised by nothing")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold, for every state, exactly one shape: a reading state (an edge carries a label) with at least one symbol edge, at most one end edge and symbol literals of the declared width; a state scrutinised by one component; or a state of at most one edge that is scrutinised by nothing")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "shapes-held")))
+
+  (state tilings-held
+    (rosetta
+      (intent "hold, for every state that is scrutinised, the cases of its edges as a partition of the whole range of the component, or of the whole alphabet of the symbol: every value once, none twice")
+      (values exact-input)
+      (outcomes "hold, for every state that is scrutinised, the cases of its edges as a partition of the whole range of the component, or of the whole alphabet of the symbol: every value once, none twice")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold, for every state that is scrutinised, the cases of its edges as a partition of the whole range of the component, or of the whole alphabet of the symbol: every value once, none twice")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "tilings-held")))
+
+  (state cycles-held
+    (rosetta
+      (intent "hold the edges that read no symbol as an acyclic graph, so that no chain of compute steps can repeat a state")
+      (values exact-input)
+      (outcomes "hold the edges that read no symbol as an acyclic graph, so that no chain of compute steps can repeat a state")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold the edges that read no symbol as an acyclic graph, so that no chain of compute steps can repeat a state")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "cycles-held")))
+
+  (state views-held
+    (rosetta
+      (intent "hold every view operand as four distinct components of eight bits")
+      (values exact-input)
+      (outcomes "hold every view operand as four distinct components of eight bits")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold every view operand as four distinct components of eight bits")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "views-held")))
+
+  (state admission-sealed
+    (rosetta
+      (intent "settle a machine for which Weave can refuse only for a reason of its target, its profile or its catalogue, and never for a reason of the language")
+      (values exact-input)
+      (outcomes "settle a machine for which Weave can refuse only for a reason of its target, its profile or its catalogue, and never for a reason of the language")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "settle a machine for which Weave can refuse only for a reason of its target, its profile or its catalogue, and never for a reason of the language")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "admission-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from machine-typed)
+    (to bounds-held)
+
+    (rosetta
+      (intent "check the bounds")
+      (values exact-identity fail-closed)
+      (outcomes "check the bounds")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "check the bounds")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "machine-typed to bounds-held"))
+    (precondition "each count and size is compared with the maximum of the profile that Weave compares it with, and the profile table is one list of constants"))
+
+  (edge
+    (from bounds-held)
+    (to shapes-held)
+
+    (rosetta
+      (intent "check the shapes")
+      (values exact-identity fail-closed)
+      (outcomes "check the shapes")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "check the shapes")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "bounds-held to shapes-held"))
+    (precondition "a state is classified by its edges only, in one pass, and the classification is the one Weave uses: a state is reading when any of its edges carries a label"))
+
+  (edge
+    (from shapes-held)
+    (to tilings-held)
+
+    (rosetta
+      (intent "check the tilings")
+      (values exact-identity fail-closed)
+      (outcomes "check the tilings")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "check the tilings")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "shapes-held to tilings-held"))
+    (precondition "the cases of a scrutinee are sorted and walked once; the walk keeps one expected value, so the check is a loop over the edges of the state and needs no enumeration of the range"))
+
+  (edge
+    (from tilings-held)
+    (to cycles-held)
+
+    (rosetta
+      (intent "check the cycles")
+      (values exact-identity fail-closed)
+      (outcomes "check the cycles")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "check the cycles")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "tilings-held to cycles-held"))
+    (precondition "the edges that read no symbol are walked once by removing states of no incoming edge; a state that cannot be removed lies on a cycle"))
+
+  (edge
+    (from cycles-held)
+    (to views-held)
+
+    (rosetta
+      (intent "check the views")
+      (values exact-identity fail-closed)
+      (outcomes "check the views")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "check the views")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "cycles-held to views-held"))
+    (precondition "the four components of a view are compared pairwise and their types with eight bits"))
+
+  (edge
+    (from views-held)
+    (to admission-sealed)
+
+    (rosetta
+      (intent "seal the admission")
+      (values exact-identity fail-closed)
+      (outcomes "seal the admission")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "seal the admission")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "views-held to admission-sealed"))
+    (precondition "every phase held, so the typed IR carries a machine that Weave admits on the language side"))
+
+  (edge
+    (from machine-typed)
+    (to held)
+
+    (rosetta
+      (intent "hold a machine whose data forms are not typed")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a machine whose data forms are not typed")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a data form that rune-scry-data-forms-v1 refuses"))
+
+  (edge
+    (from bounds-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a size above a maximum of the profile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a size above a maximum of the profile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "more than 65,535 components, states or edges, a product above 1,048,576 bits, a symbol of more than eight bytes, or an edge that declares more than 32 bytes of output"))
+
+  (edge
+    (from shapes-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a state of no lawful shape")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a state of no lawful shape")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "two end edges, a reading state with no symbol edge, a literal that is not as wide as the symbol, or several edges that no scrutinee tells apart"))
+
+  (edge
+    (from tilings-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a scrutinee that is not a partition")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a scrutinee that is not a partition")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a gap, a value that two edges hold, or literals that do not cover the alphabet of the symbol"))
+
+  (edge
+    (from cycles-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a cycle of edges that read no symbol")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a cycle of edges that read no symbol")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a state on a cycle, including an edge from a state to itself"))
+
+  (edge
+    (from views-held)
+    (to held)
+
+    (rosetta
+      (intent "hold a view that is not four distinct bytes")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry phase of the Rune front door and the author, human or agent, who reads its refusal")
+      (what "hold a view that is not four distinct bytes")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a repeated component, or a component that is not eight bits")))

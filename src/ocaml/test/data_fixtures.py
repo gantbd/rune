@@ -43,9 +43,30 @@ def lit(rng, ty):
     if ty[0] == 'u': return ('lit', str(rng.choice([0, 1, rng.randrange(2 ** ty[1]), 2 ** ty[1] - 1])))
     return ('lit', rng.choice(ty[1]))
 
+def partition(rng, ty, k):
+    """the cases of k edges that tile the whole range of a component of type ty: lists of (kind, values) in order, or None when the type has fewer than k values"""
+    if ty[0] == 'enum':
+        names = list(ty[1])
+        if len(names) < k: return None
+        rng.shuffle(names)
+        cuts = sorted(rng.sample(range(1, len(names)), k - 1)) if k > 1 else []
+        parts = [names[a:b] for a, b in zip([0] + cuts, cuts + [len(names)])]
+        return [('set', p) for p in parts]
+    top = 2 ** ty[1] - 1
+    if top + 1 < k: return None
+    cuts = set()
+    while len(cuts) < k - 1: cuts.add(rng.choice([1, top, rng.randrange(1, top + 1)]) if top >= 1 else 1)
+    cuts = sorted(cuts)
+    bounds = [0] + cuts + [top + 1]
+    out = []
+    for a, b in zip(bounds, bounds[1:]):
+        out.append(('range', str(a), str(b - 1)) if rng.random() < .6 or b - a > 1 else ('set', [str(a)]))
+    return out
+
 def lawful(rng):
-    """a random lawful spec: components of random types, a chain of states, edges with writes, and a scrutinee per state;
-    half of them read a finite input (reading states label every edge, compute states label none)"""
+    """a random lawful spec, lawful for Scry as a whole (fsm/rune-scry-data-admission-v1): components of random types, a chain of states, edges with writes,
+    and for every state either one edge, or edges whose cases tile the whole range of one component; a reading state has one (on-symbol any) edge and at most
+    one end edge, and only a reading state may lead back, so no chain of edges that read no symbol is a cycle"""
     comps = []
     for i in range(rng.randint(1, 4)):
         comps.append((f'c{i}', ('u', rng.choice([0, 1, 3, 8, 16, 32, 63, 64])) if rng.random() < .6 else ('enum', [f'v{j}' for j in range(rng.randint(1, 4))])))
@@ -54,10 +75,18 @@ def lawful(rng):
     states = [f's{i}' for i in range(rng.randint(2, 4))]
     edges = []
     for i, s in enumerate(states):
-        outs = [states[i + 1]] if i + 1 < len(states) else []
-        if i > 0 and rng.random() < .3: outs.append(states[rng.randrange(i)])
-        reading = W is not None and outs and (W >= 1 or len(outs) == 1) and rng.random() < .5
-        scrut = None if reading else (rng.choice(comps) if len(outs) > 1 or rng.random() < .4 else None)
+        forward = [states[i + 1]] if i + 1 < len(states) else []
+        reading = W is not None and bool(forward) and rng.random() < .5
+        outs = list(forward)
+        if i + 2 < len(states) and rng.random() < .3 and not reading: outs.append(states[rng.randrange(i + 1, len(states))])
+        scrut, parts = None, None
+        if not reading and len(outs) > 1:
+            cands = [c for c in comps if partition(rng, c[1], len(outs)) is not None]
+            if not cands: outs = outs[:1]
+            else:
+                scrut = rng.choice(cands); parts = partition(rng, scrut[1], len(outs))
+        elif not reading and outs and rng.random() < .4:
+            scrut = rng.choice(comps); parts = partition(rng, scrut[1], 1)
         for k, to in enumerate(outs):
             nexts, used = [], set()
             for _ in range(rng.randint(0, 3)):
@@ -75,18 +104,10 @@ def lawful(rng):
                     ex = ('atom', 'add16c', ops)
                 nexts.append((c, ex))
             ov = None
-            if scrut is not None:
-                c, ty = scrut
-                if ty[0] == 'enum': ov = (c, ('set', rng.sample(ty[1], rng.randint(1, len(ty[1])))))
-                else:
-                    top = 2 ** ty[1] - 1; a = rng.randint(0, top); b = rng.randint(a, top)
-                    ov = (c, ('range', str(a), str(b)) if rng.random() < .5 else ('set', [str(a)]))
-            label = None
-            if reading:
-                label = ('any',) if len(outs) == 1 and rng.random() < .6 else ('lit', W, ''.join(f'{(k * 7 + 3 + j) % 256:02x}' for j in range(W)))
-            edges.append(dict(frm=s, to=to, nexts=nexts, onvalue=ov, label=label))
-        if reading and i + 1 < len(states) and rng.random() < .4:
-            edges.append(dict(frm=s, to=states[-1], nexts=[], onvalue=None, label=('end',)))
+            if scrut is not None: ov = (scrut[0], parts[k])
+            edges.append(dict(frm=s, to=to, nexts=nexts, onvalue=ov, label=('any',) if reading else None))
+        if reading and rng.random() < .4:
+            edges.append(dict(frm=s, to=states[-1] if i + 1 < len(states) and rng.random() < .5 else states[rng.randrange(i + 1)], nexts=[], onvalue=None, label=('end',)))
     return dict(comps=comps, states=states, edges=edges, input=W)
 
 def pick(rng, xs): return xs[rng.randrange(len(xs))]
@@ -285,8 +306,8 @@ def with_fault(rng, spec):
         if sp['input'] is None or not lab: return spec, None
         e = pick(rng, lab); edges.append(dict(frm=e['frm'], to=e['to'], nexts=[], onvalue=None, label=('any',)))
     elif fault == 'lit-width':
-        lit_e = [x for x in edges if x.get('label') is not None and x['label'][0] == 'lit']
-        if not lit_e: return spec, None
+        lit_e = [x for x in edges if x.get('label') is not None and x['label'][0] in ('lit', 'any')]
+        if not lit_e or sp['input'] is None: return spec, None
         e = pick(rng, lit_e); e['label'] = ('lit', sp['input'] + 1, 'ab' * (sp['input'] + 1))
     elif fault == 'two-onvalue':
         e['onvalue2'] = (c, ('set', [lit(rng, ty)[1]]))

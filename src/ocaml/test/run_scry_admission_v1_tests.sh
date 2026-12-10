@@ -1,0 +1,198 @@
+#!/bin/sh
+# Scry admission is complete (the rule of the owner, 2026-12-10): once Scry admits a .rune to .rune.ir there are no downstream surprises on the language side. The corpus is the
+# one of the machine-data Weave suite (weave_data_gen: lawful machines whose scrutinees tile exactly, and machines with one fault) and its independent oracle
+# (weave_data_oracle.refusal, which says whether Weave must refuse and why). Every machine that the oracle refuses for a language reason must be refused by `rune scry`, none that the
+# oracle admits may be, and every machine that Scry admits is admitted by Weave. A fault that depends on the lowering catalogue (an atom that the catalogue does not know, or
+# whose widths or arity differ from its entry) is a named exception while Scry does not see the catalogue; the exception list must be exactly the faults that are still admitted.
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
+build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null); }
+[ "${1:-}" = "--mutant" ] || [ "${1:-}" = "--suite" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
+
+suite() { # QUIET: 1 is the fail-fast run of the mutants (fewer machines)
+  python3 - "$rune" "$tmp/w" "$here" "$1" <<'PY'
+import sys, os, random, subprocess, shutil, collections
+rune, work, here, quiet = sys.argv[1:]
+sys.path.insert(0, here)
+import data_fixtures as f, weave_data_gen as g, weave_data_oracle as o
+shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+bad = 0
+def note(m):
+    global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
+def run(*a): return subprocess.run(list(a), capture_output=True, timeout=120)
+def cfg(name):
+    out = os.path.join(work, name + '.ir')
+    run(rune, 'scry', os.path.join(here, '..', '..', '..', 'fsm', name), '-o', out)
+    return out
+CAT, REC = cfg('rune-lowering-catalogue-v1.config.rune'), cfg('rune-atom-receipts-v1.config.rune')
+o.configure(open(CAT).read(), open(REC).read())
+def scry(spec, tag):
+    src = os.path.join(work, tag + '.rune'); ir = src + '.ir'
+    open(src, 'w').write(f.source(spec))
+    if os.path.exists(ir): os.remove(ir)
+    return ir if run(rune, 'scry', src, '-o', ir).returncode == 0 else None
+def weave(ir):
+    obj = ir[:-len('.ir')] + '.obj'
+    if os.path.exists(obj): os.remove(obj)
+    return run(rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj).returncode == 0
+def why_scry(tag):
+    shutil.copy(os.path.join(work, tag + '.rune'), os.environ.get('SCRY_KEEP', os.devnull) + f'.{abs(hash(open(os.path.join(work, tag + ".rune")).read())) % 10000}.rune') if os.environ.get('SCRY_KEEP') else None
+    p = subprocess.run([os.path.join(os.path.dirname(rune), '..', 'scry.exe'), os.path.join(work, tag + '.rune')], capture_output=True, text=True, errors='replace')
+    return (p.stderr or p.stdout).strip().splitlines()[0][:230] if (p.stderr or p.stdout).strip() else '?'
+# faults that need the lowering catalogue, which Scry does not see: the named exceptions
+CATALOGUE = {'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-write'}
+def language_refusal(spec):
+    """the oracle of the Weave suite, and the two checks of the language that Scry owns and that oracle does not model: a literal above its component, a state that no path reaches"""
+    why = o.refusal(spec)
+    if why is not None: return why
+    comps = dict(spec['comps'])
+    for e in spec['edges']:
+        for c, ex in e['nexts']:
+            if ex[0] == 'lit' and comps[c][0] == 'u' and int(ex[1]) > o.top(comps[c]): return 'literal range'
+    seen, todo = {spec['states'][0]}, [spec['states'][0]]
+    while todo:
+        x = todo.pop()
+        for e in spec['edges']:
+            if e['frm'] == x and e['to'] not in seen: seen.add(e['to']); todo.append(e['to'])
+    if len(seen) != len(spec['states']): return 'unreachable'
+    if len(spec['comps']) > 65535: return 'components'
+    return None
+rng = random.Random(20261210)
+CASES = 150 if quiet == '1' else 600
+kinds = collections.defaultdict(lambda: [0, 0])   # fault -> [machines, admitted by Scry]
+lawful = admitted_faults = 0
+for case in range(CASES):
+    small = case % 3 != 0
+    spec = g.lawful(rng, small=small)
+    if case % 3 == 1 and small: spec = g.with_atoms(rng, spec)
+    if case % 3 == 2 and small: spec = g.with_words(rng, spec)
+    fault = None
+    if case >= CASES // 3:
+        if case % 15 == 0:
+            spec = __import__('copy').deepcopy(spec); spec['edges'][0]['output'] = [('lit', '7')] * 33; fault = 'output-bound'
+        else: spec, fault = g.with_fault(rng, spec)
+        if fault is None: continue
+    why = language_refusal(spec)
+    ir = scry(spec, 'm')
+    if fault is None:
+        if why is not None: continue
+        lawful += 1
+        if ir is None: note(f'case {case}: Scry refused a lawful machine: ' + why_scry('m')); continue
+        if not weave(ir): note(f'case {case}: Scry admitted a lawful machine that Weave refused')
+        continue
+    kinds[fault][0] += 1
+    if why is None:
+        if ir is None: note(f'case {case} fault {fault}: Scry refused a machine that the oracle admits: ' + why_scry('m'))
+        continue
+    if ir is not None:
+        kinds[fault][1] += 1
+        if weave(ir): note(f'case {case} fault {fault}: the oracle refuses ({why}) and both Scry and Weave admitted')
+# ---- the hand made corpus: one machine for each rule, lawful and faulty, with the verdict stated (this also holds the oracle to account)
+def base(**ov):
+    sp = dict(comps=[('x', ('u', 8))], states=['s0', 's1', 's2'], input=1, edges=[
+        dict(frm='s0', to='s1', nexts=[('x', ('symbol',))], onvalue=None, label=('any',)),
+        dict(frm='s0', to='s2', nexts=[], onvalue=None, label=('end',)),
+        dict(frm='s1', to='s0', nexts=[], onvalue=('x', ('range', '0', '255')), label=None)])
+    sp.update(ov); return sp
+def edge(frm, to, **k): d = dict(frm=frm, to=to, nexts=[], onvalue=None, label=None); d.update(k); return d
+def with_edges(sp, edges, states=None):
+    sp = dict(sp); sp['edges'] = edges
+    if states: sp['states'] = states
+    return sp
+rd = [edge('s0', 's1', nexts=[('x', ('symbol',))], label=('any',)), edge('s0', 's2', label=('end',))]
+hand = []   # (name, spec, refused, weave)  weave: Weave is run on an admitted machine
+hand.append(('a lawful reading machine', base(), False, True))
+hand.append(('a gap in a tiling', with_edges(base(), rd + [edge('s1', 's0', onvalue=('x', ('range', '0', '254')))]), True, True))
+hand.append(('two edges for one value', with_edges(base(), rd + [edge('s1', 's0', onvalue=('x', ('range', '0', '200'))), edge('s1', 's3', onvalue=('x', ('range', '100', '255')))], ['s0', 's1', 's2', 's3']), True, True))
+hand.append(('a cycle of three compute edges', with_edges(base(), rd + [edge('s1', 's3'), edge('s3', 's4'), edge('s4', 's1')], ['s0', 's1', 's2', 's3', 's4']), True, True))
+hand.append(('an edge from a state to itself', with_edges(base(), rd + [edge('s1', 's1')]), True, True))
+hand.append(('a cycle through a scrutinised state', with_edges(base(), rd + [edge('s1', 's3', onvalue=('x', ('range', '0', '127'))), edge('s1', 's4', onvalue=('x', ('range', '128', '255'))), edge('s3', 's1')], ['s0', 's1', 's2', 's3', 's4']), True, True))
+hand.append(('two unconditional edges from a state', with_edges(base(), rd + [edge('s1', 's0'), edge('s1', 's2')]), True, True))
+hand.append(('two end edges', with_edges(base(), rd + [edge('s0', 's1', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), True, True))
+hand.append(('a reading state with no symbol edge', with_edges(base(), [edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255'))), edge('s2', 's1')]), True, True))
+hand.append(('32 output bytes', with_edges(base(), rd + [edge('s1', 's0', onvalue=('x', ('range', '0', '255')), output=[('lit', '7')] * 32)]), False, True))
+hand.append(('33 output bytes', with_edges(base(), rd + [edge('s1', 's0', onvalue=('x', ('range', '0', '255')), output=[('lit', '7')] * 33)]), True, True))
+hand.append(('a symbol of 8 bytes', with_edges(base(input=8, comps=[('x', ('u', 8))]), [edge('s0', 's1', label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), False, True))
+hand.append(('a symbol of 9 bytes', with_edges(base(input=9, comps=[('x', ('u', 8))]), [edge('s0', 's1', label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), True, True))
+hand.append(('a literal narrower than the symbol', with_edges(base(input=2), [edge('s0', 's1', label=('lit', 1, '00')), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), True, True))
+lit256 = [edge('s0', 's1', label=('lit', 1, f'{i:02x}')) for i in range(256)]
+tail = [edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]
+hand.append(('256 literals cover a byte', with_edges(base(), lit256 + tail), False, True))
+hand.append(('255 literals leave a gap', with_edges(base(), lit256[:255] + tail), True, True))
+hand.append(('a literal twice and another missing', with_edges(base(), lit256[:255] + [edge('s0', 's1', label=('lit', 1, '00'))] + tail), True, True))
+hand.append(('255 literals of a byte and an empty one make 256 values', with_edges(base(), lit256[:255] + [edge('s0', 's1', label=('lit', 0, ''))] + tail), True, True))
+hand.append(('a u64 tiled in two ranges', with_edges(base(comps=[('x', ('u', 64))]), rd[:0] + [edge('s0', 's1', label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '9223372036854775807'))), edge('s1', 's2', onvalue=('x', ('range', '9223372036854775808', '18446744073709551615')))]), False, True))
+hand.append(('a u64 without its top value', with_edges(base(comps=[('x', ('u', 64))]), [edge('s0', 's1', label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '9223372036854775807'))), edge('s1', 's2', onvalue=('x', ('range', '9223372036854775808', '18446744073709551614')))]), True, True))
+en = ('enum', ['red', 'green', 'blue'])
+hand.append(('an enum tiled by sets', with_edges(base(comps=[('x', en)]), [edge('s0', 's1', label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('set', ['red', 'blue']))), edge('s1', 's2', onvalue=('x', ('set', ['green'])))]), False, True))
+hand.append(('an enum with a member left out', with_edges(base(comps=[('x', en)]), [edge('s0', 's1', label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('set', ['red', 'blue'])))]), True, True))
+vb = [(f'vb{i}', ('u', 8)) for i in range(4)] + [('w', ('u', 32)), ('big', ('u', 32))]
+def viewed(names): return with_edges(base(comps=vb + [('x', ('u', 8))]), [edge('s0', 's1', nexts=[('w', ('atom', 'add32', [('view', names), ('lit', '1')]))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))])
+hand.append(('a view of four distinct bytes', viewed(['vb0', 'vb1', 'vb2', 'vb3']), False, True))
+hand.append(('a view that repeats a byte', viewed(['vb0', 'vb1', 'vb2', 'vb2']), True, True))
+hand.append(('a view of a component that is not a byte', viewed(['vb0', 'vb1', 'vb2', 'big']), True, True))
+hand.append(('65535 components', base(comps=[('x', ('u', 8))] + [(f'z{i}', ('u', 0)) for i in range(65534)]), False, False))
+hand.append(('65536 components', base(comps=[('x', ('u', 8))] + [(f'z{i}', ('u', 0)) for i in range(65535)]), True, False))
+hand.append(('a product of exactly 1048576 bits', base(comps=[('x', ('u', 8))] + [(f'w{i}', ('u', 64)) for i in range(16383)] + [('z', ('u', 56))]), False, False))
+hand.append(('a product of 1048577 bits', base(comps=[('x', ('u', 8))] + [(f'w{i}', ('u', 64)) for i in range(16383)] + [('z', ('u', 57))]), True, False))
+hand.append(('a literal above a zero width component', with_edges(base(comps=[('x', ('u', 8)), ('z', ('u', 0))]), [edge('s0', 's1', nexts=[('z', ('lit', '1'))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), True, True))
+hand.append(('a state that no path reaches', with_edges(base(), rd + [edge('s1', 's0', onvalue=('x', ('range', '0', '255'))), edge('s3', 's0')], ['s0', 's1', 's2', 's3']), True, True))
+hand.append(('an atom whose operand has the wrong width (the catalogue)', with_edges(base(comps=[('x', ('u', 8)), ('y', ('u', 32))]), [edge('s0', 's1', nexts=[('x', ('atom', 'add32', [('old', 'y'), ('lit', '1')]))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), 'catalogue', True))
+for i, (name, sp, refused, wv) in enumerate(hand):
+    want_refusal = language_refusal(sp) is not None
+    ir = scry(sp, 'h')
+    if refused == 'catalogue':
+        if ir is None: note(f'{name}: Scry refused, so the exception for the catalogue is stale')
+        elif weave(ir): note(f'{name}: the catalogue exception is a machine that Weave admits')
+        continue
+    if want_refusal != refused: note(f'{name}: the oracle says {language_refusal(sp)!r} but the corpus says refused={refused}'); continue
+    if refused and ir is not None: note(f'{name}: Scry admitted a machine that Weave must refuse ({language_refusal(sp)})'); continue
+    if not refused:
+        if ir is None: note(f'{name}: Scry refused a lawful machine: ' + why_scry('h')); continue
+        if wv and not weave(ir): note(f'{name}: Scry admitted a lawful machine that Weave refused')
+if quiet != '1': print(f'    the hand made corpus: {len(hand)} machines, {sum(1 for h in hand if h[2] is True)} refused, {sum(1 for h in hand if h[2] is False)} lawful, 1 for the catalogue')
+if quiet != '1':
+    for k, (n, a) in sorted(kinds.items()):
+        print(f'    {k:26s} {n:4d} machines, {a:4d} admitted by Scry' + ('  (catalogue)' if k in CATALOGUE else ''))
+for k, (n, a) in sorted(kinds.items()):
+    if k in CATALOGUE:
+        if n and a == 0: note(f'{k} is refused by Scry now: remove it from the catalogue exceptions')
+    elif a: note(f'{k}: Scry admitted {a} of {n} machines that Weave refuses for a language reason')
+if lawful < 40 and not os.environ.get('MUTANT_CHILD'): note(f'too few lawful machines: {lawful}')
+if quiet != '1': print(f'  {lawful} lawful machines admitted by Scry and Weave; {sum(n for n, a in kinds.values())} faulty machines in {len(kinds)} kinds')
+sys.exit(1 if bad else 0)
+PY
+}
+
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry admits what Weave admits and refuses what Weave must refuse for a language reason"; else fail "the Scry admission suite"; fi; fi
+mutant "more than 65535 components are admitted" 'if List.length comps > 65_535 then' 'if List.length comps > 65_536 then'
+mutant "a product of 1048577 bits is admitted" '> 1_048_576 then err first_state' '> 1_048_577 then err first_state'
+mutant "a symbol of 9 bytes is admitted" 'if width > 8 then err first_state' 'if width > 9 then err first_state'
+mutant "an edge of 33 output bytes is admitted" 'if nbytes > 32 then err' 'if nbytes > 33 then err'
+mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare vs) < 4 then' 'if List.length (List.sort_uniq compare vs) < 3 then'
+mutant "a view of a component that is not a byte is admitted" 't <> CU 8 | None -> false) vs then' 't <> CU 7 | None -> false) vs then'
+mutant "two end edges are admitted" 'if List.length ends > 1 then err' 'if List.length ends > 2 then err'
+mutant "a reading state with no symbol edge is admitted" 'if syms = [] then err' 'if false then err'
+mutant "a symbol literal narrower than the symbol is admitted" 'if List.exists (fun b -> String.length b < width) lits then' 'if List.exists (fun b -> String.length b < width - 1) lits then'
+mutant "255 literals are taken to cover a byte" '(width = 1 && List.length distinct <> 256)' '(width = 1 && List.length distinct <> 255)'
+mutant "a gap between two cases is admitted" 'if k > 0 then (err st.n_name "state '\''%s'\'' has a gap' 'if false then (err st.n_name "state '\''%s'\'' has a gap'
+mutant "two edges for one value are admitted" 'else if k < 0 then (err st.n_name "state '\''%s'\'' has two edges' 'else if false then (err st.n_name "state '\''%s'\'' has two edges'
+mutant "a gap at the top of a range is admitted" 'if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then' 'if (not !bad) && dec_cmp !expect (dec_succ top) > 0 then'
+mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 then err st.n_name "state '\''%s'\'' has %d edges' 'else if List.length outs > 2 then err st.n_name "state '\''%s'\'' has %d edges'
+mutant "a cycle of edges that read no symbol is admitted" '(match List.find_opt (fun (s : node) -> not (Hashtbl.mem removed s.n_name)) c.n_states with' '(match None with'
+mutant "an edge that reads a symbol counts as a compute edge" 'if not (Hashtbl.mem reading_t e.e_from) then begin' 'if true then begin'
+mutant "the admission is never run" 'if !seen_errors = 0 then data_admission n n.n_body add' 'if false then data_admission n n.n_body add'
+run_mutants
+[ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
+echo "PASS scry-admission-v1"

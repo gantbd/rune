@@ -70,7 +70,8 @@ log(f'  {lawful} lawful machines accepted, {sum(seen.values())} violations over 
 base = f.lawful(random.Random(7))
 sound = dict(input=None, comps=[('a', ('u', 8)), ('b', ('u', 8)), ('phase', ('enum', ['load', 'mix', 'done']))], states=['s0', 's1', 's2'],
              edges=[dict(frm='s0', to='s1', nexts=[('a', ('lit', '200')), ('phase', ('lit', 'mix'))], onvalue=None),
-                    dict(frm='s1', to='s2', nexts=[('b', ('atom', 'add8', [('old', 'a'), ('lit', '3')])), ('phase', ('lit', 'done'))], onvalue=('phase', ('set', ['mix'])))])
+                    dict(frm='s1', to='s2', nexts=[('b', ('atom', 'add8', [('old', 'a'), ('lit', '3')])), ('phase', ('lit', 'done'))], onvalue=('phase', ('set', ['mix']))),
+                    dict(frm='s1', to='s2', nexts=[], onvalue=('phase', ('set', ['load', 'done'])))])
 src = f.source(sound)
 code, ir, err = run(src)
 if code != 0: note(f'the sound machine was refused: {err.strip()[:160]}')

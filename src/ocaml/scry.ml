@@ -2367,6 +2367,144 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
         err st.n_name "state '%s' has an (on-symbol … any) edge beside another symbol edge" st.n_name)
     c.n_states
 
+(* ---- the admission of fsm/rune-scry-data-admission-v1, run after every other check of a node found nothing ---- *)
+let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
+  match body with
+  | NAtom -> ()
+  | NCompound c ->
+  let comps : (string * comp_ty) list = c.n_components in
+  let err at fmt = Printf.ksprintf (fun m -> add (Node_error_at (Printf.sprintf "data forms of '%s': %s" n.n_name m, at))) fmt in
+  (* what Weave refused for a reason of the language, refused here, so that the first refusal is
+     where the author works. Nothing below needs the lowering catalogue; the signature of an atom is the one rule that does. The constants are those of
+     machine_data.ml (max_components, max_states, max_edges, max_width_bits, max_symbol_bytes, max_output), held equal by run_scry_admission_v1_tests.sh. *)
+  if comps <> [] then begin
+    let first_state = match c.n_states with (s0 : node) :: _ -> s0.n_name | [] -> n.n_name in
+    let norm s = let len = String.length s in let rec go i = if i < len - 1 && s.[i] = '0' then go (i + 1) else i in let i = go 0 in String.sub s i (len - i) in
+    let dec_cmp a b = let a = norm a and b = norm b in if String.length a <> String.length b then compare (String.length a) (String.length b) else compare a b in
+    let dec_succ s =
+      let b = Bytes.of_string s in
+      let rec go i = if i < 0 then true else if Bytes.get b i = '9' then (Bytes.set b i '0'; go (i - 1)) else (Bytes.set b i (Char.chr (Char.code (Bytes.get b i) + 1)); false) in
+      if go (Bytes.length b - 1) then "1" ^ Bytes.to_string b else Bytes.to_string b
+    in
+    let bits_of = function
+      | CU k -> k
+      | CEnum names -> let k = List.length names in if k <= 1 then 0 else (let rec lg v acc = if v = 0 then acc else lg (v lsr 1) (acc + 1) in lg (k - 1) 0)
+    in
+    (* the bounds of the profile *)
+    if List.length comps > 65_535 then err first_state "the machine has more than 65535 components";
+    (* the states and edges of the profile are at most 65535 as well, and the limit of 8 MiB on a source makes a machine of more of them unreachable here *)
+    if List.fold_left (fun acc (_, t) -> acc + bits_of t) 0 comps > 1_048_576 then err first_state "the product of the components is wider than 1048576 bits";
+    let width = match c.n_input with Some i -> i.fi_width | None -> 0 in
+    if width > 8 then err first_state "a data machine reads a symbol of at most 8 bytes";
+    List.iter
+      (fun (e : n_edge) ->
+        let nbytes = List.fold_left (fun acc o -> match o with Sexp.List (Sexp.Atom "output" :: bytes) -> acc + List.length bytes | _ -> acc) 0 e.e_output in
+        if nbytes > 32 then err e.e_from "edge %s to %s: an edge declares at most 32 output bytes" e.e_from e.e_to;
+        (* a view is four distinct components of eight bits *)
+        List.iter
+          (function
+            | Sexp.List [ Sexp.Atom "next"; Sexp.Atom _; Sexp.List (Sexp.Atom "atom" :: Sexp.Atom _ :: ops) ] ->
+              List.iter
+                (function
+                  | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
+                    let vs = [ v0; v1; v2; v3 ] in
+                    if List.length (List.sort_uniq compare vs) < 4 then err e.e_from "edge %s to %s: a view is four distinct components" e.e_from e.e_to
+                    else if List.exists (fun v -> match List.assoc_opt v comps with Some t -> t <> CU 8 | None -> false) vs then
+                      err e.e_from "edge %s to %s: a view is four components of eight bits" e.e_from e.e_to
+                  | _ -> ())
+                ops
+            | _ -> ())
+          e.e_next)
+      c.n_edges;
+    (* the edges of each state, in order *)
+    let outs_of = Hashtbl.create 64 in
+    List.iter (fun (e : n_edge) -> Hashtbl.replace outs_of e.e_from (e :: (try Hashtbl.find outs_of e.e_from with Not_found -> []))) c.n_edges;
+    let outs_of_state name = List.rev (try Hashtbl.find outs_of name with Not_found -> []) in
+    (* the shape and the tiling of every state; a state is reading when any of its edges carries a label *)
+    let reading_t = Hashtbl.create 64 in
+    List.iter
+      (fun (st : node) ->
+        let outs = outs_of_state st.n_name in
+        let labelled = List.exists (fun (e : n_edge) -> e.e_input <> None) outs in
+        let valued = List.exists (fun (e : n_edge) -> e.e_on_value <> None) outs in
+        if labelled then begin
+          Hashtbl.replace reading_t st.n_name ();
+          let ends = List.filter (fun (e : n_edge) -> e.e_input = Some FEnd) outs in
+          let syms = List.filter (fun (e : n_edge) -> match e.e_input with Some (FSymbol _ | FAny _) -> true | _ -> false) outs in
+          if List.length ends > 1 then err st.n_name "state '%s' has two end edges" st.n_name;
+          if syms = [] then err st.n_name "state '%s' reads but has no symbol edge" st.n_name;
+          let lits = List.filter_map (fun (e : n_edge) -> match e.e_input with Some (FSymbol { fil_bytes; _ }) -> Some fil_bytes | _ -> None) syms in
+          (* a literal wider than the symbol is refused with the finite input; one that is narrower is refused here *)
+          if List.exists (fun b -> String.length b < width) lits then err st.n_name "state '%s' has a symbol literal narrower than the %d bytes of the symbol" st.n_name width;
+          if lits <> [] && List.length lits = List.length syms then begin
+            let distinct = List.sort_uniq compare lits in
+            if List.length distinct <> List.length lits then err st.n_name "state '%s' has two edges for one symbol" st.n_name
+            else if (width = 0 && List.length distinct <> 1) || (width = 1 && List.length distinct <> 256) || width >= 2 then
+              err st.n_name "state '%s' has symbol literals that do not cover every symbol (use (on-symbol TYPE any) for the rest)" st.n_name
+          end
+        end
+        else if valued then begin
+          let intervals =
+            List.filter_map
+              (fun (e : n_edge) ->
+                match e.e_on_value with
+                | Some (Sexp.List [ Sexp.Atom "on-value"; Sexp.Atom comp; set ]) ->
+                  (match List.assoc_opt comp comps, set with
+                   | Some ty, Sexp.List (Sexp.Atom "set" :: vs) ->
+                     let key = function
+                       | Sexp.Atom v -> (match ty with
+                           | CEnum names -> let rec idx i = function [] -> None | x :: r -> if String.equal x v then Some (string_of_int i) else idx (i + 1) r in idx 0 names
+                           | CU _ -> if is_dec v then Some (norm v) else None)
+                       | _ -> None
+                     in
+                     let ks = List.map key vs in
+                     if List.exists (fun k -> k = None) ks then None else Some (List.filter_map (fun k -> match k with Some k -> Some (k, k) | None -> None) ks, ty)
+                   | Some (CU _ as ty), Sexp.List [ Sexp.Atom "range"; Sexp.Atom lo; Sexp.Atom hi ] ->
+                     if is_dec lo && is_dec hi then Some ([ (norm lo, norm hi) ], ty) else None
+                   | _ -> None)
+                | _ -> None)
+              outs
+          in
+          if List.length intervals = List.length outs && intervals <> [] then begin
+            let ty = snd (List.hd intervals) in
+            let flat = List.sort (fun (a, _) (b, _) -> dec_cmp a b) (List.concat_map fst intervals) in
+            let top = match ty with CU k -> pow2m1_dec k | CEnum names -> string_of_int (List.length names - 1) in
+            let expect = ref "0" and bad = ref false in
+            List.iter
+              (fun (lo, hi) ->
+                if not !bad then begin
+                  let k = dec_cmp lo !expect in
+                  if k > 0 then (err st.n_name "state '%s' has a gap in its cases: %s is held by no edge" st.n_name !expect; bad := true)
+                  else if k < 0 then (err st.n_name "state '%s' has two edges for the value %s" st.n_name lo; bad := true)
+                  else expect := dec_succ hi
+                end)
+              flat;
+            if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then err st.n_name "state '%s' has a gap in its cases: %s is held by no edge" st.n_name !expect
+          end
+        end
+        else if List.length outs > 1 then err st.n_name "state '%s' has %d edges and no scrutinee to tell them apart" st.n_name (List.length outs))
+      c.n_states;
+    (* the edges that read no symbol are acyclic *)
+    let indeg = Hashtbl.create 64 and succ = Hashtbl.create 64 in
+    List.iter
+      (fun (e : n_edge) ->
+        if not (Hashtbl.mem reading_t e.e_from) then begin
+          Hashtbl.replace indeg e.e_to (1 + (try Hashtbl.find indeg e.e_to with Not_found -> 0));
+          Hashtbl.replace succ e.e_from (e.e_to :: (try Hashtbl.find succ e.e_from with Not_found -> []))
+        end)
+      c.n_edges;
+    let queue = Queue.create () and removed = Hashtbl.create 64 in
+    List.iter (fun (s : node) -> if (try Hashtbl.find indeg s.n_name with Not_found -> 0) = 0 then Queue.add s.n_name queue) c.n_states;
+    while not (Queue.is_empty queue) do
+      let s = Queue.pop queue in
+      Hashtbl.replace removed s ();
+      List.iter (fun t -> let d = Hashtbl.find indeg t - 1 in Hashtbl.replace indeg t d; if d = 0 then Queue.add t queue) (try Hashtbl.find succ s with Not_found -> [])
+    done;
+    (match List.find_opt (fun (s : node) -> not (Hashtbl.mem removed s.n_name)) c.n_states with
+     | Some s -> err s.n_name "state '%s' lies on a cycle of edges that read no symbol" s.n_name
+     | None -> ())
+  end
+
 (* Core validation (ADR-0186/0188/0191): structural closedness + reachability;
    the effect lattice (edge effects ⊆ the meet-folded permits of enclosing
    scopes, ADR-0191 §2a); the rosetta demand (full narrative on the root
@@ -2375,6 +2513,8 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
    rune's contract (the top machine). *)
 let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : string list)
     ~(conditions : string list) (path : string) (n : node) (add : error -> unit) : unit =
+  let seen_errors = ref 0 in
+  let add e = incr seen_errors; add e in
   (* the rosetta demand (ADR-0194): an element carries its OWN complete rosetta —
      no fold leniency (a gate is not the machine; it cannot borrow its narrative).
      Entities (machine/state/gate — what is, what decides) carry the FULL rosetta
@@ -2604,7 +2744,9 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     List.iter (fun child -> check_refinement ~parent_edges:c.n_edges child add) c.n_states;
     List.iter recurse c.n_states;
     List.iter recurse c.n_gates;
-    List.iter recurse c.n_signals
+    List.iter recurse c.n_signals;
+    (* the admission of a data machine starts from a machine that every other check of this node, and of its children, accepted *)
+    if !seen_errors = 0 then data_admission n n.n_body add
 
 let validate_node (s : Sexp.t) : (node, error list) result =
   match parse_node s with

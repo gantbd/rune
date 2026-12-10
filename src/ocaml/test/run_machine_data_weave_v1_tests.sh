@@ -19,10 +19,26 @@ build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./frontdo
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
+# Scry owns the language rules of machine-data-v1 (fsm/rune-scry-data-admission-v1), so the public Scry refuses almost every faulty machine of this corpus before Weave sees it.
+# Weave and the inspector keep those checks (an object is untrusted bytes), and they are tested here with the old corpus: the IR of a faulty machine is made by a private clone of
+# the tree whose Scry does not run the admission of data machines. It is a fixture of this suite, not a mode of the product; run_scry_admission_v1_tests.sh holds the public Scry.
+lenient_scry() {
+  [ -x "$tmp/lenient/src/ocaml/_build/default/frontdoor/rune.exe" ] && return 0
+  cp -cR "$root" "$tmp/lenient" 2>/dev/null || cp -R "$root" "$tmp/lenient"
+  python3 - "$tmp/lenient/src/ocaml/scry.ml" <<'PY2'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = 'if !seen_errors = 0 then data_admission n n.n_body add'
+assert s.count(old) == 1, 'the admission call of Scry is not where the lenient fixture expects it'
+open(p, 'w').write(s.replace(old, 'if false then data_admission n n.n_body add'))
+PY2
+  (cd "$tmp/lenient/src/ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null) || { echo "FAIL the lenient Scry fixture did not build" >&2; return 1; }
+}
 suite() { # QUIET
-  python3 - "$rune" "$tool" "$tmp/w" "$here" "$1" <<'PY'
+  lenient_scry || exit 5
+  python3 - "$rune" "$tool" "$tmp/w" "$here" "$1" "$tmp/lenient/src/ocaml/_build/default/frontdoor/rune.exe" <<'PY'
 import sys, os, random, subprocess, shutil
-rune, tool, work, here, quiet = sys.argv[1:]
+rune, tool, work, here, quiet, lenient = sys.argv[1:]
 sys.path.insert(0, here)
 import data_fixtures as f, weave_data_gen as g, weave_data_oracle as o
 shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
@@ -35,7 +51,7 @@ def scry(spec, tag='m'):
     src = os.path.join(work, tag + '.rune'); ir = src + '.ir'
     open(src, 'w').write(f.source(spec))
     if os.path.exists(ir): os.remove(ir)
-    p = subprocess.run([rune, 'scry', src, '-o', ir], capture_output=True, text=True)
+    p = subprocess.run([lenient, 'scry', src, '-o', ir], capture_output=True, text=True)
     return ir if p.returncode == 0 else None
 # the catalogue and receipts every weave of this suite names (Scry IR), read by the independent readers too
 def config_ir(name):
