@@ -87,8 +87,8 @@ if run(swapped)[1] != ir and ' '.join(run(swapped)[1].split()).find('(data (next
 named = [
   ('a component in a state', src.replace('(state s0 (rosetta', '(state s0 (component z (u 1)) (rosetta', 1), 'immobile'),
   ('a component with no type', src.replace('(component b (u 8))', '(component b)'), 'a component is (component NAME TYPE)'),
-  ('an outer on-value of the wrong shape', src.replace('(on-value phase (set mix))', '(on-value phase)'), 'the scrutinee is (on-value COMPONENT SET)'),
-  ('a write of the wrong shape', src.replace('(next b (atom', '(next (atom', 1), 'a write is (next COMPONENT EXPR)'),
+  ('an outer on-value of the wrong shape', src.replace('(on-value phase (set mix))', '(on-value phase)'), 'rule=scrutinee-shape'),
+  ('a write of the wrong shape', src.replace('(next b (atom', '(next (atom', 1), 'rule=write-shape'),
   ('a component on a nested machine', src.replace('(initial s0)', '(initial s0)\n  (machine inner (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w")) (initial i0) (component z (u 1)) (state i0 (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w"))))', 1), 'belong to the root machine'),
 ]
 for name, text, frag in named:
@@ -139,32 +139,32 @@ PY
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS data forms: Scry and the independent oracle name the same laws on 1600 generated machines; named cases, Scribe and the closed Weave refusals hold"; else fail "the data forms suite"; fi; fi
 
 mutant "an output byte is not range checked" 'int_of_string l <= 255' 'int_of_string l <= 99999'
-mutant "an output may read a component of any type" 'Some t when t <> CU 8 -> err at "%s: (output (old %s)) needs' 'Some t when t <> t -> err at "%s: (output (old %s)) needs'
+mutant "an output may read a component of any type" 'Some t when t <> CU 8 -> err "output-old-width"' 'Some t when t <> t -> err "output-old-width"'
 mutant "a second output clause is admitted" '| _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (output …)" e_from e_to, e_from))' '| _ -> Ok []'
-mutant "an output of one byte symbols checks no width" 'Some bits when bits <> 8 -> err at "%s: (output (symbol))' 'Some bits when bits <> bits -> err at "%s: (output (symbol))'
+mutant "an output of one byte symbols checks no width" 'Some bits when bits <> 8 -> err "output-symbol-width"' 'Some bits when bits <> bits -> err "output-symbol-width"'
 mutant "a selected byte position is not range checked" 'int_of_string k < n / 8)' 'int_of_string k < 99)'
 mutant "a byte of a component of any width is selected" '| Some (CU n) when n >= 8 && n <= 64 && n mod 8 = 0 ->' '| Some (CU n) when n >= 8 && n <= 64 ->'
 mutant "N may be 100" 'int_of_string n <= 64 then' 'int_of_string n <= 100 then'
 mutant "the range of a u N is off by one" 'let r = List.rev (dec1 digits) in' 'let r = List.rev (ignore dec1; digits) in'
 mutant "no literal is range checked" 'match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names' 'match ty with CU _ -> is_dec s && (ignore pow2m1_dec; true) | CEnum names -> List.mem s names'
-mutant "a component may be written twice" 'if List.mem comp !written then err at "%s: component' 'if false && List.mem comp !written then err at "%s: component'
-mutant "an explicit keep is allowed" 'if String.equal src comp then err at' 'if false && String.equal src comp then err at'
+mutant "a component may be written twice" 'if List.mem comp !written then err "component-written-twice"' 'if false && List.mem comp !written then err "component-written-twice"'
+mutant "an explicit keep is allowed" 'if String.equal src comp then err "explicit-keep"' 'if false && String.equal src comp then err "explicit-keep"'
 mutant "a copy between types is allowed" '| Some t2 when t2 <> ty ->' '| Some t2 when false && t2 <> ty ->'
-mutant "an atom may nest" 'err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where' '()'
+mutant "an atom may nest" '| Sexp.List (Sexp.Atom "atom" :: _) -> err "operand-nested-atom" "edge" (edge_ix e) [] at' '| Sexp.List (Sexp.Atom "atom" :: _) -> ()'
 mutant "an empty enum is allowed" 'if names = [] then bad "component' 'if false && names = [] then bad "component'
 mutant "an integer enum value is allowed" 'if List.exists is_dec names then bad' 'if false && List.exists is_dec names then bad'
-mutant "a scrutinee may mix edges with and without" 'if has_v && has_n then err st.n_name' 'if false && has_v && has_n then err st.n_name'
+mutant "a scrutinee may mix edges with and without" 'if has_v && has_n then err "state-mixed-value"' 'if false && has_v && has_n then err "state-mixed-value"'
 mutant "a scrutinee may name two components" 'else if has_v && List.length (List.sort_uniq compare scrut) > 1 then err' 'else if false && has_v && List.length (List.sort_uniq compare scrut) > 1 then err'
 mutant "a state may be scrutinised by the symbol and a component" 'else if has_v && has_s then err' 'else if false && has_v && has_s then err'
 mutant "a reading state may leave an edge unlabelled" 'if comps <> [] && has_s && has_n then err' 'if false && comps <> [] && has_s && has_n then err'
 mutant "an any edge may sit beside another symbol edge" '&& List.length symbol_edges > 1 then' '&& List.length symbol_edges > 99 then'
-mutant "(symbol) is read with no input declared" '| None, _ -> err at "%s: (symbol) needs a finite input declaration" where; None' '| None, _ -> None'
-mutant "(symbol) is read on an unlabelled edge" '| Some _, (None | Some FEnd) -> err at "%s: (symbol) is read only on an edge labelled with a symbol" where; None' '| Some input, (None | Some FEnd) -> Some (8 * input.fi_width)'
-mutant "a symbol of more than 8 bytes is read as one value" 'if input.fi_width > 8 then (err at' 'if false && input.fi_width > 8 then (err at'
-mutant "a symbol is copied into a component of any type" 'if ty <> CU bits then err at' 'if false && ty <> CU bits then err at'
-mutant "an enum may take a range" '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err at' '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ when false -> err at'
+mutant "(symbol) is read with no input declared" '| None, _ -> err "symbol-no-input" "edge" (edge_ix e) [] at; None' '| None, _ -> None'
+mutant "(symbol) is read on an unlabelled edge" '| Some _, (None | Some FEnd) -> err "symbol-unlabelled" "edge" (edge_ix e) [] at; None' '| Some input, (None | Some FEnd) -> Some (8 * input.fi_width)'
+mutant "a symbol of more than 8 bytes is read as one value" 'if input.fi_width > 8 then (err "symbol-read-wide"' 'if false && input.fi_width > 8 then (err "symbol-read-wide"'
+mutant "a symbol is copied into a component of any type" 'if ty <> CU bits then err "symbol-write-width"' 'if false && ty <> CU bits then err "symbol-write-width"'
+mutant "an enum may take a range" '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err "enum-range"' '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ when false -> err "enum-range"'
 mutant "(symbol) is never accepted" '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->' '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] when false ->'
 mutant "a nested machine may carry components" 'NCompound cb when cb.n_components <> [] ||' 'NCompound cb when false && cb.n_components <> [] ||'
-mutant "a component may take a state name" 'if List.mem name state_names || List.mem name other_names then err name' 'if false && (List.mem name state_names || List.mem name other_names) then err name'
+mutant "a component may take a state name" 'if List.mem name state_names || List.mem name other_names then err "component-name-clash"' 'if false && (List.mem name state_names || List.mem name other_names) then err "component-name-clash"'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS data-forms-v1" || { echo "FAIL data-forms-v1: $failures"; exit 1; }

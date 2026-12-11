@@ -2250,113 +2250,125 @@ let dec_le a b = String.length a < String.length b || (String.length a = String.
 let lit_in_range ty s =
   match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names
 
-let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
+(* the 1-based position of a state or an edge in the source, which a refusal gives as its subject *)
+let state_position (states : node list) name = let rec go i = function [] -> 0 | (s : node) :: r -> if s.n_name = name then i else go (i + 1) r in go 1 states
+let edge_position (edges : n_edge list) (e : n_edge) = let rec go i = function [] -> 0 | x :: r -> if x == e then i else go (i + 1) r in go 1 edges
+
+(* the width in bits of a component: a u N, or the bits an enum of k members needs *)
+let comp_bits = function
+  | CU k -> k
+  | CEnum names -> let k = List.length names in if k <= 1 then 0 else (let rec lg v acc = if v = 0 then acc else lg (v lsr 1) (acc + 1) in lg (k - 1) 0)
+
+let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
   match body with
   | NAtom -> ()
   | NCompound c ->
   let comps : (string * comp_ty) list = c.n_components in
-  let err at fmt = Printf.ksprintf (fun m -> add (Node_error_at (Printf.sprintf "data forms of '%s': %s" n.n_name m, at))) fmt in
+  let state_ix = state_position c.n_states in
+  let edge_ix = edge_position c.n_edges in
+  let comp_ix name = let rec go i = function [] -> 0 | (k, _) :: r -> if k = name then i else go (i + 1) r in go 1 comps in
+  let si = string_of_int in
+  let err rule kind ix facts at = add (Rule_error (rule, kind, ix, facts, at)) in
   let state_names = List.map (fun (s : node) -> s.n_name) c.n_states
   and other_names = List.map (fun (g : node) -> g.n_name) c.n_gates @ List.map (fun (g : node) -> g.n_name) c.n_signals in
   List.iter
     (fun (name, _) ->
-      if List.mem name state_names || List.mem name other_names then err name "component '%s' has the name of a state, gate or signal" name)
+      if List.mem name state_names || List.mem name other_names then err "component-name-clash" "component" (comp_ix name) [] name)
     comps;
-  let comp_ty at name = match List.assoc_opt name comps with Some t -> Some t | None -> err at "component '%s' is not declared" name; None in
+  let comp_ty (e : n_edge) at name = match List.assoc_opt name comps with Some t -> Some t | None -> err "component-undeclared" "edge" (edge_ix e) [] at; None in
   List.iter
     (fun (e : n_edge) ->
       let at = e.e_from in
-      let where = Printf.sprintf "edge %s to %s" e.e_from e.e_to in
       let written = ref [] in
       (* the input symbol: read on an edge that carries a symbol label, as one value of at most 8 bytes *)
       let symbol_ok () =
         match c.n_input, e.e_input with
-        | None, _ -> err at "%s: (symbol) needs a finite input declaration" where; None
-        | Some _, (None | Some FEnd) -> err at "%s: (symbol) is read only on an edge labelled with a symbol" where; None
+        | None, _ -> err "symbol-no-input" "edge" (edge_ix e) [] at; None
+        | Some _, (None | Some FEnd) -> err "symbol-unlabelled" "edge" (edge_ix e) [] at; None
         | Some input, Some _ ->
-          if input.fi_width > 8 then (err at "%s: a symbol of more than 8 bytes cannot be read as one value" where; None)
+          if input.fi_width > 8 then (err "symbol-read-wide" "edge" (edge_ix e) [si input.fi_width] at; None)
           else Some (8 * input.fi_width)
       in
       let operand = function
         | Sexp.List [ Sexp.Atom "symbol" ] -> ignore (symbol_ok ())
-        | Sexp.Atom l -> if not (is_dec l) then err at "%s: an atom operand is an integer literal (an enum value is a (next …) literal, not an operand)" where
-        | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty at c3)
+        | Sexp.Atom l -> if not (is_dec l) then err "operand-word" "edge" (edge_ix e) [] at
+        | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty e at c3)
         | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
-          List.iter (fun v -> ignore (comp_ty at v)) [ v0; v1; v2; v3 ]
-        | Sexp.List (Sexp.Atom "atom" :: _) -> err at "%s: an atom is not nested; a nesting is a composition atom of the catalogue" where
-        | _ -> err at "%s: an atom operand is a literal, (old COMPONENT), (symbol) or (view COMPONENT COMPONENT COMPONENT COMPONENT)" where
+          List.iter (fun v -> ignore (comp_ty e at v)) [ v0; v1; v2; v3 ]
+        | Sexp.List (Sexp.Atom "atom" :: _) -> err "operand-nested-atom" "edge" (edge_ix e) [] at
+        | _ -> err "operand-shape" "edge" (edge_ix e) [] at
       in
       List.iter
         (function
           | Sexp.List [ Sexp.Atom "next"; Sexp.Atom comp; expr ] ->
-            if List.mem comp !written then err at "%s: component '%s' is written twice" where comp;
+            if List.mem comp !written then err "component-written-twice" "edge" (edge_ix e) [] at;
             written := comp :: !written;
-            (match comp_ty at comp, expr with
+            (match comp_ty e at comp, expr with
              | None, _ -> ()
              | Some ty, Sexp.Atom l ->
-               if not (lit_in_range ty l) then err at "%s: '%s' is outside the range of component '%s'" where l comp
+               if not (lit_in_range ty l) then err "literal-out-of-range" "edge" (edge_ix e) [si (comp_bits ty)] at
              | Some ty, Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] ->
-               if String.equal src comp then err at "%s: (next %s (old %s)) is an explicit keep; omit the write, omission is the one encoding of keep" where comp comp
-               else (match comp_ty at src with
-                   | Some t2 when t2 <> ty -> err at "%s: a copy of '%s' into '%s' needs components of identical type" where src comp
+               if String.equal src comp then err "explicit-keep" "edge" (edge_ix e) [] at
+               else (match comp_ty e at src with
+                   | Some t2 when t2 <> ty -> err "copy-type-mismatch" "edge" (edge_ix e) [] at
                    | _ -> ())
              | Some _, Sexp.List (Sexp.Atom "atom" :: Sexp.Atom name :: ops) ->
-               if is_dec name then err at "%s: an atom name is a plain identifier" where;
-               if ops = [] then err at "%s: atom '%s' has no operand" where name;
+               if is_dec name then err "atom-name-numeric" "edge" (edge_ix e) [] at;
+               if ops = [] then err "atom-no-operand" "edge" (edge_ix e) [] at;
                List.iter operand ops
              | Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->
                (match symbol_ok () with
-                | Some bits -> if ty <> CU bits then err at "%s: (next %s (symbol)) needs a component of type (u %d)" where comp bits
+                | Some bits -> if ty <> CU bits then err "symbol-write-width" "edge" (edge_ix e) [si bits] at
                 | None -> ())
-             | Some _, _ -> err at "%s: the value of (next %s …) is a literal, (old COMPONENT) or (atom NAME OPERAND …)" where comp)
-          | _ -> err at "%s: a write is (next COMPONENT EXPR)" where)
+             | Some _, _ -> err "write-value-shape" "edge" (edge_ix e) [] at)
+          | _ -> err "write-shape" "edge" (edge_ix e) [] at)
         e.e_next;
       (* (output BYTE ...): declared bytes, each an integer from 0 to 255, (old C) of a u8 component, or (symbol) of a one byte
          input; an output is no write and names no target *)
       List.iter
         (function
           | Sexp.List (Sexp.Atom "output" :: bytes) ->
-            if bytes = [] then err at "%s: (output …) takes at least one byte" where;
+            if bytes = [] then err "output-empty" "edge" (edge_ix e) [] at;
             List.iter
               (function
-                | Sexp.Atom l -> if not (is_dec l && int_of_string_opt l <> None && int_of_string l <= 255) then err at "%s: an output byte is an integer from 0 to 255, (old COMPONENT) or (symbol)" where
+                | Sexp.Atom l -> if not (is_dec l && int_of_string_opt l <> None && int_of_string l <= 255) then err "output-byte-shape" "edge" (edge_ix e) [] at
                 | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] ->
-                  (match comp_ty at src with Some t when t <> CU 8 -> err at "%s: (output (old %s)) needs a component of type (u 8)" where src | _ -> ())
+                  (match comp_ty e at src with Some t when t <> CU 8 -> err "output-old-width" "edge" (edge_ix e) [] at| _ -> ())
                 | Sexp.List [ Sexp.Atom "symbol" ] ->
-                  (match symbol_ok () with Some bits when bits <> 8 -> err at "%s: (output (symbol)) needs a symbol of exactly one byte" where | _ -> ())
+                  (match symbol_ok () with Some bits when bits <> 8 -> err "output-symbol-width" "edge" (edge_ix e) [] at| _ -> ())
                 | Sexp.List [ Sexp.Atom "byte"; Sexp.Atom k; Sexp.Atom src ] ->
                   (* (byte K C): the K-th byte from the most significant of a component of a whole number of bytes, 8 to 64 bits *)
-                  (match comp_ty at src with
+                  (match comp_ty e at src with
                    | Some (CU n) when n >= 8 && n <= 64 && n mod 8 = 0 ->
-                     if not (is_dec k && int_of_string_opt k <> None && int_of_string k < n / 8) then err at "%s: (output (byte %s %s)) selects a byte outside its component" where k src
-                   | Some _ -> err at "%s: (output (byte %s %s)) needs a component of a whole number of bytes, (u 8) to (u 64)" where k src
+                     if not (is_dec k && int_of_string_opt k <> None && int_of_string k < n / 8) then err "output-byte-outside" "edge" (edge_ix e) [] at
+                   | Some _ -> err "output-byte-component" "edge" (edge_ix e) [] at
                    | None -> ())
-                | _ -> err at "%s: an output byte is an integer from 0 to 255, (old COMPONENT), (symbol) or (byte K COMPONENT)" where)
+                | _ -> err "output-byte-shape" "edge" (edge_ix e) [] at)
               bytes
           | _ -> ())
         e.e_output;
       (match e.e_on_value with
        | None -> ()
        | Some (Sexp.List [ Sexp.Atom "on-value"; Sexp.Atom comp; set ]) ->
-         if e.e_input <> None then err at "%s: (on-value …) and a finite input label are two scrutinees" where;
-         (match comp_ty at comp with
+         if e.e_input <> None then err "scrutinee-twice" "edge" (edge_ix e) [] at;
+         (match comp_ty e at comp with
           | None -> ()
           | Some ty ->
             let ok l = lit_in_range ty l in
             (match set, ty with
              | Sexp.List (Sexp.Atom "set" :: vs), _ ->
                let vs = List.map (function Sexp.Atom a -> Some a | _ -> None) vs in
-               if vs = [] || List.exists (fun v -> v = None) vs then err at "%s: (set V …) takes at least one plain value" where
+               if vs = [] || List.exists (fun v -> v = None) vs then err "set-shape" "edge" (edge_ix e) [] at
                else
                  let vs = List.filter_map (fun v -> v) vs in
-                 if List.exists (fun v -> not (ok v)) vs then err at "%s: a value of (on-value %s …) is outside the range of the component" where comp
-                 else if List.length (List.sort_uniq compare vs) <> List.length vs then err at "%s: (set …) repeats a value" where
+                 if List.exists (fun v -> not (ok v)) vs then err "set-outside" "edge" (edge_ix e) [si (comp_bits ty)] at
+                 else if List.length (List.sort_uniq compare vs) <> List.length vs then err "set-repeat" "edge" (edge_ix e) [] at
              | Sexp.List [ Sexp.Atom "range"; Sexp.Atom lo; Sexp.Atom hi ], CU _ ->
-               if not (ok lo && ok hi) then err at "%s: (range %s %s) is outside the range of component '%s'" where lo hi comp
-               else if not (dec_le lo hi) then err at "%s: (range %s %s) has its lower bound above its upper bound" where lo hi
-             | Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err at "%s: an enum has no order, so it takes (set …) and not a range" where
-             | _ -> err at "%s: the scrutinee is (on-value COMPONENT (set V …)) or (on-value COMPONENT (range LO HI))" where))
-       | Some _ -> err at "%s: the scrutinee is (on-value COMPONENT SET)" where))
+               if not (ok lo && ok hi) then err "range-outside" "edge" (edge_ix e) [si (comp_bits ty)] at
+               else if not (dec_le lo hi) then err "range-order" "edge" (edge_ix e) [] at
+             | Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err "enum-range" "edge" (edge_ix e) [] at
+             | _ -> err "scrutinee-shape" "edge" (edge_ix e) [] at))
+       | Some _ -> err "scrutinee-shape" "edge" (edge_ix e) [] at))
     c.n_edges;
   (* one scrutinee per control state: every edge of a state names the same component, or none does *)
   List.iter
@@ -2366,13 +2378,13 @@ let data_errors (n : node) (body : n_body) (add : error -> unit) : unit =
       let is_v (e : n_edge) = e.e_on_value <> None and is_s (e : n_edge) = e.e_input <> None in
       let has_v = List.exists is_v outs and has_s = List.exists is_s outs in
       let has_n = List.exists (fun e -> not (is_v e) && not (is_s e)) outs in
-      if has_v && has_n then err st.n_name "state '%s' has edges with and without (on-value …); a scrutinee covers every edge of its state" st.n_name
-      else if has_v && has_s then err st.n_name "state '%s' is scrutinised by both the input symbol and a component" st.n_name
-      else if has_v && List.length (List.sort_uniq compare scrut) > 1 then err st.n_name "state '%s' has edges that scrutinise two components" st.n_name;
-      if comps <> [] && has_s && has_n then err st.n_name "state '%s' has edges with and without an input label; a reading state labels all its edges" st.n_name;
+      if has_v && has_n then err "state-mixed-value" "state" (state_ix st.n_name) [] st.n_name
+      else if has_v && has_s then err "state-mixed-scrutinee" "state" (state_ix st.n_name) [] st.n_name
+      else if has_v && List.length (List.sort_uniq compare scrut) > 1 then err "state-two-components" "state" (state_ix st.n_name) [] st.n_name;
+      if comps <> [] && has_s && has_n then err "state-mixed-label" "state" (state_ix st.n_name) [] st.n_name;
       let symbol_edges = List.filter (fun (e : n_edge) -> match e.e_input with Some (FSymbol _ | FAny _) -> true | _ -> false) outs in
       if List.exists (fun (e : n_edge) -> match e.e_input with Some (FAny _) -> true | _ -> false) outs && List.length symbol_edges > 1 then
-        err st.n_name "state '%s' has an (on-symbol … any) edge beside another symbol edge" st.n_name)
+        err "any-beside-symbol" "state" (state_ix st.n_name) [] st.n_name)
     c.n_states
 
 (* ---- the admission of fsm/rune-scry-data-admission-v1, run after every other check of a node found nothing ---- *)
@@ -2381,8 +2393,8 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
   | NAtom -> ()
   | NCompound c ->
   let comps : (string * comp_ty) list = c.n_components in
-  let state_ix name = let rec go i = function [] -> 0 | (s : node) :: r -> if s.n_name = name then i else go (i + 1) r in go 1 c.n_states in
-  let edge_ix (e : n_edge) = let rec go i = function [] -> 0 | x :: r -> if x == e then i else go (i + 1) r in go 1 c.n_edges in
+  let state_ix = state_position c.n_states in
+  let edge_ix = edge_position c.n_edges in
   let err rule kind ix facts at = add (Rule_error (rule, kind, ix, facts, at)) in
   let si = string_of_int in
   (* what Weave refused for a reason of the language, refused here, so that the first refusal is
@@ -2677,7 +2689,10 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
       visit c.n_initial;
       List.iter
         (fun s -> if not (Hashtbl.mem reached s) then
-            add (Node_error (Printf.sprintf "%s: state '%s' is unreachable from initial" path s)))
+            if c.n_components <> [] then begin
+              let rec ix i = function [] -> 0 | x :: r -> if x = s then i else ix (i + 1) r in
+              add (Rule_error ("state-unreachable", "state", ix 1 state_names, [], s))
+            end else add (Node_error (Printf.sprintf "%s: state '%s' is unreachable from initial" path s)))
         state_names
     end;
     (* the effect lattice (ADR-0191 §2a): an edge is motion FROM its source

@@ -1,3 +1,4 @@
+import re
 """An independent decision procedure for the data forms of a machine source (fsm/rune-scry-data-forms-v1, Level 3 step 2
 of req/machine-data-surface-v1.md), written from the specification and not from scry.ml. It decides on Python integers, so
 the range of a (u N) up to N = 64 is checked by a different route than Scry's decimal strings.
@@ -145,10 +146,26 @@ FRAGMENTS = {
     'mixed': 'with and without (on-value', 'two-comps': 'scrutinise two components', 'two-onvalue': 'more than one (on-value',
 }
 
+# the rule that Scry names for each law (the laws that no rule names yet are found by their fragment)
+RULES = {'name-clash': 'component-name-clash', 'undeclared': 'component-undeclared', 'written-twice': 'component-written-twice', 'next-range': 'literal-out-of-range',
+    'keep': 'explicit-keep', 'copy-type': 'copy-type-mismatch', 'symbol-no-input': 'symbol-no-input', 'symbol-no-label': 'symbol-unlabelled', 'symbol-width': 'symbol-read-wide',
+    'symbol-type': 'symbol-write-width', 'edge-two-scrut': 'scrutinee-twice', 'scrut-mix': 'state-mixed-scrutinee', 'label-mixed': 'state-mixed-label', 'any-overlap': 'any-beside-symbol',
+    'atom-nested': 'operand-nested-atom', 'atom-noop': 'atom-no-operand', 'atom-name': 'atom-name-numeric', 'operand-literal': 'operand-word', 'operand-form': 'operand-shape',
+    'next-form': 'write-value-shape', 'set-empty': 'set-shape', 'scrut-range': 'set-outside', 'set-dup': 'set-repeat', 'range-range': 'range-outside', 'range-order': 'range-order',
+    'range-enum': 'enum-range', 'scrut-form': 'scrutinee-shape', 'output-empty': 'output-empty', 'output-byte': 'output-byte-shape', 'output-old-type': 'output-old-width',
+    'output-symbol-width': 'output-symbol-width', 'byte-type': 'output-byte-component', 'byte-position': 'output-byte-outside', 'mixed': 'state-mixed-value', 'two-comps': 'state-two-components'}
+LAW_OF = {r: k for k, r in RULES.items()}
+LAW_OF['write-shape'] = 'next-form'; LAW_OF['scrutinee-shape'] = 'scrut-form'
+
 def categories(stderr):
     """the laws a refusal message names; every line about the data forms must name one"""
     out, unknown = set(), []
     for line in stderr.splitlines():
+        m = re.search(r'\[rule=([a-z-]+);', line)
+        if m:
+            if m.group(1) in LAW_OF: out.add(LAW_OF[m.group(1)])
+            else: unknown.append(line.strip()[:120])
+            continue
         if not any(k in line for k in ('data forms of', 'component', 'on-value', 'finite input', 'finite-input', 'symbol', '(output')): continue
         hit = [k for k, f in FRAGMENTS.items() if f in line]
         # 'is outside the range of the component' also occurs inside the longer next/range fragments, so keep the longest

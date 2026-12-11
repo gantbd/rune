@@ -1,0 +1,128 @@
+#!/bin/sh
+# The refusals of the data forms of machine-data-v1 name their rule, subject, facts and teaching text (design: fsm/rune-scry-refusal-teaching-v1). The base is one lawful machine; every case changes it by one mistake
+# that an author makes and states the rule, the subject (a 1-based position of an edge, a state or a component) and the integer facts that the front door must print, with the exact text of the entry of the teaching
+# table, read here independently of the code that renders it. The first refusal is the exact one (L10), so each case holds one mistake.
+set -eu
+export PYTHONDONTWRITEBYTECODE=1
+here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+ocaml="$root/src/ocaml"
+rune="$ocaml/_build/default/frontdoor/rune.exe"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
+build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null); }
+[ "${1:-}" = "--mutant" ] || [ "${1:-}" = "--suite" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }
+failures=0
+fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
+
+suite() {
+  python3 - "$rune" "$tmp/w" "$here" "$1" <<'PY'
+import sys, os, re, subprocess, shutil
+rune, work, here, quiet = sys.argv[1:]
+sys.path.insert(0, here)
+import data_fixtures as f
+shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
+bad = 0
+def note(m):
+    global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
+    if quiet == '1': sys.exit(1)
+TEACH = dict(re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(os.path.join(here, '..', 'teaching', 'rune-refusal-teaching-machine-data-v1.grounding.rune')).read()))
+def teach(rule, facts):
+    t = TEACH[rule]
+    for k, v in enumerate(facts, 1): t = t.replace('{%d}' % k, v)
+    return t
+def edge(frm, to, **k): d = dict(frm=frm, to=to, nexts=[], onvalue=None, label=None); d.update(k); return d
+def base():
+    return dict(comps=[('x', ('u', 8)), ('w', ('u', 32)), ('e', ('enum', ['red', 'green']))], states=['s0', 's1', 's2'], input=1, edges=[
+        edge('s0', 's1', nexts=[('x', ('symbol',)), ('w', ('atom', 'add32', [('old', 'w'), ('lit', '1')]))], label=('any',)),
+        edge('s0', 's2', label=('end',)),
+        edge('s1', 's0', onvalue=('x', ('range', '0', '255')))])
+def refusal(src):
+    p = os.path.join(work, 'c.rune')
+    open(p, 'w').write(src)
+    r = subprocess.run([rune, 'scry', p, '-o', p + '.ir'], capture_output=True)
+    if r.returncode == 0: return None
+    lines = r.stderr.decode('utf-8', 'replace').strip().split('\n')
+    return lines[0], '\n'.join(lines[1:])
+lawful = refusal(f.source(base()))
+if lawful is not None: note(f'the base machine is refused: {lawful}')
+E1 = '(next x (symbol)) (next w (atom add32 (old w) 1))'
+cases = []   # name, spec or (old, new) pairs on the source, rule, subject, facts
+def text(name, subs, rule, subject, facts=()): cases.append((name, ('text', subs), rule, subject, list(facts)))
+def spec(name, sp, rule, subject, facts=()): cases.append((name, ('spec', sp), rule, subject, list(facts)))
+text('a component named as a state', [('(component e (enum red green))', '(component s1 (enum red green))')], 'component-name-clash', 'component=3')
+text('a write to an undeclared component', [('(next x (symbol))', '(next q (symbol))')], 'component-undeclared', 'edge=1')
+text('a symbol on an edge with no label', [('(on-value x (range 0 255))', '(next w (atom add32 (old w) (symbol))) (on-value x (range 0 255))')], 'symbol-unlabelled', 'edge=3')
+text('a symbol of 9 bytes read as one value', [('(bytes 1)', '(bytes 9)'), ('(on-symbol 2)', '(on-symbol 10)')], 'symbol-read-wide', 'edge=1', ['9'])
+text('an operand that is a bare word', [('(old w) 1)', '(old w) one)')], 'operand-word', 'edge=1')
+text('an atom nested in an atom', [('(old w) 1)', '(old w) (atom add32 (old w) 1))')], 'operand-nested-atom', 'edge=1')
+text('an operand of no known form', [('(old w) 1)', '(old w) (foo))')], 'operand-shape', 'edge=1')
+text('a component written twice', [('(next x (symbol))', '(next x (symbol)) (next x 3)')], 'component-written-twice', 'edge=1')
+text('a literal above its component', [('(next x (symbol))', '(next x 256)')], 'literal-out-of-range', 'edge=1', ['8'])
+text('an explicit keep', [('(next x (symbol))', '(next x (old x))')], 'explicit-keep', 'edge=1')
+text('a copy between two types', [('(next x (symbol))', '(next x (old w))')], 'copy-type-mismatch', 'edge=1')
+text('an atom with a numeric name', [('(atom add32 (old w) 1)', '(atom 7 (old w) 1)')], 'atom-name-numeric', 'edge=1')
+text('an atom with no operand', [('(atom add32 (old w) 1)', '(atom add32)')], 'atom-no-operand', 'edge=1')
+text('a symbol of one byte into a component of 16 bits', [('(component x (u 8))', '(component x (u 16))')], 'symbol-write-width', 'edge=1', ['8'])
+text('a write whose value is of no form', [('(next x (symbol))', '(next x (foo))')], 'write-value-shape', 'edge=1')
+text('a write with no value', [('(next x (symbol))', '(next x)')], 'write-shape', 'edge=1')
+text('an empty output', [(E1, E1 + ' (output)')], 'output-empty', 'edge=1')
+text('an output byte above 255', [(E1, E1 + ' (output 256)')], 'output-byte-shape', 'edge=1')
+text('an output of a component of 32 bits', [(E1, E1 + ' (output (old w))')], 'output-old-width', 'edge=1')
+text('an output of a symbol of two bytes', [('(bytes 1)', '(bytes 2)'), ('(on-symbol 2)', '(on-symbol 3)'), ('(next x (symbol)) ', ''), (E1.split(' ', 3)[3] if False else '(next w (atom add32 (old w) 1))', '(next w (atom add32 (old w) 1)) (output (symbol))')], 'output-symbol-width', 'edge=1')
+text('an output byte outside its component', [(E1, E1 + ' (output (byte 4 w))')], 'output-byte-outside', 'edge=1')
+text('an output byte of an enum', [(E1, E1 + ' (output (byte 0 e))')], 'output-byte-component', 'edge=1')
+text('an input label with a scrutinee', [(E1, E1 + ' (on-value x (range 0 255))')], 'scrutinee-twice', 'edge=1')
+text('a set of no value', [('(range 0 255)', '(set)')], 'set-shape', 'edge=3')
+text('a set above its component', [('(range 0 255)', '(set 256)')], 'set-outside', 'edge=3', ['8'])
+text('a set that repeats a value', [('(range 0 255)', '(set 1 1)')], 'set-repeat', 'edge=3')
+text('a range above its component', [('(range 0 255)', '(range 0 256)')], 'range-outside', 'edge=3', ['8'])
+text('a range with its bounds swapped', [('(range 0 255)', '(range 5 2)')], 'range-order', 'edge=3')
+text('a range over an enum', [('(on-value x (range 0 255))', '(on-value e (range 0 1))')], 'enum-range', 'edge=3')
+text('a scrutinee of no form', [('(on-value x (range 0 255))', '(on-value x 5)')], 'scrutinee-shape', 'edge=3')
+sp = base(); sp['edges'] = sp['edges'] + [edge('s1', 's2')]
+spec('a state with edges with and without a case', sp, 'state-mixed-value', 'state=2')
+sp = base(); sp['edges'] = sp['edges'][:2] + [edge('s1', 's0', label=('any',)), edge('s1', 's2', onvalue=('x', ('range', '0', '255')))]
+spec('a state scrutinised by the symbol and a component', sp, 'state-mixed-scrutinee', 'state=2')
+sp = base(); sp['edges'] = sp['edges'][:2] + [edge('s1', 's0', onvalue=('x', ('range', '0', '255'))), edge('s1', 's2', onvalue=('e', ('set', ['red', 'green'])))]
+spec('a state with two scrutinised components', sp, 'state-two-components', 'state=2')
+sp = base(); sp['edges'] = sp['edges'] + [edge('s0', 's1')]
+spec('a reading state with an edge with no label', sp, 'state-mixed-label', 'state=1')
+sp = base(); sp['edges'] = [sp['edges'][0], edge('s0', 's1', label=('lit', 1, '00'))] + sp['edges'][1:]
+spec('an any edge beside a literal', sp, 'any-beside-symbol', 'state=1')
+sp = base(); sp['states'] = sp['states'] + ['s3']
+spec('a state that no path reaches', sp, 'state-unreachable', 'state=4')
+src0 = f.source(base())
+for name, (kind, v), rule, subject, facts in cases:
+    if kind == 'text':
+        src = src0
+        for old, new in v:
+            if src.count(old) != 1: note(f'{name}: the source text {old!r} occurs {src.count(old)} times'); src = None; break
+            src = src.replace(old, new)
+        if src is None: continue
+    else: src = f.source(v)
+    got = refusal(src)
+    if got is None: note(f'{name}: admitted'); continue
+    head, tx = got
+    m = re.fullmatch(r'rune scry refused: ordinal=\d+;detail=\d+;phase=\d+;rule=([a-z-]+);([a-z]+=\d+);line=\d+;col=\d+', head)
+    if not m: note(f'{name}: the refusal is {head!r}'); continue
+    if (m.group(1), m.group(2)) != (rule, subject): note(f'{name}: names {m.group(1)};{m.group(2)}, expected {rule};{subject}'); continue
+    if tx != teach(rule, facts): note(f'{name}: the text is {tx!r}, expected {teach(rule, facts)!r}')
+if quiet != '1': print(f'    {len(cases)} faulty machines, each with its rule, subject, facts and text')
+sys.exit(1 if bad else 0)
+PY
+}
+
+. "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
+if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS the refusals of the data forms name their rule, subject, facts and text"; else fail "the data forms refusals"; fi; fi
+mutant "a literal above its component is admitted" 'if not (lit_in_range ty l) then err "literal-out-of-range"' 'if false && not (lit_in_range ty l) then err "literal-out-of-range"'
+mutant "an explicit keep is admitted" 'if String.equal src comp then err "explicit-keep"' 'if false then err "explicit-keep"'
+mutant "a range with its bounds swapped is admitted" 'else if not (dec_le lo hi) then err "range-order"' 'else if false then err "range-order"'
+mutant "an unreachable state is refused without a rule" 'if c.n_components <> [] then begin' 'if false then begin'
+mutant "the width fact of a literal is wrong" 'err "literal-out-of-range" "edge" (edge_ix e) [si (comp_bits ty)]' 'err "literal-out-of-range" "edge" (edge_ix e) [si 0]'
+mutant "a component is located one place late" 'if k = name then i else go (i + 1) r in go 1 comps' 'if k = name then i + 1 else go (i + 1) r in go 1 comps'
+mutant "a copy between types is admitted" '| Some t2 when t2 <> ty -> err "copy-type-mismatch"' '| Some t2 when false && t2 <> ty -> err "copy-type-mismatch"'
+run_mutants
+[ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
+echo "PASS scry-forms-v1"

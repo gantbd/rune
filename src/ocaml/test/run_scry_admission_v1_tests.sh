@@ -212,8 +212,8 @@ mutant "the front door drops the rule and the subject" '| Some (located, text) -
 mutant "the front door drops the teaching text" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (located, _) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
 mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "a gap names the wrong value" 'tile_err "tiling-gap" st.n_name !expect ty;' 'tile_err "tiling-gap" st.n_name (dec_succ !expect) ty;'
-mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 c.n_states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 c.n_states'
-mutant "an edge is located one place late" 'if x == e then i else go (i + 1) r in go 1 c.n_edges' 'if x == e then i + 1 else go (i + 1) r in go 1 c.n_edges'
+mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 states'
+mutant "an edge is located one place late" 'if x == e then i else go (i + 1) r in go 1 edges' 'if x == e then i + 1 else go (i + 1) r in go 1 edges'
 mutant "more than 65535 components are admitted" 'if List.length comps > 65_535 then' 'if List.length comps > 65_536 then'
 mutant "a product of 1048577 bits is admitted" '> 1_048_576 then err "width-product"' '> 1_048_577 then err "width-product"'
 mutant "a symbol of 9 bytes is admitted" 'if width > 8 then err "symbol-width"' 'if width > 9 then err "symbol-width"'
