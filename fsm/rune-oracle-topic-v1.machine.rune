@@ -1,0 +1,242 @@
+(machine RuneOracleTopicV1
+  (rosetta
+    (intent "answer a rune oracle topic with the closed teaching table of a profile, the same table from which a refusal of Scry renders its text, as the human view or as the exact source, with a receipt")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "an agent reads the same entry that a refusal showed it; the surface of the Oracle stays a closed set of selectors; core is unchanged byte for byte; a table that is not the pinned one is refused")
+    (who "the Oracle of Rune and the agents that author machines with it")
+    (what "the body that answers one topic selector of the Oracle")
+    (when "on every rune oracle command that names a topic")
+    (where "the Oracle boundary beside rune-oracle-core-v7")
+    (why "the Oracle exists to teach agents how to use runes, and what it teaches must be what the refusals teach, from one source, without widening it into a query language")
+    (how "parse the selector; bind the topic; verify the table; render the view; seal the receipt")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states receipt-sealed and held. Topics: machine-data. See req/machine-compose-v1.md")
+    (examples "rune oracle machine-data lists the 15 rules of the machine-data admission; rune oracle machine-data --format rune returns the exact source of its table"))
+  (initial selector-parsed)
+
+  (state selector-parsed
+    (rosetta
+      (intent "hold the command as exactly one admitted selector with its format, nothing before it, after it or beside it")
+      (values exact-input)
+      (outcomes "hold the command as exactly one admitted selector with its format, nothing before it, after it or beside it")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold the command as exactly one admitted selector with its format, nothing before it, after it or beside it")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "selector-parsed")))
+
+  (state topic-bound
+    (rosetta
+      (intent "hold the topic that the selector names, with the identity of its closed table")
+      (values exact-input)
+      (outcomes "hold the topic that the selector names, with the identity of its closed table")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold the topic that the selector names, with the identity of its closed table")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "topic-bound")))
+
+  (state table-verified
+    (rosetta
+      (intent "hold the embedded table proved equal in digest to the identity this Oracle pins, and its entries proved well formed")
+      (values exact-input)
+      (outcomes "hold the embedded table proved equal in digest to the identity this Oracle pins, and its entries proved well formed")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold the embedded table proved equal in digest to the identity this Oracle pins, and its entries proved well formed")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "table-verified")))
+
+  (state view-rendered
+    (rosetta
+      (intent "hold the view of the topic, the human text or the exact grounding source, within its bound")
+      (values exact-input)
+      (outcomes "hold the view of the topic, the human text or the exact grounding source, within its bound")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold the view of the topic, the human text or the exact grounding source, within its bound")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "view-rendered")))
+
+  (state receipt-sealed
+    (rosetta
+      (intent "seal the success receipt that binds the table identity, the tool authority, the format and the measures of the view")
+      (values exact-input)
+      (outcomes "seal the success receipt that binds the table identity, the tool authority, the format and the measures of the view")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "seal the success receipt that binds the table identity, the tool authority, the format and the measures of the view")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "receipt-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from selector-parsed)
+    (to topic-bound)
+
+    (rosetta
+      (intent "bind the topic")
+      (values exact-identity fail-closed)
+      (outcomes "bind the topic")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "bind the topic")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "selector-parsed to topic-bound"))
+    (precondition "the selector is one of the closed set, core or machine-data, optionally followed by the format flag; the Oracle never takes a rule, a fact name or a query, so the surface stays closed and a refusal text is the only place a rule is shown by itself"))
+
+  (edge
+    (from topic-bound)
+    (to table-verified)
+
+    (rosetta
+      (intent "verify the table")
+      (values exact-identity fail-closed)
+      (outcomes "verify the table")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "verify the table")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "topic-bound to table-verified"))
+    (precondition "the table embedded in this binary hashes to the identity pinned in the Oracle, and each entry is a rule name with a text of at most 480 bytes whose slots are one to k without a gap; the core topic is unchanged byte for byte"))
+
+  (edge
+    (from table-verified)
+    (to view-rendered)
+
+    (rosetta
+      (intent "render the view")
+      (values exact-identity fail-closed)
+      (outcomes "render the view")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "render the view")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "table-verified to view-rendered"))
+    (precondition "the human view lists each rule with its entry in the order of the table, and the rune view is the exact source of the table; both are within the bound of a view, and a refusal of Scry renders its text from the same entries"))
+
+  (edge
+    (from view-rendered)
+    (to receipt-sealed)
+
+    (rosetta
+      (intent "seal the receipt")
+      (values exact-identity fail-closed)
+      (outcomes "seal the receipt")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "seal the receipt")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "view-rendered to receipt-sealed"))
+    (precondition "the receipt names the topic receipt version, the table identity, the tool authority, the format and the measures of the view and the work, and the receipt is at most 512 bytes"))
+
+  (edge
+    (from selector-parsed)
+    (to held)
+
+    (rosetta
+      (intent "hold a selector outside the closed set")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold a selector outside the closed set")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an unknown selector, a duplicate, a reordering or a trailing argument"))
+
+  (edge
+    (from topic-bound)
+    (to held)
+
+    (rosetta
+      (intent "hold a topic with no table")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold a topic with no table")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the topic names no embedded table"))
+
+  (edge
+    (from table-verified)
+    (to held)
+
+    (rosetta
+      (intent "hold a table that is not the pinned one")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold a table that is not the pinned one")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the digest differs from the pin, or an entry is above its bound or has a skipped slot"))
+
+  (edge
+    (from view-rendered)
+    (to held)
+
+    (rosetta
+      (intent "hold a view above its bound")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Oracle of Rune and the agents that author machines with it")
+      (what "hold a view above its bound")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "the view is longer than the bound of a view")))

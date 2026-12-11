@@ -71,11 +71,14 @@ let help_view =
       "  rune oracle core";
       "  rune oracle --format rune";
       "  rune oracle core --format rune";
+      "  rune oracle machine-data";
+      "  rune oracle machine-data --format rune";
       "  rune oracle --help";
       "";
       "The default view is approachable human text.";
       "--format rune returns the exact canonical Rune grounding source.";
-      "core is the only admitted selector; no topic or arbitrary fact query exists.";
+      "core and machine-data are the only admitted selectors; no arbitrary fact or rule query exists.";
+      "machine-data lists the teaching table from which Scry renders the text of its refusals; core is unchanged.";
       "Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.";
       "" ]
 
@@ -264,3 +267,53 @@ let run arguments =
   flush stdout;
   flush stderr;
   ()
+
+(* The topic machine-data: the closed teaching table of the refusals of machine-data-v1, the one source from which Scry renders
+   the text of a refusal (design fsm/rune-oracle-topic-v1). Its identity is pinned here as that of the core is. *)
+let topic_table_digest =
+  "ff200f2fa78bf40982c7ad746865147f5b5b83dd485d75de80e950f94306e1b0"
+
+let topic_select = function
+  | [ "machine-data" ] -> `Human
+  | [ "machine-data"; "--format"; "rune" ] -> `Rune
+  | _ -> refuse "UnsupportedFormat" "use-rune-oracle-or-format-rune"
+
+let topic_human_view () =
+  String.concat "\n"
+    ([ "Rune Oracle Topic machine-data-v1";
+       "Teaching table sha256: " ^ topic_table_digest;
+       "Tool authority: " ^ tool_authority;
+       "A slot {1} to {3} is an integer fact of the refusal, written as a decimal numeral.";
+       "" ]
+     @ List.map (fun (rule, text) -> rule ^ ": " ^ text) Refusal_teaching.entries)
+
+let run_topic arguments =
+  let command_frame_length = frame_length arguments in
+  let selected_format = topic_select arguments in
+  let source = Teaching_source.machine_data_v1 in
+  if not (String.equal (digest source) topic_table_digest) then
+    refuse "AuthorityMismatch" "rebuild-from-bound-source";
+  let view = match selected_format with `Human -> topic_human_view () | `Rune -> source in
+  let view_length = String.length view in
+  if view_length > 32768 then refuse "ViewOverbound" "reduce-view";
+  let work_used =
+    checked_sum [ command_frame_length; String.length source; view_length; 16 ] "WorkExceeded" "reduce-command-or-source"
+  in
+  let peak_memory_used =
+    checked_sum [ command_frame_length; String.length source; view_length; 4096 ] "MemoryExceeded" "reduce-live-bytes"
+  in
+  let format = match selected_format with `Human -> "human" | `Rune -> "rune" in
+  let receipt =
+    Printf.sprintf "rune-oracle-topic-receipt-v1|1|%s|%s|machine-data|%s|%d|%d|%d|success\n"
+      topic_table_digest tool_authority format view_length work_used peak_memory_used
+  in
+  if String.length receipt > 512 then refuse "MemoryExceeded" "reduce-live-bytes";
+  output_string stdout view;
+  output_string stderr receipt;
+  flush stdout;
+  flush stderr
+
+let run arguments =
+  match arguments with
+  | "machine-data" :: _ -> run_topic arguments
+  | _ -> run arguments

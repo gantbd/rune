@@ -91,7 +91,7 @@ cmp "$tmp/oracle-help.err" "$tmp/oracle-help-repeat.err"
 test ! -s "$tmp/oracle-help.err"
 grep -q '^  rune oracle core$' "$tmp/oracle-help.out"
 grep -q '^  rune oracle core --format rune$' "$tmp/oracle-help.out"
-grep -q '^core is the only admitted selector' "$tmp/oracle-help.out"
+grep -q '^core and machine-data are the only admitted selectors' "$tmp/oracle-help.out"
 grep -q '^Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.$' \
   "$tmp/oracle-help.out"
 
