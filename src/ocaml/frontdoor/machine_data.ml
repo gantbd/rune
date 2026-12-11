@@ -138,7 +138,7 @@ let width_bits table = let _, _, t = layout table in t
 (* A refusal of the shared rules, as the Weave reason: the rule, the subject and the integer facts that Scry names too
    (rune_data_admission, fsm/rune-data-admission-shared-v1). The ordinal is the one the profile always used for it. *)
 let refuse_rule (r : Data_admission.refusal) =
-  let ordinal = if r.Data_admission.rule = "compute-cycle" then ord_bound else ord_ir in
+  let ordinal = if List.mem r.Data_admission.rule [ "compute-cycle"; "component-count"; "width-product"; "symbol-width"; "edge-output-bound" ] then ord_bound else ord_ir in
   refuse ordinal (Printf.sprintf "rule=%s;%s=%d;facts=%s" r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix (String.concat "," r.Data_admission.facts))
 
 (* the intervals of an edge in an object are canonical (sorted, disjoint, merged): a property of the object format,
@@ -158,6 +158,19 @@ let check_canonical ~what edges_intervals =
       in
       canon ivs)
     edges_intervals
+
+(* the table as the shared form of the admission rules (rune_data_admission): the same machine, by index *)
+let shared_comps table = Array.map (fun c -> match c.cty with U n -> Data_admission.U n | Enum names -> Data_admission.Enum (Array.length names)) table.comps
+let shared_edges table =
+  Array.map
+    (fun e ->
+      { Data_admission.writes =
+          List.map
+            (fun w -> (w.wcomp, (match w.source with Lit v -> Data_admission.Lit v | Copy c -> Data_admission.Copy c | Symbol -> Data_admission.Symbol | Atom _ -> Data_admission.Atom)))
+            e.writes;
+        output =
+          List.map (function Out_lit n -> Data_admission.Out_lit n | Out_copy c -> Data_admission.Out_copy c | Out_symbol -> Data_admission.Out_symbol | Out_byte (c, k) -> Data_admission.Out_byte (c, k)) e.output })
+    table.edges
 
 (* ---- the run bound (fsm/rune-data-run-bound-v1) ------------------------------------------------------------ *)
 
@@ -205,50 +218,31 @@ let run_bounds table =
 
 let validate table =
   let ncomp = Array.length table.comps and nstate = Array.length table.states in
-  if ncomp > max_components || nstate > max_states || Array.length table.edges > max_edges then
-    refuse ord_bound "a count exceeds the profile bound";
+  (* the counts of states and edges are a bound of the object (a source cannot reach them); the others are the shared rules *)
+  if nstate > max_states || Array.length table.edges > max_edges then refuse ord_bound "a count exceeds the profile bound";
   if nstate = 0 || table.initial < 0 || table.initial >= nstate then refuse ord_ir "the initial state is not a state";
-  let _, _, total = layout table in
-  if total > max_width_bits then refuse ord_bound "the product width exceeds the profile bound";
-  (match table.symbol_width with
-   | Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"
-   | _ -> ());
+  (match table.symbol_width with Some w when w < 0 -> refuse ord_ir "a symbol has a negative width" | _ -> ());
+  (match Data_admission.bounds ~comps:(shared_comps table) ~symbol_width:table.symbol_width ~edges:(shared_edges table) with
+   | Some r -> refuse_rule r
+   | None -> ());
   Array.iter
     (fun e ->
       if e.src < 0 || e.src >= nstate || e.dst < 0 || e.dst >= nstate then refuse ord_ir "an edge names a state outside the table";
-      if List.length e.output > max_output then refuse ord_bound "an edge declares more output bytes than the profile bound";
       List.iter
         (function
-          | Out_lit n -> if n < 0 || n > 255 then refuse ord_ir "an output byte is an integer from 0 to 255"
-          | Out_copy c ->
-              if c < 0 || c >= ncomp then refuse ord_ir "an output names a component outside the table";
-              if table.comps.(c).cty <> U 8 then refuse ord_ir "an output reads a component that is not a u8"
-          | Out_symbol ->
-              if table.symbol_width <> Some 1 then refuse ord_ir "an output reads the symbol of a machine whose symbol is not one byte"
-          | Out_byte (c, k) ->
-              if c < 0 || c >= ncomp then refuse ord_ir "an output names a component outside the table";
-              (match table.comps.(c).cty with
-               | U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0 || k >= n / 8 then refuse ord_ir "an output selects a byte outside its component"
-               | _ -> refuse ord_ir "an output selects a byte of a component that is not a whole number of bytes"))
+          | Out_lit _ | Out_symbol -> ()
+          | Out_copy c | Out_byte (c, _) -> if c < 0 || c >= ncomp then refuse ord_ir "an output names a component outside the table")
         e.output;
       let last = ref (-1) in
       List.iter
         (fun w ->
           if w.wcomp < 0 || w.wcomp >= ncomp then refuse ord_ir "a write names a component outside the table";
-          if w.wcomp <= !last then refuse ord_ir "writes are not sorted by component, or a component is written twice";
+          if w.wcomp < !last then refuse ord_ir "writes are not sorted by component";
           last := w.wcomp;
           let ty = table.comps.(w.wcomp).cty in
           match w.source with
-          | Lit v -> if ucmp v (max_value ty) > 0 then refuse ord_ir "a literal is outside the range of its component"
-          | Copy c ->
-              if c < 0 || c >= ncomp then refuse ord_ir "a copy names a component outside the table";
-              if c = w.wcomp then refuse ord_ir "an explicit keep is refused: omission is the one encoding of keep";
-              if table.comps.(c).cty <> ty then refuse ord_ir "a copy needs components of identical type"
-          | Symbol ->
-              (match table.symbol_width with
-               | None -> refuse ord_ir "the symbol is read in a machine without input"
-               | Some w ->
-                   if ty <> U (8 * w) then refuse ord_ir "the symbol is written to a component of another type")
+          | Lit _ | Symbol -> ()
+          | Copy c -> if c < 0 || c >= ncomp then refuse ord_ir "a copy names a component outside the table"
           | Atom (ai, ops) ->
               if ai < 0 || ai >= Array.length table.atoms then refuse ord_atom "AtomMismatch: a use names an atom outside the table";
               let a = table.atoms.(ai) in
@@ -282,6 +276,9 @@ let validate table =
                 ops a.Atom_catalogue.in_widths)
         e.writes)
     table.edges;
+  (match Data_admission.typing ~comps:(shared_comps table) ~symbol_width:table.symbol_width ~edges:(shared_edges table) with
+   | Some r -> refuse_rule r
+   | None -> ());
   (* atoms are bound to the built-ins this binary runs: an object built against others is stale *)
   (match Array.length table.atoms, table.binding with
    | 0, None -> ()
@@ -360,11 +357,12 @@ let parse_u64 s =
     refuse ord_ir "a value is a canonical decimal";
   match Int64.of_string_opt ("0u" ^ s) with Some v -> v | None -> refuse ord_ir "a value exceeds 64 bits"
 
-let value_of_literal ty text =
+let value_of_literal ?(checked = true) ty text =
   match ty with
   | U _ ->
       let v = parse_u64 text in
-      if ucmp v (max_value ty) > 0 then refuse ord_ir (Printf.sprintf "%s is outside the range of its component" text);
+      (* the value written to a component is checked against its range by the shared typing (literal-out-of-range) *)
+      if checked && ucmp v (max_value ty) > 0 then refuse ord_ir (Printf.sprintf "%s is outside the range of its component" text);
       v
   | Enum names ->
       let rec find i = if i >= Array.length names then refuse ord_ir (Printf.sprintf "'%s' is not a value of the enum" text) else if names.(i) = text then Int64.of_int i else find (i + 1) in
@@ -460,8 +458,8 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
           match clause "symbol" body with
           | Some [ Sexp.Atom ty; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom w ] ] -> (
               match int_of_string_opt w with
-              | Some w when w >= 0 && w <= max_symbol_bytes -> (ty, w)
-              | Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"
+              | Some w when w >= 0 -> (ty, w)   (* the bound of the symbol is the shared rule symbol-width, run by validate before the width is used *)
+              | Some _ -> refuse ord_ir "the symbol width is an integer"
               | None -> refuse ord_ir "the symbol width is an integer")
           | _ -> refuse ord_ir "the input declares (symbol TYPE (bytes W))"
         in
@@ -532,7 +530,7 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
                       let ty = comps.(ci).cty in
                       let source =
                         match expr with
-                        | Sexp.Atom lit -> Lit (value_of_literal ty lit)
+                        | Sexp.Atom lit -> Lit (value_of_literal ~checked:false ty lit)
                         | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c2 ] -> Copy (comp_index c2)
                         | Sexp.List [ Sexp.Atom "symbol" ] -> Symbol
                         | Sexp.List (Sexp.Atom "atom" :: Sexp.Atom aname :: operands) ->
@@ -567,7 +565,6 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
                 (function
                   | Sexp.List (Sexp.Atom "output" :: bytes) ->
                       if bytes = [] then refuse ord_ir "an output declares at least one byte";
-                      if List.length bytes > max_output then refuse ord_bound "an edge declares more output bytes than the profile bound";
                       List.map
                         (function
                           | Sexp.Atom lit -> (match int_of_string_opt lit with Some n when n >= 0 && n <= 255 -> Out_lit n | _ -> refuse ord_ir "an output byte is an integer from 0 to 255")

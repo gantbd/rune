@@ -61,3 +61,93 @@ let compute_cycle ~n edges : refusal option =
   match compute_order ~n edges with
   | Ok _ -> None
   | Error (first, _) -> Some { rule = "compute-cycle"; kind = "state"; ix = first + 1; facts = [] }
+
+(* ---- the form of a machine, by index ------------------------------------------------------------------ *)
+
+(* Component types and the writes and output bytes of an edge, by 1-based or 0-based index as the caller's table has them (an
+   index into [comps] is 0-based here; a subject position in a refusal is 1-based). Atoms are signatures that a catalogue
+   decides and enter as [Atom], which the typing below leaves alone: the atom signature is the one named exception. *)
+type cty = U of int | Enum of int   (* a u N, or an enum of k members *)
+
+type source = Lit of int64 | Outside | Copy of int | Symbol | Atom
+(* Lit: an unsigned value; Outside: a literal that no component of any type can hold (above 2^64 - 1, or no member of an enum) *)
+
+type outbyte = Out_lit of int | Out_copy of int | Out_symbol | Out_byte of int * int
+
+type edge = { writes : (int * source) list; output : outbyte list }
+
+let bits_of = function
+  | U n -> n
+  | Enum k -> if k <= 1 then 0 else (let rec go b = if 1 lsl b >= k then b else go (b + 1) in go 1)
+
+let max_value = function
+  | U n -> if n = 0 then 0L else if n = 64 then -1L else Int64.sub (Int64.shift_left 1L n) 1L
+  | Enum k -> Int64.of_int (k - 1)
+
+(* the bounds of the profile: parameters of machine-data-v1, never laws *)
+let max_components = 65_535
+let max_width_bits = 1_048_576
+let max_symbol_bytes = 8
+let max_output = 32
+
+let refuse rule kind ix facts = Some { rule; kind; ix; facts }
+
+(* the bounds, in the order the first refusal is named: counts, product width, symbol width, the output of each edge *)
+let bounds ~(comps : cty array) ~(symbol_width : int option) ~(edges : edge array) : refusal option =
+  let n = Array.length comps in
+  let total = Array.fold_left (fun a c -> a + bits_of c) 0 comps in
+  let nbytes e = List.length e.output in
+  if n > max_components then refuse "component-count" "machine" 0 [ string_of_int n; string_of_int max_components ]
+  else if total > max_width_bits then refuse "width-product" "machine" 0 [ string_of_int total; string_of_int max_width_bits ]
+  else
+    match symbol_width with
+    | Some w when w > max_symbol_bytes -> refuse "symbol-width" "machine" 0 [ string_of_int w; string_of_int max_symbol_bytes ]
+    | _ ->
+        let bad = ref None in
+        Array.iteri (fun i e -> if !bad = None && nbytes e > max_output then bad := refuse "edge-output-bound" "edge" (i + 1) [ string_of_int (nbytes e); string_of_int max_output ]) edges;
+        !bad
+
+(* the typing of the writes and the output bytes of every edge: every fault, in edge order (writes, then output). The first is
+   the refusal; the others are what an advisory report adds. *)
+let typing_all ~(comps : cty array) ~(symbol_width : int option) ~(edges : edge array) : refusal list =
+  let found = ref [] in
+  let fail rule ix facts = found := { rule; kind = "edge"; ix; facts } :: !found in
+  Array.iteri
+    (fun i e ->
+      let ix = i + 1 in
+      let seen = ref [] in
+      List.iter
+        (fun (w, src) ->
+          if List.mem w !seen then fail "component-written-twice" ix [];
+          seen := w :: !seen;
+          let ty = comps.(w) in
+          match src with
+          | Lit v -> if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int (bits_of ty) ]
+          | Outside -> fail "literal-out-of-range" ix [ string_of_int (bits_of ty) ]
+          | Copy c ->
+              if c = w then fail "explicit-keep" ix []
+              else if comps.(c) <> ty then fail "copy-type-mismatch" ix []
+          | Symbol ->
+              (match symbol_width with
+               | None -> fail "symbol-no-input" ix []
+               | Some sw -> if sw <= max_symbol_bytes && ty <> U (8 * sw) then fail "symbol-write-width" ix [ string_of_int (8 * sw) ])   (* a symbol above the bound is the rule symbol-width *)
+          | Atom -> ())
+        e.writes;
+      List.iter
+        (function
+          | Out_lit n -> if n < 0 || n > 255 then fail "output-byte-shape" ix []
+          | Out_copy c -> if comps.(c) <> U 8 then fail "output-old-width" ix []
+          | Out_symbol ->
+              (match symbol_width with
+               | None -> fail "symbol-no-input" ix []
+               | Some sw -> if sw <= max_symbol_bytes && sw <> 1 then fail "output-symbol-width" ix [])
+          | Out_byte (c, k) ->
+              (match comps.(c) with
+               | U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0 || k >= n / 8 then fail "output-byte-outside" ix []
+               | _ -> fail "output-byte-component" ix []))
+        e.output)
+    edges;
+  List.rev !found
+
+let typing ~comps ~symbol_width ~edges : refusal option =
+  match typing_all ~comps ~symbol_width ~edges with r :: _ -> Some r | [] -> None

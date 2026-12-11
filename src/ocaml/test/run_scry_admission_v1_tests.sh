@@ -214,10 +214,10 @@ mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (
 mutant "a gap names the wrong value" 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u lo;' 1 src/ocaml/admission/data_admission.ml
 mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 states'
 mutant "an edge is located one place late" 'if x == e then i else go (i + 1) r in go 1 edges' 'if x == e then i + 1 else go (i + 1) r in go 1 edges'
-mutant "more than 65535 components are admitted" 'if List.length comps > 65_535 then' 'if List.length comps > 65_536 then'
-mutant "a product of 1048577 bits is admitted" '> 1_048_576 then err "width-product"' '> 1_048_577 then err "width-product"'
-mutant "a symbol of 9 bytes is admitted" 'if width > 8 then err "symbol-width"' 'if width > 9 then err "symbol-width"'
-mutant "an edge of 33 output bytes is admitted" 'if nbytes > 32 then err' 'if nbytes > 33 then err'
+mutant "more than 65535 components are admitted" 'if n > max_components then refuse' 'if n > max_components + 1 then refuse' 1 src/ocaml/admission/data_admission.ml
+mutant "a product of 1048577 bits is admitted" 'else if total > max_width_bits then' 'else if total > max_width_bits + 1 then' 1 src/ocaml/admission/data_admission.ml
+mutant "a symbol of 9 bytes is admitted" 'Some w when w > max_symbol_bytes ->' 'Some w when w > max_symbol_bytes + 1 ->' 1 src/ocaml/admission/data_admission.ml
+mutant "an edge of 33 output bytes is admitted" 'nbytes e > max_output then' 'nbytes e > max_output + 1 then' 1 src/ocaml/admission/data_admission.ml
 mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare vs) < 4 then' 'if List.length (List.sort_uniq compare vs) < 3 then'
 mutant "a view of a component that is not a byte is admitted" 't <> CU 8 | None -> false) vs then' 't <> CU 7 | None -> false) vs then'
 mutant "two end edges are admitted" 'if List.length ends > 1 then err' 'if List.length ends > 2 then err'

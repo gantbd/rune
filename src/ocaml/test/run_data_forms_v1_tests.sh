@@ -139,17 +139,17 @@ PY
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS data forms: Scry and the independent oracle name the same laws on 1600 generated machines; named cases, Scribe and the closed Weave refusals hold"; else fail "the data forms suite"; fi; fi
 
 mutant "an output byte is not range checked" 'int_of_string l <= 255' 'int_of_string l <= 99999'
-mutant "an output may read a component of any type" 'Some t when t <> CU 8 -> err "output-old-width"' 'Some t when t <> t -> err "output-old-width"'
+mutant "an output may read a component of any type" 'Out_copy c -> if comps.(c) <> U 8 then fail' 'Out_copy c -> if false && comps.(c) <> U 8 then fail' 1 src/ocaml/admission/data_admission.ml
 mutant "a second output clause is admitted" '| _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (output …)" e_from e_to, e_from))' '| _ -> Ok []'
-mutant "an output of one byte symbols checks no width" 'Some bits when bits <> 8 -> err "output-symbol-width"' 'Some bits when bits <> bits -> err "output-symbol-width"'
-mutant "a selected byte position is not range checked" 'int_of_string k < n / 8)' 'int_of_string k < 99)'
-mutant "a byte of a component of any width is selected" '| Some (CU n) when n >= 8 && n <= 64 && n mod 8 = 0 ->' '| Some (CU n) when n >= 8 && n <= 64 ->'
+mutant "an output of one byte symbols checks no width" 'if sw <= max_symbol_bytes && sw <> 1 then fail "output-symbol-width"' 'if false && sw <= max_symbol_bytes && sw <> 1 then fail "output-symbol-width"' 1 src/ocaml/admission/data_admission.ml
+mutant "a selected byte position is not range checked" 'if k < 0 || k >= n / 8 then fail "output-byte-outside"' 'if k < 0 || k >= 99 then fail "output-byte-outside"' 1 src/ocaml/admission/data_admission.ml
+mutant "a byte of a component of any width is selected" '| U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0' '| U n when n >= 8 && n <= 64 -> if k < 0' 1 src/ocaml/admission/data_admission.ml
 mutant "N may be 100" 'int_of_string n <= 64 then' 'int_of_string n <= 100 then'
 mutant "the range of a u N is off by one" 'let r = List.rev (dec1 digits) in' 'let r = List.rev (ignore dec1; digits) in'
 mutant "no literal is range checked" 'match ty with CU n -> is_dec s && dec_le s (pow2m1_dec n) | CEnum names -> List.mem s names' 'match ty with CU _ -> is_dec s && (ignore pow2m1_dec; true) | CEnum names -> List.mem s names'
-mutant "a component may be written twice" 'if List.mem comp !written then err "component-written-twice"' 'if false && List.mem comp !written then err "component-written-twice"'
-mutant "an explicit keep is allowed" 'if String.equal src comp then err "explicit-keep"' 'if false && String.equal src comp then err "explicit-keep"'
-mutant "a copy between types is allowed" '| Some t2 when t2 <> ty ->' '| Some t2 when false && t2 <> ty ->'
+mutant "a component may be written twice" 'if List.mem w !seen then fail "component-written-twice"' 'if false && List.mem w !seen then fail "component-written-twice"' 1 src/ocaml/admission/data_admission.ml
+mutant "an explicit keep is allowed" 'if c = w then fail "explicit-keep"' 'if false then fail "explicit-keep"' 1 src/ocaml/admission/data_admission.ml
+mutant "a copy between types is allowed" 'else if comps.(c) <> ty then fail "copy-type-mismatch"' 'else if false && comps.(c) <> ty then fail "copy-type-mismatch"' 1 src/ocaml/admission/data_admission.ml
 mutant "an atom may nest" '| Sexp.List (Sexp.Atom "atom" :: _) -> err "operand-nested-atom" "edge" (edge_ix e) [] at' '| Sexp.List (Sexp.Atom "atom" :: _) -> ()'
 mutant "an empty enum is allowed" 'if names = [] then bad "component' 'if false && names = [] then bad "component'
 mutant "an integer enum value is allowed" 'if List.exists is_dec names then bad' 'if false && List.exists is_dec names then bad'
@@ -158,12 +158,16 @@ mutant "a scrutinee may name two components" 'else if has_v && List.length (List
 mutant "a state may be scrutinised by the symbol and a component" 'else if has_v && has_s then err' 'else if false && has_v && has_s then err'
 mutant "a reading state may leave an edge unlabelled" 'if comps <> [] && has_s && has_n then err' 'if false && comps <> [] && has_s && has_n then err'
 mutant "an any edge may sit beside another symbol edge" '&& List.length symbol_edges > 1 then' '&& List.length symbol_edges > 99 then'
-mutant "(symbol) is read with no input declared" '| None, _ -> err "symbol-no-input" "edge" (edge_ix e) [] at; None' '| None, _ -> None'
+mutant "(symbol) is read with no input declared" '| Symbol ->
+              (match symbol_width with
+               | None -> fail "symbol-no-input" ix []' '| Symbol ->
+              (match symbol_width with
+               | None -> ()' 1 src/ocaml/admission/data_admission.ml
 mutant "(symbol) is read on an unlabelled edge" '| Some _, (None | Some FEnd) -> err "symbol-unlabelled" "edge" (edge_ix e) [] at; None' '| Some input, (None | Some FEnd) -> Some (8 * input.fi_width)'
 mutant "a symbol of more than 8 bytes is read as one value" 'if input.fi_width > 8 then (err "symbol-read-wide"' 'if false && input.fi_width > 8 then (err "symbol-read-wide"'
-mutant "a symbol is copied into a component of any type" 'if ty <> CU bits then err "symbol-write-width"' 'if false && ty <> CU bits then err "symbol-write-width"'
+mutant "a symbol is copied into a component of any type" 'if sw <= max_symbol_bytes && ty <> U (8 * sw) then fail "symbol-write-width"' 'if false && sw <= max_symbol_bytes && ty <> U (8 * sw) then fail "symbol-write-width"' 1 src/ocaml/admission/data_admission.ml
 mutant "an enum may take a range" '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ -> err "enum-range"' '| Sexp.List (Sexp.Atom "range" :: _), CEnum _ when false -> err "enum-range"'
-mutant "(symbol) is never accepted" '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->' '| Some ty, Sexp.List [ Sexp.Atom "symbol" ] when false ->'
+mutant "(symbol) is never accepted" '| Some _, Sexp.List [ Sexp.Atom "symbol" ] -> ignore (symbol_ok ())' '| Some _, Sexp.List [ Sexp.Atom "symbol" ] when false -> ignore (symbol_ok ())'
 mutant "a nested machine may carry components" 'NCompound cb when cb.n_components <> [] ||' 'NCompound cb when false && cb.n_components <> [] ||'
 mutant "a component may take a state name" 'if List.mem name state_names || List.mem name other_names then err "component-name-clash"' 'if false && (List.mem name state_names || List.mem name other_names) then err "component-name-clash"'
 run_mutants

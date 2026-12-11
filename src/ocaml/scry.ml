@@ -2254,6 +2254,51 @@ let lit_in_range ty s =
 let state_position (states : node list) name = let rec go i = function [] -> 0 | (s : node) :: r -> if s.n_name = name then i else go (i + 1) r in go 1 states
 let edge_position (edges : n_edge list) (e : n_edge) = let rec go i = function [] -> 0 | x :: r -> if x == e then i else go (i + 1) r in go 1 edges
 
+(* the machine by index, for the rules that every phase runs (rune_data_admission). Lowering is total: what the source
+   shapes of data_errors refuse (an undeclared component, a malformed form) is left out, so the typing reports every fault that
+   can still be named. A component is its 0-based index here. *)
+let lower_comps (comps : (string * comp_ty) list) =
+  Array.of_list (List.map (fun (_, t) -> match t with CU k -> Data_admission.U k | CEnum names -> Data_admission.Enum (List.length names)) comps)
+
+let comp_index (comps : (string * comp_ty) list) name = let rec go i = function [] -> -1 | (k, _) :: r -> if k = name then i else go (i + 1) r in go 0 comps
+
+let lower_edge (comps : (string * comp_ty) list) (cix : string -> int) ~(has_input : bool) (e : n_edge) : Data_admission.edge =
+  (* the symbol is read where the edge carries a symbol label (or the machine has no input, which the shared rule symbol-no-input
+     names); an unlabelled edge that reads it is the source rule symbol-unlabelled, and counts once *)
+  let reads_symbol = (not has_input) || (match e.e_input with None | Some FEnd -> false | Some _ -> true) in
+  let lit ty l =
+    match ty with
+    | CEnum names -> let rec idx i = function [] -> Data_admission.Outside | x :: r -> if String.equal x l then Data_admission.Lit (Int64.of_int i) else idx (i + 1) r in idx 0 names
+    | CU _ -> (match Int64.of_string_opt ("0u" ^ l) with Some v when is_dec l -> Data_admission.Lit v | _ -> Data_admission.Outside)
+  in
+  { Data_admission.writes =
+      List.filter_map
+        (function
+          | Sexp.List [ Sexp.Atom "next"; Sexp.Atom comp; expr ] when cix comp >= 0 ->
+            let w = cix comp in
+            (match expr with
+             | Sexp.Atom l -> Some (w, lit (List.assoc comp comps) l)
+             | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] -> if cix src >= 0 then Some (w, Data_admission.Copy (cix src)) else None
+             | Sexp.List [ Sexp.Atom "symbol" ] -> if reads_symbol then Some (w, Data_admission.Symbol) else None
+             | _ -> Some (w, Data_admission.Atom))
+          | _ -> None)
+        e.e_next;
+    output =
+      List.concat_map
+        (function
+          | Sexp.List (Sexp.Atom "output" :: bytes) ->
+            List.filter_map
+              (function
+                | Sexp.Atom l -> (match int_of_string_opt l with Some n when is_dec l && n <= 255 -> Some (Data_admission.Out_lit n) | _ -> None)
+                | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] -> if cix src >= 0 then Some (Data_admission.Out_copy (cix src)) else None
+                | Sexp.List [ Sexp.Atom "symbol" ] -> if reads_symbol then Some Data_admission.Out_symbol else None
+                | Sexp.List [ Sexp.Atom "byte"; Sexp.Atom k; Sexp.Atom src ] ->
+                  (match int_of_string_opt k with Some n when is_dec k && cix src >= 0 -> Some (Data_admission.Out_byte (cix src, n)) | _ -> None)
+                | _ -> None)
+              bytes
+          | _ -> [])
+        e.e_output }
+
 (* the width in bits of a component: a u N, or the bits an enum of k members needs *)
 let comp_bits = function
   | CU k -> k
@@ -2279,18 +2324,17 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
   List.iter
     (fun (e : n_edge) ->
       let at = e.e_from in
-      let written = ref [] in
       (* the input symbol: read on an edge that carries a symbol label, as one value of at most 8 bytes *)
       let symbol_ok () =
         match c.n_input, e.e_input with
-        | None, _ -> err "symbol-no-input" "edge" (edge_ix e) [] at; None
+        | None, _ -> None   (* a symbol read in a machine without input is the shared rule symbol-no-input *)
         | Some _, (None | Some FEnd) -> err "symbol-unlabelled" "edge" (edge_ix e) [] at; None
         | Some input, Some _ ->
           if input.fi_width > 8 then (err "symbol-read-wide" "edge" (edge_ix e) [si input.fi_width] at; None)
           else Some (8 * input.fi_width)
       in
       let operand = function
-        | Sexp.List [ Sexp.Atom "symbol" ] -> ignore (symbol_ok ())
+        | Sexp.List [ Sexp.Atom "symbol" ] -> if c.n_input = None then err "symbol-no-input" "edge" (edge_ix e) [] at else ignore (symbol_ok ())   (* an atom operand is the atom exception: its use of the symbol is named here *)
         | Sexp.Atom l -> if not (is_dec l) then err "operand-word" "edge" (edge_ix e) [] at
         | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty e at c3)
         | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
@@ -2301,25 +2345,17 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
       List.iter
         (function
           | Sexp.List [ Sexp.Atom "next"; Sexp.Atom comp; expr ] ->
-            if List.mem comp !written then err "component-written-twice" "edge" (edge_ix e) [] at;
-            written := comp :: !written;
+            (* the typing of a write (a literal in range, a copy of identical type, no keep, no component written twice, the width
+               of the symbol) is the shared rule set of rune_data_admission, run in data_admission on the lowered form *)
             (match comp_ty e at comp, expr with
              | None, _ -> ()
-             | Some ty, Sexp.Atom l ->
-               if not (lit_in_range ty l) then err "literal-out-of-range" "edge" (edge_ix e) [si (comp_bits ty)] at
-             | Some ty, Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] ->
-               if String.equal src comp then err "explicit-keep" "edge" (edge_ix e) [] at
-               else (match comp_ty e at src with
-                   | Some t2 when t2 <> ty -> err "copy-type-mismatch" "edge" (edge_ix e) [] at
-                   | _ -> ())
+             | Some _, Sexp.Atom _ -> ()
+             | Some _, Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] -> ignore (comp_ty e at src)
              | Some _, Sexp.List (Sexp.Atom "atom" :: Sexp.Atom name :: ops) ->
                if is_dec name then err "atom-name-numeric" "edge" (edge_ix e) [] at;
                if ops = [] then err "atom-no-operand" "edge" (edge_ix e) [] at;
                List.iter operand ops
-             | Some ty, Sexp.List [ Sexp.Atom "symbol" ] ->
-               (match symbol_ok () with
-                | Some bits -> if ty <> CU bits then err "symbol-write-width" "edge" (edge_ix e) [si bits] at
-                | None -> ())
+             | Some _, Sexp.List [ Sexp.Atom "symbol" ] -> ignore (symbol_ok ())
              | Some _, _ -> err "write-value-shape" "edge" (edge_ix e) [] at)
           | _ -> err "write-shape" "edge" (edge_ix e) [] at)
         e.e_next;
@@ -2333,16 +2369,13 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
               (function
                 | Sexp.Atom l -> if not (is_dec l && int_of_string_opt l <> None && int_of_string l <= 255) then err "output-byte-shape" "edge" (edge_ix e) [] at
                 | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] ->
-                  (match comp_ty e at src with Some t when t <> CU 8 -> err "output-old-width" "edge" (edge_ix e) [] at| _ -> ())
+                  ignore (comp_ty e at src)
                 | Sexp.List [ Sexp.Atom "symbol" ] ->
-                  (match symbol_ok () with Some bits when bits <> 8 -> err "output-symbol-width" "edge" (edge_ix e) [] at| _ -> ())
+                  ignore (symbol_ok ())
                 | Sexp.List [ Sexp.Atom "byte"; Sexp.Atom k; Sexp.Atom src ] ->
                   (* (byte K C): the K-th byte from the most significant of a component of a whole number of bytes, 8 to 64 bits *)
-                  (match comp_ty e at src with
-                   | Some (CU n) when n >= 8 && n <= 64 && n mod 8 = 0 ->
-                     if not (is_dec k && int_of_string_opt k <> None && int_of_string k < n / 8) then err "output-byte-outside" "edge" (edge_ix e) [] at
-                   | Some _ -> err "output-byte-component" "edge" (edge_ix e) [] at
-                   | None -> ())
+                  if not (is_dec k && int_of_string_opt k <> None) then err "output-byte-outside" "edge" (edge_ix e) [] at;
+                  ignore (comp_ty e at src)
                 | _ -> err "output-byte-shape" "edge" (edge_ix e) [] at)
               bytes
           | _ -> ())
@@ -2370,6 +2403,14 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
              | _ -> err "scrutinee-shape" "edge" (edge_ix e) [] at))
        | Some _ -> err "scrutinee-shape" "edge" (edge_ix e) [] at))
     c.n_edges;
+  (* the typing of the writes and the output bytes, every fault: the rules that Weave runs on the decoded object *)
+  (let lsym = match c.n_input with Some i -> Some i.fi_width | None -> None in
+   let ledges = Array.of_list (List.map (lower_edge comps (comp_index comps) ~has_input:(c.n_input <> None)) c.n_edges) in
+   List.iter
+     (fun (r : Data_admission.refusal) ->
+       let at = (List.nth c.n_edges (r.Data_admission.ix - 1)).e_from in
+       err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at)
+     (Data_admission.typing_all ~comps:(lower_comps comps) ~symbol_width:lsym ~edges:ledges));
   (* one scrutinee per control state: every edge of a state names the same component, or none does *)
   List.iter
     (fun (st : node) ->
@@ -2407,16 +2448,21 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
       | CU k -> k
       | CEnum names -> let k = List.length names in if k <= 1 then 0 else (let rec lg v acc = if v = 0 then acc else lg (v lsr 1) (acc + 1) in lg (k - 1) 0)
     in
-    (* the bounds of the profile *)
-    if List.length comps > 65_535 then err "component-count" "machine" 0 [si (List.length comps); "65535"] first_state;
-    (* the states and edges of the profile are at most 65535 as well, and the limit of 8 MiB on a source makes a machine of more of them unreachable here *)
-    if List.fold_left (fun acc (_, t) -> acc + bits_of t) 0 comps > 1_048_576 then err "width-product" "machine" 0 [si (List.fold_left (fun acc (_, t) -> acc + bits_of t) 0 comps); "1048576"] first_state;
+    (* the bounds of the profile are the rules that Weave runs on the decoded object (rune_data_admission): lower the machine to
+       its form by index and run them once, ahead of everything below *)
     let width = match c.n_input with Some i -> i.fi_width | None -> 0 in
-    if width > 8 then err "symbol-width" "machine" 0 [si width; "8"] first_state;
+    let cix = comp_index comps in
+    let lcomps = lower_comps comps in
+    let ledges = Array.of_list (List.map (lower_edge comps cix ~has_input:(c.n_input <> None)) c.n_edges) in
+    let lsym = match c.n_input with Some i -> Some i.fi_width | None -> None in
+    let edge_at ix = List.nth c.n_edges (ix - 1) in
+    (match Data_admission.bounds ~comps:lcomps ~symbol_width:lsym ~edges:ledges with
+     | Some r ->
+       let at = if r.Data_admission.kind = "edge" then (edge_at r.Data_admission.ix).e_from else first_state in
+       err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at
+     | None -> ());
     List.iter
       (fun (e : n_edge) ->
-        let nbytes = List.fold_left (fun acc o -> match o with Sexp.List (Sexp.Atom "output" :: bytes) -> acc + List.length bytes | _ -> acc) 0 e.e_output in
-        if nbytes > 32 then err "edge-output-bound" "edge" (edge_ix e) [si nbytes; "32"] e.e_from;
         (* a view is four distinct components of eight bits *)
         List.iter
           (function

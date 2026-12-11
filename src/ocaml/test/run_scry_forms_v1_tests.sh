@@ -116,13 +116,13 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS the refusals of the data forms name their rule, subject, facts and text"; else fail "the data forms refusals"; fi; fi
-mutant "a literal above its component is admitted" 'if not (lit_in_range ty l) then err "literal-out-of-range"' 'if false && not (lit_in_range ty l) then err "literal-out-of-range"'
-mutant "an explicit keep is admitted" 'if String.equal src comp then err "explicit-keep"' 'if false then err "explicit-keep"'
+mutant "a literal above its component is admitted" 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range"' 'if false && ucmp v (max_value ty) > 0 then fail "literal-out-of-range"' 1 src/ocaml/admission/data_admission.ml
+mutant "an explicit keep is admitted" 'if c = w then fail "explicit-keep"' 'if false then fail "explicit-keep"' 1 src/ocaml/admission/data_admission.ml
 mutant "a range with its bounds swapped is admitted" 'else if not (dec_le lo hi) then err "range-order"' 'else if false then err "range-order"'
 mutant "an unreachable state is refused without a rule" 'if c.n_components <> [] then begin' 'if false then begin'
-mutant "the width fact of a literal is wrong" 'err "literal-out-of-range" "edge" (edge_ix e) [si (comp_bits ty)]' 'err "literal-out-of-range" "edge" (edge_ix e) [si 0]'
+mutant "the width fact of a literal is wrong" 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int (bits_of ty) ]' 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int 0 ]' 1 src/ocaml/admission/data_admission.ml
 mutant "a component is located one place late" 'if k = name then i else go (i + 1) r in go 1 comps' 'if k = name then i + 1 else go (i + 1) r in go 1 comps'
-mutant "a copy between types is admitted" '| Some t2 when t2 <> ty -> err "copy-type-mismatch"' '| Some t2 when false && t2 <> ty -> err "copy-type-mismatch"'
+mutant "a copy between types is admitted" 'else if comps.(c) <> ty then fail "copy-type-mismatch"' 'else if false && comps.(c) <> ty then fail "copy-type-mismatch"' 1 src/ocaml/admission/data_admission.ml
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-forms-v1"

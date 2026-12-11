@@ -338,12 +338,12 @@ elif 'steps_per_symbol=2 run_bound=2' not in subprocess.run([tool, 'plan', fobj]
 # crafted IR (not from Scry): each unlawful edit of a lawful IR is refused with its reason
 ir_text = open(ir).read()
 crafted = [
-  ('a copy between types', ir_text.replace('(next a 5)', '(next a (old e))'), 'identical type'),
-  ('an explicit keep', ir_text.replace('(next a 5)', '(next a (old a))'), 'explicit keep'),
+  ('a copy between types', ir_text.replace('(next a 5)', '(next a (old e))'), 'rule=copy-type-mismatch;edge=1'),
+  ('an explicit keep', ir_text.replace('(next a 5)', '(next a (old a))'), 'rule=explicit-keep;edge=1'),
   ('a gate', ir_text.replace('(transitions', '(guards (guard g)) (transitions', 1), 'outside the closed vocabulary'),
   ('a precondition', ir_text.replace('(data ', '(precondition "p") (data ', 1), 'not carried by this profile'),
   ('a bears', ir_text.replace('(data ', '(bears e) (data ', 1), 'not carried by this profile'),
-  ('a literal out of range', ir_text.replace('(next a 5)', '(next a 9)'), 'outside the range'),
+  ('a literal out of range', ir_text.replace('(next a 5)', '(next a 9)'), 'rule=literal-out-of-range;edge=1'),
   ('an enum value not in the enum', ir_text.replace('(next e z)', '(next e q)'), 'not a value of the enum'),
   ('a component declared twice', ir_text.replace('(component t (u 0))', '(component t (u 0)) (component t (u 1))'), 'declared twice'),
   ('a u 65', ir_text.replace('(component t (u 0))', '(component t (u 65))'), 'N from 0 to 64'),
@@ -383,7 +383,7 @@ mutant "an operand count mismatch is accepted" 'if List.length ops <> List.lengt
 mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_catalogue.clauses_ok a) then refuse' 'if false && not (Atom_catalogue.clauses_ok a) then refuse'
 mutant "the inspector does not compare the atoms with the catalogue" 'if rs = Array.to_list table.atoms then Ok () else Error ord_atom' '(ignore rs; Ok ())'
 mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c)' '| Op_copy c -> Int64.to_int next.(c)'
-mutant2 "the output bound is not checked" 'if List.length bytes > max_output then refuse ord_bound' 'if false && List.length bytes > max_output then refuse ord_bound' 'if List.length e.output > max_output then refuse ord_bound' 'if false && List.length e.output > max_output then refuse ord_bound'; printf '2' >"$mut_dir/$mut_n.arg"
+mutant "the output bound is not checked" 'if !bad = None && nbytes e > max_output then' 'if false && !bad = None && nbytes e > max_output then' 2 src/ocaml/admission/data_admission.ml
 mutant "the emit bound of the certificate is zero" 'c_emit_bound = Array.fold_left (fun m e -> max m (List.length e.output)) 0 table.edges }' 'c_emit_bound = 0 }' 2
 mutant "the output bytes are not sealed in the object" 'Weave_core.add_u8 b (List.length e.output);' 'Weave_core.add_u8 b 0;' 2
 mutant "Weave locates a tiling one state early" 'Data_admission.tiling ~state:(s + 1) ~bits:(bits_of table.comps.(c).cty)' 'Data_admission.tiling ~state:s ~bits:(bits_of table.comps.(c).cty)'
@@ -399,8 +399,8 @@ mutant "a view over a component that is not u8 is admitted" 'if table.comps.(c).
 mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then' 'if false && List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then'
 mutant "a view is admitted where the atom reads fewer than 32 bits" 'if width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view' 'if false && width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view'
 mutant "the object forgets the order of a view" 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) cs)' 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) (let r = Array.copy cs in Array.sort compare r; r))'
-mutant2 "a symbol wider than 8 bytes is admitted" '| Some _ -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w -> (ty, w)' '| Some w when w < 0 || w > max_symbol_bytes -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"' '| Some w when false && (w < 0 || w > max_symbol_bytes) -> refuse ord_bound "a data machine reads a symbol of at most 8 bytes"'
+mutant "a symbol wider than 8 bytes is admitted" '| Some w when w > max_symbol_bytes ->' '| Some w when false && w > max_symbol_bytes ->' 1 src/ocaml/admission/data_admission.ml
 mutant "the position of a selected byte is not sealed in the object" '| Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b k)' '| Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b (k land 0))' 2
-mutant "a selected byte outside its component is admitted" 'if k < 0 || k >= n / 8 then refuse ord_ir "an output selects a byte outside its component"' 'if k < 0 || k >= n then refuse ord_ir "an output selects a byte outside its component"'
+mutant "a selected byte outside its component is admitted" '| U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0 || k >= n / 8 then fail' '| U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0 || k >= n then fail' 1 src/ocaml/admission/data_admission.ml
 run_mutants
 [ "$failures" = 0 ] && echo "PASS machine-data-weave-v1" || { echo "FAIL machine-data-weave-v1: $failures"; exit 1; }
