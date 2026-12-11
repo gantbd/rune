@@ -65,6 +65,18 @@ def admit(ir): return subprocess.run([tool, 'admit', 'data-demo', ir, CAT, REC, 
 def weave(ir, obj):
     if os.path.exists(obj): os.remove(obj)
     return subprocess.run([rune, 'weave', '--profile', 'machine-data-v1', '--entry', 'data-demo', '--catalogue', CAT, '--receipts', REC, ir, '-o', obj], capture_output=True)
+def admission_record(text):
+    """the rule and the subject of a refusal, from Scry (front door) or from Weave (the oracle tool): one record at every phase"""
+    import re
+    m = re.search(r'rule=([a-z-]+);([a-z]+)=(\d+)', text)
+    return m.groups() if m else None
+def same_at_both(spec, tag):
+    """closure across phases (fsm/rune-data-admission-shared-v1): Scry on the source and Weave on the object name the same rule and subject"""
+    ir = scry(spec, tag)
+    weave_says = admission_record(admit(ir).stdout) if ir else None
+    ran = subprocess.run([rune, 'scry', os.path.join(work, tag + '.rune')], capture_output=True, text=True)
+    scry_says = admission_record(ran.stdout + ran.stderr)
+    if weave_says is None or weave_says != scry_says: note(f'{tag}: Scry says {scry_says}, Weave says {weave_says}')
 rng = random.Random(20261204)
 lawful = refused = scry_refused = stepped = word_machines = view_machines = 0
 only_output = quiet == '2'      # mode 2: only the machines that declare output, with every check live, for the mutants of fsm/rune-data-emit-v1
@@ -295,7 +307,8 @@ gapm = dict(input=None, comps=[('a', ('u', 3))], states=['s0', 's1', 's2'],
                    dict(frm='s0', to='s2', nexts=[], onvalue=('a', ('set', ['3', '4', '5', '6', '7'])), label=None)])
 gir = scry(gapm, 'gapm')
 out = admit(gir).stdout if gir else ''
-if 'leave a gap at 2' not in out: note(f'a gap in the middle of a tiling: {out.strip()[:140]}')
+same_at_both(gapm, 'gapm')
+if 'rule=tiling-gap;state=1;facts=2,3' not in out: note(f'a gap in the middle of a tiling: {out.strip()[:140]}')
 # the run bound (fsm/rune-data-run-bound-v1), by name: a loop that reads a symbol is lawful and a loop that reads none is a ComputeCycle
 def plain(a, b): return dict(frm=a, to=b, nexts=[], onvalue=None, label=None)
 reads = dict(input=1, comps=[('a', ('u', 2))], states=['s0', 's1', 's2', 's3'],
@@ -315,8 +328,9 @@ for label, spec in (('a self loop that reads nothing', dict(input=None, comps=[(
                     ('a cycle of compute edges beside a reading state', dict(input=1, comps=[('a', ('u', 2))], states=['s0', 's1', 's2'],
                      edges=[dict(frm='s0', to='s1', nexts=[], onvalue=None, label=('any',)), plain('s1', 's2'), plain('s2', 's1')]))):
     cir = scry(spec, 'cyc')
+    same_at_both(spec, 'cyc')
     out = admit(cir).stdout if cir else ''
-    if 'ComputeCycle' not in out: note(f'{label}: expected ComputeCycle, got {out.strip()[:140]}')
+    if 'rule=compute-cycle;state=' not in out: note(f'{label}: expected compute-cycle, got {out.strip()[:140]}')
 free = dict(input=None, comps=[('a', ('u', 2))], states=['s0', 's1', 's2'], edges=[plain('s0', 's1'), plain('s1', 's2')])
 fir = scry(free, 'free'); fobj = os.path.join(work, 'free.rune.obj')
 if fir is None or weave(fir, fobj).returncode != 0: note('a chain without input was not woven')
@@ -346,9 +360,9 @@ PY
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe"; modrel=src/ocaml/frontdoor/machine_data.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS machine-data-v1 Weave: the independent plan, the denotation step, the inspector, the canonical instance and the refusals agree"; else fail "the machine-data-v1 Weave suite"; fi; fi
 
-mutant "a gap in a tiling is accepted" 'else if ucmp lo e > 0 then refuse ord_ir (what ^ Printf.sprintf ": the edges leave a gap at %Lu" e)' 'else if false && ucmp lo e > 0 then refuse ord_ir (what ^ Printf.sprintf ": the edges leave a gap at %Lu" e)'
-mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then refuse ord_ir (what ^ ": two edges overlap")' 'if false && ucmp lo e < 0 then refuse ord_ir (what ^ ": two edges overlap")'
-mutant "an uncovered tail is accepted" '| Some e -> refuse ord_ir (what ^ Printf.sprintf ": the edges do not cover the range (the value %Lu is uncovered)" e))' '| Some _ -> ())'
+mutant "a gap in a tiling is accepted" 'else if ucmp lo e > 0 then Some {' 'else if false then Some {' 1 src/ocaml/admission/data_admission.ml
+mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then Some { rule = "tiling-overlap"' 'if false then Some { rule = "tiling-overlap"' 1 src/ocaml/admission/data_admission.ml
+mutant "an uncovered tail is accepted" '| Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })' '| Some _ -> None)' 1 src/ocaml/admission/data_admission.ml
 mutant "writes are not sorted by component" 'let writes = List.sort (fun a b -> compare a.wcomp b.wcomp) nexts in' 'let writes = List.rev nexts in'
 mutant "adjacent intervals are not merged" 'ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo >= 0 ->' 'ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo > 0 ->'
 mutant "the cost bound is not computed" 'c_cost_bound = Array.fold_left (fun m e -> max m (edge_cost table e)) 0 table.edges;' 'c_cost_bound = Array.fold_left (fun m _ -> m) 0 table.edges;'
@@ -372,7 +386,8 @@ mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c
 mutant2 "the output bound is not checked" 'if List.length bytes > max_output then refuse ord_bound' 'if false && List.length bytes > max_output then refuse ord_bound' 'if List.length e.output > max_output then refuse ord_bound' 'if false && List.length e.output > max_output then refuse ord_bound'; printf '2' >"$mut_dir/$mut_n.arg"
 mutant "the emit bound of the certificate is zero" 'c_emit_bound = Array.fold_left (fun m e -> max m (List.length e.output)) 0 table.edges }' 'c_emit_bound = 0 }' 2
 mutant "the output bytes are not sealed in the object" 'Weave_core.add_u8 b (List.length e.output);' 'Weave_core.add_u8 b 0;' 2
-mutant "a cycle of compute edges is admitted" '| Error k -> refuse ord_bound (Printf.sprintf "ComputeCycle' '| Error k -> if k < 0 then refuse ord_bound (Printf.sprintf "ComputeCycle'
+mutant "Weave locates a tiling one state early" 'Data_admission.tiling ~state:(s + 1) ~bits:(bits_of table.comps.(c).cty)' 'Data_admission.tiling ~state:s ~bits:(bits_of table.comps.(c).cty)'
+mutant "a cycle of compute edges is admitted" 'if settled = n then Ok (List.rev !order)' 'if true then Ok (List.rev !order)' 1 src/ocaml/admission/data_admission.ml
 mutant "a state that reads is counted as a compute state" 'let compute e = table.scruts.(e.src) <> Symbol_scrut in' 'let compute _ = true in'
 mutant "steps per symbol omits the consuming step" '| Some _ -> Ok (l + 1, ' '| Some _ -> Ok (l, '
 mutant "the run bound forgets the chain after the last symbol" '((table.stream_max + 1) * (l + 1)) + l)' '((table.stream_max + 1) * (l + 1)))'

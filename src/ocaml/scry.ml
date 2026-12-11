@@ -2403,12 +2403,6 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
   if comps <> [] then begin
     let first_state = match c.n_states with (s0 : node) :: _ -> s0.n_name | [] -> n.n_name in
     let norm s = let len = String.length s in let rec go i = if i < len - 1 && s.[i] = '0' then go (i + 1) else i in let i = go 0 in String.sub s i (len - i) in
-    let dec_cmp a b = let a = norm a and b = norm b in if String.length a <> String.length b then compare (String.length a) (String.length b) else compare a b in
-    let dec_succ s =
-      let b = Bytes.of_string s in
-      let rec go i = if i < 0 then true else if Bytes.get b i = '9' then (Bytes.set b i '0'; go (i - 1)) else (Bytes.set b i (Char.chr (Char.code (Bytes.get b i) + 1)); false) in
-      if go (Bytes.length b - 1) then "1" ^ Bytes.to_string b else Bytes.to_string b
-    in
     let bits_of = function
       | CU k -> k
       | CEnum names -> let k = List.length names in if k <= 1 then 0 else (let rec lg v acc = if v = 0 then acc else lg (v lsr 1) (acc + 1) in lg (k - 1) 0)
@@ -2445,11 +2439,6 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
     let outs_of_state name = List.rev (try Hashtbl.find outs_of name with Not_found -> []) in
     (* the shape and the tiling of every state; a state is reading when any of its edges carries a label *)
     let reading_t = Hashtbl.create 64 in
-    (* a component is at most 64 bits wide (u N, N from 0 to 64) or an enum, so the value of a gap or an overlap is always a bounded numeral *)
-    let tile_err base name value ty =
-      let bits = bits_of ty in
-      err base "state" (state_ix name) (if base = "tiling-gap" then [ value; si bits ] else [ value ]) name
-    in
     List.iter
       (fun (st : node) ->
         let outs = outs_of_state st.n_name in
@@ -2495,41 +2484,29 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
           in
           if List.length intervals = List.length outs && intervals <> [] then begin
             let ty = snd (List.hd intervals) in
-            let flat = List.sort (fun (a, _) (b, _) -> dec_cmp a b) (List.concat_map fst intervals) in
-            let top = match ty with CU k -> pow2m1_dec k | CEnum names -> string_of_int (List.length names - 1) in
-            let expect = ref "0" and bad = ref false in
-            List.iter
-              (fun (lo, hi) ->
-                if not !bad then begin
-                  let k = dec_cmp lo !expect in
-                  if k > 0 then (tile_err "tiling-gap" st.n_name !expect ty; bad := true)
-                  else if k < 0 then (tile_err "tiling-overlap" st.n_name lo ty; bad := true)
-                  else expect := dec_succ hi
-                end)
-              flat;
-            if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then tile_err "tiling-gap" st.n_name !expect ty
+            let u64 v = Int64.of_string ("0u" ^ v) in
+            let top = match ty with CU k -> u64 (pow2m1_dec k) | CEnum names -> Int64.of_int (List.length names - 1) in
+            let lowered = List.map2 (fun e (ivs, _) -> (edge_ix e, List.map (fun (lo, hi) -> (u64 lo, u64 hi)) ivs)) outs intervals in
+            (* the tiling of the range is the rule that Weave runs on the decoded object (rune_data_admission) *)
+            (match Data_admission.tiling ~state:(state_ix st.n_name) ~bits:(bits_of ty) ~top lowered with
+             | Some r -> err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts st.n_name
+             | None -> ())
           end
         end
         else if List.length outs > 1 then err "state-needs-scrutinee" "state" (state_ix st.n_name) [si (List.length outs)] st.n_name)
       c.n_states;
-    (* the edges that read no symbol are acyclic *)
-    let indeg = Hashtbl.create 64 and succ = Hashtbl.create 64 in
-    List.iter
-      (fun (e : n_edge) ->
-        if not (Hashtbl.mem reading_t e.e_from) then begin
-          Hashtbl.replace indeg e.e_to (1 + (try Hashtbl.find indeg e.e_to with Not_found -> 0));
-          Hashtbl.replace succ e.e_from (e.e_to :: (try Hashtbl.find succ e.e_from with Not_found -> []))
-        end)
-      c.n_edges;
-    let queue = Queue.create () and removed = Hashtbl.create 64 in
-    List.iter (fun (s : node) -> if (try Hashtbl.find indeg s.n_name with Not_found -> 0) = 0 then Queue.add s.n_name queue) c.n_states;
-    while not (Queue.is_empty queue) do
-      let s = Queue.pop queue in
-      Hashtbl.replace removed s ();
-      List.iter (fun t -> let d = Hashtbl.find indeg t - 1 in Hashtbl.replace indeg t d; if d = 0 then Queue.add t queue) (try Hashtbl.find succ s with Not_found -> [])
-    done;
-    (match List.find_opt (fun (s : node) -> not (Hashtbl.mem removed s.n_name)) c.n_states with
-     | Some s -> err "compute-cycle" "state" (state_ix s.n_name) [] s.n_name
+    (* the edges that read no symbol are acyclic: the order is the one that Weave computes on the object *)
+    let compute =
+      List.filter_map
+        (fun (e : n_edge) ->
+          let s = state_ix e.e_from and d = state_ix e.e_to in
+          if Hashtbl.mem reading_t e.e_from || s = 0 || d = 0 then None else Some (s - 1, d - 1))
+        c.n_edges
+    in
+    (match Data_admission.compute_cycle ~n:(List.length c.n_states) compute with
+     | Some r ->
+       let at = (List.nth c.n_states (r.Data_admission.ix - 1)).n_name in
+       err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at
      | None -> ())
   end
 

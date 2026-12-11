@@ -1,0 +1,292 @@
+(machine RuneDataAdmissionSharedV1
+  (rosetta
+    (intent "admit a machine of the machine-data-v1 profile once, as one index-based form, with one function that Scry runs on a source and Weave and Engrave run on a decoded object, so that every rule has one definition, one name, one teaching text and one verdict")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "a machine that this function admits has nothing left to refuse downstream on the language side; a refusal is the same rule, subject and facts at every phase; no phase holds a private copy of a rule")
+    (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+    (what "the body that admits one machine form against the closed rules of the profile")
+    (when "at Scry on every machine source, and at Weave and Engrave on every object that is read")
+    (where "the admission boundary shared by the phases, beside rune-scry-data-admission-v1")
+    (why "the law is that nothing language-side surprises downstream of Scry, which holds only when the downstream phases reuse the definition of admission and do not restate it; a shared definition gives one monoid of rules, one lattice of verdicts and phases that are morphisms preserving admission")
+    (how "lower the machine; check the bounds; check the typing; check the tiling; check the run bound; seal the verdict")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states admission-sealed and held. Atoms enter as signatures only; the atom signature stays the one named exception to Scry admission until the signature is separated from the lowering. See req/machine-compose-v1.md")
+    (examples "a state whose cases leave the value 255 uncovered is refused as tiling-gap at state 2 by Scry on the source, by Weave on the object, and by Engrave on the image, with identical facts"))
+  (initial machine-lowered)
+
+  (state machine-lowered
+    (rosetta
+      (intent "hold the machine of a source, or of a decoded object, as one index-based form: component types, states, scrutinees, edges with canonical intervals, writes and output bytes, atoms only as plain signatures, every subject named by its 1-based position")
+      (values exact-input)
+      (outcomes "hold the machine of a source, or of a decoded object, as one index-based form: component types, states, scrutinees, edges with canonical intervals, writes and output bytes, atoms only as plain signatures, every subject named by its 1-based position")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold the machine of a source, or of a decoded object, as one index-based form: component types, states, scrutinees, edges with canonical intervals, writes and output bytes, atoms only as plain signatures, every subject named by its 1-based position")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "machine-lowered")))
+
+  (state profile-bounded
+    (rosetta
+      (intent "hold the form proved within the bounds of the profile: counts, product width, symbol width, output bytes of an edge")
+      (values exact-input)
+      (outcomes "hold the form proved within the bounds of the profile: counts, product width, symbol width, output bytes of an edge")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold the form proved within the bounds of the profile: counts, product width, symbol width, output bytes of an edge")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "profile-bounded")))
+
+  (state typing-checked
+    (rosetta
+      (intent "hold the form proved well typed: every literal inside its component, every copy of identical type, every symbol write of the width of the symbol, every output byte read from a u8 or a whole byte of a component, every write ordered and unique")
+      (values exact-input)
+      (outcomes "hold the form proved well typed: every literal inside its component, every copy of identical type, every symbol write of the width of the symbol, every output byte read from a u8 or a whole byte of a component, every write ordered and unique")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold the form proved well typed: every literal inside its component, every copy of identical type, every symbol write of the width of the symbol, every output byte read from a u8 or a whole byte of a component, every write ordered and unique")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "typing-checked")))
+
+  (state tiling-checked
+    (rosetta
+      (intent "hold the form proved to tile: the edges of each state cover the range of its scrutinee exactly once, a reading state has its symbol edges and at most one end edge")
+      (values exact-input)
+      (outcomes "hold the form proved to tile: the edges of each state cover the range of its scrutinee exactly once, a reading state has its symbol edges and at most one end edge")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold the form proved to tile: the edges of each state cover the range of its scrutinee exactly once, a reading state has its symbol edges and at most one end edge")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "tiling-checked")))
+
+  (state run-bounded
+    (rosetta
+      (intent "hold the form proved free of a cycle of edges that read no symbol, so the steps between two symbols have a bound")
+      (values exact-input)
+      (outcomes "hold the form proved free of a cycle of edges that read no symbol, so the steps between two symbols have a bound")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold the form proved free of a cycle of edges that read no symbol, so the steps between two symbols have a bound")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "run-bounded")))
+
+  (state admission-sealed
+    (rosetta
+      (intent "seal the admission of the form as the absence of any refusal, with the same verdict whether the form was lowered from source or decoded from an object")
+      (values exact-input)
+      (outcomes "seal the admission of the form as the absence of any refusal, with the same verdict whether the form was lowered from source or decoded from an object")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "seal the admission of the form as the absence of any refusal, with the same verdict whether the form was lowered from source or decoded from an object")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "admission-sealed")))
+
+  (state held
+    (rosetta
+      (intent "settle the first refusal with zero artifact bytes and its typed refusal record and terminal signals")
+      (values fail-closed)
+      (outcomes "typed refusal record with RED USE and golden signals")
+      (who "first detector")
+      (what "HOLD terminal")
+      (when "any guard fails")
+      (where "current boundary")
+      (why "no fallback")
+      (how "closed refusal taxonomy")
+      (extent "one terminal")
+      (examples "unsupported construct")))
+
+  (edge
+    (from machine-lowered)
+    (to profile-bounded)
+
+    (rosetta
+      (intent "check the bounds")
+      (values exact-identity fail-closed)
+      (outcomes "check the bounds")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "check the bounds")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "machine-lowered to profile-bounded"))
+    (precondition "the form is complete: every index lies inside its table, and a source is lowered to it by position, so that the subject of a refusal is the same number at every phase"))
+
+  (edge
+    (from profile-bounded)
+    (to typing-checked)
+
+    (rosetta
+      (intent "check the typing")
+      (values exact-identity fail-closed)
+      (outcomes "check the typing")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "check the typing")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "profile-bounded to typing-checked"))
+    (precondition "the counts, the product width, the symbol width and the output bound of every edge are inside the profile; a cap is a parameter of the profile and never a law"))
+
+  (edge
+    (from typing-checked)
+    (to tiling-checked)
+
+    (rosetta
+      (intent "check the tiling")
+      (values exact-identity fail-closed)
+      (outcomes "check the tiling")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "check the tiling")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "typing-checked to tiling-checked"))
+    (precondition "every write and output byte is typed; the first fault in the order of the states and edges is the refusal, so the first refusal is exact"))
+
+  (edge
+    (from tiling-checked)
+    (to run-bounded)
+
+    (rosetta
+      (intent "check the run bound")
+      (values exact-identity fail-closed)
+      (outcomes "check the run bound")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "check the run bound")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "tiling-checked to run-bounded"))
+    (precondition "every state tiles its scrutinee range exactly once, with no gap and no overlap, and a reading state has a symbol edge"))
+
+  (edge
+    (from run-bounded)
+    (to admission-sealed)
+
+    (rosetta
+      (intent "seal the admission")
+      (values exact-identity fail-closed)
+      (outcomes "seal the admission")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "seal the admission")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "run-bounded to admission-sealed"))
+    (precondition "the edges that read no symbol form no cycle; the same function returns the same verdict on the same form, so Scry, Weave and Engrave can never disagree on a rule they share"))
+
+  (edge
+    (from machine-lowered)
+    (to held)
+
+    (rosetta
+      (intent "hold a form with an index outside its table")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold a form with an index outside its table")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an index names a state, component or edge that the form does not hold; a decoded object refuses as the same rule a source would"))
+
+  (edge
+    (from profile-bounded)
+    (to held)
+
+    (rosetta
+      (intent "hold a form beyond the profile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold a form beyond the profile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a count, the product width, the symbol width or an output bound is above the profile parameter"))
+
+  (edge
+    (from typing-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold an ill-typed form")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold an ill-typed form")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a literal, copy, symbol write or output byte breaks the typing of its component"))
+
+  (edge
+    (from tiling-checked)
+    (to held)
+
+    (rosetta
+      (intent "hold a form that does not tile")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold a form that does not tile")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "a gap, an overlap, a missing symbol edge, two end edges, or a scrutinee that the state needs and lacks"))
+
+  (edge
+    (from run-bounded)
+    (to held)
+
+    (rosetta
+      (intent "hold a form with a compute cycle")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold a form with a compute cycle")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "states keep each other out of any order of edges that read no symbol")))

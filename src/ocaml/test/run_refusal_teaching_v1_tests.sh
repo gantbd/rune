@@ -31,6 +31,9 @@ scry = open(os.path.join(root, 'src/ocaml/scry.ml')).read()
 a = scry.index('let data_errors'); b = scry.index('let rec collect_node_errors')
 body = scry[a:b]
 emitted = set(re.findall(r'\berr "([a-z-]+)"', body)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry))
+# the rules that every phase runs, written once in the shared library (fsm/rune-data-admission-shared-v1): a refusal there is { rule = "NAME"; ...
+shared = open(os.path.join(root, 'src/ocaml/admission/data_admission.ml')).read()
+emitted |= set(re.findall(r'rule = "([a-z-]+)"', shared))
 for r in sorted(emitted - set(ids)): note(f'the rule {r} has no entry')
 for r in sorted(set(ids) - emitted): note(f'the entry {r} has no rule that names it')
 for i, t in entries:

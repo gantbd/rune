@@ -1,0 +1,7 @@
+; The rules of machine-data admission that every phase runs, written once: Scry runs them on the
+; form it lowers from a source, Weave on the table it decodes from an object. The library depends on
+; nothing, so no phase can hold a private copy of a rule (fsm/rune-data-admission-shared-v1.machine.rune).
+(library
+ (name rune_data_admission)
+ (wrapped false)
+ (modules data_admission))

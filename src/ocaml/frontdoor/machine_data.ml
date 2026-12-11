@@ -135,8 +135,15 @@ let width_bits table = let _, _, t = layout table in t
 
 (* ---- validation, shared by the Weave admission and by the inspector --------------------------- *)
 
-(* tile [0, top] exactly by the intervals of the edges, each edge's list canonical (sorted, disjoint, merged) *)
-let check_tiling ~what ~top edges_intervals =
+(* A refusal of the shared rules, as the Weave reason: the rule, the subject and the integer facts that Scry names too
+   (rune_data_admission, fsm/rune-data-admission-shared-v1). The ordinal is the one the profile always used for it. *)
+let refuse_rule (r : Data_admission.refusal) =
+  let ordinal = if r.Data_admission.rule = "compute-cycle" then ord_bound else ord_ir in
+  refuse ordinal (Printf.sprintf "rule=%s;%s=%d;facts=%s" r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix (String.concat "," r.Data_admission.facts))
+
+(* the intervals of an edge in an object are canonical (sorted, disjoint, merged): a property of the object format,
+   which a source cannot break because Scry emits them so; the tiling of a range by them is the shared rule *)
+let check_canonical ~what edges_intervals =
   List.iter
     (fun (_, ivs) ->
       let rec canon = function
@@ -150,26 +157,7 @@ let check_tiling ~what ~top edges_intervals =
         | [] -> ()
       in
       canon ivs)
-    edges_intervals;
-  let all =
-    List.concat_map (fun (_, ivs) -> ivs) edges_intervals
-    |> List.sort (fun (a, _) (b, _) -> ucmp a b)
-  in
-  let rec sweep expected = function
-    | [] ->
-        (match expected with
-         | None -> ()  (* the last interval reached the top *)
-         | Some e -> refuse ord_ir (what ^ Printf.sprintf ": the edges do not cover the range (the value %Lu is uncovered)" e))
-    | (lo, hi) :: rest ->
-        (match expected with
-         | None -> refuse ord_ir (what ^ ": the edges overlap beyond the top of the range")
-         | Some e ->
-             if ucmp lo e < 0 then refuse ord_ir (what ^ ": two edges overlap")
-             else if ucmp lo e > 0 then refuse ord_ir (what ^ Printf.sprintf ": the edges leave a gap at %Lu" e)
-             else if ucmp hi top > 0 then refuse ord_ir (what ^ ": an interval exceeds the range")
-             else sweep (if ucmp hi top = 0 then None else Some (Int64.add hi 1L)) rest)
-  in
-  sweep (Some 0L) all
+    edges_intervals
 
 (* ---- the run bound (fsm/rune-data-run-bound-v1) ------------------------------------------------------------ *)
 
@@ -179,22 +167,15 @@ let check_tiling ~what ~top edges_intervals =
 let chains_by weight table =
   let n = Array.length table.states in
   let compute e = table.scruts.(e.src) <> Symbol_scrut in
-  let indeg = Array.make n 0 and out = Array.make n [] in
-  Array.iter (fun e -> if compute e then (indeg.(e.dst) <- indeg.(e.dst) + 1; out.(e.src) <- (weight e, e.dst) :: out.(e.src))) table.edges;
-  let queue = Queue.create () and order = ref [] in
-  Array.iteri (fun s d -> if d = 0 then Queue.add s queue) indeg;
-  while not (Queue.is_empty queue) do
-    let s = Queue.pop queue in
-    order := s :: !order;
-    List.iter (fun (_, t) -> indeg.(t) <- indeg.(t) - 1; if indeg.(t) = 0 then Queue.add t queue) out.(s)
-  done;
-  if List.length !order <> n then Error (n - List.length !order)
-  else begin
-    (* !order is the reverse topological order, so every successor of a state is settled before it *)
-    let chain = Array.make n 0 in
-    List.iter (fun s -> chain.(s) <- List.fold_left (fun m (w, t) -> max m (w + chain.(t))) 0 out.(s)) !order;
-    Ok chain
-  end
+  let out = Array.make n [] in
+  Array.iter (fun e -> if compute e then out.(e.src) <- (weight e, e.dst) :: out.(e.src)) table.edges;
+  match Data_admission.compute_order ~n (List.concat (Array.to_list (Array.mapi (fun s l -> List.map (fun (_, t) -> (s, t)) l) out))) with
+  | Error (_, kept) -> Error kept
+  | Ok settled ->
+      (* the reverse of the settled order, so every successor of a state is settled before it *)
+      let chain = Array.make n 0 in
+      List.iter (fun s -> chain.(s) <- List.fold_left (fun m (w, t) -> max m (w + chain.(t))) 0 out.(s)) (List.rev settled);
+      Ok chain
 
 let chains table = chains_by (fun _ -> 1) table
 
@@ -320,8 +301,8 @@ let validate table =
   (* the scrutinee of each control state, and the tiling of its range by its edges (one sorted sweep) *)
   Array.iteri
     (fun s scrut ->
-      let outs = List.filter (fun e -> e.src = s) (Array.to_list table.edges) in
-      let indexed = List.mapi (fun i e -> (i, e)) outs in
+      let indexed = List.filter (fun (_, e) -> e.src = s) (List.mapi (fun i e -> (i + 1, e)) (Array.to_list table.edges)) in
+      let outs = List.map snd indexed in
       match scrut with
       | No_scrut ->
           if List.length outs > 1 then
@@ -331,20 +312,27 @@ let validate table =
           if c < 0 || c >= ncomp then refuse ord_ir "a scrutinee names a component outside the table";
           if List.exists (fun e -> e.is_end) outs then refuse ord_ir "an end edge belongs to a reading state";
           if List.exists (fun e -> e.intervals = []) outs then refuse ord_ir "an edge of a scrutinised state has no case";
-          check_tiling ~what:(Printf.sprintf "state %s" table.states.(s)) ~top:(max_value table.comps.(c).cty)
-            (List.map (fun (i, e) -> (i, e.intervals)) indexed)
+          let ivs = List.map (fun (i, e) -> (i, e.intervals)) indexed in
+          check_canonical ~what:(Printf.sprintf "state %s" table.states.(s)) ivs;
+          (match Data_admission.tiling ~state:(s + 1) ~bits:(bits_of table.comps.(c).cty) ~top:(max_value table.comps.(c).cty) ivs with
+           | Some r -> refuse_rule r
+           | None -> ())
       | Symbol_scrut ->
           let w = match table.symbol_width with Some w -> w | None -> refuse ord_ir "a symbol scrutinee in a machine without input" in
           let ends = List.filter (fun e -> e.is_end) outs in
           if List.length ends > 1 then refuse ord_ir "a reading state has more than one end edge";
           let symbols = List.filter (fun (_, e) -> not e.is_end) indexed in
           if symbols = [] then refuse ord_ir "a reading state has no symbol edge, so it does not tile the symbol range";
-          check_tiling ~what:(Printf.sprintf "state %s" table.states.(s)) ~top:(symbol_max w)
-            (List.map (fun (i, e) -> (i, e.intervals)) symbols))
+          let ivs = List.map (fun (i, e) -> (i, e.intervals)) symbols in
+          check_canonical ~what:(Printf.sprintf "state %s" table.states.(s)) ivs;
+          (match Data_admission.tiling ~state:(s + 1) ~bits:(8 * w) ~top:(symbol_max w) ivs with
+           | Some r -> refuse_rule r
+           | None -> ()))
     table.scruts;
-  (match run_bounds table with
-   | Error k -> refuse ord_bound (Printf.sprintf "ComputeCycle: %d states lie on a cycle of edges that read no symbol, so the steps between two symbols have no bound" k)
-   | Ok _ -> ())
+  (let compute = List.filter_map (fun e -> if table.scruts.(e.src) <> Symbol_scrut then Some (e.src, e.dst) else None) (Array.to_list table.edges) in
+   match Data_admission.compute_cycle ~n:nstate compute with
+   | Some r -> refuse_rule r
+   | None -> ())
 
 (* ---- admission of the canonical Scry IR --------------------------------------------------------- *)
 

@@ -211,7 +211,7 @@ if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry admits what We
 mutant "the front door drops the rule and the subject" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (_, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n%s\n" ordinal detail phase text'
 mutant "the front door drops the teaching text" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (located, _) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
 mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
-mutant "a gap names the wrong value" 'tile_err "tiling-gap" st.n_name !expect ty;' 'tile_err "tiling-gap" st.n_name (dec_succ !expect) ty;'
+mutant "a gap names the wrong value" 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u lo;' 1 src/ocaml/admission/data_admission.ml
 mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 states'
 mutant "an edge is located one place late" 'if x == e then i else go (i + 1) r in go 1 edges' 'if x == e then i + 1 else go (i + 1) r in go 1 edges'
 mutant "more than 65535 components are admitted" 'if List.length comps > 65_535 then' 'if List.length comps > 65_536 then'
@@ -224,12 +224,12 @@ mutant "two end edges are admitted" 'if List.length ends > 1 then err' 'if List.
 mutant "a reading state with no symbol edge is admitted" 'if syms = [] then err' 'if false then err'
 mutant "a symbol literal narrower than the symbol is admitted" 'if List.exists (fun b -> String.length b < width) lits then' 'if List.exists (fun b -> String.length b < width - 1) lits then'
 mutant "255 literals are taken to cover a byte" '(width = 1 && List.length distinct <> 256)' '(width = 1 && List.length distinct <> 255)'
-mutant "a gap between two cases is admitted" 'if k > 0 then (tile_err "tiling-gap"' 'if false then (tile_err "tiling-gap"'
-mutant "two edges for one value are admitted" 'else if k < 0 then (tile_err "tiling-overlap"' 'else if false then (tile_err "tiling-overlap"'
-mutant "a gap at the top of a range is admitted" 'if (not !bad) && dec_cmp !expect (dec_succ top) <> 0 then' 'if (not !bad) && dec_cmp !expect (dec_succ top) > 0 then'
+mutant "a gap between two cases is admitted" 'else if ucmp lo e > 0 then Some {' 'else if false then Some {' 1 src/ocaml/admission/data_admission.ml
+mutant "two edges for one value are admitted" 'if ucmp lo e < 0 then Some { rule = "tiling-overlap"' 'if false then Some { rule = "tiling-overlap"' 1 src/ocaml/admission/data_admission.ml
+mutant "a gap at the top of a range is admitted" '| Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })' '| Some _ -> None)' 1 src/ocaml/admission/data_admission.ml
 mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 then err "state-needs-scrutinee"' 'else if List.length outs > 2 then err "state-needs-scrutinee"'
-mutant "a cycle of edges that read no symbol is admitted" '(match List.find_opt (fun (s : node) -> not (Hashtbl.mem removed s.n_name)) c.n_states with' '(match None with'
-mutant "an edge that reads a symbol counts as a compute edge" 'if not (Hashtbl.mem reading_t e.e_from) then begin' 'if true then begin'
+mutant "a cycle of edges that read no symbol is admitted" 'if settled = n then Ok (List.rev !order)' 'if true then Ok (List.rev !order)' 1 src/ocaml/admission/data_admission.ml
+mutant "an edge that reads a symbol counts as a compute edge" 'if Hashtbl.mem reading_t e.e_from || s = 0 || d = 0 then None' 'if s = 0 || d = 0 then None'
 mutant "the admission is never run" 'if !seen_errors = 0 then data_admission n n.n_body add' 'if false then data_admission n n.n_body add'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
