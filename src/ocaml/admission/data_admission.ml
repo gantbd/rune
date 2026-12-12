@@ -151,3 +151,13 @@ let typing_all ~(comps : cty array) ~(symbol_width : int option) ~(edges : edge 
 
 let typing ~comps ~symbol_width ~edges : refusal option =
   match typing_all ~comps ~symbol_width ~edges with r :: _ -> Some r | [] -> None
+
+(* A state that reads input. [ends] is how many end edges it has; [symbols] are its symbol edges, each (position, intervals) of the
+   symbol value (a literal is one interval of one value, an `any` is the whole range). The first fault is the refusal: two ends,
+   no symbol edge, then the tiling of the symbol range of [width] bytes. *)
+let symbol_max w = if w <= 0 then 0L else if w >= 8 then -1L else Int64.sub (Int64.shift_left 1L (8 * w)) 1L
+
+let reading_state ~state ~width ~ends ~(symbols : (int * (int64 * int64) list) list) : refusal option =
+  if ends > 1 then Some { rule = "state-two-ends"; kind = "state"; ix = state; facts = [ string_of_int ends ] }
+  else if symbols = [] then Some { rule = "state-no-symbol-edge"; kind = "state"; ix = state; facts = [] }
+  else tiling ~state ~bits:(8 * width) ~top:(symbol_max width) symbols

@@ -155,8 +155,8 @@ LOCATE = {
  'a cycle through a scrutinised state': ('compute-cycle;state=2', []), 'two unconditional edges from a state': ('state-needs-scrutinee;state=2', ['2']),
  'two end edges': ('state-two-ends;state=1', ['2']), 'a reading state with no symbol edge': ('state-no-symbol-edge;state=1', []),
  '33 output bytes': ('edge-output-bound;edge=3', ['33', '32']), 'a symbol of 9 bytes': ('symbol-width;machine=0', ['9', '8']),
- 'a literal narrower than the symbol': ('symbol-literal-narrow;state=1', ['2']), '255 literals leave a gap': ('symbol-cover-gap;state=1', ['1']),
- 'a literal twice and another missing': ('symbol-duplicate;state=1', []), '255 literals of a byte and an empty one make 256 values': ('symbol-literal-narrow;state=1', ['1']),
+ 'a literal narrower than the symbol': ('symbol-literal-narrow;state=1', ['2']), '255 literals leave a gap': ('tiling-gap;state=1', ['255', '8']),
+ 'a literal twice and another missing': ('tiling-overlap;state=1', ['0']), '255 literals of a byte and an empty one make 256 values': ('symbol-literal-narrow;state=1', ['1']),
  'a u64 without its top value': ('tiling-gap;state=2', ['18446744073709551615', '64']), 'an enum with a member left out': ('tiling-gap;state=2', ['1', '2']),
  'a view that repeats a byte': ('view-distinct;edge=1', []), 'a view of a component that is not a byte': ('view-width;edge=1', []),
  '65536 components': ('component-count;machine=0', ['65536', '65535']), 'a product of 1048577 bits': ('width-product;machine=0', ['1048577', '1048576']),
@@ -220,10 +220,10 @@ mutant "a symbol of 9 bytes is admitted" 'Some w when w > max_symbol_bytes ->' '
 mutant "an edge of 33 output bytes is admitted" 'nbytes e > max_output then' 'nbytes e > max_output + 1 then' 1 src/ocaml/admission/data_admission.ml
 mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare vs) < 4 then' 'if List.length (List.sort_uniq compare vs) < 3 then'
 mutant "a view of a component that is not a byte is admitted" 't <> CU 8 | None -> false) vs then' 't <> CU 7 | None -> false) vs then'
-mutant "two end edges are admitted" 'if List.length ends > 1 then err' 'if List.length ends > 2 then err'
-mutant "a reading state with no symbol edge is admitted" 'if syms = [] then err' 'if false then err'
-mutant "a symbol literal narrower than the symbol is admitted" 'if List.exists (fun b -> String.length b < width) lits then' 'if List.exists (fun b -> String.length b < width - 1) lits then'
-mutant "255 literals are taken to cover a byte" '(width = 1 && List.length distinct <> 256)' '(width = 1 && List.length distinct <> 255)'
+mutant "two end edges are admitted" 'if ends > 1 then Some' 'if ends > 2 then Some' 1 src/ocaml/admission/data_admission.ml
+mutant "a reading state with no symbol edge is admitted" 'else if symbols = [] then Some' 'else if false then Some' 1 src/ocaml/admission/data_admission.ml
+mutant "a symbol literal narrower than the symbol is admitted" 'let narrow = List.exists (fun b -> String.length b < width) lits in' 'let narrow = List.exists (fun b -> String.length b < width - 1) lits in'
+mutant "255 literals are taken to cover a byte" 'Int64.sub (Int64.shift_left 1L (8 * w)) 1L' 'Int64.sub (Int64.shift_left 1L (8 * w)) 2L' 1 src/ocaml/admission/data_admission.ml
 mutant "a gap between two cases is admitted" 'else if ucmp lo e > 0 then Some {' 'else if false then Some {' 1 src/ocaml/admission/data_admission.ml
 mutant "two edges for one value are admitted" 'if ucmp lo e < 0 then Some { rule = "tiling-overlap"' 'if false then Some { rule = "tiling-overlap"' 1 src/ocaml/admission/data_admission.ml
 mutant "a gap at the top of a range is admitted" '| Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })' '| Some _ -> None)' 1 src/ocaml/admission/data_admission.ml

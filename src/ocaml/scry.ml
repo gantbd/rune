@@ -2494,17 +2494,25 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
           Hashtbl.replace reading_t st.n_name ();
           let ends = List.filter (fun (e : n_edge) -> e.e_input = Some FEnd) outs in
           let syms = List.filter (fun (e : n_edge) -> match e.e_input with Some (FSymbol _ | FAny _) -> true | _ -> false) outs in
-          if List.length ends > 1 then err "state-two-ends" "state" (state_ix st.n_name) [si (List.length ends)] st.n_name;
-          if syms = [] then err "state-no-symbol-edge" "state" (state_ix st.n_name) [] st.n_name;
           let lits = List.filter_map (fun (e : n_edge) -> match e.e_input with Some (FSymbol { fil_bytes; _ }) -> Some fil_bytes | _ -> None) syms in
-          (* a literal wider than the symbol is refused with the finite input; one that is narrower is refused here *)
-          if List.exists (fun b -> String.length b < width) lits then err "symbol-literal-narrow" "state" (state_ix st.n_name) [si width] st.n_name;
-          if lits <> [] && List.length lits = List.length syms then begin
-            let distinct = List.sort_uniq compare lits in
-            if List.length distinct <> List.length lits then err "symbol-duplicate" "state" (state_ix st.n_name) [] st.n_name
-            else if (width = 0 && List.length distinct <> 1) || (width = 1 && List.length distinct <> 256) || width >= 2 then
-              err "symbol-cover-gap" "state" (state_ix st.n_name) [si width] st.n_name
-          end
+          (* a literal wider than the symbol is refused with the finite input; one that is narrower is refused here, since an object cannot hold it *)
+          let narrow = List.exists (fun b -> String.length b < width) lits in
+          if narrow then err "symbol-literal-narrow" "state" (state_ix st.n_name) [si width] st.n_name;
+          (* the shape and the tiling of the symbol range are the rules that Weave runs on the decoded object (rune_data_admission) *)
+          let value b = String.fold_left (fun acc ch -> Int64.logor (Int64.shift_left acc 8) (Int64.of_int (Char.code ch))) 0L b in
+          let lowered =
+            List.map
+              (fun (e : n_edge) ->
+                match e.e_input with
+                | Some (FSymbol { fil_bytes; _ }) -> (edge_ix e, [ (value fil_bytes, value fil_bytes) ])
+                | _ -> (edge_ix e, [ (0L, Data_admission.symbol_max width) ]))
+              syms
+          in
+          if not narrow then
+            (match Data_admission.reading_state ~state:(state_ix st.n_name) ~width ~ends:(List.length ends) ~symbols:lowered with
+             | Some r -> err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts st.n_name
+             | None -> ())
+          else if List.length ends > 1 then err "state-two-ends" "state" (state_ix st.n_name) [si (List.length ends)] st.n_name
         end
         else if valued then begin
           let intervals =

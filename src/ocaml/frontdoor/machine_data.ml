@@ -316,13 +316,11 @@ let validate table =
            | None -> ())
       | Symbol_scrut ->
           let w = match table.symbol_width with Some w -> w | None -> refuse ord_ir "a symbol scrutinee in a machine without input" in
-          let ends = List.filter (fun e -> e.is_end) outs in
-          if List.length ends > 1 then refuse ord_ir "a reading state has more than one end edge";
+          let ends = List.length (List.filter (fun e -> e.is_end) outs) in
           let symbols = List.filter (fun (_, e) -> not e.is_end) indexed in
-          if symbols = [] then refuse ord_ir "a reading state has no symbol edge, so it does not tile the symbol range";
           let ivs = List.map (fun (i, e) -> (i, e.intervals)) symbols in
           check_canonical ~what:(Printf.sprintf "state %s" table.states.(s)) ivs;
-          (match Data_admission.tiling ~state:(s + 1) ~bits:(8 * w) ~top:(symbol_max w) ivs with
+          (match Data_admission.reading_state ~state:(s + 1) ~width:w ~ends ~symbols:ivs with
            | Some r -> refuse_rule r
            | None -> ()))
     table.scruts;

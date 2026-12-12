@@ -63,7 +63,7 @@ if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS the teaching table 
 mutant "an entry is removed" '    (entry compute-cycle guidance' '    (entry compute-cycle-gone guidance'
 mutant "an entry has a slot with a gap before it" 'at most {2} components and this one has {1}.' 'at most {3} components and this one has {1}.'
 mutant "a slot is left out of an entry" 'bits wide and these are {1}.' 'bits wide and these are many.'
-mutant "an entry names a rule that nothing names" '    (entry symbol-duplicate guidance' '    (entry symbol-duplicate-old guidance'
+mutant "an entry names a rule that nothing names" '    (entry state-two-ends guidance' '    (entry state-two-ends-old guidance'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS refusal-teaching-v1"
