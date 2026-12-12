@@ -1052,7 +1052,7 @@ let decode_payload ~name payload =
   if !pos <> length then raise Malformed;
   (table, width, cost, questions, steps, run, seal)
 
-let inspect_object ~profile_digest bytes =
+let inspect_object ?reason ~profile_digest bytes =
   let length = String.length bytes in
   let ( let* ) result f = match result with Ok v -> f v | Error o -> Error o in
   let identifier offset =
@@ -1096,7 +1096,7 @@ let inspect_object ~profile_digest bytes =
                  | table, width, cost, questions, steps, run, seal -> (
                      (* an inspector recomputes everything and refuses any mismatch *)
                      match validate table with
-                     | exception Refuse (ordinal, _) -> Error ordinal
+                     | exception Refuse (ordinal, why) -> (match reason with Some r -> r := why | None -> ()); Error ordinal
                      | () ->
                          let c = certificate table in
                          if c.c_width_bits <> width || c.c_cost_bound <> cost || c.c_question_bound <> questions

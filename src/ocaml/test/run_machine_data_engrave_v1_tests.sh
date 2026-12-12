@@ -11,18 +11,19 @@ here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
+tool="$ocaml/_build/default/frontdoor/machine_data_oracle.exe"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 script=$(CDPATH= cd -- "$(dirname "$0")" && pwd)/$(basename "$0")
-build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe 2>/dev/null); }
+build() { (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe 2>/dev/null); }
 [ "${1:-}" = "--mutant" ] || build || { echo "FAIL build" >&2; [ -n "${MUTANT_CHILD:-}" ] && exit 5; exit 1; }   # a mutant child builds only in its own clone
 failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
 suite() { # QUIET
-  python3 - "$rune" "$tmp/w" "$here" "$1" <<'PY'
+  python3 - "$rune" "$tmp/w" "$here" "$1" "$tool" <<'PY'
 import sys, os, random, subprocess, shutil
-rune, work, here, quiet = sys.argv[1:]
+rune, work, here, quiet, tool = sys.argv[1:]
 sys.path.insert(0, here)
 import data_fixtures as f, weave_data_gen as g, weave_data_oracle as o
 shutil.rmtree(work, ignore_errors=True); os.makedirs(work)
@@ -121,6 +122,19 @@ else:
     pr.stdin.close(); out = pr.stdout.read(); pr.wait()
     if out != whole.stdout or pr.returncode != whole.returncode: note(f'a request in pieces: {out.hex()} against {whole.stdout.hex()}')
     if not whole.stdout: note('the image answered nothing')
+# Engrave names the shared admission rule that refuses an object, as Scry and Weave do: an object with a table that leaves a value uncovered (sealed and
+# digested correctly, so only the shared rule refuses it) is refused with the rule, the state and the integer facts, and nothing is written
+gap = dict(input=None, comps=[('e', ('enum', ['x', 'y', 'z'])), ('t', ('u', 0))], states=['s0', 's1'],
+           edges=[dict(frm='s0', to='s1', nexts=[], onvalue=('e', ('set', ['x'])), label=None),
+                  dict(frm='s0', to='s1', nexts=[], onvalue=('e', ('set', ['y', 'z'])), label=None)])
+gir = scry(gap, 'gap'); gobj = os.path.join(work, 'gap.rune.obj'); gexe = os.path.join(work, 'gap.exe')
+if gir is None: note('the tiled machine was not admitted by Scry')
+else:
+    subprocess.run([tool, 'forge', 'gap', 'data-demo', gir, gobj], check=True)
+    if os.path.exists(gexe): os.remove(gexe)
+    p = subprocess.run([rune, 'engrave', gobj, '-o', gexe], capture_output=True, text=True)
+    if p.returncode == 0 or os.path.exists(gexe): note('Engrave admitted an object whose table leaves a value uncovered')
+    elif 'invalid-machine-data-object;rule=' not in p.stderr or 'state=1' not in p.stderr: note(f'Engrave did not name the shared rule and the state: {p.stderr!r}')
 # an object woven on the vm lowering, or engraved without the catalogue and receipts, is refused and nothing is written
 at = dict(input=None, comps=[('a', ('u', 1)), ('b', ('u', 1)), ('c', ('u', 1))], states=['s0', 's1'],
           edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'xor1', [('old', 'a'), ('old', 'b')]))], onvalue=None, label=None)])

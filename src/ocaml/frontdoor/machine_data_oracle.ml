@@ -110,7 +110,15 @@ let () =
             (* the certificate says one more step than the table allows, with a payload digest and a plan seal that are right *)
             let c = Machine_data.certificate table in
             Machine_data.encode_object ~run:(c.Machine_data.c_run_bound + 1) ~profile_digest:Machine_data.profile_digest ~source_sha ~table ()
-        | _ -> die "forge: seal | stale | cost | clauses | run"
+        | "gap" ->
+            (* a table whose last case is one value short, with a payload digest and a seal that are right: a rule of the shared table refuses it *)
+            let last = ref (-1) in
+            Array.iteri (fun i (e : Machine_data.edge) -> if e.Machine_data.intervals <> [] then last := i) table.Machine_data.edges;
+            let edges = Array.mapi (fun i (e : Machine_data.edge) ->
+              if i <> !last then e
+              else { e with Machine_data.intervals = List.rev (match List.rev e.Machine_data.intervals with (a, b) :: r when b > a -> (a, Int64.pred b) :: r | l -> l) }) table.Machine_data.edges in
+            Machine_data.encode_object ~profile_digest:Machine_data.profile_digest ~source_sha ~table:{ table with Machine_data.edges } ()
+        | _ -> die "forge: seal | stale | cost | clauses | run | gap"
       in
       let oc = open_out_bin out in output_string oc bytes; close_out oc
   | [ "steps"; obj ] ->

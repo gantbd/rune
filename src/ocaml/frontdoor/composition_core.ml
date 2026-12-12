@@ -937,9 +937,12 @@ let run_native_data_engrave ?(fixed = false) ~scry_path command =
     error "engrave" "OutputSuffixMismatch" "use-file-output";
   let bytes = read "engrave" ~maximum:Machine_data.max_object object_path in
   let table, source_sha =
-    match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest bytes with
+    let why = ref "" in
+    match Machine_data.inspect_object ~reason:why ~profile_digest:Machine_data.profile_digest bytes with
     | Ok value -> value
-    | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-machine-data-object"
+    | Error _ ->
+        (* the shared admission rule that refused the object, as Weave and Scry name it, when a rule did *)
+        error "engrave" "NeutralObjectRefused" (if String.length !why > 5 && String.sub !why 0 5 = "rule=" then "invalid-machine-data-object;" ^ !why else "invalid-machine-data-object")
   in
   Observation.advance "object-verified";
   Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
