@@ -165,7 +165,7 @@ PY
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe"; modrel=src/ocaml/frontdoor/atom_catalogue.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then :; else fail "the atom resolution suite"; fi; fi
 
-mutant "the schema is left out of the entry digest" 'Some ("kind" | "type" | "schema") -> clauses' 'Some ("kind" | "type") -> clauses'
+mutant "the schema is left out of the entry digest" 'Some ("kind" | "type" | "schema") -> clauses' 'Some ("kind" | "type") -> clauses' 1 src/ocaml/atoms/atom_entries.ml
 mutant "a receipt is valid for any entry digest" 'r.rentry = e.digest && source_ok' '(ignore e.digest; true) && source_ok'
 mutant "the source digest of a receipt is not checked" 'else r.rbuiltin = Some Atom_bindings.builtin_digest' 'else true'
 mutant "the native digest of a receipt is not checked" 'r.rnative = Some Atom_bindings.native_digest' 'true'
@@ -176,6 +176,6 @@ mutant "a phase below observable is admitted" 'if rank p < rank Observable then'
 mutant "an unlisted atom is a mismatch" 'refuse "UnknownAtom" (Printf.sprintf' 'refuse "AtomMismatch" (Printf.sprintf'
 mutant "an atom of two results is admitted" '| _ -> refuse "AtomMismatch" (Printf.sprintf "%s has %d results' '| _ -> () (* *) ; ignore (Printf.sprintf "%s has %d results'
 mutant "an atom is resolved once for every use" '(List.sort_uniq String.compare names)' '(List.sort String.compare names)'
-mutant "the entries need not be ascending" 'if not (ascending entries) then' 'if false && not (ascending entries) then'
+mutant "the entries need not be ascending" 'if not (ascending entries) then' 'if false && not (ascending entries) then' 1 src/ocaml/atoms/atom_entries.ml
 run_mutants
 [ "$failures" = 0 ] && echo "PASS atom-resolution-v1" || { echo "FAIL atom-resolution-v1: $failures"; exit 1; }

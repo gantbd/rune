@@ -2280,7 +2280,21 @@ let lower_edge (comps : (string * comp_ty) list) (cix : string -> int) ~(has_inp
              | Sexp.Atom l -> Some (w, lit (List.assoc comp comps) l)
              | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] -> if cix src >= 0 then Some (w, Data_admission.Copy (cix src)) else None
              | Sexp.List [ Sexp.Atom "symbol" ] -> if reads_symbol then Some (w, Data_admission.Symbol) else None
-             | _ -> Some (w, Data_admission.Atom))
+             | Sexp.List (Sexp.Atom "atom" :: Sexp.Atom name :: ops) when ops <> [] && not (is_dec name) ->
+               (* an operand that is no operand is refused by the source-shape checks, and the use is then left to them *)
+               let operand = function
+                 | Sexp.Atom l -> if is_dec l then Some (match Int64.of_string_opt ("0u" ^ l) with Some v -> Data_admission.Op_lit v | None -> Data_admission.Op_outside) else None
+                 | Sexp.List [ Sexp.Atom "old"; Sexp.Atom src ] -> if cix src >= 0 then Some (Data_admission.Op_copy (cix src)) else None
+                 | Sexp.List [ Sexp.Atom "symbol" ] -> if reads_symbol then Some Data_admission.Op_symbol else None   (* on an edge with no symbol label it is symbol-unlabelled, named by the source-shape checks *)
+                 | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
+                   let cs = List.map cix [ v0; v1; v2; v3 ] in
+                   if List.exists (fun c -> c < 0) cs then None else Some (Data_admission.Op_view (Array.of_list cs))
+                 | _ -> None
+               in
+               let lowered = List.map operand ops in
+               if List.exists (fun o -> o = None) lowered then None
+               else Some (w, Data_admission.Atom { Data_admission.sg = Atom_pinned.signature name; ops = List.filter_map (fun o -> o) lowered })
+             | _ -> None)
           | _ -> None)
         e.e_next;
     output =
@@ -2334,7 +2348,7 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
           else Some (8 * input.fi_width)
       in
       let operand = function
-        | Sexp.List [ Sexp.Atom "symbol" ] -> if c.n_input = None then err "symbol-no-input" "edge" (edge_ix e) [] at else ignore (symbol_ok ())   (* an atom operand is the atom exception: its use of the symbol is named here *)
+        | Sexp.List [ Sexp.Atom "symbol" ] -> if c.n_input <> None then ignore (symbol_ok ())   (* an edge with no symbol label is symbol-unlabelled here; the machine without input and the width are the shared rules symbol-no-input and atom-operand-width *)
         | Sexp.Atom l -> if not (is_dec l) then err "operand-word" "edge" (edge_ix e) [] at
         | Sexp.List [ Sexp.Atom "old"; Sexp.Atom c3 ] -> ignore (comp_ty e at c3)
         | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
@@ -2403,14 +2417,15 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
              | _ -> err "scrutinee-shape" "edge" (edge_ix e) [] at))
        | Some _ -> err "scrutinee-shape" "edge" (edge_ix e) [] at))
     c.n_edges;
-  (* the typing of the writes and the output bytes, every fault: the rules that Weave runs on the decoded object *)
+  (* the atoms, then the typing of the writes and the output bytes, every fault: the rules that Weave runs on the decoded object *)
   (let lsym = match c.n_input with Some i -> Some i.fi_width | None -> None in
    let ledges = Array.of_list (List.map (lower_edge comps (comp_index comps) ~has_input:(c.n_input <> None)) c.n_edges) in
    List.iter
      (fun (r : Data_admission.refusal) ->
        let at = (List.nth c.n_edges (r.Data_admission.ix - 1)).e_from in
        err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at)
-     (Data_admission.typing_all ~comps:(lower_comps comps) ~symbol_width:lsym ~edges:ledges));
+     (Data_admission.atoms_all ~comps:(lower_comps comps) ~symbol_width:lsym ~edges:ledges
+      @ Data_admission.typing_all ~comps:(lower_comps comps) ~symbol_width:lsym ~edges:ledges));
   (* one scrutinee per control state: every edge of a state names the same component, or none does *)
   List.iter
     (fun (st : node) ->
@@ -2461,24 +2476,7 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
        let at = if r.Data_admission.kind = "edge" then (edge_at r.Data_admission.ix).e_from else first_state in
        err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at
      | None -> ());
-    List.iter
-      (fun (e : n_edge) ->
-        (* a view is four distinct components of eight bits *)
-        List.iter
-          (function
-            | Sexp.List [ Sexp.Atom "next"; Sexp.Atom _; Sexp.List (Sexp.Atom "atom" :: Sexp.Atom _ :: ops) ] ->
-              List.iter
-                (function
-                  | Sexp.List [ Sexp.Atom "view"; Sexp.Atom v0; Sexp.Atom v1; Sexp.Atom v2; Sexp.Atom v3 ] ->
-                    let vs = [ v0; v1; v2; v3 ] in
-                    if List.length (List.sort_uniq compare vs) < 4 then err "view-distinct" "edge" (edge_ix e) [] e.e_from
-                    else if List.exists (fun v -> match List.assoc_opt v comps with Some t -> t <> CU 8 | None -> false) vs then
-                      err "view-width" "edge" (edge_ix e) [] e.e_from
-                  | _ -> ())
-                ops
-            | _ -> ())
-          e.e_next)
-      c.n_edges;
+
     (* the edges of each state, in order *)
     let outs_of = Hashtbl.create 64 in
     List.iter (fun (e : n_edge) -> Hashtbl.replace outs_of e.e_from (e :: (try Hashtbl.find outs_of e.e_from with Not_found -> []))) c.n_edges;

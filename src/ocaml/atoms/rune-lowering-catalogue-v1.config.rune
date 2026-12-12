@@ -1,0 +1,285 @@
+(config rune-lowering-catalogue-v1
+  (codec
+    (version 1)
+
+    (maturity
+      (what "design-only data for the Deferred profile machine-data-v1; no phase consumes it until a successor admits the profile"))
+    (entry-order (rationale "strict ascending by atom name"))
+
+    (phase-order
+      (rationale "quantum below designed below observable below derived below axiom"))
+
+    (phase-law
+      (rationale "a fidelity phase is computed by Weave as the meet over an entry's grounds-in edges and is never stored here; no ground is a quantum; a choice grounds a designed claim and a registered theorem an axiom; a receipt present in the receipts registry grounds an observable claim and a receipt absent from it is a quantum; an empty grounds-in list is a quantum"))
+
+    (admission
+      (rationale "a lowering is admitted for a target only when the computed fidelity phase of its entry is at least observable; below observable it refuses MissingLoweringImplementation"))
+
+    (two-claims
+      (rationale "membership of the catalogue is a design choice recorded under membership and never appears in a fidelity ground, so a choice does not taint the fidelity of an entry; fidelity asks only whether the lowering equals its canonical schema")))
+
+  (membership
+    (choice width-catalogue-v1
+      (reason
+        (why "the first slice is the atoms SHA-256 and the s-expression reader need; widths 8 16 32 64 are chosen because SHA-256 words are 32 bits and the add stage is 16 bits so that its exhaustive check has 2 to the 33 cases")))
+
+    (choice cost-model-v1
+      (reason
+        (why "each catalogue atom declares an integer cost in abstract VM steps, the weight of its canonical schema and not a measurement of any target: a generator on one or two small operands costs 1, add16c costs 2 (a sum and a carry), and a composition costs the sum of its generators (add32 is two add16c stages and add64 four, so 4 and 8) even where a target does it in one instruction, so the sealed per-attempt bound is a safe bound for every lowering; the values are a design choice and never appear in a fidelity ground"))))
+
+  (theorems
+    (theorem free-composition-universal-property
+      (citation
+        (rationale "Mac Lane, Categories for the Working Mathematician, 1971: a morphism out of a free structure is determined by its values on generators")))
+
+    (theorem natural-over-product
+      (citation
+        (rationale "a pointwise operation on a finite product of nodes is a natural transformation over that product, so its behavior at every width follows from its behavior on the generator")))
+
+    (theorem coordinate-permutation
+      (citation
+        (rationale "a rotate or shift by a literal amount is a fixed permutation or projection of the coordinates of a finite product, determined by a finite index map"))))
+
+  (atom add16c
+    (kind generator)
+    (type (in u16 u16 u1) (out u16 u1))
+    (cost 2)
+
+    (schema
+      (what "out is (a + b + carry-in) modulo 2 to the 16 and carry-out is the integer quotient by 2 to the 16; its table has 2 to the 33 rows and exceeds the expansion bound, so Weave never expands it and the oracle checks it offline"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-add16c-vm)))
+
+    (lowering aarch64
+      (how "five straight-line words: x5 = 0xFFFF; x3 = a + b; x3 = x3 + carry-in; x4 = x3 lsr 16 for the carry out; x3 = x3 and x5 for the sum")
+      (grounds-in (receipt exhaustive-add16c-aarch64))))
+
+  (atom add32
+    (kind composition)
+    (type (in u32 u32) (out u32))
+    (cost 4)
+
+    (schema
+      (what "the ripple composition of two add16c stages, low half first, with the carry of the low stage as the carry-in of the high stage, the final carry dropped"))
+    (grounds-in (theorem free-composition-universal-property) (derived-from add16c))
+    (lowering vm builtin (grounds-in (receipt corpus-add32-vm)))
+    (lowering aarch64 (how "add w0 w1 w2") (grounds-in (receipt corpus-add32-aarch64))))
+
+  (atom add64
+    (kind composition)
+    (type (in u64 u64) (out u64))
+    (cost 8)
+
+    (schema
+      (what "the ripple composition of four add16c stages, low first, the final carry dropped"))
+    (grounds-in (theorem free-composition-universal-property) (derived-from add16c))
+    (lowering vm builtin (grounds-in (receipt composition-add64-vm)))
+    (lowering aarch64 (how "add x0 x1 x2") (grounds-in (receipt composition-add64-aarch64))))
+
+  (atom and1
+    (kind generator)
+    (type (in u1 u1) (out u1))
+    (cost 1)
+    (schema (what "true exactly when both inputs are true; four rows"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-and1-vm)))
+    (lowering aarch64 (how "and") (grounds-in (receipt exhaustive-and1-aarch64))))
+
+  (atom and32
+    (kind product)
+    (type (in u32 u32) (out u32))
+    (cost 1)
+    (schema (what "the pointwise conjunction of the 32 coordinates of two u32 words"))
+    (grounds-in (theorem natural-over-product) (derived-from and1))
+    (lowering vm builtin (grounds-in (receipt corpus-and32-vm)))
+    (lowering aarch64 (how "and w0 w1 w2") (grounds-in (receipt corpus-and32-aarch64))))
+
+  (atom eq8
+    (kind generator)
+    (type (in u8 u8) (out u1))
+    (cost 1)
+    (schema (what "true exactly when the two bytes are equal; 2 to the 16 rows"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-eq8-vm)))
+    (lowering aarch64 (how "cmp then cset") (grounds-in (receipt exhaustive-eq8-aarch64))))
+
+  (atom lt8
+    (kind generator)
+    (type (in u8 u8) (out u1))
+    (cost 1)
+
+    (schema
+      (what "true exactly when the first byte is below the second as unsigned integers; 2 to the 16 rows"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-lt8-vm)))
+    (lowering aarch64 (how "cmp then cset lo") (grounds-in (receipt exhaustive-lt8-aarch64))))
+
+  (atom not1
+    (kind generator)
+    (type (in u1) (out u1))
+    (cost 1)
+    (schema (what "the opposite value; two rows"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-not1-vm)))
+    (lowering aarch64 (how "eor with 1") (grounds-in (receipt exhaustive-not1-aarch64))))
+
+  (atom not32
+    (kind product)
+    (type (in u32) (out u32))
+    (cost 1)
+    (schema (what "the pointwise negation of the 32 coordinates of a u32 word"))
+    (grounds-in (theorem natural-over-product) (derived-from not1))
+    (lowering vm builtin (grounds-in (receipt corpus-not32-vm)))
+    (lowering aarch64 (how "mvn w0 w1") (grounds-in (receipt corpus-not32-aarch64))))
+
+  (atom or1
+    (kind generator)
+    (type (in u1 u1) (out u1))
+    (cost 1)
+    (schema (what "true exactly when either input is true; four rows"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-or1-vm)))
+    (lowering aarch64 (how "orr") (grounds-in (receipt exhaustive-or1-aarch64))))
+
+  (atom rotr32-02
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 2: output coordinate i is input coordinate (i plus 2) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-02-vm)))
+    (lowering aarch64 (how "ror w0 w1 #2") (grounds-in (receipt corpus-rotr32-02-aarch64))))
+
+  (atom rotr32-06
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 6: output coordinate i is input coordinate (i plus 6) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-06-vm)))
+    (lowering aarch64 (how "ror w0 w1 #6") (grounds-in (receipt corpus-rotr32-06-aarch64))))
+
+  (atom rotr32-07
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 7: output coordinate i is input coordinate (i plus 7) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-07-vm)))
+    (lowering aarch64 (how "ror w0 w1 #7") (grounds-in (receipt corpus-rotr32-07-aarch64))))
+
+  (atom rotr32-11
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 11: output coordinate i is input coordinate (i plus 11) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-11-vm)))
+    (lowering aarch64 (how "ror w0 w1 #11") (grounds-in (receipt corpus-rotr32-11-aarch64))))
+
+  (atom rotr32-13
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 13: output coordinate i is input coordinate (i plus 13) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-13-vm)))
+    (lowering aarch64 (how "ror w0 w1 #13") (grounds-in (receipt corpus-rotr32-13-aarch64))))
+
+  (atom rotr32-17
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 17: output coordinate i is input coordinate (i plus 17) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-17-vm)))
+    (lowering aarch64 (how "ror w0 w1 #17") (grounds-in (receipt corpus-rotr32-17-aarch64))))
+
+  (atom rotr32-18
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 18: output coordinate i is input coordinate (i plus 18) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-18-vm)))
+    (lowering aarch64 (how "ror w0 w1 #18") (grounds-in (receipt corpus-rotr32-18-aarch64))))
+
+  (atom rotr32-19
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 19: output coordinate i is input coordinate (i plus 19) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-19-vm)))
+    (lowering aarch64 (how "ror w0 w1 #19") (grounds-in (receipt corpus-rotr32-19-aarch64))))
+
+  (atom rotr32-22
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 22: output coordinate i is input coordinate (i plus 22) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-22-vm)))
+    (lowering aarch64 (how "ror w0 w1 #22") (grounds-in (receipt corpus-rotr32-22-aarch64))))
+
+  (atom rotr32-25
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "rotate right by 25: output coordinate i is input coordinate (i plus 25) modulo 32, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-rotr32-25-vm)))
+    (lowering aarch64 (how "ror w0 w1 #25") (grounds-in (receipt corpus-rotr32-25-aarch64))))
+
+  (atom shr32-03
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "shift right by 3, zero filling: output coordinate i is input coordinate i plus 3, or zero at and above 29, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-shr32-03-vm)))
+    (lowering aarch64 (how "lsr w0 w1 #3") (grounds-in (receipt corpus-shr32-03-aarch64))))
+
+  (atom shr32-10
+    (kind permutation)
+    (type (in u32) (out u32))
+    (cost 1)
+
+    (schema
+      (what "shift right by 10, zero filling: output coordinate i is input coordinate i plus 10, or zero at and above 22, counting coordinates from the least significant"))
+    (grounds-in (theorem coordinate-permutation))
+    (lowering vm builtin (grounds-in (receipt corpus-shr32-10-vm)))
+    (lowering aarch64 (how "lsr w0 w1 #10") (grounds-in (receipt corpus-shr32-10-aarch64))))
+
+  (atom xor1
+    (kind generator)
+    (type (in u1 u1) (out u1))
+    (cost 1)
+    (schema (what "true exactly when the inputs differ; four rows"))
+    (lowering vm builtin (grounds-in (receipt exhaustive-xor1-vm)))
+    (lowering aarch64 (how "eor") (grounds-in (receipt exhaustive-xor1-aarch64))))
+
+  (atom xor32
+    (kind product)
+    (type (in u32 u32) (out u32))
+    (cost 1)
+    (schema (what "the pointwise exclusive or of the 32 coordinates of two u32 words"))
+    (grounds-in (theorem natural-over-product) (derived-from xor1))
+    (lowering vm builtin (grounds-in (receipt corpus-xor32-vm)))
+    (lowering aarch64 (how "eor w0 w1 w2") (grounds-in (receipt corpus-xor32-aarch64)))))

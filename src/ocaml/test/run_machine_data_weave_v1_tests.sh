@@ -30,7 +30,11 @@ import sys
 p = sys.argv[1]; s = open(p).read()
 old = 'if !seen_errors = 0 then data_admission n n.n_body add'
 assert s.count(old) == 1, 'the admission call of Scry is not where the lenient fixture expects it'
-open(p, 'w').write(s.replace(old, 'if false then data_admission n n.n_body add'))
+s = s.replace(old, 'if false then data_admission n n.n_body add')
+# nor does it check the atoms of an edge against the catalogue: those faults reach Weave, which must refuse them as Scry would
+old2 = 'Data_admission.atoms_all ~comps:(lower_comps comps) ~symbol_width:lsym ~edges:ledges\n      @ '
+assert s.count(old2) == 1, 'the atom check of Scry is not where the lenient fixture expects it'
+open(p, 'w').write(s.replace(old2, ''))
 PY2
   (cd "$tmp/lenient/src/ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null) || { echo "FAIL the lenient Scry fixture did not build" >&2; return 1; }
 }
@@ -193,6 +197,57 @@ if not only_output:
         obj = os.path.join(work, f'n-{tag}.rune.obj')
         if os.path.exists(obj): os.remove(obj)
         if not admit(ir).stdout.startswith('refused') or weave(ir, obj).returncode == 0 or os.path.exists(obj): note(f'named {tag}: Weave admitted it')
+    # the language rules on the use of an atom, at Weave on an IR that Scry (the lenient fixture here) let through: the same rule, subject and facts as Scry names
+    vb4 = [(f'vb{i}', ('u', 8)) for i in range(4)]
+    def one(comps, ex, tgt, inp=None):
+        return dict(input=inp, comps=comps, states=['s0', 's1'], edges=[dict(frm='s0', to='s1', nexts=[(tgt, ex)], onvalue=None, label=None)])
+    wx = [('x', ('u', 8)), ('w', ('u', 32))]
+    for tag, sp, frag in (
+        ('atom-unknown', one(wx, ('atom', 'nosuch', [('lit', '1')]), 'w'), 'rule=atom-unknown;edge=1'),
+        ('atom-no-fixed', one([('x', ('u', 8)), ('w', ('u', 16))], ('atom', 'add16c', [('lit', '1'), ('lit', '2'), ('lit', '0')]), 'w'), 'rule=atom-no-fixed-signature;edge=1;facts=2'),
+        ('atom-arity', one(wx, ('atom', 'add32', [('lit', '1')]), 'w'), 'rule=atom-arity;edge=1;facts=1,2'),
+        ('atom-result', one(wx, ('atom', 'add32', [('lit', '1'), ('lit', '1')]), 'x'), 'rule=atom-result-width;edge=1;facts=32,8'),
+        ('atom-literal', one(wx, ('atom', 'add32', [('lit', '4294967296'), ('lit', '1')]), 'w'), 'rule=atom-operand-width;edge=1;facts=1,32'),
+        ('atom-copy', one(wx, ('atom', 'add32', [('old', 'x'), ('lit', '1')]), 'w'), 'rule=atom-operand-width;edge=1;facts=1,32'),
+        ('atom-copy-only', one([('x', ('u', 8)), ('b', ('u', 1))], ('atom', 'xor1', [('old', 'x'), ('lit', '1')]), 'b'), 'rule=atom-operand-width;edge=1;facts=1,1'),
+        ('atom-symbol-width', one(wx, ('atom', 'add32', [('symbol',), ('lit', '1')]), 'w', 1), 'rule=atom-operand-width;edge=1;facts=1,32'),
+        ('atom-symbol-none', one(wx, ('atom', 'add32', [('symbol',), ('lit', '1')]), 'w'), 'rule=symbol-no-input;edge=1'),
+        ('atom-view-width', one(vb4 + [('b', ('u', 1))], ('atom', 'and1', [('view', ['vb0', 'vb1', 'vb2', 'vb3']), ('lit', '1')]), 'b'), 'rule=atom-operand-width;edge=1;facts=1,1'),
+    ):
+        sp = dict(sp)
+        if sp['input'] == 1:
+            sp['edges'] = [dict(sp['edges'][0], label=('any',)), dict(frm='s0', to='s1', nexts=[], onvalue=None, label=('end',))]
+        ir = scry(sp)
+        if ir is None: note(f'named {tag}: the lenient Scry refused it'); continue
+        out = admit(ir).stdout
+        if not out.startswith('refused') or frag not in out: note(f'named {tag}: expected a refusal naming {frag!r}, got {out.strip()[:160]!r}')
+    # the catalogue is the toolchain's: a catalogue of the caller whose entry for a used atom differs (here its schema, with a receipt forged to match the new
+    # digest, so that nothing else refuses it) is refused, because a signature that Scry did not read cannot reach an object
+    import atom_receipts as ar
+    fs = os.path.join(here, '..', '..', '..', 'fsm')
+    cat_text = open(os.path.join(fs, 'rune-lowering-catalogue-v1.config.rune')).read()
+    k0 = cat_text.index('(atom rotr32-07'); k1 = cat_text.index('(what "', k0) + len('(what "')
+    alt_text = cat_text[:k1] + 'X' + cat_text[k1:]
+    def config_from(text, name):
+        src = os.path.join(work, name + '.config.rune'); out = os.path.join(work, name + '.rune.ir')
+        open(src, 'w').write(text)
+        if os.path.exists(out): os.remove(out)
+        subprocess.run([rune, 'scry', src, '-o', out], check=True, capture_output=True)
+        return out
+    alt_cat = config_from(alt_text, 'alt-cat')
+    rec_text = open(os.path.join(fs, 'rune-atom-receipts-v1.config.rune')).read()
+    old_d, new_d = ar.entry_digest(open(CAT).read(), 'rotr32-07'), ar.entry_digest(open(alt_cat).read(), 'rotr32-07')
+    r0 = rec_text.index('(receipt corpus-rotr32-07-vm'); r1 = rec_text.index(old_d, r0)
+    alt_rec = config_from(rec_text[:r1] + new_d + rec_text[r1 + len(old_d):], 'alt-rec')
+    rot = dict(input=None, comps=[('w', ('u', 32)), ('v', ('u', 32))], states=['s0', 's1'],
+               edges=[dict(frm='s0', to='s1', nexts=[('w', ('atom', 'rotr32-07', [('old', 'v')]))], onvalue=None, label=None)])
+    rir = scry(rot)
+    if rir is None: note('named rotr: the lenient Scry refused a lawful machine')
+    else:
+        good = subprocess.run([tool, 'admit', 'data-demo', rir, CAT, REC, 'vm'], capture_output=True, text=True).stdout
+        if not good.startswith('machine-data-v1'): note(f'named rotr: the shipped catalogue was refused: {good.strip()[:120]}')
+        alt = subprocess.run([tool, 'admit', 'data-demo', rir, alt_cat, alt_rec, 'vm'], capture_output=True, text=True).stdout
+        if 'is not the entry of the catalogue this toolchain carries' not in alt: note(f'named rotr: a catalogue entry that differs from the pinned one was not refused: {alt.strip()[:160]!r}')
     # a selected byte outside its component, in an IR that Scry never wrote: Weave refuses it (Scry refuses the source, so only a forged IR reaches this check)
     bp = dict(input=None, comps=[('od', ('u', 32)), ('c', ('u', 1))], states=['s0', 's1'],
               edges=[dict(frm='s0', to='s1', nexts=[('c', ('lit', '1'))], onvalue=None, label=None, output=[('byte', 0, 'od')])])
@@ -360,6 +415,7 @@ PY
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./frontdoor/machine_data_oracle.exe"; modrel=src/ocaml/frontdoor/machine_data.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS machine-data-v1 Weave: the independent plan, the denotation step, the inspector, the canonical instance and the refusals agree"; else fail "the machine-data-v1 Weave suite"; fi; fi
 
+mutant "an entry that differs from the pinned catalogue is accepted" 'if Some a.Atom_catalogue.entry_digest <> Atom_pinned.entry_digest a.Atom_catalogue.atom then' 'if false && Some a.Atom_catalogue.entry_digest <> Atom_pinned.entry_digest a.Atom_catalogue.atom then'
 mutant "a gap in a tiling is accepted" 'else if ucmp lo e > 0 then Some {' 'else if false then Some {' 1 src/ocaml/admission/data_admission.ml
 mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then Some { rule = "tiling-overlap"' 'if false then Some { rule = "tiling-overlap"' 1 src/ocaml/admission/data_admission.ml
 mutant "an uncovered tail is accepted" '| Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })' '| Some _ -> None)' 1 src/ocaml/admission/data_admission.ml
@@ -377,9 +433,9 @@ mutant "a state with several unscrutinised edges is admitted" 'if List.length ou
 mutant "an atom is admitted without a catalogue" 'refuse ord_atom "UnknownAtom: an atom is used and the weave names no catalogue and no receipts"' '{ catalogue = ""; receipts = ""; lowering = "vm" }'
 mutant "the cost of an atom is not counted" '(fun total w -> total + 1 + (match w.source with Atom (ai, _) -> table.atoms.(ai).Atom_catalogue.cost | _ -> 0))' '(fun total w -> total + 1 + (match w.source with Atom (ai, _) -> ignore (table, ai); 0 | _ -> 0))'
 mutant "stale built-ins are accepted" 'if builtins <> Atom_bindings.builtin_digest then refuse' 'if false && builtins <> Atom_bindings.builtin_digest then refuse'
-mutant "an operand of the wrong width is accepted" 'if table.comps.(c).cty <> U width then' 'if false && table.comps.(c).cty <> U width then' 0
-mutant "a result of the wrong type is accepted" 'if ty <> U a.Atom_catalogue.out_width then' 'if false && ty <> U a.Atom_catalogue.out_width then'
-mutant "an operand count mismatch is accepted" 'if List.length ops <> List.length a.Atom_catalogue.in_widths then' 'if false && List.length ops <> List.length a.Atom_catalogue.in_widths then'
+mutant "an operand of the wrong width is accepted" 'Op_copy c -> if comps.(c) <> U width then bad ()' 'Op_copy c -> if false && comps.(c) <> U width then bad ()' 1 src/ocaml/admission/data_admission.ml
+mutant "a result of the wrong type is accepted" 'if comps.(w) <> U out then fail' 'if false && comps.(w) <> U out then fail' 1 src/ocaml/admission/data_admission.ml
+mutant "an operand count mismatch is accepted" 'if given <> want then fail "atom-arity"' 'if false && given <> want then fail "atom-arity"' 1 src/ocaml/admission/data_admission.ml
 mutant "the clauses of an atom need not hash to its entry digest" 'if not (Atom_catalogue.clauses_ok a) then refuse' 'if false && not (Atom_catalogue.clauses_ok a) then refuse'
 mutant "the inspector does not compare the atoms with the catalogue" 'if rs = Array.to_list table.atoms then Ok () else Error ord_atom' '(ignore rs; Ok ())'
 mutant "an atom reads the post-step tuple" '| Op_copy c -> Int64.to_int tuple.(c)' '| Op_copy c -> Int64.to_int next.(c)'
@@ -395,9 +451,9 @@ mutant "the run bound ignores the stream bound" '((table.stream_max + 1) * (l + 
 mutant "a state chain ignores the chain after its successor" 'max m (w + chain.(t))' 'max m (w + (0 * chain.(t)))'
 mutant "the inspector does not compare the run bound" '|| c.c_steps_per_symbol <> steps || c.c_run_bound <> run then' '|| (ignore (steps, run); false) then'
 mutant "a view reads its bytes least significant first" 'Array.fold_left (fun acc c -> (acc lsl 8) lor Int64.to_int tuple.(c)) 0 cs)' 'Array.fold_right (fun c acc -> (acc lsl 8) lor Int64.to_int tuple.(c)) cs 0)'
-mutant "a view over a component that is not u8 is admitted" 'if table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components"' 'if false && table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components"'
-mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then' 'if false && List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then'
-mutant "a view is admitted where the atom reads fewer than 32 bits" 'if width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view' 'if false && width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view'
+mutant "a view over a component that is not u8 is admitted" 'Array.exists (fun c -> comps.(c) <> U 8) cs' 'false && Array.exists (fun c -> comps.(c) <> U 8) cs' 1 src/ocaml/admission/data_admission.ml
+mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare (Array.to_list cs)) <> Array.length cs then' 'if false && List.length (List.sort_uniq compare (Array.to_list cs)) <> Array.length cs then' 1 src/ocaml/admission/data_admission.ml
+mutant "a view is admitted where the atom reads fewer than 32 bits" 'else if width <> 32 then bad ())' 'else if false then bad ())' 1 src/ocaml/admission/data_admission.ml
 mutant "the object forgets the order of a view" 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) cs)' 'Op_view cs -> Weave_core.add_u8 b 3; Array.iter (fun c -> Weave_core.add_u16 b c) (let r = Array.copy cs in Array.sort compare r; r))'
 mutant "a symbol wider than 8 bytes is admitted" '| Some w when w > max_symbol_bytes ->' '| Some w when false && w > max_symbol_bytes ->' 1 src/ocaml/admission/data_admission.ml
 mutant "the position of a selected byte is not sealed in the object" '| Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b k)' '| Out_byte (c, k) -> Weave_core.add_u8 b 3; Weave_core.add_u16 b c; Weave_core.add_u8 b (k land 0))' 2

@@ -66,10 +66,19 @@ let compute_cycle ~n edges : refusal option =
 
 (* Component types and the writes and output bytes of an edge, by 1-based or 0-based index as the caller's table has them (an
    index into [comps] is 0-based here; a subject position in a refusal is 1-based). Atoms are signatures that a catalogue
-   decides and enter as [Atom], which the typing below leaves alone: the atom signature is the one named exception. *)
+   decides and enter as [Atom] with the signature that the catalogue gives them, which [atoms] below checks and the typing leaves alone. *)
 type cty = U of int | Enum of int   (* a u N, or an enum of k members *)
 
-type source = Lit of int64 | Outside | Copy of int | Symbol | Atom
+(* the signature of an atom that the closed catalogue gives its name: unknown, an entry without one fixed signature (a family, or
+   not one result: the number of results), or the widths in bits of its operands and of its one result *)
+type asig = Unknown | No_fixed_signature of int | Sig of int list * int
+
+(* an operand of an atom: a literal ([Op_outside] when no u64 holds it), the old value of a component, the symbol, or a view of four components *)
+type operand = Op_lit of int64 | Op_outside | Op_copy of int | Op_symbol | Op_view of int array
+
+type atom_use = { sg : asig; ops : operand list }
+
+type source = Lit of int64 | Outside | Copy of int | Symbol | Atom of atom_use
 (* Lit: an unsigned value; Outside: a literal that no component of any type can hold (above 2^64 - 1, or no member of an enum) *)
 
 type outbyte = Out_lit of int | Out_copy of int | Out_symbol | Out_byte of int * int
@@ -131,7 +140,7 @@ let typing_all ~(comps : cty array) ~(symbol_width : int option) ~(edges : edge 
               (match symbol_width with
                | None -> fail "symbol-no-input" ix []
                | Some sw -> if sw <= max_symbol_bytes && ty <> U (8 * sw) then fail "symbol-write-width" ix [ string_of_int (8 * sw) ])   (* a symbol above the bound is the rule symbol-width *)
-          | Atom -> ())
+          | Atom _ -> ())
         e.writes;
       List.iter
         (function
@@ -161,3 +170,49 @@ let reading_state ~state ~width ~ends ~(symbols : (int * (int64 * int64) list) l
   if ends > 1 then Some { rule = "state-two-ends"; kind = "state"; ix = state; facts = [ string_of_int ends ] }
   else if symbols = [] then Some { rule = "state-no-symbol-edge"; kind = "state"; ix = state; facts = [] }
   else tiling ~state ~bits:(8 * width) ~top:(symbol_max width) symbols
+
+(* The atoms of every edge, each a well typed arrow of the catalogue: its name an entry with one fixed signature, the operand count
+   and widths of the signature, a result as wide as the component it writes, and the symbol or a view read at the width the signature
+   asks. Every fault in edge order (writes in order, operands in order); the first is the refusal. *)
+let atoms_all ~(comps : cty array) ~(symbol_width : int option) ~(edges : edge array) : refusal list =
+  let found = ref [] in
+  let fail rule ix facts = found := { rule; kind = "edge"; ix; facts } :: !found in
+  let si = string_of_int in
+  Array.iteri
+    (fun i e ->
+      let ix = i + 1 in
+      List.iter
+        (fun (w, src) ->
+          match src with
+          | Atom { sg = Unknown; _ } -> fail "atom-unknown" ix []
+          | Atom { sg = No_fixed_signature n; _ } -> fail "atom-no-fixed-signature" ix [ si n ]
+          | Atom { sg = Sig (ins, out); ops } ->
+              let given = List.length ops and want = List.length ins in
+              if given <> want then fail "atom-arity" ix [ si given; si want ]
+              else begin
+                if comps.(w) <> U out then fail "atom-result-width" ix [ si out; si (bits_of comps.(w)) ];
+                List.iteri
+                  (fun k (op, width) ->
+                    let pos = si (k + 1) in
+                    let bad () = fail "atom-operand-width" ix [ pos; si width ] in
+                    match op with
+                    | Op_lit v -> if ucmp v (max_value (U width)) > 0 then bad ()
+                    | Op_outside -> bad ()
+                    | Op_copy c -> if comps.(c) <> U width then bad ()
+                    | Op_symbol ->
+                        (match symbol_width with
+                         | None -> fail "symbol-no-input" ix []
+                         | Some sw -> if 8 * sw <> width then bad ())
+                    | Op_view cs ->
+                        if List.length (List.sort_uniq compare (Array.to_list cs)) <> Array.length cs then fail "view-distinct" ix []
+                        else if Array.exists (fun c -> comps.(c) <> U 8) cs then fail "view-width" ix []
+                        else if width <> 32 then bad ())
+                  (List.combine ops ins)
+              end
+          | _ -> ())
+        e.writes)
+    edges;
+  List.rev !found
+
+let atoms ~comps ~symbol_width ~edges : refusal option =
+  match atoms_all ~comps ~symbol_width ~edges with r :: _ -> Some r | [] -> None

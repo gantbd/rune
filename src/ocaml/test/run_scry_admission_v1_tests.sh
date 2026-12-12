@@ -2,8 +2,8 @@
 # Scry admission is complete (the rule of the owner, 2026-12-10): once Scry admits a .rune to .rune.ir there are no downstream surprises on the language side. The corpus is the
 # one of the machine-data Weave suite (weave_data_gen: lawful machines whose scrutinees tile exactly, and machines with one fault) and its independent oracle
 # (weave_data_oracle.refusal, which says whether Weave must refuse and why). Every machine that the oracle refuses for a language reason must be refused by `rune scry`, none that the
-# oracle admits may be, and every machine that Scry admits is admitted by Weave. A fault that depends on the lowering catalogue (an atom that the catalogue does not know, or
-# whose widths or arity differ from its entry) is a named exception while Scry does not see the catalogue; the exception list must be exactly the faults that are still admitted.
+# oracle admits may be, and every machine that Scry admits is admitted by Weave. Scry reads the closed catalogue that the toolchain carries, so an atom that it does not know, or whose widths or arity differ from its entry, is refused here; the exception list
+# (CATALOGUE) is empty, must be exactly the faults that are still admitted, and only shrinks.
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
@@ -49,8 +49,8 @@ def why_scry(tag):
     shutil.copy(os.path.join(work, tag + '.rune'), os.environ.get('SCRY_KEEP', os.devnull) + f'.{abs(hash(open(os.path.join(work, tag + ".rune")).read())) % 10000}.rune') if os.environ.get('SCRY_KEEP') else None
     p = subprocess.run([os.path.join(os.path.dirname(rune), '..', 'scry.exe'), os.path.join(work, tag + '.rune')], capture_output=True, text=True, errors='replace')
     return (p.stderr or p.stdout).strip().splitlines()[0][:230] if (p.stderr or p.stdout).strip() else '?'
-# faults that need the lowering catalogue, which Scry does not see: the named exceptions
-CATALOGUE = {'atom-unknown', 'atom-width', 'atom-arity', 'atom-literal', 'atom-target', 'atom-write'}
+# faults that still need what Scry does not see: the named exceptions (none: the signature of an atom is read from the pinned catalogue)
+CATALOGUE = set()
 def language_refusal(spec):
     """the oracle of the Weave suite, and the two checks of the language that Scry owns and that oracle does not model: a literal above its component, a state that no path reaches"""
     why = o.refusal(spec)
@@ -147,7 +147,19 @@ hand.append(('a product of exactly 1048576 bits', base(comps=[('x', ('u', 8))] +
 hand.append(('a product of 1048577 bits', base(comps=[('x', ('u', 8))] + [(f'w{i}', ('u', 64)) for i in range(16383)] + [('z', ('u', 57))]), True, False))
 hand.append(('a literal above a zero width component', with_edges(base(comps=[('x', ('u', 8)), ('z', ('u', 0))]), [edge('s0', 's1', nexts=[('z', ('lit', '1'))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), True, True))
 hand.append(('a state that no path reaches', with_edges(base(), rd + [edge('s1', 's0', onvalue=('x', ('range', '0', '255'))), edge('s3', 's0')], ['s0', 's1', 's2', 's3']), True, True))
-hand.append(('an atom whose operand has the wrong width (the catalogue)', with_edges(base(comps=[('x', ('u', 8)), ('y', ('u', 32))]), [edge('s0', 's1', nexts=[('x', ('atom', 'add32', [('old', 'y'), ('lit', '1')]))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), 'catalogue', True))
+hand.append(('an atom whose operand has the wrong width (the result is wider than its component)', with_edges(base(comps=[('x', ('u', 8)), ('y', ('u', 32))]), [edge('s0', 's1', nexts=[('x', ('atom', 'add32', [('old', 'y'), ('lit', '1')]))], label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))]), True, True))
+def atomed(nexts, comps=None, inp=1):
+    sp = base(comps=comps or [('x', ('u', 8)), ('w', ('u', 32))], input=inp)
+    return with_edges(sp, [edge('s0', 's1', nexts=nexts, label=('any',)), edge('s0', 's2', label=('end',)), edge('s1', 's0', onvalue=('x', ('range', '0', '255')))])
+hand.append(('an atom the catalogue does not know', atomed([('w', ('atom', 'nosuch', [('lit', '1')]))]), True, True))
+hand.append(('an atom of two results', atomed([('w', ('atom', 'add16c', [('lit', '1'), ('lit', '2'), ('lit', '0')]))], [('x', ('u', 8)), ('w', ('u', 16))]), True, True))
+hand.append(('an atom with one operand too few', atomed([('w', ('atom', 'add32', [('lit', '1')]))]), True, True))
+hand.append(('an atom with a literal above its operand', atomed([('w', ('atom', 'add32', [('lit', '4294967296'), ('lit', '1')]))]), True, True))
+hand.append(('an atom with a copy of the wrong width', atomed([('w', ('atom', 'add32', [('old', 'x'), ('lit', '1')]))]), True, True))
+hand.append(('an atom reading a symbol of the wrong width', atomed([('w', ('atom', 'add32', [('symbol',), ('lit', '1')]))]), True, True))
+hand.append(('an atom reading the symbol of a machine without input', with_edges(base(input=None, comps=[('x', ('u', 8)), ('w', ('u', 32))]), [edge('s0', 's1', nexts=[('w', ('atom', 'add32', [('symbol',), ('lit', '1')]))])], ['s0', 's1']), True, True))
+hand.append(('a view read as a one bit operand', atomed([('b', ('atom', 'and1', [('view', ['vb0', 'vb1', 'vb2', 'vb3']), ('lit', '1')]))], vb + [('x', ('u', 8)), ('b', ('u', 1))]), True, True))
+hand.append(('an atom of its signature', atomed([('w', ('atom', 'add32', [('lit', '4294967295'), ('lit', '1')]))]), False, True))
 # the rule and the subject that the front door names for the first refusal: a closed rule name and the 1-based position of a state or an edge in the source
 LOCATE = {
  'a gap in a tiling': ('tiling-gap;state=2', ['255', '8']), 'two edges for one value': ('tiling-overlap;state=2', ['100']),
@@ -158,6 +170,11 @@ LOCATE = {
  'a literal narrower than the symbol': ('symbol-literal-narrow;state=1', ['2']), '255 literals leave a gap': ('tiling-gap;state=1', ['255', '8']),
  'a literal twice and another missing': ('tiling-overlap;state=1', ['0']), '255 literals of a byte and an empty one make 256 values': ('symbol-literal-narrow;state=1', ['1']),
  'a u64 without its top value': ('tiling-gap;state=2', ['18446744073709551615', '64']), 'an enum with a member left out': ('tiling-gap;state=2', ['1', '2']),
+ 'an atom whose operand has the wrong width (the result is wider than its component)': ('atom-result-width;edge=1', ['32', '8']),
+ 'an atom the catalogue does not know': ('atom-unknown;edge=1', []), 'an atom of two results': ('atom-no-fixed-signature;edge=1', ['2']),
+ 'an atom with one operand too few': ('atom-arity;edge=1', ['1', '2']), 'an atom with a literal above its operand': ('atom-operand-width;edge=1', ['1', '32']),
+ 'an atom with a copy of the wrong width': ('atom-operand-width;edge=1', ['1', '32']), 'an atom reading a symbol of the wrong width': ('atom-operand-width;edge=1', ['1', '32']),
+ 'an atom reading the symbol of a machine without input': ('symbol-no-input;edge=1', []), 'a view read as a one bit operand': ('atom-operand-width;edge=1', ['1', '1']),
  'a view that repeats a byte': ('view-distinct;edge=1', []), 'a view of a component that is not a byte': ('view-width;edge=1', []),
  '65536 components': ('component-count;machine=0', ['65536', '65535']), 'a product of 1048577 bits': ('width-product;machine=0', ['1048577', '1048576']),
 }
@@ -192,7 +209,7 @@ for i, (name, sp, refused, wv) in enumerate(hand):
     if not refused:
         if ir is None: note(f'{name}: Scry refused a lawful machine: ' + why_scry('h')); continue
         if wv and not weave(ir): note(f'{name}: Scry admitted a lawful machine that Weave refused')
-if quiet != '1': print(f'    the hand made corpus: {len(hand)} machines, {sum(1 for h in hand if h[2] is True)} refused, {sum(1 for h in hand if h[2] is False)} lawful, 1 for the catalogue')
+if quiet != '1': print(f'    the hand made corpus: {len(hand)} machines, {sum(1 for h in hand if h[2] is True)} refused, {sum(1 for h in hand if h[2] is False)} lawful, ')
 if quiet != '1':
     for k, (n, a) in sorted(kinds.items()):
         print(f'    {k:26s} {n:4d} machines, {a:4d} admitted by Scry' + ('  (catalogue)' if k in CATALOGUE else ''))
@@ -213,13 +230,31 @@ mutant "the front door drops the teaching text" '| Some (located, text) -> Print
 mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "a gap names the wrong value" 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u lo;' 1 src/ocaml/admission/data_admission.ml
 mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 states'
-mutant "an edge is located one place late" 'if x == e then i else go (i + 1) r in go 1 edges' 'if x == e then i + 1 else go (i + 1) r in go 1 edges'
+mutant "an edge is located one place late" 'let ix = i + 1 in
+      List.iter
+        (fun (w, src) ->
+          match src with' 'let ix = i + 2 in
+      List.iter
+        (fun (w, src) ->
+          match src with' 1 src/ocaml/admission/data_admission.ml
 mutant "more than 65535 components are admitted" 'if n > max_components then refuse' 'if n > max_components + 1 then refuse' 1 src/ocaml/admission/data_admission.ml
 mutant "a product of 1048577 bits is admitted" 'else if total > max_width_bits then' 'else if total > max_width_bits + 1 then' 1 src/ocaml/admission/data_admission.ml
 mutant "a symbol of 9 bytes is admitted" 'Some w when w > max_symbol_bytes ->' 'Some w when w > max_symbol_bytes + 1 ->' 1 src/ocaml/admission/data_admission.ml
 mutant "an edge of 33 output bytes is admitted" 'nbytes e > max_output then' 'nbytes e > max_output + 1 then' 1 src/ocaml/admission/data_admission.ml
-mutant "a view that repeats a component is admitted" 'if List.length (List.sort_uniq compare vs) < 4 then' 'if List.length (List.sort_uniq compare vs) < 3 then'
-mutant "a view of a component that is not a byte is admitted" 't <> CU 8 | None -> false) vs then' 't <> CU 7 | None -> false) vs then'
+mutant "a view that repeats a component is admitted" '<> Array.length cs then fail "view-distinct"' '< Array.length cs - 1 then fail "view-distinct"' 1 src/ocaml/admission/data_admission.ml
+mutant "a view of a component that is not a byte is admitted" 'Array.exists (fun c -> comps.(c) <> U 8) cs' 'Array.exists (fun c -> comps.(c) <> U 7) cs' 1 src/ocaml/admission/data_admission.ml
+mutant "an atom of two results is admitted" '| Atom { sg = No_fixed_signature n; _ } -> fail "atom-no-fixed-signature" ix [ si n ]' '| Atom { sg = No_fixed_signature _; _ } -> ()' 1 src/ocaml/admission/data_admission.ml
+mutant "an unknown atom is admitted" '| Atom { sg = Unknown; _ } -> fail "atom-unknown" ix []' '| Atom { sg = Unknown; _ } -> ()' 1 src/ocaml/admission/data_admission.ml
+mutant "an atom with too few operands is admitted" 'if given <> want then fail "atom-arity"' 'if given > want then fail "atom-arity"' 1 src/ocaml/admission/data_admission.ml
+mutant "an atom result wider than its component is admitted" 'if comps.(w) <> U out then fail' 'if false && comps.(w) <> U out then fail' 1 src/ocaml/admission/data_admission.ml
+mutant "a literal operand above its width is admitted" 'if ucmp v (max_value (U width)) > 0 then bad ()' 'if ucmp v (max_value (U width)) > 1 then bad ()' 1 src/ocaml/admission/data_admission.ml
+mutant "a copy operand of the wrong width is admitted" 'Op_copy c -> if comps.(c) <> U width then bad ()' 'Op_copy c -> if false && comps.(c) <> U width then bad ()' 1 src/ocaml/admission/data_admission.ml
+mutant "a symbol operand of the wrong width is admitted" '| Some sw -> if 8 * sw <> width then bad ())' '| Some sw -> if false && 8 * sw <> width then bad ())' 1 src/ocaml/admission/data_admission.ml
+mutant "a symbol operand without input is admitted" 'None -> fail "symbol-no-input" ix []
+                         | Some sw -> if 8 * sw' 'None -> ()
+                         | Some sw -> if 8 * sw' 1 src/ocaml/admission/data_admission.ml
+mutant "a view read at a width other than 32 is admitted" 'else if width <> 32 then bad ())' 'else if false then bad ())' 1 src/ocaml/admission/data_admission.ml
+mutant "the pinned catalogue gives no signature" '[ Some o ], true -> Data_admission.Sig' '[ Some o ], false -> Data_admission.Sig' 1 src/ocaml/atoms/atom_pinned.ml
 mutant "two end edges are admitted" 'if ends > 1 then Some' 'if ends > 2 then Some' 1 src/ocaml/admission/data_admission.ml
 mutant "a reading state with no symbol edge is admitted" 'else if symbols = [] then Some' 'else if false then Some' 1 src/ocaml/admission/data_admission.ml
 mutant "a symbol literal narrower than the symbol is admitted" 'let narrow = List.exists (fun b -> String.length b < width) lits in' 'let narrow = List.exists (fun b -> String.length b < width - 1) lits in'

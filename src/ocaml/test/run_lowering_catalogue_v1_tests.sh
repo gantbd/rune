@@ -137,4 +137,13 @@ for v in ['unregistered-receipt-counts', 'choice-ignored', 'empty-is-designed', 
 assert passes('reference')
 print(f'  {len(entries)} entries, {2 * len(entries)} lowerings; {len(generators)} admitted (the generator built-ins and the word entries, each with a valid receipt); a stale receipt is not counted; the fold equals its expectations')
 PY
+# the catalogue that the toolchain carries (Scry reads the signature of an atom from it) is the catalogue of fsm/, byte for byte, and its pin is its digest
+carried_equal() { cmp -s "$1" "$2"; }
+pin_equal() { [ "$(sed -n 's/^let digest = "\(.*\)"$/\1/p' "$ocaml/atoms/atom_pinned.ml")" = "$(shasum -a 256 "$1" | cut -d' ' -f1)" ]; }
+carried_equal "$root/fsm/rune-lowering-catalogue-v1.config.rune" "$ocaml/atoms/rune-lowering-catalogue-v1.config.rune" || { echo "FAIL the catalogue that the toolchain carries differs from fsm/rune-lowering-catalogue-v1.config.rune" >&2; exit 1; }
+pin_equal "$ocaml/atoms/rune-lowering-catalogue-v1.config.rune" || { echo "FAIL the pin of the carried catalogue is not its digest" >&2; exit 1; }
+cp "$root/fsm/rune-lowering-catalogue-v1.config.rune" "$tmp/other.config.rune"; printf ' ' >> "$tmp/other.config.rune"
+if carried_equal "$tmp/other.config.rune" "$ocaml/atoms/rune-lowering-catalogue-v1.config.rune"; then echo "FAIL a catalogue of another byte is taken for the carried one" >&2; exit 1; fi
+if pin_equal "$tmp/other.config.rune"; then echo "FAIL a catalogue of another digest is taken for the pinned one" >&2; exit 1; fi
+echo "  caught: a catalogue of another byte is not the carried catalogue, and another digest is not the pin"
 echo 'PASS lowering catalogue: Scry confirms the data, every phase is computed per lowering by an independent meet, only a lowering with a valid receipt is admitted, a receipt goes stale when its inputs change, and the fold can fail'

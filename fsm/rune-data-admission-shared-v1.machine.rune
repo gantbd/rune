@@ -8,8 +8,8 @@
     (when "at Scry on every machine source, and at Weave and Engrave on every object that is read")
     (where "the admission boundary shared by the phases, beside rune-scry-data-admission-v1")
     (why "the law is that nothing language-side surprises downstream of Scry, which holds only when the downstream phases reuse the definition of admission and do not restate it; a shared definition gives one monoid of rules, one lattice of verdicts and phases that are morphisms preserving admission")
-    (how "lower the machine; check the bounds; check the typing; check the tiling; check the run bound; seal the verdict")
-    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states admission-sealed and held. Atoms enter as signatures only; the atom signature stays the one named exception to Scry admission until the signature is separated from the lowering. See req/machine-compose-v1.md")
+    (how "lower the machine; check the bounds; check the atom signatures; check the typing; check the tiling; check the run bound; seal the verdict")
+    (extent "version one is design-only. A body: acyclic, with its rank the authored state order. Exits are the terminal states admission-sealed and held. Atoms enter as signatures only, read from the closed catalogue that the toolchain carries under a pinned digest; what stays with Weave is the phase of an atom on a target (the receipts), which is no fact of the source. See req/machine-compose-v1.md")
     (examples "a state whose cases leave the value 255 uncovered is refused as tiling-gap at state 2 by Scry on the source, by Weave on the object, and by Engrave on the image, with identical facts"))
   (initial machine-lowered)
 
@@ -40,6 +40,20 @@
       (how "closed construction")
       (extent "one value")
       (examples "profile-bounded")))
+
+  (state atoms-signed
+    (rosetta
+      (intent "hold the form proved to use each atom as a well typed arrow of the closed catalogue: a name of the catalogue, one result, the operand count and widths of its signature, a result as wide as the component it writes, and a view or symbol operand of the width the signature asks")
+      (values exact-input)
+      (outcomes "hold the form proved to use each atom as a well typed arrow of the closed catalogue: a name of the catalogue, one result, the operand count and widths of its signature, a result as wide as the component it writes, and a view or symbol operand of the width the signature asks")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold the form proved to use each atom as a well typed arrow of the closed catalogue: a name of the catalogue, one result, the operand count and widths of its signature, a result as wide as the component it writes, and a view or symbol operand of the width the signature asks")
+      (when "on the path")
+      (where "boundary")
+      (why "fidelity to the FSM")
+      (how "closed construction")
+      (extent "one value")
+      (examples "atoms-signed")))
 
   (state typing-checked
     (rosetta
@@ -131,6 +145,24 @@
 
   (edge
     (from profile-bounded)
+    (to atoms-signed)
+
+    (rosetta
+      (intent "check the atom signatures")
+      (values exact-identity fail-closed)
+      (outcomes "check the atom signatures")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "check the atom signatures")
+      (when "on the path")
+      (where "boundary")
+      (why "no fallback")
+      (how "closed construction")
+      (extent "one edge")
+      (examples "profile-bounded to atoms-signed"))
+    (precondition "the counts, the product width, the symbol width and the output bound of every edge are inside the profile; a cap is a parameter of the profile and never a law"))
+
+  (edge
+    (from atoms-signed)
     (to typing-checked)
 
     (rosetta
@@ -144,8 +176,8 @@
       (why "no fallback")
       (how "closed construction")
       (extent "one edge")
-      (examples "profile-bounded to typing-checked"))
-    (precondition "the counts, the product width, the symbol width and the output bound of every edge are inside the profile; a cap is a parameter of the profile and never a law"))
+      (examples "atoms-signed to typing-checked"))
+    (precondition "every atom use is an arrow of the closed catalogue whose domain is its operands and whose codomain is the component it writes; the catalogue is part of the toolchain and its digest is pinned, so the verdict depends on the source alone"))
 
   (edge
     (from typing-checked)
@@ -218,6 +250,24 @@
       (extent "one terminal")
       (examples "refusal"))
     (precondition "an index names a state, component or edge that the form does not hold; a decoded object refuses as the same rule a source would"))
+
+  (edge
+    (from atoms-signed)
+    (to held)
+
+    (rosetta
+      (intent "hold a form with an ill typed atom")
+      (values fail-closed)
+      (outcomes "typed refusal")
+      (who "the Scry, Weave and Engrave phases of Rune and the agents that author machines with them")
+      (what "hold a form with an ill typed atom")
+      (when "a guard fails")
+      (where "boundary")
+      (why "no fallback")
+      (how "first mismatch")
+      (extent "one terminal")
+      (examples "refusal"))
+    (precondition "an atom is not an entry of the catalogue, has no single result, or is used with the wrong number or width of operands or the wrong result width"))
 
   (edge
     (from profile-bounded)

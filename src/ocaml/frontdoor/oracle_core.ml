@@ -271,7 +271,7 @@ let run arguments =
 (* The topic machine-data: the closed teaching table of the refusals of machine-data-v1, the one source from which Scry renders
    the text of a refusal (design fsm/rune-oracle-topic-v1). Its identity is pinned here as that of the core is. *)
 let topic_table_digest =
-  "3c8a3db4201df35bee6a338df940391234f8ec8e53ad08febfc4e3ff1f0b5af3"
+  "7b9aad3fd0d72b835fd5bfb75f6cf4859dbb41838e8d1e33c2d2a4e227a934ee"
 
 let topic_select = function
   | [ "machine-data" ] -> `Human

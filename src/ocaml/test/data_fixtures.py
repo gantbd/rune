@@ -98,10 +98,13 @@ def lawful(rng):
                 if reading and ty == ('u', 8 * W) and kind < .5: ex = ('symbol',)
                 elif kind < .5: ex = lit(rng, ty)
                 elif kind < .7 and same: ex = ('old', rng.choice(same))
-                else:
-                    ops = [('old', rng.choice(comps)[0]), ('lit', str(rng.randrange(100)))]
-                    if reading: ops.append(('symbol',))
-                    ex = ('atom', 'add16c', ops)
+                elif ty == ('u', 32):
+                    # an atom of the closed catalogue, used as its signature says (Scry reads the catalogue: add32 is u32 u32 to u32)
+                    ops = [('old', c), ('lit', str(rng.randrange(100)))]
+                    if reading and W == 4 and rng.random() < .5: ops[0] = ('symbol',)
+                    ex = ('atom', 'add32', ops)
+                elif ty == ('u', 1): ex = ('atom', 'not1', [('old', c)])
+                else: ex = lit(rng, ty)
                 nexts.append((c, ex))
             ov = None
             if scrut is not None: ov = (scrut[0], parts[k])

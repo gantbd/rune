@@ -138,7 +138,11 @@ let width_bits table = let _, _, t = layout table in t
 (* A refusal of the shared rules, as the Weave reason: the rule, the subject and the integer facts that Scry names too
    (rune_data_admission, fsm/rune-data-admission-shared-v1). The ordinal is the one the profile always used for it. *)
 let refuse_rule (r : Data_admission.refusal) =
-  let ordinal = if List.mem r.Data_admission.rule [ "compute-cycle"; "component-count"; "width-product"; "symbol-width"; "edge-output-bound" ] then ord_bound else ord_ir in
+  let ordinal =
+    if List.mem r.Data_admission.rule [ "compute-cycle"; "component-count"; "width-product"; "symbol-width"; "edge-output-bound" ] then ord_bound
+    else if List.mem r.Data_admission.rule [ "atom-unknown"; "atom-no-fixed-signature"; "atom-arity"; "atom-result-width"; "atom-operand-width"; "view-distinct"; "view-width" ] then ord_atom
+    else ord_ir
+  in
   refuse ordinal (Printf.sprintf "rule=%s;%s=%d;facts=%s" r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix (String.concat "," r.Data_admission.facts))
 
 (* the intervals of an edge in an object are canonical (sorted, disjoint, merged): a property of the object format,
@@ -161,16 +165,34 @@ let check_canonical ~what edges_intervals =
 
 (* the table as the shared form of the admission rules (rune_data_admission): the same machine, by index *)
 let shared_comps table = Array.map (fun c -> match c.cty with U n -> Data_admission.U n | Enum names -> Data_admission.Enum (Array.length names)) table.comps
-let shared_edges table =
+let shared_operand = function
+  | Op_lit v -> Data_admission.Op_lit v
+  | Op_copy c -> Data_admission.Op_copy c
+  | Op_symbol -> Data_admission.Op_symbol
+  | Op_view cs -> Data_admission.Op_view cs
+
+(* the signature of an atom of the table: the entry that the object carries (an object is read without the catalogue) *)
+let shared_atom table ai ops =
+  let sg =
+    if ai < 0 || ai >= Array.length table.atoms then Data_admission.Unknown
+    else
+      let a = table.atoms.(ai) in
+      Data_admission.Sig (a.Atom_catalogue.in_widths, a.Atom_catalogue.out_width)
+  in
+  Data_admission.Atom { Data_admission.sg; ops = List.map shared_operand ops }
+
+let shared_edges_of ~atom (edges : edge array) =
   Array.map
     (fun e ->
       { Data_admission.writes =
           List.map
-            (fun w -> (w.wcomp, (match w.source with Lit v -> Data_admission.Lit v | Copy c -> Data_admission.Copy c | Symbol -> Data_admission.Symbol | Atom _ -> Data_admission.Atom)))
+            (fun w -> (w.wcomp, (match w.source with Lit v -> Data_admission.Lit v | Copy c -> Data_admission.Copy c | Symbol -> Data_admission.Symbol | Atom (ai, ops) -> atom ai ops)))
             e.writes;
         output =
           List.map (function Out_lit n -> Data_admission.Out_lit n | Out_copy c -> Data_admission.Out_copy c | Out_symbol -> Data_admission.Out_symbol | Out_byte (c, k) -> Data_admission.Out_byte (c, k)) e.output })
-    table.edges
+    edges
+
+let shared_edges table = shared_edges_of ~atom:(shared_atom table) table.edges
 
 (* ---- the run bound (fsm/rune-data-run-bound-v1) ------------------------------------------------------------ *)
 
@@ -239,43 +261,25 @@ let validate table =
           if w.wcomp < 0 || w.wcomp >= ncomp then refuse ord_ir "a write names a component outside the table";
           if w.wcomp < !last then refuse ord_ir "writes are not sorted by component";
           last := w.wcomp;
-          let ty = table.comps.(w.wcomp).cty in
           match w.source with
           | Lit _ | Symbol -> ()
           | Copy c -> if c < 0 || c >= ncomp then refuse ord_ir "a copy names a component outside the table"
           | Atom (ai, ops) ->
+              (* the signature of the use is the shared rules atoms, run below on every edge; what an object must hold here is only its indices *)
               if ai < 0 || ai >= Array.length table.atoms then refuse ord_atom "AtomMismatch: a use names an atom outside the table";
-              let a = table.atoms.(ai) in
-              if List.length ops <> List.length a.Atom_catalogue.in_widths then
-                refuse ord_atom (Printf.sprintf "AtomMismatch: %s takes %d operands" a.Atom_catalogue.atom (List.length a.Atom_catalogue.in_widths));
-              if ty <> U a.Atom_catalogue.out_width then
-                refuse ord_atom (Printf.sprintf "AtomMismatch: the result of %s is u%d and its component is another type" a.Atom_catalogue.atom a.Atom_catalogue.out_width);
-              List.iter2
-                (fun op width ->
-                  match op with
-                  | Op_lit v ->
-                      if ucmp v (max_value (U width)) > 0 then
-                        refuse ord_atom (Printf.sprintf "AtomMismatch: a literal operand of %s is outside u%d" a.Atom_catalogue.atom width)
-                  | Op_copy c ->
-                      if c < 0 || c >= ncomp then refuse ord_ir "an operand names a component outside the table";
-                      if table.comps.(c).cty <> U width then
-                        refuse ord_atom (Printf.sprintf "AtomMismatch: an operand of %s is not a u%d component" a.Atom_catalogue.atom width)
-                  | Op_symbol ->
-                      (match table.symbol_width with
-                       | Some sw when 8 * sw = width -> ()
-                       | _ -> refuse ord_atom (Printf.sprintf "AtomMismatch: the symbol is not a u%d operand of %s" width a.Atom_catalogue.atom))
+              List.iter
+                (function
+                  | Op_lit _ | Op_symbol -> ()
+                  | Op_copy c -> if c < 0 || c >= ncomp then refuse ord_ir "an operand names a component outside the table"
                   | Op_view cs ->
-                      if width <> 32 then refuse ord_atom (Printf.sprintf "AtomMismatch: a view is a u32 operand and %s reads u%d here" a.Atom_catalogue.atom width);
                       if Array.length cs <> 4 then refuse ord_atom "a view names four components";
-                      Array.iter
-                        (fun c ->
-                          if c < 0 || c >= ncomp then refuse ord_ir "a view names a component outside the table";
-                          if table.comps.(c).cty <> U 8 then refuse ord_atom "AtomMismatch: a view is over u8 components")
-                        cs;
-                      if List.length (List.sort_uniq compare (Array.to_list cs)) <> 4 then refuse ord_atom "a view names four distinct components")
-                ops a.Atom_catalogue.in_widths)
+                      Array.iter (fun c -> if c < 0 || c >= ncomp then refuse ord_ir "a view names a component outside the table") cs)
+                ops)
         e.writes)
     table.edges;
+  (match Data_admission.atoms ~comps:(shared_comps table) ~symbol_width:table.symbol_width ~edges:(shared_edges table) with
+   | Some r -> refuse_rule r
+   | None -> ());
   (match Data_admission.typing ~comps:(shared_comps table) ~symbol_width:table.symbol_width ~edges:(shared_edges table) with
    | Some r -> refuse_rule r
    | None -> ());
@@ -624,10 +628,31 @@ let admit ?atoms:(atom_inputs : atom_inputs option) ~entry ir =
           | Some i -> i
           | None -> refuse ord_atom "UnknownAtom: an atom is used and the weave names no catalogue and no receipts"
         in
+        (* the language rules on the use of an atom, against the catalogue that this toolchain carries: the rules that Scry ran on the source *)
+        (let names = Array.of_list (List.map fst (List.sort (fun (_, a) (_, b) -> compare a b) uses)) in
+         let pinned ai ops =
+           Data_admission.Atom
+             { Data_admission.sg = (if ai >= 0 && ai < Array.length names then Atom_pinned.signature names.(ai) else Data_admission.Unknown);
+               ops = List.map shared_operand ops }
+         in
+         let sc = Array.map (fun c -> match c.cty with U n -> Data_admission.U n | Enum vs -> Data_admission.Enum (Array.length vs)) comps in
+         let se = shared_edges_of ~atom:pinned edges in
+         match Data_admission.bounds ~comps:sc ~symbol_width ~edges:se with
+         | Some r -> refuse_rule r
+         | None ->
+             (match Data_admission.atoms ~comps:sc ~symbol_width ~edges:se with
+              | Some r -> refuse_rule r
+              | None -> ()));
         let rs =
           try Atom_catalogue.resolve ~catalogue:inputs.catalogue ~receipts:inputs.receipts ~lowering:inputs.lowering (List.map fst uses)
           with Atom_catalogue.Refuse (kind, reason) -> refuse ord_atom (kind ^ ": " ^ reason)
         in
+        (* the entry that the object will carry is the entry of the pinned catalogue: the caller's file cannot change a signature *)
+        List.iter
+          (fun (a : Atom_catalogue.resolved) ->
+            if Some a.Atom_catalogue.entry_digest <> Atom_pinned.entry_digest a.Atom_catalogue.atom then
+              refuse ord_atom (Printf.sprintf "InvalidCatalogue: the entry of %s is not the entry of the catalogue this toolchain carries" a.Atom_catalogue.atom))
+          rs;
         let rs = Array.of_list rs in
         let final name = let rec go i = if rs.(i).Atom_catalogue.atom = name then i else go (i + 1) in go 0 in
         let remap = List.map (fun (name, k) -> (k, final name)) uses in

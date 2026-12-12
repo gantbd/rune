@@ -8,7 +8,7 @@
 (executable
  (name scry)
  (modules scry rune_expand)
- (libraries parsexp sexplib0 flow_model finite_input_order finite_input_p1_lib rune_custody rune_teaching rune_data_admission unix))
+ (libraries parsexp sexplib0 flow_model finite_input_order finite_input_p1_lib rune_custody rune_teaching rune_data_admission rune_atom_catalogue unix))
 
 (executable
  (name flow_export)

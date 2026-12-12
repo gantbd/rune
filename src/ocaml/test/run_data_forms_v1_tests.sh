@@ -68,16 +68,16 @@ if missing: note(f'the generator never produced these laws: {missing}')
 log(f'  {lawful} lawful machines accepted, {sum(seen.values())} violations over {len(seen)} laws named by the oracle and by Scry alike')
 # 2. named cases
 base = f.lawful(random.Random(7))
-sound = dict(input=None, comps=[('a', ('u', 8)), ('b', ('u', 8)), ('phase', ('enum', ['load', 'mix', 'done']))], states=['s0', 's1', 's2'],
+sound = dict(input=None, comps=[('a', ('u', 8)), ('b', ('u', 1)), ('phase', ('enum', ['load', 'mix', 'done']))], states=['s0', 's1', 's2'],
              edges=[dict(frm='s0', to='s1', nexts=[('a', ('lit', '200')), ('phase', ('lit', 'mix'))], onvalue=None),
-                    dict(frm='s1', to='s2', nexts=[('b', ('atom', 'add8', [('old', 'a'), ('lit', '3')])), ('phase', ('lit', 'done'))], onvalue=('phase', ('set', ['mix']))),
+                    dict(frm='s1', to='s2', nexts=[('b', ('atom', 'eq8', [('old', 'a'), ('lit', '3')])), ('phase', ('lit', 'done'))], onvalue=('phase', ('set', ['mix']))),
                     dict(frm='s1', to='s2', nexts=[], onvalue=('phase', ('set', ['load', 'done'])))])
 src = f.source(sound)
 code, ir, err = run(src)
 if code != 0: note(f'the sound machine was refused: {err.strip()[:160]}')
 else:
-    for must in ['(components (component a (u 8)) (component b (u 8)) (component phase (enum load mix done)))',
-                 '(data (next a 200) (next phase mix))', '(data (on-value phase (set mix)) (next b (atom add8 (old a) 3)) (next phase done))']:
+    for must in ['(components (component a (u 8)) (component b (u 1)) (component phase (enum load mix done)))',
+                 '(data (next a 200) (next phase mix))', '(data (on-value phase (set mix)) (next b (atom eq8 (old a) 3)) (next phase done))']:
         if ' '.join(ir.split()).find(must) < 0: note(f'the IR lacks {must}')
 code2, ir2, _ = run(src)
 if ir != ir2: note('the IR is not deterministic')
@@ -86,7 +86,7 @@ swapped = src.replace('(next a 200) (next phase mix)', '(next phase mix) (next a
 if run(swapped)[1] != ir and ' '.join(run(swapped)[1].split()).find('(data (next a 200) (next phase mix))') < 0: note('the writes of an edge are not sorted by component in the IR')
 named = [
   ('a component in a state', src.replace('(state s0 (rosetta', '(state s0 (component z (u 1)) (rosetta', 1), 'immobile'),
-  ('a component with no type', src.replace('(component b (u 8))', '(component b)'), 'a component is (component NAME TYPE)'),
+  ('a component with no type', src.replace('(component b (u 1))', '(component b)'), 'a component is (component NAME TYPE)'),
   ('an outer on-value of the wrong shape', src.replace('(on-value phase (set mix))', '(on-value phase)'), 'rule=scrutinee-shape'),
   ('a write of the wrong shape', src.replace('(next b (atom', '(next (atom', 1), 'rule=write-shape'),
   ('a component on a nested machine', src.replace('(initial s0)', '(initial s0)\n  (machine inner (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w")) (initial i0) (component z (u 1)) (state i0 (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w"))))', 1), 'belong to the root machine'),

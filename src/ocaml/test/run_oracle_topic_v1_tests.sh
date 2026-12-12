@@ -51,7 +51,7 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/oracle_core.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS rune oracle machine-data prints the teaching table exactly, with a receipt, and refuses what is not its selector"; else fail "the Oracle topic"; fi; fi
-mutant "the pin of the table is another digest" '"3c8a3db4201df35bee6a338df940391234f8ec8e53ad08febfc4e3ff1f0b5af3"' '"0c8a3db4201df35bee6a338df940391234ff846e3eebc91360c69a1c1f91f5dba"'
+mutant "the pin of the table is another digest" '"7b9aad3fd0d72b835fd5bfb75f6cf4859dbb41838e8d1e33c2d2a4e227a934ee"' '"0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba"'
 mutant "the human view drops the last entry" '@ List.map (fun (rule, text) -> rule ^ ": " ^ text) Refusal_teaching.entries)' '@ List.map (fun (rule, text) -> rule ^ ": " ^ text) (List.tl (List.rev Refusal_teaching.entries)))'
 mutant "the rune view is the human view" 'let view = match selected_format with `Human -> topic_human_view () | `Rune -> source in' 'let view = topic_human_view () in'
 mutant "the receipt names the wrong format" 'let format = match selected_format with `Human -> "human" | `Rune -> "rune" in' 'let format = match selected_format with `Human -> "rune" | `Rune -> "human" in'

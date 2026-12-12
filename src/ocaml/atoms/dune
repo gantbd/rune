@@ -1,0 +1,18 @@
+; The closed lowering catalogue that the toolchain carries (a byte copy of fsm/rune-lowering-catalogue-v1.config.rune, held equal by
+; test-lowering-catalogue), embedded as a string so that the verdict of Scry on an atom depends on the source and the toolchain alone.
+(rule
+ (targets catalogue_source.ml)
+ (deps rune-lowering-catalogue-v1.config.rune)
+ (action
+  (with-stdout-to
+   catalogue_source.ml
+   (progn
+    (echo "let v1 = {rune|")
+    (cat rune-lowering-catalogue-v1.config.rune)
+    (echo "|rune}\n")))))
+
+(library
+ (name rune_atom_catalogue)
+ (wrapped false)
+ (modules atom_entries catalogue_source atom_pinned)
+ (libraries finite_input_p1_lib rune_data_admission))
