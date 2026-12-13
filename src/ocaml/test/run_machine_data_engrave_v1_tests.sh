@@ -135,6 +135,8 @@ else:
     p = subprocess.run([rune, 'engrave', gobj, '-o', gexe], capture_output=True, text=True)
     if p.returncode == 0 or os.path.exists(gexe): note('Engrave admitted an object whose table leaves a value uncovered')
     elif 'invalid-machine-data-object;rule=' not in p.stderr or 'state=1' not in p.stderr: note(f'Engrave did not name the shared rule and the state: {p.stderr!r}')
+    q = subprocess.run([rune, 'invoke', gobj, '--plan'], capture_output=True, text=True)
+    if q.returncode == 0 or 'invalid-machine-data-object;rule=' not in q.stderr or 'state=1' not in q.stderr: note(f'Invoke did not name the shared rule and the state: {q.stderr!r}')
 # an object woven on the vm lowering, or engraved without the catalogue and receipts, is refused and nothing is written
 at = dict(input=None, comps=[('a', ('u', 1)), ('b', ('u', 1)), ('c', ('u', 1))], states=['s0', 's1'],
           edges=[dict(frm='s0', to='s1', nexts=[('c', ('atom', 'xor1', [('old', 'a'), ('old', 'b')]))], onvalue=None, label=None)])

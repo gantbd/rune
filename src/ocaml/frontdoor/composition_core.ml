@@ -11,6 +11,10 @@ let error phase code orientation =
   Observation.category code;
   stop ~stderr_bytes:(Printf.sprintf "rune: %s: %s: %s\n" phase code orientation) 2
 
+(* the refusal of a machine-data object, naming the shared admission rule (rule, subject, integer facts) when one refused it, as Scry and Weave do *)
+let machine_data_object_orientation why =
+  if String.length why > 5 && String.sub why 0 5 = "rule=" then "invalid-machine-data-object;" ^ why else "invalid-machine-data-object"
+
 let ends_with text suffix =
   let text_length = String.length text and suffix_length = String.length suffix in
   text_length >= suffix_length
@@ -942,7 +946,7 @@ let run_native_data_engrave ?(fixed = false) ~scry_path command =
     | Ok value -> value
     | Error _ ->
         (* the shared admission rule that refused the object, as Weave and Scry name it, when a rule did *)
-        error "engrave" "NeutralObjectRefused" (if String.length !why > 5 && String.sub !why 0 5 = "rule=" then "invalid-machine-data-object;" ^ !why else "invalid-machine-data-object")
+        error "engrave" "NeutralObjectRefused" (machine_data_object_orientation !why)
   in
   Observation.advance "object-verified";
   Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
@@ -1004,9 +1008,10 @@ let run_native_compose_engrave command =
             let b = read "engrave" ~maximum:Machine_data.max_object p in
             if not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error "engrave" "NeutralObjectRefused" "stage-object-is-not-the-sealed-one";
             let table =
-              match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest b with
+              let why = ref "" in
+              match Machine_data.inspect_object ~reason:why ~profile_digest:Machine_data.profile_digest b with
               | Ok (table, _) -> table
-              | Error _ -> error "engrave" "NeutralObjectRefused" "invalid-machine-data-object"
+              | Error _ -> error "engrave" "NeutralObjectRefused" (machine_data_object_orientation !why)
             in
             if Native_data_image.has_atoms table then begin
               match !engrave_atom_files with
@@ -1435,9 +1440,10 @@ let run_invoke_compose arguments =
             | [ (_, p) ] ->
                 let b = read "invoke" ~maximum:Machine_data.max_object p in
                 if not (String.equal (Machine_compose.digest b) s.Machine_compose.object_digest) then error "invoke" "PhaseRefused" "stage-object-is-not-the-sealed-one";
-                (match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest b with
+                (let why = ref "" in
+                 match Machine_data.inspect_object ~reason:why ~profile_digest:Machine_data.profile_digest b with
                  | Ok (table, _) -> table
-                 | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-data-object")
+                 | Error _ -> error "invoke" "PhaseRefused" (machine_data_object_orientation !why))
             | _ -> error "invoke" "InvocationMalformed" "every-stage-is-supplied-once")
           t.Machine_compose.stages
       in
@@ -1481,9 +1487,10 @@ let run_invoke_data arguments =
   | object_path :: rest ->
       let bytes = read "invoke" ~maximum:Machine_data.max_object object_path in
       let table, source_sha =
-        match Machine_data.inspect_object ~profile_digest:Machine_data.profile_digest bytes with
+        let why = ref "" in
+        match Machine_data.inspect_object ~reason:why ~profile_digest:Machine_data.profile_digest bytes with
         | Ok value -> value
-        | Error _ -> error "invoke" "PhaseRefused" "invalid-machine-data-object"
+        | Error _ -> error "invoke" "PhaseRefused" (machine_data_object_orientation !why)
       in
       Observation.lineage ~typed_ir_sha256:(Finite_input_sha256.hex source_sha);
       (match rest with
