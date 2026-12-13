@@ -69,7 +69,7 @@ expect_accept "the minimal legal fold rune (one rule, one role)" "$FIX/valid-sin
 expect_reject "a fold rune with no rules is refused" "$FIX/reject-no-rules.fold.rune" "rule"
 expect_reject "a rule naming a tag but no roles is refused" "$FIX/reject-empty-rule.fold.rune" "role"
 expect_reject "the same rule tag declared twice is refused" "$FIX/reject-duplicate-tag.fold.rune" "tdd-request"
-expect_reject "an unknown top-level clause on a fold rune is refused" "$FIX/reject-unknown-clause.fold.rune" "fold"
+expect_reject "an unknown top-level clause on a fold rune is refused" "$FIX/reject-unknown-clause.fold.rune" "rule=unknown-clause"
 
 expect_accept "a state carrying a real (context ...) clause" "$FIX/valid-context-clause.machine.rune"
 expect_reject "an empty (context ...) clause is refused" "$FIX/reject-empty-context.machine.rune" "context"

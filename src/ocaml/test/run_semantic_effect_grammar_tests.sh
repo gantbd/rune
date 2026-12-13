@@ -36,7 +36,7 @@ expect_reject() {
 echo "semantic-effect grammar tests (rune/req/semantic-effects.md)"
 expect_accept "closed read and elevation declarations" "$FIX/valid.machine.rune"
 expect_reject "duplicate read declarations" "$FIX/reject-duplicate-read.machine.rune" "duplicate"
-expect_reject "unknown read child" "$FIX/reject-unknown-read-child.machine.rune" "unknown clause"
+expect_reject "unknown read child" "$FIX/reject-unknown-read-child.machine.rune" "rule=unknown-clause"
 expect_reject "missing required read child" "$FIX/reject-missing-required.machine.rune" "exactly one"
 expect_reject "duplicate read child" "$FIX/reject-duplicate-child.machine.rune" "exactly one"
 expect_reject "out-of-range limit" "$FIX/reject-limit.machine.rune" "1 through 256"

@@ -45,6 +45,7 @@ def refusal(src):
     if r.returncode == 0: return None
     lines = r.stderr.decode('utf-8', 'replace').strip().split('\n')
     return lines[0], '\n'.join(lines[1:])
+src0_text = f.source(base())
 lawful = refusal(f.source(base()))
 if lawful is not None: note(f'the base machine is refused: {lawful}')
 E1 = '(next x (symbol)) (next w (atom add32 (old w) 1))'
@@ -102,6 +103,37 @@ text('an empty precondition', [('(on-symbol word any)', '(on-symbol word any) (p
 text('a precondition of no form', [('(on-symbol word any)', '(on-symbol word any) (precondition x y)')], 'edge-precondition-shape', 'edge=1')
 text('an edge with two cases clauses', [('(on-value x (range 0 255))', '(on-value x (range 0 255)) (on-value x (range 0 255))')], 'edge-on-value-twice', 'edge=3', ['2'])
 text('an edge with two output clauses', [(E1, E1 + ' (output 1) (output 2)')], 'edge-output-twice', 'edge=1', ['2'])
+# the structure of a machine and the closed grammar of its clauses (rules named while the machine is collected)
+_i = src0_text.index('(rosetta (intent "state s0")'); _j = src0_text.index('\n', _i); ROS = src0_text[_i:_j - 1]
+text('an initial state that is not declared', [('(initial s0)', '(initial zz)')], 'initial-undeclared', 'initial=1')
+text('an edge from a state that is not declared', [(EDGE1, '(edge (from zz) (to s1) ')], 'edge-from-undeclared', 'edge=1')
+text('an edge to a state that is not declared', [(EDGE1, '(edge (from s0) (to zz) ')], 'edge-to-undeclared', 'edge=1')
+text('a gate on an edge of a machine that reads input', [(EDGE1, EDGE1 + '(gate gg) ')], 'input-edge-excludes', 'edge=1')
+text('two states of one name', [('  (edge (from s0) (to s1) ', '  (state s1 ' + ROS + ')\n  (edge (from s0) (to s1) ')], 'name-duplicate', 'node=4')
+text('two signals of one name', [('  (edge (from s0) (to s1) ', '  (signal sg ' + ROS + ')\n  (signal sg ' + ROS + ')\n  (edge (from s0) (to s1) '), (EDGE1, EDGE1 + '(emit sg) ')], 'signal-duplicate', 'signal=2')
+text('an emit of a signal that is not declared', [(EDGE1, EDGE1 + '(emit zz) ')], 'emit-undeclared', 'edge=1')
+text('a signal that no edge emits', [('  (edge (from s0) (to s1) ', '  (signal sg ' + ROS + ')\n  (edge (from s0) (to s1) ')], 'signal-unused', 'signal=1')
+text('an input label of another type', [('(on-symbol word any)', '(on-symbol other any)')], 'label-type-mismatch', 'edge=1')
+text('a symbol literal wider than the symbol', [('(on-symbol word any)', '(on-symbol word 2:0000)')], 'literal-too-wide', 'edge=1', ['1'])
+text('a gate beside the input declarations', [('  (edge (from s0) (to s1) ', '  (gate g1 ' + ROS + ')\n  (edge (from s0) (to s1) ')], 'input-excludes-form', 'node=0')
+IN = '(input-symbol word (bytes 1)) (input-stream (vector 8 word)) (input-cost (on-symbol 2) (on-end 1) (transition 1) (emit 1))'
+def plain(inp, e0='', e1='', extra=''):
+    return f'(machine plain {ROS} (initial s0) {IN if inp else ""} {extra} (state s0 {ROS}) (state s1 {ROS}) (edge (from s0) (to s1) {ROS} {e0}) (edge (from s1) (to s0) {ROS} {e1}))\n'
+def src(name, source, rule, subject, facts=()): cases.append((name, ('src', source), rule, subject, list(facts)))
+src('an edge through a gate that is not declared', plain(False, '(gate gg)'), 'edge-gate-undeclared', 'edge=1')
+src('two conditions of one name', plain(False, extra='(condition c1 ' + ROS + ') (condition c1 ' + ROS + ')'), 'condition-duplicate', 'condition=2')
+src('two relations of one name', plain(False, extra='(relation r1 ' + ROS + ' (walks depends-on) (bound well-founded)) (relation r1 ' + ROS + ' (walks depends-on) (bound well-founded))'), 'relation-duplicate', 'relation=2')
+src('an input label on a machine that reads no input', plain(False, '(on-end)'), 'label-without-input', 'edge=1')
+text('a clause that the grammar does not list', [('(initial s0)', '(initial s0) (frob x)')], 'unknown-clause', 'clause=3')
+text('a clause that is not a list', [('(initial s0)', '(initial s0) plain')], 'clause-not-headed', 'clause=3')
+text('a permitted verb that is not a verb kind', [('(initial s0)', '(initial s0) (permits frob)')], 'permits-verb-unknown', 'clause=1')
+text('a permitted verb written twice', [('(initial s0)', '(initial s0) (permits read read)')], 'permits-verb-twice', 'clause=2')
+text('a permitted verb that is a list', [('(initial s0)', '(initial s0) (permits (read))')], 'permits-not-atom', 'clause=1')
+text('a state with no rosetta', [('(state s0 (rosetta', '(state s0 (sosetta')], 'rosetta-missing', 'node=0')
+text('a rosetta with no intent', [('(state s0 (rosetta (intent "state s0")', '(state s0 (rosetta (intentt "state s0")')], 'rosetta-no-intent', 'node=0')
+text('a rosetta that states one key twice', [('(outcomes "state s0") (who "the generator tests")', '(outcomes "state s0") (who "a") (who "b")')], 'rosetta-key-twice', 'clause=5')
+text('a rosetta key with no value', [('(outcomes "state s0") (who "the generator tests")', '(outcomes "state s0") (who)')], 'rosetta-key-empty', 'clause=4')
+text('a rosetta key of no kind', [('(outcomes "state s0") (who "the generator tests")', '(outcomes "state s0") (frob "x")')], 'rosetta-key-unknown', 'clause=4')
 sp = base(); sp['edges'] = sp['edges'] + [edge('s1', 's2')]
 spec('a state with edges with and without a case', sp, 'state-mixed-value', 'state=2')
 sp = base(); sp['edges'] = sp['edges'][:2] + [edge('s1', 's0', label=('any',)), edge('s1', 's2', onvalue=('x', ('range', '0', '255')))]
@@ -122,6 +154,7 @@ for name, (kind, v), rule, subject, facts in cases:
             if src.count(old) != 1: note(f'{name}: the source text {old!r} occurs {src.count(old)} times'); src = None; break
             src = src.replace(old, new)
         if src is None: continue
+    elif kind == 'src': src = v
     else: src = f.source(v)
     got = refusal(src)
     if got is None: note(f'{name}: admitted'); continue
@@ -148,6 +181,12 @@ mutant "an edge refused while it is read is numbered one late" 'Error (Rule_erro
 mutant "a second on-value clause is admitted" '| l -> named "edge-on-value-twice" "edge" 0 [ List.length l ] e_from' '| l -> Ok (Some (List.hd l))'
 mutant "the cost witness of an input is not checked" 'if fi_on_symbol_cost <> Int64.of_int (1 + fi_width)' 'if false && fi_on_symbol_cost <> Int64.of_int (1 + fi_width)'
 mutant "the length fact of a literal is wrong" 'named "literal-digits" "edge" 0 [ length ] atom' 'named "literal-digits" "edge" 0 [ 0 ] atom'
+mutant "an edge to a state that is not declared is admitted" 'add (Rule_error ("edge-to-undeclared", "edge", edge_position c.n_edges e, [], e.e_to));' '();'
+mutant "a clause the grammar does not list is admitted" 'else Error (Rule_error ("unknown-clause", "clause", i, [], h))' 'else go (i + 1) tl'
+mutant "the clauses of a form are numbered from zero" '  go 1 clauses' '  go 0 clauses'
+mutant "a second state of one name is admitted" 'if Hashtbl.mem seen nm then add (mk (i + 1) nm)' 'if Hashtbl.mem seen nm then ignore (mk (i + 1) nm)'
+mutant "a rosetta key stated twice is admitted" 'if List.mem_assoc k acc then Error (Rule_error ("rosetta-key-twice", "clause", i, [], at))' 'if false then Error (Rule_error ("rosetta-key-twice", "clause", i, [], at))'
+mutant "a signal that no edge emits is admitted" 'if not (List.mem s emitted) then add (Rule_error ("signal-unused", "signal", i + 1, [], s))' 'if not (List.mem s emitted) && false then add (Rule_error ("signal-unused", "signal", i + 1, [], s))'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-forms-v1"

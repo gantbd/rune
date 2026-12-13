@@ -1030,15 +1030,14 @@ and node = {
    relation-FSM rune; the closed set here mirrors the ley dialect. *)
 let known_relations = [ "depends-on"; "refines"; "supersedes"; "implements"; "compiles-to" ]
 
-let parse_rosetta (clauses : Sexp.t list) : (n_rosetta, error) result =
+let parse_rosetta ?(at = "") (clauses : Sexp.t list) : (n_rosetta, error) result =
   match section "rosetta" clauses with
-  | None ->
-    Error (Node_error "missing required (rosetta …) — every node carries its own IVO (T4, ADR-0187)")
+  | None -> Error (Rule_error ("rosetta-missing", "node", 0, [], at))
   | Some r ->
     let* n_intent =
       match find_clause "intent" r with
       | Some [Sexp.Atom s] -> Ok s
-      | _ -> Error (Node_error "rosetta missing (intent S)")
+      | _ -> Error (Rule_error ("rosetta-no-intent", "node", 0, [], at))
     in
     let* n_values =
       match find_clause "values" r with Some xs -> atoms xs | None -> Ok []
@@ -1050,24 +1049,21 @@ let parse_rosetta (clauses : Sexp.t list) : (n_rosetta, error) result =
        source order. A clause with an unknown key (and not intent/values/
        outcomes) is rejected — the schema is closed (ADR-0150). *)
     let* n_narrative =
-      let rec go acc = function
+      let rec go i acc = function
         | [] -> Ok (List.rev acc)
         | Sexp.List (Sexp.Atom k :: vals) :: tl
           when List.mem k narrative_keys ->
-          if List.mem_assoc k acc then
-            Error (Node_error (Printf.sprintf "duplicate rosetta key: %s" k))
+          if List.mem_assoc k acc then Error (Rule_error ("rosetta-key-twice", "clause", i, [], at))
           else
             let* vs = atoms vals in
-            if vs = [] then Error (Node_error (Printf.sprintf "rosetta (%s …) must be non-empty" k))
-            else go ((k, vs) :: acc) tl
+            if vs = [] then Error (Rule_error ("rosetta-key-empty", "clause", i, [], at))
+            else go (i + 1) ((k, vs) :: acc) tl
         | Sexp.List (Sexp.Atom k :: _) :: tl
-          when k = "intent" || k = "values" || k = "outcomes" -> go acc tl
-        | Sexp.List (Sexp.Atom k :: _) :: _ ->
-          Error (Node_error (Printf.sprintf
-            "rosetta key '%s' is not intent/values/outcomes nor one of who/what/when/where/why/how/extent/examples (ADR-0150)" k))
-        | _ :: tl -> go acc tl
+          when k = "intent" || k = "values" || k = "outcomes" -> go (i + 1) acc tl
+        | Sexp.List (Sexp.Atom _ :: _) :: _ -> Error (Rule_error ("rosetta-key-unknown", "clause", i, [], at))
+        | _ :: tl -> go (i + 1) acc tl
       in
-      go [] r
+      go 1 [] r
     in
     (* the delta model (ADR-0192): only `intent` is required here — the element's
        irreducible own meaning. values/outcomes/narrative are deltas that fold
@@ -1109,20 +1105,17 @@ let parse_n_permits (clauses : Sexp.t list) : (n_verb list option, error) result
   | Some xs ->
     (* closed and exact: an unknown verb, a repeated verb or a non-atom is a refusal and never silently dropped,
        so a typo can never narrow a capability bound to the empty set without a word *)
-    let rec go acc = function
+    let rec go i acc = function
       | [] -> Ok (Some (List.rev acc))
       | Sexp.Atom v :: tl -> (
           match verb_of_kind v with
-          | None ->
-            Error (Node_error_at
-                     (Printf.sprintf "(permits …): '%s' is not a verb kind (one of read write create destroy)" v, v))
+          | None -> Error (Rule_error ("permits-verb-unknown", "clause", i, [], v))
           | Some k ->
-            if List.mem k acc then
-              Error (Node_error_at (Printf.sprintf "(permits …): '%s' appears twice" v, v))
-            else go (k :: acc) tl)
-      | Sexp.List _ :: _ -> Error (Node_error "(permits …) takes verb atoms only")
+            if List.mem k acc then Error (Rule_error ("permits-verb-twice", "clause", i, [], v))
+            else go (i + 1) (k :: acc) tl)
+      | Sexp.List _ :: _ -> Error (Rule_error ("permits-not-atom", "clause", i, [], ""))
     in
-    go [] xs
+    go 1 [] xs
 
 let parse_n_refs (clauses : Sexp.t list) : n_ref list =
   List.filter_map
@@ -1137,16 +1130,15 @@ let parse_n_refs (clauses : Sexp.t list) : n_ref list =
    unknown clause is a hard error, never silently ignored. *)
 let reject_unknown_clauses ~(ctx : string) ~(allowed : string list)
     (clauses : Sexp.t list) : (unit, error) result =
-  let rec go = function
+  ignore ctx;
+  let rec go i = function
     | [] -> Ok ()
     | Sexp.List (Sexp.Atom h :: _) :: tl ->
-      if List.mem h allowed then go tl
-      else
-        Error (Node_error
-                 (Printf.sprintf "%s: unknown clause (%s …) — the grammar is closed (skip not)" ctx h))
-    | _ :: _ -> Error (Node_error (Printf.sprintf "%s: malformed clause (not a headed list)" ctx))
+      if List.mem h allowed then go (i + 1) tl
+      else Error (Rule_error ("unknown-clause", "clause", i, [], h))
+    | _ :: _ -> Error (Rule_error ("clause-not-headed", "clause", i, [], ""))
   in
-  go clauses
+  go 1 clauses
 
 (* Native semantic operations are runtime declarations, not grounding tags.
    Their clause bags are deliberately closed and total so consumers can retain
@@ -1546,7 +1538,7 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
       match section "rosetta" clauses with
       | None ->
         named "edge-no-rosetta" "edge" 0 [] e_from
-      | Some _ -> let* r = parse_rosetta clauses in Ok (Some r)
+      | Some _ -> let* r = parse_rosetta ~at:e_from clauses in Ok (Some r)
     in
     (* Hoare precondition on the edge. Two forms accepted:
 
@@ -1950,7 +1942,7 @@ and parse_signals (clauses : Sexp.t list) : (node list, error) result =
 and parse_node (s : Sexp.t) : (node, error) result =
   match s with
   | Sexp.List (Sexp.Atom (("machine" | "state" | "gate" | "signal") as head) :: Sexp.Atom n_name :: rest) ->
-    let* n_rosetta = parse_rosetta rest in
+    let* n_rosetta = parse_rosetta ~at:n_name rest in
     let n_refs = parse_n_refs rest in
     let* n_permits = parse_n_permits rest in
     (* (criteria …) is the gate's policy algebra (ADR-0202) — valid only on a gate. *)
@@ -2618,18 +2610,16 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
        List.iter
          (fun e ->
            if e.e_input <> None then
-             add (Node_error_at
-                    (Printf.sprintf "edge %s→%s has a finite input label but its machine has no finite input declarations" e.e_from e.e_to, e.e_from)))
+             add (Rule_error ("label-without-input", "edge", edge_position c.n_edges e, [], e.e_from)))
          c.n_edges
      | Some input ->
        if c.n_gates <> [] || c.n_relations <> [] || c.n_conditions <> []
           || List.exists (fun child -> child.n_kind = KMachine) c.n_states
-       then add (Node_error "finite-input P0 excludes gates, relations, conditions, and nested machines");
+       then add (Rule_error ("input-excludes-form", "node", 0, [], "input-symbol"));
        List.iter
          (fun e ->
            if e.e_gate <> None || e.e_invoke <> None || e.e_effects <> [] || e.e_precondition <> None then
-             add (Node_error_at
-                    (Printf.sprintf "finite-input edge %s→%s excludes gate, invoke, effect, and precondition clauses" e.e_from e.e_to, e.e_from));
+             add (Rule_error ("input-edge-excludes", "edge", edge_position c.n_edges e, [], e.e_from));
            match e.e_input with
            | None ->
              (* a data machine has compute states: a state labels all its edges or none (checked in data_errors) *)
@@ -2639,31 +2629,27 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
            | Some FEnd -> ()
            | Some (FAny ty) ->
              if not (String.equal ty input.fi_symbol_type) then
-               add (Node_error_at
-                      (Printf.sprintf "finite-input edge %s→%s symbol type does not match input-symbol" e.e_from e.e_to, e.e_from))
+               add (Rule_error ("label-type-mismatch", "edge", edge_position c.n_edges e, [], e.e_from))
            | Some (FSymbol label) ->
              if not (String.equal label.fil_type input.fi_symbol_type) then
-               add (Node_error_at
-                      (Printf.sprintf "finite-input edge %s→%s symbol type does not match input-symbol" e.e_from e.e_to, e.e_from));
+               add (Rule_error ("label-type-mismatch", "edge", edge_position c.n_edges e, [], e.e_from));
              if String.length label.fil_bytes > input.fi_width then
-               add (Node_error_at
-                      (Printf.sprintf "finite-input edge %s→%s literal exceeds declared symbol width" e.e_from e.e_to, e.e_from)))
+               add (Rule_error ("literal-too-wide", "edge", edge_position c.n_edges e, [ string_of_int input.fi_width ], e.e_from)))
          c.n_edges);
     (* tightness (ADR-0148): no duplicate child names within a node *)
-    let dups names =
+    let dups mk names =
       let seen = Hashtbl.create 8 in
-      List.iter
-        (fun nm ->
-          if Hashtbl.mem seen nm then
-            add (Node_error (Printf.sprintf "%s: duplicate child node '%s'" path nm))
+      List.iteri
+        (fun i nm ->
+          if Hashtbl.mem seen nm then add (mk (i + 1) nm)
           else Hashtbl.add seen nm ())
         names
     in
     (* states + gates share the node-reference namespace (initial/from/to/gate);
        signals are a distinct output namespace (an emit may mirror a state name,
        e.g. `open`), so they are checked separately. *)
-    dups (state_names @ gate_names);
-    dups signal_names;
+    dups (fun i nm -> Rule_error ("name-duplicate", "node", i, [], nm)) (state_names @ gate_names);
+    dups (fun i nm -> Rule_error ("signal-duplicate", "signal", i, [], nm)) signal_names;
     (* signal tightness (ADR-0192 / 0148): every emit resolves to a declared
        (signal …); every declared signal is emitted by some edge — extra is a
        failure. The declared output lexicon is what LSP completes against. *)
@@ -2673,29 +2659,24 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
         List.iter
           (fun sig_ ->
             if not (List.mem sig_ signal_names) then
-              add (Node_error_at
-                     (Printf.sprintf
-                        "%s: edge %s→%s emits '%s', which is not a declared (signal …); add (signal %s (rosetta (intent \"…\"))) (ADR-0192)"
-                        path e.e_from e.e_to sig_ sig_, sig_)))
+              add (Rule_error ("emit-undeclared", "edge", edge_position c.n_edges e, [], sig_)))
           e.e_emits)
       c.n_edges;
-    List.iter
-      (fun s ->
-        if not (List.mem s emitted) then
-          add (Node_error_at
-                 (Printf.sprintf "%s: signal '%s' is declared but never emitted (extra is a failure, ADR-0148)" path s, s)))
+    List.iteri
+      (fun i s ->
+        if not (List.mem s emitted) then add (Rule_error ("signal-unused", "signal", i + 1, [], s)))
       signal_names;
     if not (List.mem c.n_initial state_names) then
-      add (Node_error (Printf.sprintf "%s: (initial %s) is not a declared state" path c.n_initial));
+      add (Rule_error ("initial-undeclared", "initial", 1, [], c.n_initial));
     List.iter
       (fun e ->
         if not (List.mem e.e_from state_names) then
-          add (Node_error (Printf.sprintf "%s: edge from undeclared state '%s'" path e.e_from));
+          add (Rule_error ("edge-from-undeclared", "edge", edge_position c.n_edges e, [], e.e_from));
         if not (List.mem e.e_to state_names) then
-          add (Node_error (Printf.sprintf "%s: edge to undeclared state '%s'" path e.e_to));
+          add (Rule_error ("edge-to-undeclared", "edge", edge_position c.n_edges e, [], e.e_to));
         match e.e_gate with
         | Some g when not (List.mem g gate_names) ->
-          add (Node_error (Printf.sprintf "%s: edge gate '%s' is not a declared gate" path g))
+          add (Rule_error ("edge-gate-undeclared", "edge", edge_position c.n_edges e, [], g))
         | _ -> ())
       c.n_edges;
     (* reachability: every state reachable from initial via edges *)
@@ -2762,7 +2743,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
        element (ADR-0201). Names join the in-scope set its gates' criteria bind to.
        The type-closure / well-foundedness proof over the holofractal type graph
        (0189) is staged. *)
-    dups (List.map (fun (r : reldecl) -> r.rd_name) c.n_relations);
+    dups (fun i nm -> Rule_error ("relation-duplicate", "relation", i, [], nm)) (List.map (fun (r : reldecl) -> r.rd_name) c.n_relations);
     List.iter
       (fun (r : reldecl) ->
         match rosetta_missing r.rd_rosetta with
@@ -2776,7 +2757,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     let in_scope_relations = relations @ List.map (fun (r : reldecl) -> r.rd_name) c.n_relations in
     (* condition declarations (ADR-0202 §3): each a full-rosetta element (0201); names
        join the in-scope set a gate's criteria may read from the world. *)
-    dups (List.map (fun (c : conddecl) -> c.cd_name) c.n_conditions);
+    dups (fun i nm -> Rule_error ("condition-duplicate", "condition", i, [], nm)) (List.map (fun (c : conddecl) -> c.cd_name) c.n_conditions);
     List.iter
       (fun (cd : conddecl) ->
         match rosetta_missing cd.cd_rosetta with

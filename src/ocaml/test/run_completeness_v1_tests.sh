@@ -90,8 +90,8 @@ for case in range(400):
 # a verb that is unknown, repeated or not an atom is a refusal and never dropped
 base = f"""(machine permits-machine {{P}}{f.rosetta('"x"')} (initial start) {node('start', c.TOP)} {node('done', c.TOP)} (edge (from start) (to done) {f.rosetta('"z"')}))
 """
-for label, p, frag in [('unknown verb', '(permits frobnicate) ', 'is not a verb kind'), ('unknown among known', '(permits read frobnicate) ', 'is not a verb kind'),
-                       ('repeated verb', '(permits read read) ', 'appears twice'), ('a list', '(permits (read)) ', 'verb atoms only'),
+for label, p, frag in [('unknown verb', '(permits frobnicate) ', 'rule=permits-verb-unknown'), ('unknown among known', '(permits read frobnicate) ', 'rule=permits-verb-unknown'),
+                       ('repeated verb', '(permits read read) ', 'rule=permits-verb-twice'), ('a list', '(permits (read)) ', 'rule=permits-not-atom'),
                        ('an empty set is the bottom, not an error', '(permits) ', None)]:
     code, err = run(base.replace('{P}', p))
     if frag is None:
@@ -119,8 +119,7 @@ PY
 }
 scry_mutant "the capability meet admits everything" 'Some (List.filter (fun v -> List.mem v ys) xs)' 'Some (List.filter (fun v -> List.mem v ys || true) xs)'
 scry_mutant "the capability meet drops the identity of the top" '| None, x | x, None -> x' '| None, x | x, None -> ignore x; Some []'
-scry_mutant "an unknown verb is silently dropped again" "Error (Node_error_at
-                     (Printf.sprintf \"(permits …): '%s' is not a verb kind (one of read write create destroy)\" v, v))" 'go acc tl'
+scry_mutant "an unknown verb is silently dropped again" '| None -> Error (Rule_error ("permits-verb-unknown", "clause", i, [], v))' '| None -> go (i + 1) acc tl'
 scry_mutant "a repeated verb is admitted" 'if List.mem k acc then' 'if false && List.mem k acc then'
 build
 [ "$failures" = 0 ] && echo "PASS completeness-v1" || { echo "FAIL completeness-v1: $failures"; exit 1; }

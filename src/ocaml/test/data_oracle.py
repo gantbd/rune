@@ -132,7 +132,7 @@ FRAGMENTS = {
     'next-range': "' is outside the range of component '", 'keep': 'is an explicit keep', 'copy-type': 'needs components of identical type',
     'symbol-no-input': '(symbol) needs a finite input declaration', 'symbol-no-label': '(symbol) is read only on an edge labelled with a symbol',
     'symbol-width': 'a symbol of more than 8 bytes cannot be read as one value', 'symbol-type': ' (symbol)) needs a component of type (u ',
-    'label-no-input': 'has a finite input label but its machine has no finite input declarations', 'lit-width': 'literal exceeds declared symbol width',
+
     'edge-two-scrut': 'are two scrutinees', 'scrut-mix': 'is scrutinised by both the input symbol and a component',
     'label-mixed': 'with and without an input label', 'any-overlap': 'beside another symbol edge', 'atom-nested': 'an atom is not nested', 'atom-noop': 'has no operand',
     'atom-name': 'an atom name is a plain identifier', 'operand-literal': 'an atom operand is an integer literal',
@@ -153,7 +153,7 @@ RULES = {'name-clash': 'component-name-clash', 'undeclared': 'component-undeclar
     'atom-nested': 'operand-nested-atom', 'atom-noop': 'atom-no-operand', 'atom-name': 'atom-name-numeric', 'operand-literal': 'operand-word', 'operand-form': 'operand-shape',
     'next-form': 'write-value-shape', 'set-empty': 'set-shape', 'scrut-range': 'set-outside', 'set-dup': 'set-repeat', 'range-range': 'range-outside', 'range-order': 'range-order',
     'range-enum': 'enum-range', 'scrut-form': 'scrutinee-shape', 'output-empty': 'output-empty', 'output-byte': 'output-byte-shape', 'output-old-type': 'output-old-width',
-    'output-symbol-width': 'output-symbol-width', 'byte-type': 'output-byte-component', 'byte-position': 'output-byte-outside', 'mixed': 'state-mixed-value', 'two-comps': 'state-two-components', 'two-output': 'edge-output-twice', 'two-onvalue': 'edge-on-value-twice'}
+    'output-symbol-width': 'output-symbol-width', 'byte-type': 'output-byte-component', 'byte-position': 'output-byte-outside', 'mixed': 'state-mixed-value', 'two-comps': 'state-two-components', 'two-output': 'edge-output-twice', 'two-onvalue': 'edge-on-value-twice', 'label-no-input': 'label-without-input', 'lit-width': 'literal-too-wide'}
 LAW_OF = {r: k for k, r in RULES.items()}
 LAW_OF['write-shape'] = 'next-form'; LAW_OF['scrutinee-shape'] = 'scrut-form'
 
