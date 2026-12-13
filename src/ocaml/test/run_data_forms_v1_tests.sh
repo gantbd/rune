@@ -140,7 +140,7 @@ if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS data forms: Scry an
 
 mutant "an output byte is not range checked" 'int_of_string l <= 255' 'int_of_string l <= 99999'
 mutant "an output may read a component of any type" 'Out_copy c -> if comps.(c) <> U 8 then fail' 'Out_copy c -> if false && comps.(c) <> U 8 then fail' 1 src/ocaml/admission/data_admission.ml
-mutant "a second output clause is admitted" '| _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (output …)" e_from e_to, e_from))' '| _ -> Ok []'
+mutant "a second output clause is admitted" '| l -> named "edge-output-twice" "edge" 0 [ List.length l ] e_from' '| l -> Ok l'
 mutant "an output of one byte symbols checks no width" 'if sw <= max_symbol_bytes && sw <> 1 then fail "output-symbol-width"' 'if false && sw <= max_symbol_bytes && sw <> 1 then fail "output-symbol-width"' 1 src/ocaml/admission/data_admission.ml
 mutant "a selected byte position is not range checked" 'if k < 0 || k >= n / 8 then fail "output-byte-outside"' 'if k < 0 || k >= 99 then fail "output-byte-outside"' 1 src/ocaml/admission/data_admission.ml
 mutant "a byte of a component of any width is selected" '| U n when n >= 8 && n <= 64 && n mod 8 = 0 -> if k < 0' '| U n when n >= 8 && n <= 64 -> if k < 0' 1 src/ocaml/admission/data_admission.ml

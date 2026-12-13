@@ -81,6 +81,27 @@ text('a range above its component', [('(range 0 255)', '(range 0 256)')], 'range
 text('a range with its bounds swapped', [('(range 0 255)', '(range 5 2)')], 'range-order', 'edge=3')
 text('a range over an enum', [('(on-value x (range 0 255))', '(on-value e (range 0 1))')], 'enum-range', 'edge=3')
 text('a scrutinee of no form', [('(on-value x (range 0 255))', '(on-value x 5)')], 'scrutinee-shape', 'edge=3')
+# the forms that Scry reads before it checks the machine: the input declarations and the clauses of an edge (rules named while the form is read)
+EDGE1 = '(edge (from s0) (to s1) '
+text('no input-stream declaration', [('  (input-stream (vector 8 word))\n', '')], 'input-count', 'declaration=1', ['1', '0', '1'])
+text('an input symbol with no width', [('(bytes 1)', '(bytes)')], 'input-symbol-shape', 'declaration=1')
+text('an input stream of another type', [('(vector 8 word)', '(vector 8 other)')], 'input-stream-shape', 'declaration=2')
+text('an input cost with no integer', [('(emit 1)', '(emit 1 2)')], 'input-cost-shape', 'declaration=3', ['4'])
+text('an input cost that is not one plus the width', [('(on-symbol 2)', '(on-symbol 3)')], 'input-cost-witness', 'declaration=3', ['2'])
+text('a symbol literal with no length', [('(on-symbol word any)', '(on-symbol word 00)')], 'literal-form', 'edge=1')
+text('a symbol literal of the wrong digit count', [('(on-symbol word any)', '(on-symbol word 1:0)')], 'literal-digits', 'edge=1', ['1'])
+text('an edge with no from', [(EDGE1, '(edge (to s1) ')], 'edge-no-from', 'edge=1')
+text('an edge with no to', [(EDGE1, '(edge (from s0) ')], 'edge-no-to', 'edge=1')
+text('an edge that invokes twice', [(EDGE1, EDGE1 + '(invoke a) (invoke b) ')], 'edge-invoke-repeat', 'edge=1', ['2'])
+text('an edge that invokes nothing named', [(EDGE1, EDGE1 + '(invoke a b) ')], 'edge-invoke-shape', 'edge=1')
+text('an edge with two input labels', [('(on-symbol word any)', '(on-symbol word any) (on-end)')], 'edge-label-twice', 'edge=1', ['2'])
+text('an input label with no literal', [('(on-symbol word any)', '(on-symbol word)')], 'edge-on-symbol-shape', 'edge=1')
+text('an end label with an argument', [('(on-end))', '(on-end x))')], 'edge-on-end-args', 'edge=2')
+text('an edge with no rosetta', [('(rosetta (intent "edge 0")', '(sosetta (intent "edge 0")')], 'edge-no-rosetta', 'edge=1')
+text('an empty precondition', [('(on-symbol word any)', '(on-symbol word any) (precondition "")')], 'edge-precondition-empty', 'edge=1')
+text('a precondition of no form', [('(on-symbol word any)', '(on-symbol word any) (precondition x y)')], 'edge-precondition-shape', 'edge=1')
+text('an edge with two cases clauses', [('(on-value x (range 0 255))', '(on-value x (range 0 255)) (on-value x (range 0 255))')], 'edge-on-value-twice', 'edge=3', ['2'])
+text('an edge with two output clauses', [(E1, E1 + ' (output 1) (output 2)')], 'edge-output-twice', 'edge=1', ['2'])
 sp = base(); sp['edges'] = sp['edges'] + [edge('s1', 's2')]
 spec('a state with edges with and without a case', sp, 'state-mixed-value', 'state=2')
 sp = base(); sp['edges'] = sp['edges'][:2] + [edge('s1', 's0', label=('any',)), edge('s1', 's2', onvalue=('x', ('range', '0', '255')))]
@@ -123,6 +144,10 @@ mutant "an unreachable state is refused without a rule" 'if c.n_components <> []
 mutant "the width fact of a literal is wrong" 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int (bits_of ty) ]' 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int 0 ]' 1 src/ocaml/admission/data_admission.ml
 mutant "a component is located one place late" 'if k = name then i else go (i + 1) r in go 1 comps' 'if k = name then i + 1 else go (i + 1) r in go 1 comps'
 mutant "a copy between types is admitted" 'else if comps.(c) <> ty then fail "copy-type-mismatch"' 'else if false && comps.(c) <> ty then fail "copy-type-mismatch"' 1 src/ocaml/admission/data_admission.ml
+mutant "an edge refused while it is read is numbered one late" 'Error (Rule_error (rule, "edge", position, facts, at))' 'Error (Rule_error (rule, "edge", position + 1, facts, at))'
+mutant "a second on-value clause is admitted" '| l -> named "edge-on-value-twice" "edge" 0 [ List.length l ] e_from' '| l -> Ok (Some (List.hd l))'
+mutant "the cost witness of an input is not checked" 'if fi_on_symbol_cost <> Int64.of_int (1 + fi_width)' 'if false && fi_on_symbol_cost <> Int64.of_int (1 + fi_width)'
+mutant "the length fact of a literal is wrong" 'named "literal-digits" "edge" 0 [ length ] atom' 'named "literal-digits" "edge" 0 [ 0 ] atom'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-forms-v1"

@@ -141,9 +141,9 @@ FRAGMENTS = {
     'set-dup': 'repeats a value', 'range-range': ') is outside the range of component', 'range-order': 'lower bound above its upper bound',
     'range-enum': 'an enum has no order', 'scrut-form': 'the scrutinee is (on-value COMPONENT (set',
     'output-empty': 'takes at least one byte', 'output-byte': 'an output byte is an integer from 0 to 255', 'output-old-type': '(output (old ',
-    'output-symbol-width': 'needs a symbol of exactly one byte', 'two-output': 'more than one (output',
+    'output-symbol-width': 'needs a symbol of exactly one byte',
     'byte-type': 'needs a component of a whole number of bytes', 'byte-position': 'selects a byte outside its component',
-    'mixed': 'with and without (on-value', 'two-comps': 'scrutinise two components', 'two-onvalue': 'more than one (on-value',
+    'mixed': 'with and without (on-value', 'two-comps': 'scrutinise two components',
 }
 
 # the rule that Scry names for each law (the laws that no rule names yet are found by their fragment)
@@ -153,7 +153,7 @@ RULES = {'name-clash': 'component-name-clash', 'undeclared': 'component-undeclar
     'atom-nested': 'operand-nested-atom', 'atom-noop': 'atom-no-operand', 'atom-name': 'atom-name-numeric', 'operand-literal': 'operand-word', 'operand-form': 'operand-shape',
     'next-form': 'write-value-shape', 'set-empty': 'set-shape', 'scrut-range': 'set-outside', 'set-dup': 'set-repeat', 'range-range': 'range-outside', 'range-order': 'range-order',
     'range-enum': 'enum-range', 'scrut-form': 'scrutinee-shape', 'output-empty': 'output-empty', 'output-byte': 'output-byte-shape', 'output-old-type': 'output-old-width',
-    'output-symbol-width': 'output-symbol-width', 'byte-type': 'output-byte-component', 'byte-position': 'output-byte-outside', 'mixed': 'state-mixed-value', 'two-comps': 'state-two-components'}
+    'output-symbol-width': 'output-symbol-width', 'byte-type': 'output-byte-component', 'byte-position': 'output-byte-outside', 'mixed': 'state-mixed-value', 'two-comps': 'state-two-components', 'two-output': 'edge-output-twice', 'two-onvalue': 'edge-on-value-twice'}
 LAW_OF = {r: k for k, r in RULES.items()}
 LAW_OF['write-shape'] = 'next-form'; LAW_OF['scrutinee-shape'] = 'scrut-form'
 

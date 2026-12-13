@@ -1416,13 +1416,18 @@ let parse_u64 ~what value =
   | true, Some n when Int64.compare n 0L >= 0 -> Ok n
   | _ -> Error (Node_error (what ^ " must be an unsigned 64-bit integer"))
 
+(* a refusal of a form that names its rule, its subject and its integer facts (closed rule names; fsm/rune-scry-refusal-teaching-v1). An edge
+   is subject 0 until the machine that holds it numbers it. *)
+let named rule kind ix facts at = Error (Rule_error (rule, kind, ix, List.map string_of_int facts, at))
+
 let parse_finite_input clauses =
   let symbol_count = clause_count "input-symbol" clauses in
   let stream_count = clause_count "input-stream" clauses in
   let cost_count = clause_count "input-cost" clauses in
   if symbol_count = 0 && stream_count = 0 && cost_count = 0 then Ok None
   else if symbol_count <> 1 || stream_count <> 1 || cost_count <> 1 then
-    Error (Node_error "finite input requires exactly one input-symbol, input-stream, and input-cost declaration")
+    named "input-count" "declaration" 1 [ symbol_count; stream_count; cost_count ]
+      (if symbol_count > 0 then "input-symbol" else if stream_count > 0 then "input-stream" else "input-cost")
   else
     let* () =
       match Finite_input_order.validate_machine clauses with
@@ -1435,14 +1440,14 @@ let parse_finite_input clauses =
         when semantic_tag ty ->
         let* width = parse_bounded_uint ~what:"input-symbol width" ~max_value:32 width in
         Ok (ty, width)
-      | _ -> Error (Node_error "input-symbol must be (input-symbol TYPE (bytes W)) with normalized TYPE and W=0..32")
+      | _ -> named "input-symbol-shape" "declaration" 1 [] "input-symbol"
     in
     let* fi_max_count =
       match find_clause "input-stream" clauses with
       | Some [Sexp.List [Sexp.Atom "vector"; Sexp.Atom count; Sexp.Atom ty]]
         when String.equal ty fi_symbol_type ->
         parse_bounded_uint ~what:"input-stream bound" ~max_value:65535 count
-      | _ -> Error (Node_error "input-stream must be (input-stream (vector N TYPE)) using the declared TYPE")
+      | _ -> named "input-stream-shape" "declaration" 2 [] "input-stream"
     in
     let* fi_on_symbol_cost, fi_on_end_cost, fi_transition_cost, fi_emit_cost =
       match find_clause "input-cost" clauses with
@@ -1454,38 +1459,37 @@ let parse_finite_input clauses =
           | Ok () -> Ok ()
           | Error message -> Error (Node_error message)
         in
-        let single name =
-          if clause_count name cost_clauses <> 1 then
-            Error (Node_error ("input-cost requires exactly one " ^ name))
+        let single position name =
+          if clause_count name cost_clauses <> 1 then named "input-cost-shape" "declaration" 3 [ position ] "input-cost"
           else
             match find_clause name cost_clauses with
             | Some [Sexp.Atom value] -> parse_u64 ~what:("input-cost " ^ name) value
-            | _ -> Error (Node_error ("input-cost " ^ name ^ " must have one integer"))
+            | _ -> named "input-cost-shape" "declaration" 3 [ position ] "input-cost"
         in
-        let* cs = single "on-symbol" in
-        let* ce = single "on-end" in
-        let* ct = single "transition" in
-        let* co = single "emit" in
+        let* cs = single 1 "on-symbol" in
+        let* ce = single 2 "on-end" in
+        let* ct = single 3 "transition" in
+        let* co = single 4 "emit" in
         Ok (cs, ce, ct, co)
       | None -> assert false
     in
     if fi_on_symbol_cost <> Int64.of_int (1 + fi_width)
        || fi_on_end_cost <> 1L || fi_transition_cost <> 1L || fi_emit_cost <> 1L
-    then Error (Node_error "input-cost witnesses must be on-symbol=1+W and on-end=transition=emit=1")
+    then named "input-cost-witness" "declaration" 3 [ 1 + fi_width ] "input-cost"
     else
       Ok (Some { fi_symbol_type; fi_width; fi_max_count; fi_on_symbol_cost;
                  fi_on_end_cost; fi_transition_cost; fi_emit_cost })
 
 let decode_hex_literal atom =
   match String.index_opt atom ':' with
-  | None -> Error (Node_error "on-symbol literal must be canonical L:lowercase-hex")
+  | None -> named "literal-form" "edge" 0 [] atom
   | Some colon ->
     let declared = String.sub atom 0 colon in
     let hex = String.sub atom (colon + 1) (String.length atom - colon - 1) in
     let* length = parse_bounded_uint ~what:"on-symbol literal length" ~max_value:32 declared in
     let lower_hex c = match c with '0'..'9' | 'a'..'f' -> true | _ -> false in
     if String.length hex <> 2 * length || not (String.for_all lower_hex hex) then
-      Error (Node_error "on-symbol literal length/hex is noncanonical")
+      named "literal-digits" "edge" 0 [ length ] atom
     else
       let byte i =
         let nibble c = if c <= '9' then Char.code c - Char.code '0' else 10 + Char.code c - Char.code 'a' in
@@ -1499,12 +1503,12 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     let* e_from =
       match find_clause "from" clauses with
       | Some [Sexp.Atom a] -> Ok a
-      | _ -> Error (Node_error "edge missing (from S)")
+      | _ -> named "edge-no-from" "edge" 0 [] (match find_clause "to" clauses with Some [Sexp.Atom a] -> a | _ -> "edge")
     in
     let* e_to =
       match find_clause "to" clauses with
       | Some [Sexp.Atom a] -> Ok a
-      | _ -> Error (Node_error "edge missing (to S)")
+      | _ -> named "edge-no-to" "edge" 0 [] e_from
     in
     let e_gate =
       match find_clause "gate" clauses with Some [Sexp.Atom g] -> Some g | _ -> None
@@ -1512,45 +1516,36 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
     let* e_invoke =
       match clause_count "invoke" clauses, find_clause "invoke" clauses with
       | count, _ when count > 1 ->
-        Error (Node_error_at
-                 (Printf.sprintf
-                    "edge %s→%s declares (invoke …) %d times — child settlement identity must be singular"
-                    e_from e_to count, e_from))
+        named "edge-invoke-repeat" "edge" 0 [ count ] e_from
       | _, None -> Ok None
       | _, Some [Sexp.Atom f] when String.length (String.trim f) > 0 -> Ok (Some f)
       | _ ->
-        Error (Node_error_at
-                 (Printf.sprintf
-                    "edge %s→%s has malformed (invoke …) — expected exactly one non-empty child-machine atom (ADR-0149/0159)"
-                    e_from e_to, e_from))
+        named "edge-invoke-shape" "edge" 0 [] e_from
     in
     let e_emits = all_atoms "emit" clauses in
     let* e_input =
       let symbol_count = clause_count "on-symbol" clauses in
       let end_count = clause_count "on-end" clauses in
       if symbol_count + end_count > 1 then
-        Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one finite input label" e_from e_to, e_from))
+        named "edge-label-twice" "edge" 0 [ symbol_count + end_count ] e_from
       else if symbol_count = 1 then
         (match find_clause "on-symbol" clauses with
          | Some [Sexp.Atom fil_type; Sexp.Atom "any"] -> Ok (Some (FAny fil_type))
          | Some [Sexp.Atom fil_type; Sexp.Atom fil_literal] ->
            let* _, fil_bytes = decode_hex_literal fil_literal in
            Ok (Some (FSymbol { fil_type; fil_literal; fil_bytes }))
-         | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s on-symbol must be (on-symbol TYPE L:HEX)" e_from e_to, e_from)))
+         | _ -> named "edge-on-symbol-shape" "edge" 0 [] e_from)
       else if end_count = 1 then
         (match find_clause "on-end" clauses with
          | Some [] -> Ok (Some FEnd)
-         | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s on-end takes no arguments" e_from e_to, e_from)))
+         | _ -> named "edge-on-end-args" "edge" 0 [] e_from)
       else Ok None
     in
     let e_effects = parse_edge_effects clauses in
     let* e_rosetta =
       match section "rosetta" clauses with
       | None ->
-        Error (Node_error_at
-                 (Printf.sprintf
-                    "edge %s→%s carries no (rosetta …) — every motion states its own meaning (ADR-0192); add (rosetta (intent \"…\"))"
-                    e_from e_to, e_from))
+        named "edge-no-rosetta" "edge" 0 [] e_from
       | Some _ -> let* r = parse_rosetta clauses in Ok (Some r)
     in
     (* Hoare precondition on the edge. Two forms accepted:
@@ -1581,20 +1576,14 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
       | None -> Ok None
       | Some [Sexp.Atom s] when String.length (String.trim s) > 0 -> Ok (Some s)
       | Some [Sexp.Atom _] ->
-        Error (Node_error_at
-                 (Printf.sprintf
-                    "edge %s→%s has empty (precondition \"\") — declare a non-empty predicate text or omit the clause (ADR-0203 skip-not; ADR-0282 §V2)"
-                    e_from e_to, e_from))
+        named "edge-precondition-empty" "edge" 0 [] e_from
       | Some [Sexp.List _ as typed_sexp] ->
         let* () = validate_typed_precondition ~e_from ~e_to typed_sexp in
         (* Serialize the typed form as a string for IR backward-compat;
            the V3 evaluator reads the source directly. *)
         Ok (Some (Sexp.to_string typed_sexp))
       | _ ->
-        Error (Node_error_at
-                 (Printf.sprintf
-                    "edge %s→%s has malformed (precondition …) — expected (precondition \"text\") OR (precondition (TYPED-EXPR)) (ADR-0282 §V2 + ADR-0287 §V3)"
-                    e_from e_to, e_from))
+        named "edge-precondition-shape" "edge" 0 [] e_from
     in
     let* () =
       reject_unknown_clauses ~ctx:(Printf.sprintf "edge %s→%s" e_from e_to)
@@ -1606,12 +1595,12 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
       match List.filter (function Sexp.List (Sexp.Atom "on-value" :: _) -> true | _ -> false) clauses with
       | [] -> Ok None
       | [ x ] -> Ok (Some x)
-      | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (on-value …)" e_from e_to, e_from))
+      | l -> named "edge-on-value-twice" "edge" 0 [ List.length l ] e_from
     in
     let* e_output =
       match List.filter (function Sexp.List (Sexp.Atom "output" :: _) -> true | _ -> false) clauses with
       | [] | [ _ ] as l -> Ok l
-      | _ -> Error (Node_error_at (Printf.sprintf "edge %s→%s has more than one (output …)" e_from e_to, e_from))
+      | l -> named "edge-output-twice" "edge" 0 [ List.length l ] e_from
     in
     Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition; e_next; e_on_value; e_output }
   | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
@@ -2093,7 +2082,12 @@ and parse_node (s : Sexp.t) : (node, error) result =
        let* n_edges =
          let rec edges acc = function
            | [] -> Ok (List.rev acc)
-           | x :: tl -> let* e = parse_edge x in edges (e :: acc) tl
+           | x :: tl ->
+             let position = List.length acc + 1 in
+             let* e = (match parse_edge x with
+                       | Error (Rule_error (rule, "edge", 0, facts, at)) -> Error (Rule_error (rule, "edge", position, facts, at))
+                       | other -> other) in
+             edges (e :: acc) tl
          in
          edges [] edge_sexps
        in

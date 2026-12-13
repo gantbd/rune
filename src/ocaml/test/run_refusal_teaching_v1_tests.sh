@@ -30,7 +30,7 @@ if len(set(ids)) != len(ids): note('two entries for one rule')
 scry = open(os.path.join(root, 'src/ocaml/scry.ml')).read()
 a = scry.index('let data_errors'); b = scry.index('let rec collect_node_errors')
 body = scry[a:b]
-emitted = set(re.findall(r'\berr "([a-z-]+)"', body)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry))
+emitted = set(re.findall(r'\berr "([a-z-]+)"', body)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry)) | set(re.findall(r'\bnamed "([a-z-]+)"', scry))
 # the rules that every phase runs, written once in the shared library (fsm/rune-data-admission-shared-v1): a refusal there is { rule = "NAME"; ...
 shared = open(os.path.join(root, 'src/ocaml/admission/data_admission.ml')).read()
 emitted |= set(re.findall(r'rule = "([a-z-]+)"', shared)) | set(re.findall(r'\b(?:refuse|fail) "([a-z-]+)"', shared))
@@ -48,6 +48,10 @@ for i, t in entries:
 facts = {}
 for m in re.finditer(r'\berr "([a-z-]+)" "(?:machine|edge|state)" [^\[]*\[([^\]]*)\]', body):
     n = 0 if m.group(2).strip() == '' else len([x for x in re.split(r';(?![^()]*\))', m.group(2)) if x.strip()])
+    facts.setdefault(m.group(1), set()).add(n)
+# the forms that Scry names while it reads them: named RULE KIND IX [FACTS] AT
+for m in re.finditer(r'\bnamed "([a-z-]+)" "[a-z]+" \d+ \[([^\]]*)\]', scry):
+    n = 0 if m.group(2).strip() == '' else len([x for x in m.group(2).split(';') if x.strip()])
     facts.setdefault(m.group(1), set()).add(n)
 facts['tiling-gap'] = {2}; facts['tiling-overlap'] = {1}
 for i, t in entries:
