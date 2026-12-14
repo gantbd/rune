@@ -49,17 +49,17 @@ num = lambda text, name: int(re.search(r'let ' + name + r' = ([0-9_]+)', text).g
 if num(fc, 'scry_source_limit') != num(sc, 'limit_source') or num(fc, 'scry_ir_limit') != num(sc, 'limit_ir'):
     note('the front door caps differ from the limits of Scry')
 base = '(config c (value ok))'
-edge('source bytes', lambda n: base + ' ' * (n - len(base)), SOURCE, SOURCE + 1, 'source bound exceeded')
+edge('source bytes', lambda n: base + ' ' * (n - len(base)), SOURCE, SOURCE + 1, 'rule=source-bound')
 # the accepted source is a whole valid config, not just a lexical pass
 c, ir, e = run(base + ' ' * (SOURCE - len(base)))
 if c != 0 or not ir.strip(): note(f'a valid source of exactly the cap was refused: {e.strip()[:120]}')
-edge('decoded string', lambda n: '(config c (scope "' + 'q' * n + '"))', STRING, STRING + 1, 'decoded string bound exceeded')
+edge('decoded string', lambda n: '(config c (scope "' + 'q' * n + '"))', STRING, STRING + 1, 'rule=string-bound')
 c, ir, e = run('(config c (scope "' + 'q' * STRING + '"))')
 if c != 0: note(f'a semantic string of exactly the limit was refused: {e.strip()[:120]}')
-edge('atom transport', lambda n: '(config c ' + 'a' * n + ')', ATOM, ATOM + 1, 'atom transport bound exceeded')
-edge('atoms', lambda n: '(config c' + ' b' * (n - 2) + ')', ATOMS, ATOMS + 1, 'syntax cardinality bound exceeded')
-edge('lists', lambda n: '(config c' + ' ()' * (n - 1) + ')', LISTS, LISTS + 1, 'syntax cardinality bound exceeded')
-edge('depth', lambda n: '(config c ' + '(' * (n - 1) + ')' * (n - 1) + ')', DEPTH, DEPTH + 1, 'nesting bound exceeded')
+edge('atom transport', lambda n: '(config c ' + 'a' * n + ')', ATOM, ATOM + 1, 'rule=atom-transport-bound')
+edge('atoms', lambda n: '(config c' + ' b' * (n - 2) + ')', ATOMS, ATOMS + 1, 'rule=cardinality-bound')
+edge('lists', lambda n: '(config c' + ' ()' * (n - 1) + ')', LISTS, LISTS + 1, 'rule=cardinality-bound')
+edge('depth', lambda n: '(config c ' + '(' * (n - 1) + ')' * (n - 1) + ')', DEPTH, DEPTH + 1, 'rule=nesting-bound')
 if mode == 'full':
     # a real machine, padded with trailing whitespace to exactly the source cap
     def machine(n, intent='"state"', edges=True):
@@ -97,7 +97,7 @@ if mode == 'full':
     c, ir, e = run(expanding(1500, 2000), 'expand-small.rune')
     if c != 0: note(f'a source expanding to about 10 MB of IR was refused: {e.strip()[:160]}')
     c, ir, e = run(expanding(1500, 4700), 'expand-big.rune')
-    if c == 0 or 'canonical IR bound exceeded' not in e: note(f'a source expanding to about 24 MB of IR, past the 16 MiB cap, was not refused with the IR message: exit {c} {e.strip()[:160]}')
+    if c == 0 or 'rule=ir-bound' not in e: note(f'a source expanding to about 24 MB of IR, past the 16 MiB cap, was not refused with the IR message: exit {c} {e.strip()[:160]}')
 sys.exit(1 if bad else 0)
 PY
 }

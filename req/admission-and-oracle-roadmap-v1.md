@@ -18,8 +18,8 @@ An agent learns from three sources that agree because they share one source each
 
 ## State
 
-- Named refusals: every node-grammar refusal of Scry names its rule and subject (281 rules in the table, slices 8 to 15; see `req/machine-compose-v1.md`).
-- Not yet named, only shrinking: the reader refusals (a source that does not parse, a typed reader that expects a list) that the admission property found to be the most common ones an edit produces, the transport and limits refusals, the public atom taxonomy, and the world, config and flow dialects. The Stage0 command line belongs to the bootstrap.
+- Named refusals: every node-grammar refusal of Scry names its rule and subject (298 rules in the table, slices 8 to 16; see `req/machine-compose-v1.md`).
+- Not yet named, only shrinking: the refusals of the generator expansion and the world, config and flow dialects. The reader, the bounds and the public atoms are named (slice 16), and the admission property finds no refusal without a rule. The Stage0 command line belongs to the bootstrap.
 - The law as a whole has no test of its own yet (see the next steps).
 - Defence in depth that no source reaches: the composition stage paths of Invoke and Engrave, three unreachable branches of Scry, and `edge-input-unlabelled` (Stage0 only).
 - The Oracle has the `authoring` chapter for machines, compositions, gates and effects. Chapters for the other dialects, a worked refusal-to-fix walkthrough and a split of the teaching table by family are not written. The table is about 43 KiB against a topic bound of 64 KiB, and a test warns at 48 KiB.
@@ -31,8 +31,8 @@ An agent learns from three sources that agree because they share one source each
 Built in the side quest of 2026-12-13, and the way to work from now on:
 
 - **Quick tier**, `make test-quick`, no mutants, safe after every edit: the standalone gate, the teaching table, the refusal corpus (about 24 seconds for 239 cases), the Oracle topics, the admission property (60 cases for each of three seeds) and the mutation hygiene lint.
-- **Refusal corpus** (`src/ocaml/test/corpus/refusals`): one faulty source for each case with its rule, subject and facts beside it, read by one runner. The coverage law holds with it: every rule of the teaching table has a case or stands in `UNCOVERED` with a reason, and the list may only shrink (232 of 281 rules have a case today).
-- **Admission property** (`admission_property.py`): lawful machines of machine-data-v1, each changed by one random edit of its text. Scry must refuse with a rule or admit, and what it admits Weave must weave. 740 cases, 339 admitted and woven, none refused by Weave. The refusals that still carry no rule are listed in `corpus/UNNAMED_REFUSALS` (the reader that does not parse, and the typed reader that expects a list), and the list may only shrink.
+- **Refusal corpus** (`src/ocaml/test/corpus/refusals`): one faulty source for each case with its rule, subject and facts beside it, read by one runner. The coverage law holds with it: every rule of the teaching table has a case or stands in `UNCOVERED` with a reason, and the list may only shrink (241 of 298 rules have a case today).
+- **Admission property** (`admission_property.py`): lawful machines of machine-data-v1, each changed by one random edit of its text. Scry must refuse with a rule or admit, and what it admits Weave must weave. 740 cases, 339 admitted and woven, none refused by Weave. The refusals that carry no rule are listed in `corpus/UNNAMED_REFUSALS`, which may only shrink and is empty now (the reader refusals it found were named in slice 16).
 - **Mutation hygiene**: a mutant runs in a private clone (`mutant_lib.sh`, or `isolate.sh` for the suites that edit in place and restore), so a stopped or concurrent run cannot overwrite the working tree; a lint holds the rule.
 - **Full tier**: `make self-assess` on a snapshot copy of the tree (never in the tree that is being edited), with the targets after the first failure run under `make -k`.
 

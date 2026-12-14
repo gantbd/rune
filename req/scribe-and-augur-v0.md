@@ -36,7 +36,7 @@ Generators (`req/machine-data-surface-v1.md`): a `for` takes the rank of the for
 
 1. **Idempotent.** `scribe(scribe(x)) = scribe(x)`.
 2. **Meaning-preserving.** `scry(scribe(x))` is byte-identical to `scry(x)`. This is the defining oracle; it proves the reorder never moves meaning, and a mutant that reorders states or edges is caught by it.
-3. **Scry first.** Input must pass Scry. A source Scry refuses, including any with a comment (comments are forbidden in a rune and are Scry's error, never silently erased), is refused with Scry's reason, exit 2, nothing written.
+3. **Scry first.** Input must pass Scry. A source Scry refuses, including any with a comment (comments are forbidden in a rune, rule `comment-forbidden`, and are Scry's error, never silently erased), is refused with Scry's reason, exit 2, nothing written.
 4. **Disclosure order.** In the output, every depth-0 form precedes every depth-1 form, and so on; checked on the corpus.
 5. **Total and bounded.** A pure function of the bytes; output at most a fixed multiple of the input; no host reads other than the named files.
 6. **Atomic.** Replacement writes a sibling file and renames it; a crash leaves the original or the new file, never a mixture.

@@ -278,7 +278,7 @@ let run arguments =
 let topic_view_bound = 65536
 
 let topic_table_digest =
-  "5447b4bd61a6a5581de9bea89501d932e6d87ddce4f3a138ebe6c90ce1618c19"
+  "f2974dea85103942f204e823b0dc3e2102054d07660f40113a10f049ae91ced4"
 
 (* The topic authoring: the chapter on writing a machine that Scry admits, one closed table of entries (src/ocaml/teaching/rune-oracle-authoring-v1.grounding.rune)
    whose identity is pinned here. Its rule citations are checked against the refusal table by its test. *)

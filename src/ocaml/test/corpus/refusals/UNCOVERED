@@ -48,3 +48,11 @@ bcm4-sha256 the public atom taxonomy refuses a bad digest first, and that refusa
 bcm4-head no case yet
 ir-refused named in Scry only because no source reaches it (see req/machine-compose-v1.md)
 ir-not-canonical named in Scry only because no source reaches it (see req/machine-compose-v1.md)
+source-not-parsed no case yet: the parser names the three common faults first; no source is known that reaches the rest
+source-bound held by run_scry_limits_v3_tests.sh (a source of 8 MiB is too large to keep in a corpus)
+atom-transport-bound held by run_scry_limits_v3_tests.sh (an atom of 512 KiB is too large to keep in a corpus)
+string-bound held by run_scry_limits_v3_tests.sh (a string of 512 KiB is too large to keep in a corpus)
+cardinality-bound held by run_scry_limits_v3_tests.sh (a source of millions of nodes is too large to keep in a corpus)
+ir-bound held by run_scry_limits_v3_tests.sh (an IR of 16 MiB is too large to keep in a corpus)
+decimal-class no source known: the byte-chunk reader names a decimal that is not canonical first (bcm4-u64)
+semantic-string-bound held by run_scry_limits_v3_tests.sh (a string of 512 KiB is too large to keep in a corpus)

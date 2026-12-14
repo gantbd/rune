@@ -51,7 +51,7 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/oracle_core.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS rune oracle machine-data prints the teaching table exactly, with a receipt, and refuses what is not its selector"; else fail "the Oracle topic"; fi; fi
-mutant "the pin of the table is another digest" '"5447b4bd61a6a5581de9bea89501d932e6d87ddce4f3a138ebe6c90ce1618c19"' '"0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba"'
+mutant "the pin of the table is another digest" '"f2974dea85103942f204e823b0dc3e2102054d07660f40113a10f049ae91ced4"' '"0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba"'
 mutant "the human view drops the last entry" '@ List.map (fun (rule, text) -> rule ^ ": " ^ text) Refusal_teaching.entries)' '@ List.map (fun (rule, text) -> rule ^ ": " ^ text) (List.tl (List.rev Refusal_teaching.entries)))'
 mutant "the rune view is the human view" '    | `Rune -> source
   in' '    | `Rune -> topic_human_view ()

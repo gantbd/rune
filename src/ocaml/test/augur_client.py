@@ -91,7 +91,7 @@ def behaviour_check(rune, root, work):
     assert c.open(uri, good)['diagnostics'] == []
     bad = '(machine caf\u00e9 (initial a) ; c\n)\n'
     dg = c.change(uri, bad)['diagnostics']
-    assert len(dg) == 1 and 'comments are forbidden' in dg[0]['message'], dg
+    assert len(dg) == 1 and 'comment-forbidden' in dg[0]['message'], dg
     # the column is Scry's byte column converted to UTF-16: the comment is the 27th character
     assert dg[0]['range']['start'] == {'line': 0, 'character': 26}, dg[0]['range']
     assert c.change(uri, good, 3)['diagnostics'] == [], 'a repaired document must clear'

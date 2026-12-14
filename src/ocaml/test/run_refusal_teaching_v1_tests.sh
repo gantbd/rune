@@ -30,7 +30,7 @@ if len(set(ids)) != len(ids): note('two entries for one rule')
 scry = open(os.path.join(root, 'src/ocaml/scry.ml')).read()
 a = scry.index('let data_errors'); b = scry.index('let rec collect_node_errors')
 body = scry[a:b]
-emitted = set(re.findall(r'\berr "([a-z-]+)"', scry)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry)) | set(re.findall(r'\bnamed "([a-z-]+)"', scry)) | set(re.findall(r'\bsemantic_error "([a-z-]+)"', scry)) | set(re.findall(r'~rule:"([a-z-]+)"', scry)) | set(re.findall(r'\badd_rule "([a-z0-9-]+)"', scry)) | set(re.findall(r'\badd "([a-z0-9-]+)"', scry)) | set(re.findall(r'Error "([a-z0-9]+-[a-z0-9-]+)"', scry))
+emitted = set(re.findall(r'\berr "([a-z-]+)"', scry)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry)) | set(re.findall(r'\bnamed "([a-z-]+)"', scry)) | set(re.findall(r'\bsemantic_error "([a-z-]+)"', scry)) | set(re.findall(r'~rule:"([a-z-]+)"', scry)) | set(re.findall(r'\badd_rule "([a-z0-9-]+)"', scry)) | set(re.findall(r'\badd "([a-z0-9-]+)"', scry)) | set(re.findall(r'\brefuse_rule (?:~[a-z]+(?::\S+)? )*"([a-z0-9-]+)"', scry)) | set(re.findall(r'Error "([a-z0-9]+-[a-z0-9-]+)"', scry))
 # the rules that every phase runs, written once in the shared library (fsm/rune-data-admission-shared-v1): a refusal there is { rule = "NAME"; ...
 shared = open(os.path.join(root, 'src/ocaml/admission/data_admission.ml')).read()
 emitted |= set(re.findall(r'rule = "([a-z-]+)"', shared)) | set(re.findall(r'\b(?:refuse|fail) "([a-z-]+)"', shared))

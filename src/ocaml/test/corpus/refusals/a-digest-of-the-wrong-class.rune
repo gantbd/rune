@@ -1,0 +1,1 @@
+(domain D (version 1) (module m) (types ) (ports ) (functions (function f (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (resource-slice (identity (sha256 aa)) (resource-length (u64 1)) (offset (u64 0)) (length (u64 1))))))) (codecs ))

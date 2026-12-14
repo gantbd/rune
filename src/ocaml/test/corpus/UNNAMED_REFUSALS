@@ -1,3 +1,1 @@
-# the classes of refusal of Scry that carry no rule yet (an ordinal;detail;phase of the front door), found by src/ocaml/test/admission_property.py; the list may only shrink
-ordinal=8;detail=1;phase=4 the reader: a source that does not parse (unclosed or extra parentheses)
-ordinal=11;detail=1;phase=5 the typed reader: an atom where a list is expected, or the reverse
+# the classes of refusal of Scry that carry no rule yet (an ordinal;detail;phase of the front door), found by src/ocaml/test/admission_property.py; the list may only shrink; none is left

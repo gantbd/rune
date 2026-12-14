@@ -52,7 +52,6 @@ module Sexp = Sexplib0.Sexp
 (* Raw — straight from sexp, no invariants enforced. *)
 
 type error =
-  | Expected_list
   (* World flavor dialect (ADR-0155) *)
   | World_missing of string
   | World_bad_number of string
@@ -70,7 +69,6 @@ type error =
   | Rule_error of string * string * int * string list * string
 
 let error_message = function
-  | Expected_list -> "expected an sexp atom where a list appeared (or vice versa)"
   | World_missing s ->
     Printf.sprintf "world flavor is missing required element: %s (ADR-0155)" s
   | World_bad_number s ->
@@ -221,7 +219,7 @@ let atoms xs =
   let rec go acc = function
     | [] -> Ok (List.rev acc)
     | Sexp.Atom a :: tl -> go (a :: acc) tl
-    | Sexp.List _ :: _ -> Error Expected_list
+    | Sexp.List _ :: _ -> Error (Rule_error ("list-expected", "clause", 0, [], ""))
   in
   go [] xs
 
@@ -516,6 +514,16 @@ let prerr_string value = Buffer.add_string captured_stderr value
 let prerr_endline value = Buffer.add_string captured_stderr value; Buffer.add_char captured_stderr '\n'
 let exit status = raise (Scry_exit status)
 
+(* the closed rule and subject of the first refusal, when it has one (L16: closed names and integers only) *)
+let first_rule : (string * string) option ref = ref None
+
+(* a refusal of the reader or of a bound, before any form exists: it names its rule, its subject and its integer facts like every other refusal of Scry *)
+let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
+  let text = Refusal_teaching.render rule (List.map string_of_int facts) in
+  first_rule := Some (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d" rule kind ix line col, text);
+  prerr_endline (Printf.sprintf "scry: %d:%d: %s [rule=%s;%s=%d]" line col text rule kind ix);
+  exit status
+
 let rec sexp_counts = function
   | Sexp.Atom value -> (1L, Int64.of_int (String.length value))
   | Sexp.List values ->
@@ -539,8 +547,7 @@ let read_file path =
     bytes
   with Failure message ->
     if String.equal message "source-bound" then begin
-      prerr_endline (Printf.sprintf "scry: source bound exceeded (maximum %d bytes)" limit_source);
-      exit 3
+      refuse_rule "source-bound" "source" 0 [ limit_source ]
     end;
     refuse_public_transport ()
 
@@ -554,8 +561,7 @@ let check_public_lexical_bounds source =
       incr atoms;
       incr nodes;
       if !atom_length > limit_atom_transport then begin
-        prerr_endline (Printf.sprintf "scry: atom transport bound exceeded (maximum %d bytes)" limit_atom_transport);
-        exit 3
+        refuse_rule "atom-transport-bound" "source" 0 [ limit_atom_transport ]
       end;
       atom_length := 0
     end
@@ -570,8 +576,7 @@ let check_public_lexical_bounds source =
         incr atoms;
         incr nodes;
         if !string_length > limit_string then begin
-          prerr_endline (Printf.sprintf "scry: decoded string bound exceeded (maximum %d bytes)" limit_string);
-          exit 3
+          refuse_rule "string-bound" "source" 0 [ limit_string ]
         end;
         string_length := 0
       end else incr string_length
@@ -581,8 +586,7 @@ let check_public_lexical_bounds source =
       | '(' ->
           finish_atom (); incr depth; incr lists; incr nodes;
           if !depth > limit_depth then begin
-            prerr_endline (Printf.sprintf "scry: nesting bound exceeded (maximum %d)" limit_depth);
-            exit 3
+            refuse_rule "nesting-bound" "source" 0 [ limit_depth ]
           end
       | ')' -> finish_atom (); decr depth
       | ' ' | '\t' | '\r' | '\n' -> finish_atom ()
@@ -590,8 +594,7 @@ let check_public_lexical_bounds source =
   done;
   finish_atom ();
   if !nodes > limit_nodes || !lists > limit_lists || !atoms > limit_atoms then begin
-    prerr_endline "scry: syntax cardinality bound exceeded";
-    exit 3
+    refuse_rule "cardinality-bound" "source" 0 []
   end;
   (!active_meter).syntax_nodes <- Int64.of_int !nodes
 
@@ -642,20 +645,19 @@ type public_atom_context =
   | Literal_context
 
 let check_public_atom_taxonomy sexp =
-  let refuse message = prerr_endline ("scry: " ^ message); exit 3 in
   let check_identifier value =
     let size = String.length value in
     if size = 0 || size > 128 then
-      refuse "semantic Identifier bound exceeded (maximum 128 bytes)"
+      refuse_rule "identifier-bound" "source" 0 [ 128 ]
   in
   let check_hex_payload value =
     let size = String.length value in
     if size > 8194 || size mod 2 <> 0 || not (lowercase_hex value) then
-      refuse "typed HexPayload must be lowercase even hexadecimal of at most 8194 characters"
+      refuse_rule "hex-payload-class" "source" 0 [ 8194 ]
   in
   let check_digest_hex value =
     if String.length value <> 64 || not (lowercase_hex value) then
-      refuse "typed DigestHex64 must be exactly 64 lowercase hexadecimal characters"
+      refuse_rule "digest-class" "source" 0 []
   in
   let check_decimal_u64 value =
     let size = String.length value in
@@ -666,14 +668,14 @@ let check_public_atom_taxonomy sexp =
       (size = 20 && String.compare value "18446744073709551615" <= 0)
     in
     if not digits || not canonical || not in_range then
-      refuse "typed DecimalU64 must be canonical unsigned decimal in range 0..18446744073709551615"
+      refuse_rule "decimal-class" "source" 0 []
   in
   let rec walk context = function
     | Sexp.Atom value ->
         (match context with
          | Semantic_string ->
              if String.length value > limit_string then
-               refuse (Printf.sprintf "semantic string bound exceeded (maximum %d bytes)" limit_string)
+               refuse_rule "semantic-string-bound" "source" 0 [ limit_string ]
          | Hex_payload -> check_hex_payload value
          | Digest_hex -> check_digest_hex value
          | Decimal_u64 -> check_decimal_u64 value
@@ -723,8 +725,7 @@ let check_public_atom_taxonomy sexp =
 let emit_public_ir sexp =
   let bytes = Sexp.to_string_hum sexp ^ "\n" in
   if String.length bytes > public_ir_limit then begin
-    prerr_endline (Printf.sprintf "scry: canonical IR bound exceeded (maximum %d bytes)" limit_ir);
-    exit 3
+    refuse_rule "ir-bound" "source" 0 [ limit_ir ]
   end;
   (!active_meter).ir_bytes <- Int64.of_int (String.length bytes);
   let nodes, _ = sexp_counts sexp in
@@ -855,9 +856,6 @@ let locate_atom contents atom =
         scan (i + 1) line' col'
     in
     scan 0 1 1
-
-(* the closed rule and subject of the first refusal, when it has one (L16: closed names and integers only) *)
-let first_rule : (string * string) option ref = ref None
 
 let error_location contents = function
   | World_bad_number s
@@ -3936,19 +3934,21 @@ let run_scry_semantics args =
     (!active_meter).phase <- 4;
     (match find_comment contents with
      | Some (line, col) ->
-       prerr_endline
-         (Printf.sprintf "scry: %d:%d: comments are forbidden in a rune (ADR-0201) — put the context in the rosetta" line col);
-       exit 3
+       refuse_rule ~line ~col "comment-forbidden" "source" 0 []
      | None -> ());
     let sexp =
       match Parsexp.Single.parse_string contents with
       | Ok s -> s
       | Error err ->
         let pos = Parsexp.Parse_error.position err in
-        prerr_endline
-          (Printf.sprintf "scry: %d:%d: parse failed in %s: %s"
-             pos.line pos.col path (Parsexp.Parse_error.message err));
-        exit 1
+        let message = Parsexp.Parse_error.message err in
+        let has sub = let n = String.length sub and m = String.length message in let rec go i = i + n <= m && (String.sub message i n = sub || go (i + 1)) in go 0 in
+        let line = pos.line and col = pos.col in
+        ignore path;
+        if has "unclosed parentheses" then refuse_rule ~status:1 ~line ~col "parens-unclosed" "source" 0 []
+        else if has "unexpected character: ')'" then refuse_rule ~status:1 ~line ~col "paren-extra" "source" 0 []
+        else if has "unterminated" || has "unclosed quoted string" then refuse_rule ~status:1 ~line ~col "string-unterminated" "source" 0 []
+        else refuse_rule ~status:1 ~line ~col "source-not-parsed" "source" 0 []
     in
     (* Level 0 of the machine-data surface: the finite generator expands here, in Scry, and the
        rest of the pipeline sees ordinary source (req/machine-data-surface-v1.md). *)
