@@ -73,15 +73,15 @@ let help_view =
       "  rune oracle core --format rune";
       "  rune oracle machine-data";
       "  rune oracle machine-data --format rune";
-      "  rune oracle authoring";
-      "  rune oracle authoring --format rune";
+      "  rune oracle TOPIC";
+      "  rune oracle TOPIC --format rune";
       "  rune oracle --help";
       "";
       "The default view is approachable human text.";
       "--format rune returns the exact canonical Rune grounding source.";
-      "core, machine-data and authoring are the only admitted selectors; no arbitrary fact or rule query exists.";
-      "machine-data lists the teaching table from which Scry renders the text of its refusals; core is unchanged.";
-      "authoring teaches how to write a machine that Scry admits, and cites the rules of machine-data.";
+      "core and the topics are the only admitted selectors; no arbitrary fact or rule query exists.";
+      "The topics machine-data, edges, structure, gates, records, composition, domain and reader list the teaching tables from which Scry renders the text of its refusals, one for each family; core is unchanged.";
+      "The topic authoring teaches how to write a machine that Scry admits, and cites the rules of the others.";
       "Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.";
       "" ]
 
@@ -271,18 +271,26 @@ let run arguments =
   flush stderr;
   ()
 
-(* The topic machine-data: the closed teaching table of the refusals of machine-data-v1, the one source from which Scry renders
-   the text of a refusal (design fsm/rune-oracle-topic-v1). Its identity is pinned here as that of the core is. *)
-(* The view bound of a topic is the bound of its table, which grows with the refusals that Scry names: 65536 bytes since the table passed 32768
-   (the 281 rules of the node grammar, the dialects, the compositions and the domains). A table past it is split into topics of its own. *)
-let topic_view_bound = 65536
+(* The topics of the Oracle: one closed teaching table for each family of the refusals of Scry (src/ocaml/teaching, at most 64 entries each, so that a view
+   never passes the bound of a topic), the one source from which Scry renders the text of a refusal (design fsm/rune-oracle-topic-v1), and the chapter
+   on authoring. The identity of each table is pinned here as that of the core is: `sh src/ocaml/test/repin_teaching.sh` writes the pins after a table changes. *)
+let topic_view_bound = 32768
 
-let topic_table_digest =
-  "f2974dea85103942f204e823b0dc3e2102054d07660f40113a10f049ae91ced4"
+let topic_pins =
+  [ ("machine-data", "550a697464342abb0f3da7137c30dba0a69d5f16b093ab8f9d5df48c055315f8");
+    ("edges", "69fc2b1ea16aac5d458fd27a5e82b177b7065d4ed6b663b872c8dc7384b33b46");
+    ("structure", "6813dab721ebd5c9114546c036f5727cf3b564ecf3d89ab12c1063d0433c647a");
+    ("gates", "c25a95922eae985a487a0d629992bf7b34817380f00cc75e349a0281643c7cd4");
+    ("records", "8b068772d0f8aa949c16c96c7e24521176fbeda300d16cbd0a7b52840a2b15d7");
+    ("composition", "a4952a76f37cd6571e3b0a97c8f4b0f7ec42848029aeb0623d43fc2283794fd6");
+    ("domain", "d490cac34d0f1a0c78f373fe8fe8bd5e4e4a17cc96f949786e47299f28e69dce");
+    ("reader", "c14aec86944b6b8129e3720f3f31978788390be921dabf7a75846e5d4a4a428d") ]
+
+let topic_table_digest name = List.assoc name topic_pins
 
 (* The topic authoring: the chapter on writing a machine that Scry admits, one closed table of entries (src/ocaml/teaching/rune-oracle-authoring-v1.grounding.rune)
-   whose identity is pinned here. Its rule citations are checked against the refusal table by its test. *)
-let authoring_table_digest = "6ee832fc49a2070d28060ee5d85a7ea0cec57488301d2f4b889b8d2af7768f3c"
+   whose identity is pinned here. Its rule citations are checked against the refusal tables by its test. *)
+let authoring_table_digest = "5f8eb21754334f66199394e0ca7c384c62937a04e57497c0045de23f31fd697d"
 
 let authoring_entries =
   match Parsexp.Single.parse_string Teaching_source.authoring_v1 with
@@ -299,28 +307,30 @@ let authoring_entries =
       clauses
   | _ -> []
 
-let topic_name = function "authoring" :: _ -> "authoring" | _ -> "machine-data"
+let all_topics = List.map fst topic_pins @ [ "authoring" ]
+
+let topic_name = function n :: _ when List.mem n all_topics -> n | _ -> "machine-data"
 
 let topic_select name = function
   | [ n ] when n = name -> `Human
   | [ n; "--format"; "rune" ] when n = name -> `Rune
   | _ -> refuse "UnsupportedFormat" "use-rune-oracle-or-format-rune"
 
-let topic_human_view () =
+let topic_human_view name =
   String.concat "\n"
-    ([ "Rune Oracle Topic machine-data-v1";
-       "Teaching table sha256: " ^ topic_table_digest;
+    ([ "Rune Oracle Topic " ^ name ^ "-v1";
+       "Teaching table sha256: " ^ topic_table_digest name;
        "Tool authority: " ^ tool_authority;
        "A slot {1} to {3} is an integer fact of the refusal, written as a decimal numeral.";
        "" ]
-     @ List.map (fun (rule, text) -> rule ^ ": " ^ text) Refusal_teaching.entries)
+     @ List.map (fun (rule, text) -> rule ^ ": " ^ text) (List.assoc name Refusal_teaching.tables))
 
 let authoring_human_view () =
   String.concat "\n"
     ([ "Rune Oracle Topic authoring-v1";
        "Authoring table sha256: " ^ authoring_table_digest;
        "Tool authority: " ^ tool_authority;
-       "A rule cited as [rule NAME] is an entry of the topic machine-data.";
+       "A rule cited as [rule NAME] is an entry of one of the topics of the refusals.";
        "" ]
      @ List.map (fun (id, text) -> id ^ ": " ^ text) authoring_entries)
 
@@ -330,13 +340,13 @@ let run_topic arguments =
   let selected_format = topic_select name arguments in
   let source, source_digest =
     if name = "authoring" then (Teaching_source.authoring_v1, authoring_table_digest)
-    else (Teaching_source.machine_data_v1, topic_table_digest)
+    else (List.assoc name Teaching_source.tables, topic_table_digest name)
   in
   if not (String.equal (digest source) source_digest) then
     refuse "AuthorityMismatch" "rebuild-from-bound-source";
   let view =
     match selected_format with
-    | `Human -> if name = "authoring" then authoring_human_view () else topic_human_view ()
+    | `Human -> if name = "authoring" then authoring_human_view () else topic_human_view name
     | `Rune -> source
   in
   let view_length = String.length view in
@@ -360,5 +370,5 @@ let run_topic arguments =
 
 let run arguments =
   match arguments with
-  | ("machine-data" | "authoring") :: _ -> run_topic arguments
+  | name :: _ when List.mem name all_topics -> run_topic arguments
   | _ -> run arguments

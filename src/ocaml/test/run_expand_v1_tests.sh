@@ -108,27 +108,27 @@ PY
 }
 mutant "range upper bound off by one" 'List.init (h - l + 1)' 'List.init (h - l)'
 mutant "range ignores its lower bound" "(fun k -> string_of_int (l + k))" "(fun k -> string_of_int k)"
-mutant "a use may state any kind" 'if schema.kind <> kind then' 'if false then'
+mutant "a use may state any kind" 'if schema.kind <> kind then' 'if false && schema.kind <> kind then'
 mutant "lockstep sizes not compared" 'if List.exists (fun c -> List.length c <> n) columns then' 'if false then'
 mutant "variable shadowing admitted" 'if List.mem_assoc v env then refuse' 'if false then refuse'
 mutant "subtraction below zero admitted" 'if r < 0 || r > max_generated' 'if r > max_generated'
 mutant "nesting depth unbounded" 'depth + 1 > max_depth' 'depth + 1 > 99'
 mutant "forms bound not enforced" 'if st.generated + n > max_generated then' 'if false then'
 mutant "iteration bound not enforced" 'if st.iterations + n > max_iterations then' 'if false then'
-mutant "unbound variable passes through" '| Some (Dom _) -> refuse a "%s is a range or a set: it can only be iterated or passed on" a
-      | None -> refuse a "unbound variable %s" a)' '| Some (Dom _) -> refuse a "%s is a range or a set: it can only be iterated or passed on" a
+mutant "unbound variable passes through" '| Some (Dom _) -> refuse a "generator-domain-as-value" []
+      | None -> refuse a "generator-unbound" [])' '| Some (Dom _) -> refuse a "generator-domain-as-value" []
       | None -> Sexp.Atom a)'
 mutant "a bare atom is read as a variable" '| Sexp.Atom _ -> form' '| Sexp.Atom a -> (match List.assoc_opt a env with Some (Scalar v) -> Sexp.Atom v | _ -> form)'
 mutant "mixed-kind generator admitted" '(List.concat_map (kinds st) body) with
        | [ _ ] -> ()' '(List.concat_map (kinds st) body) |> List.filteri (fun i _ -> i = 0) with
        | [ _ ] -> ()'
 mutant "reversed range admitted" 'if l > h then refuse' 'if false then refuse'
-mutant "builder result not checked" 'then refuse b "(name ...): parts must be non-empty plain atoms"' 'then ()'
+mutant "builder result not checked" 'then refuse b "generator-name-part-shape" []' 'then ()'
 mutant "a schema may use a later schema" 'if not (List.mem_assoc n st.defs) then refuse' 'if false then refuse'
 mutant "use arity not checked" 'if List.length args <> List.length schema.params then' 'if false then'
 mutant "schema kind not checked" '| [ k ] when k = kind -> ()' '| _ when true -> ()'
 mutant "instantiation depth unbounded" 'ud + 1 > max_use_depth' 'ud + 1 > 99'
-mutant "a scalar is accepted as a range" '| Some (Scalar _) -> refuse a "%s is a scalar, not a range or a set" a' '| Some (Scalar _) -> Sexp.List [ Sexp.Atom "set" ]'
+mutant "a scalar is accepted as a range" '| Some (Scalar _) -> refuse a "generator-scalar-as-domain" []' '| Some (Scalar _) -> Sexp.List [ Sexp.Atom "set" ]'
 mutant "schema is reserved in every source" 'else if st.machine && is_schema item then begin' 'else if is_schema item then begin'
 mutant "a schema defined twice" 'if List.mem_assoc name st.defs then refuse' 'if false then refuse'
 build

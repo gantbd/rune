@@ -12,13 +12,14 @@ rune="$ocaml/_build/default/frontdoor/rune.exe"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 [ "${1:-}" = "--suite" ] || (cd "$ocaml" && opam exec -- dune build ./frontdoor/rune.exe ./scry.exe 2>/dev/null) || { echo "FAIL build" >&2; exit 1; }
-python3 - "$rune" "$here/corpus/refusals" "$ocaml/teaching/rune-refusal-teaching-machine-data-v1.grounding.rune" "$tmp" <<'PY'
+python3 - "$rune" "$here/corpus/refusals" "$ocaml/teaching" "$tmp" <<'PY'
 import sys, os, re, subprocess, glob
-rune, corpus, table, work = sys.argv[1:]
+rune, corpus, teaching, work = sys.argv[1:]
 bad = 0
 def note(m):
     global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
-entries = dict(re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(table).read()))
+entries = {}
+for table in sorted(glob.glob(os.path.join(teaching, 'rune-refusal-teaching-*.grounding.rune'))): entries.update(re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(table).read()))
 def teach(rule, facts):
     t = entries[rule]
     for i, v in enumerate(facts, 1): t = t.replace('{%d}' % i, v)

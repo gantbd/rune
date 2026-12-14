@@ -1,0 +1,61 @@
+(grounding rune-refusal-teaching-structure-v1
+  (rosetta
+    (intent "teach, at the moment of refusal, the law, the fault and the fix of every rule of this family of Scry refusals: the structure of a machine: its states, names, signals, relations, conditions, rosetta and clauses")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "a refusal names its rule and renders this entry with its integers" "the Oracle prints the same entries" "no refusal carries content of the artifact")
+    (who "agents that author machines in Rune and the Scry refusal that answers them")
+    (what "one closed teaching table, one entry for each rule of its family")
+    (when "when Scry refuses a source and when the table is read")
+    (where "the refusal boundary of Scry and the Oracle topic structure")
+    (why "an agent whose only tool is Rune learns from its refusals, so a refusal must teach what the Oracle teaches, from one source")
+    (how "an entry is keyed by its rule name; {1} to {3} are integer slots written as decimal numerals; an entry is at most 480 bytes; a table holds at most 64 entries")
+    (extent "the structure of a machine: its states, names, signals, relations, conditions, rosetta and clauses")
+    (examples "a rule name with an integer fact"))
+
+  (surface activated
+    (entry state-unreachable guidance "No path from the initial state reaches this state. Add an edge into it or remove it.")
+    (entry edge-no-from guidance "An edge names the state it leaves with one (from STATE) clause and this one has none. Add (from STATE).")
+    (entry edge-no-to guidance "An edge names the state it enters with one (to STATE) clause and this one has none. Add (to STATE).")
+    (entry edge-no-rosetta guidance "Every edge states its own meaning in a (rosetta (intent TEXT)) clause and this one has none. Add one.")
+    (entry initial-undeclared guidance "The initial state of a machine must be a state the machine declares, and the name given is declared by no (state ...). Declare that state or name one that exists.")
+    (entry edge-from-undeclared guidance "An edge leaves a state that no (state ...) declares. Declare the state or correct the name in (from ...).")
+    (entry edge-to-undeclared guidance "An edge enters a state that no (state ...) declares. Declare the state or correct the name in (to ...).")
+    (entry edge-gate-undeclared guidance "An edge names a gate that no (gate ...) declares. Declare the gate or correct the name in (gate ...).")
+    (entry name-duplicate guidance "Two states or gates of a machine share one name, and this is the later one. Give every state and gate its own name.")
+    (entry signal-duplicate guidance "Two signals of a machine share one name, and this is the later one. Give every signal its own name.")
+    (entry relation-duplicate guidance "Two relations of a machine share one name, and this is the later one. Give every relation its own name.")
+    (entry condition-duplicate guidance "Two conditions of a machine share one name, and this is the later one. Give every condition its own name.")
+    (entry emit-undeclared guidance "An edge emits a signal that no (signal ...) declares. Declare the signal with its rosetta or correct the name in (emit ...).")
+    (entry signal-unused guidance "A signal is declared and no edge emits it. Emit it on an edge or remove its declaration.")
+    (entry unknown-clause guidance "A clause of this form is not one that its grammar lists, and the grammar is closed. Correct the name of the clause or remove it; the line and column show it.")
+    (entry clause-not-headed guidance "Every clause of this form is a list that starts with its name, and this one is not. Write it as (NAME ...).")
+    (entry permits-verb-unknown guidance "(permits ...) lists the verb kinds read, write, create and destroy, and the verb at this position is none of them. Correct it or remove it.")
+    (entry permits-verb-twice guidance "(permits ...) lists each verb kind once, and the verb at this position repeats an earlier one. Remove the repeat.")
+    (entry permits-not-atom guidance "(permits ...) lists verb kinds as plain words, and this position holds a list. Write the verb kinds read, write, create or destroy.")
+    (entry rosetta-missing guidance "Every node states its meaning in a (rosetta (intent TEXT)) clause and this one has none. Add one.")
+    (entry rosetta-no-intent guidance "A rosetta carries one (intent TEXT) clause with one atom, and this one has none. Add (intent TEXT).")
+    (entry rosetta-key-twice guidance "A rosetta states each of who, what, when, where, why, how, extent and examples at most once, and the clause at this position repeats one. Keep one.")
+    (entry rosetta-key-empty guidance "A rosetta clause lists at least one atom, and the clause at this position lists none. Give it a value or remove it.")
+    (entry rosetta-key-unknown guidance "A rosetta holds intent, values, outcomes, who, what, when, where, why, how, extent and examples, and the clause at this position is none of these. Correct its name or remove it.")
+    (entry relation-no-walks guidance "A relation names the labels it walks with a non-empty (walks LABEL ...) clause. Add the clause.")
+    (entry relation-no-bound guidance "A relation declares (bound well-founded) or (bound recursive). Add the clause with one of the two words.")
+    (entry relation-shape guidance "A relation is written (relation NAME (rosetta ...) (walks LABEL ...) (bound well-founded)). Give it a name and those clauses.")
+    (entry condition-shape guidance "A condition is written (condition NAME (rosetta ...)). Give it a name and its rosetta clause.")
+    (entry input-not-machine guidance "Input declarations belong to a machine and to nothing else. Move them to a machine or remove them.")
+    (entry epistemic-tier-shape guidance "The epistemic tier is one of the words bool, maybe or mu. Write one of the three.")
+    (entry context-empty guidance "A context clause lists at least one name when it is present. Add a name or remove the clause.")
+    (entry context-not-atoms guidance "A context clause is a flat list of plain names. Replace each list with a name.")
+    (entry node-immobile guidance "A state, a gate or a signal carries no initial state, state, edge or component. Use a machine for a form that moves.")
+    (entry initial-missing guidance "A machine names its first state with one (initial S) clause. Add the clause.")
+    (entry node-shape guidance "A machine, state, gate or signal is written (KIND NAME (rosetta ...) ...) and starts with a name. Give the form a name.")
+    (entry rosetta-incomplete guidance "The rosetta of this element lacks {1} of its required keys, and every element states its own complete rosetta. Add the missing keys."))
+
+  (concern machine-data-refusal)
+
+  (foundations
+    (citation "rune-scry-refusal-teaching-v1"
+      (rationale "owns the rendering of a refusal from the closed teaching tables")))
+
+  (standards
+    (citation "Rune Boolean rail"
+      (rationale "requires exact first refusal and bounded deterministic output"))))

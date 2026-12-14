@@ -3955,10 +3955,9 @@ let run_scry_semantics args =
     let sexp =
       match Rune_expand.expand sexp with
       | Ok expanded -> expanded
-      | Error { Rune_expand.message; at } ->
+      | Error { Rune_expand.rule; facts; at } ->
         let (line, col) = locate_atom contents at in
-        prerr_endline (Printf.sprintf "scry: %d:%d: %s" line col message);
-        exit 3
+        refuse_rule ~line ~col rule "generator" 0 facts
     in
     (!active_meter).phase <- 5;
     if cli_stage0_law = None then check_public_atom_taxonomy sexp;

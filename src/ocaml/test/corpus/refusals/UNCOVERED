@@ -56,3 +56,13 @@ cardinality-bound held by run_scry_limits_v3_tests.sh (a source of millions of n
 ir-bound held by run_scry_limits_v3_tests.sh (an IR of 16 MiB is too large to keep in a corpus)
 decimal-class no source known: the byte-chunk reader names a decimal that is not canonical first (bcm4-u64)
 semantic-string-bound held by run_scry_limits_v3_tests.sh (a string of 512 KiB is too large to keep in a corpus)
+generator-atom-expected no case yet: the expansion fixtures do not reach it
+generator-domain-shape no case yet: the expansion fixtures do not reach it
+generator-for-shape no case yet: the expansion fixtures do not reach it
+generator-integer no case yet: the expansion fixtures do not reach it
+generator-set-size no case yet: the expansion fixtures do not reach it
+schema-name-shape no case yet: the expansion fixtures do not reach it
+schema-param-shape no case yet: the expansion fixtures do not reach it
+schema-param-twice no case yet: the expansion fixtures do not reach it
+schema-shape no case yet: the expansion fixtures do not reach it
+use-shape no case yet: the expansion fixtures do not reach it

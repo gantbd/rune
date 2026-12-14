@@ -179,7 +179,8 @@ LOCATE = {
  '65536 components': ('component-count;machine=0', ['65536', '65535']), 'a product of 1048577 bits': ('width-product;machine=0', ['1048577', '1048576']),
 }
 # the teaching table, read here independently of the code that renders it
-TEACH = dict(re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(os.path.join(here, '..', 'teaching', 'rune-refusal-teaching-machine-data-v1.grounding.rune')).read()))
+import glob
+TEACH = dict(e for t in sorted(glob.glob(os.path.join(here, '..', 'teaching', 'rune-refusal-teaching-*.grounding.rune'))) for e in re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(t).read()))
 def teach(rule, facts):
     t = TEACH[rule]
     for k, v in enumerate(facts, 1): t = t.replace('{%d}' % k, v)

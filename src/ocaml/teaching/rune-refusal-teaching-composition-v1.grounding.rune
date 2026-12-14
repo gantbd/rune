@@ -1,0 +1,46 @@
+(grounding rune-refusal-teaching-composition-v1
+  (rosetta
+    (intent "teach, at the moment of refusal, the law, the fault and the fix of every rule of this family of Scry refusals: the composition dialect: stages, inputs, statements, runs, products and the output")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "a refusal names its rule and renders this entry with its integers" "the Oracle prints the same entries" "no refusal carries content of the artifact")
+    (who "agents that author machines in Rune and the Scry refusal that answers them")
+    (what "one closed teaching table, one entry for each rule of its family")
+    (when "when Scry refuses a source and when the table is read")
+    (where "the refusal boundary of Scry and the Oracle topic composition")
+    (why "an agent whose only tool is Rune learns from its refusals, so a refusal must teach what the Oracle teaches, from one source")
+    (how "an entry is keyed by its rule name; {1} to {3} are integer slots written as decimal numerals; an entry is at most 480 bytes; a table holds at most 64 entries")
+    (extent "the composition dialect: stages, inputs, statements, runs, products and the output")
+    (examples "a rule name with an integer fact"))
+
+  (surface activated
+    (entry composition-constant guidance "A length, offset or count in a composition is a constant written as a decimal number, and this one is not. Write the number.")
+    (entry composition-used-before-defined guidance "A composition uses a name only after the statement that defines it. Define the name earlier or correct it.")
+    (entry composition-byte-range guidance "Each byte in (bytes ...) is a constant from 0 through 255. Write a value in that range.")
+    (entry composition-expression-shape guidance "A byte expression is a name, (bytes B ...), (zeros N), (cat E ...) or (slice E OFFSET LENGTH). Rewrite it as one of those.")
+    (entry composition-name-invalid guidance "A name in a composition starts with a letter and holds letters, digits, hyphens and underscores. Rename it.")
+    (entry composition-defined-twice guidance "A composition defines each name once, and this name is defined again. Rename one.")
+    (entry composition-after-output guidance "The output ends a composition, and a statement follows it. Move the statement above the output.")
+    (entry composition-stage-twice guidance "A composition declares each stage once, and this name is declared again. Rename one.")
+    (entry composition-stage-names guidance "A stage names itself and its machine with plain valid names. Correct the names.")
+    (entry composition-stage-shape guidance "A stage is written (stage NAME MACHINE). Rewrite it.")
+    (entry composition-input-shape guidance "An input is written (input NAME (bytes LENGTH)). Rewrite it.")
+    (entry composition-stage-undeclared guidance "A run or product names a stage that the composition declares, and this stage is not declared. Declare it or correct the name.")
+    (entry composition-option-twice guidance "An option appears once in a run or a product, and this one appears twice. Remove one.")
+    (entry composition-option-positive guidance "The cut and the max of a product are positive constants. Write a number above zero.")
+    (entry composition-option-constant guidance "This option takes a constant. Write a decimal number.")
+    (entry composition-option-unknown guidance "A run takes instance, stream and bound, and a product takes cut, max, instance, stream and bound. Use one of those options.")
+    (entry composition-product-options guidance "A product needs a cut, a max and a stream. Add the missing options.")
+    (entry composition-statement-shape guidance "A statement is (let NAME (run STAGE ...)), (let NAME (product STAGE ...)) or (let NAME BYTES). Rewrite it.")
+    (entry composition-output-shape guidance "An output is written (output E). Rewrite it.")
+    (entry composition-output-count guidance "A composition has exactly one output. Add one or remove the extra ones.")
+    (entry composition-shape guidance "A composition is written (composition NAME (rosetta ...) statements (output E)). Give it a name and an output."))
+
+  (concern machine-data-refusal)
+
+  (foundations
+    (citation "rune-scry-refusal-teaching-v1"
+      (rationale "owns the rendering of a refusal from the closed teaching tables")))
+
+  (standards
+    (citation "Rune Boolean rail"
+      (rationale "requires exact first refusal and bounded deterministic output"))))

@@ -27,7 +27,8 @@ bad = 0
 def note(m):
     global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
     if quiet == '1': sys.exit(1)
-TEACH = dict(re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(os.path.join(here, '..', 'teaching', 'rune-refusal-teaching-machine-data-v1.grounding.rune')).read()))
+import glob
+TEACH = dict(e for t in sorted(glob.glob(os.path.join(here, '..', 'teaching', 'rune-refusal-teaching-*.grounding.rune'))) for e in re.findall(r'\(entry (\S+) guidance "(.*)"\)', open(t).read()))
 def teach(rule, facts):
     t = TEACH[rule]
     for k, v in enumerate(facts, 1): t = t.replace('{%d}' % k, v)

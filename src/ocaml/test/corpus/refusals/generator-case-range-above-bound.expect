@@ -1,0 +1,1 @@
+rule=generator-range-size subject=generator=0 facts=0,5000,4095

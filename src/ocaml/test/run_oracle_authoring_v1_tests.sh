@@ -28,12 +28,13 @@ def note(m):
     if quiet == '1': sys.exit(1)
 def run(*a): return subprocess.run([rune, 'oracle', *a], capture_output=True, timeout=60)
 table = open(os.path.join(root, 'src/ocaml/teaching/rune-oracle-authoring-v1.grounding.rune'), 'rb').read()
-refusals = open(os.path.join(root, 'src/ocaml/teaching/rune-refusal-teaching-machine-data-v1.grounding.rune')).read()
+import glob
+refusals = ''.join(open(f).read() for f in sorted(glob.glob(os.path.join(root, 'src/ocaml/teaching/rune-refusal-teaching-*.grounding.rune'))))
 digest = hashlib.sha256(table).hexdigest()
 entries = re.findall(r'\(entry (\S+) (?:guidance|hazard|question) "(.*)"\)', table.decode())
 tool = re.search(r'let tool_authority = "([0-9a-f]+)"', open(os.path.join(root, 'src/ocaml/frontdoor/oracle_core.ml')).read()).group(1)
 human = '\n'.join(['Rune Oracle Topic authoring-v1', 'Authoring table sha256: ' + digest, 'Tool authority: ' + tool,
-    'A rule cited as [rule NAME] is an entry of the topic machine-data.', ''] + [f'{i}: {t}' for i, t in entries])
+    'A rule cited as [rule NAME] is an entry of one of the topics of the refusals.', ''] + [f'{i}: {t}' for i, t in entries])
 for fmt, args, want in (('human', ['authoring'], human.encode()), ('rune', ['authoring', '--format', 'rune'], table)):
     p = run(*args); q = run(*args)
     if p.returncode != 0: note(f'{fmt}: exit {p.returncode}: {p.stderr[:120]!r}'); continue
@@ -83,7 +84,7 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/oracle_core.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS rune oracle authoring prints its table exactly, with a receipt, and what it teaches is true of Scry"; else fail "the authoring topic"; fi; fi
-mutant "the pin of the table is another digest" '"6ee832fc49a2070d28060ee5d85a7ea0cec57488301d2f4b889b8d2af7768f3c"' '"0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba"'
+mutant "the pin of the table is another digest" 'then (Teaching_source.authoring_v1, authoring_table_digest)' 'then (Teaching_source.authoring_v1, "0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba")'
 mutant "the human view drops the last entry" '@ List.map (fun (id, text) -> id ^ ": " ^ text) authoring_entries)' '@ List.map (fun (id, text) -> id ^ ": " ^ text) (List.tl (List.rev authoring_entries)))'
 mutant "the receipt names the wrong topic" 'source_digest tool_authority name format view_length work_used peak_memory_used' 'source_digest tool_authority "machine-data" format view_length work_used peak_memory_used'
 mutant "a duplicate selector is admitted" '  | [ n ] when n = name -> `Human' '  | [ n ] | [ n; _ ] when n = name -> `Human'

@@ -22,15 +22,27 @@ root, quiet = sys.argv[1:]
 bad = 0
 def note(m):
     global bad; bad += 1; print('  FAIL ' + m, file=sys.stderr)
-table = os.path.join(root, 'src/ocaml/teaching/rune-refusal-teaching-machine-data-v1.grounding.rune')
-src = open(table).read()
-entries = re.findall(r'\(entry (\S+) guidance "(.*)"\)', src)
+import glob
+tables = sorted(glob.glob(os.path.join(root, 'src/ocaml/teaching/rune-refusal-teaching-*.grounding.rune')))
+src = ''
+entries = []
+for table in tables:
+    text = open(table).read()
+    src += text
+    mine = re.findall(r'\(entry (\S+) guidance "(.*)"\)', text)
+    entries += mine
+    # a table holds at most 64 entries and is admitted by Scry as any grounding is: no table is a file that Scry has not read
+    if len(mine) > 64: note(f'{os.path.basename(table)} holds {len(mine)} entries, above 64')
+    if len(mine) == 0: note(f'{os.path.basename(table)} holds no entry')
+    r = subprocess.run([os.path.join(root, 'src/ocaml/_build/default/scry.exe'), table], capture_output=True)
+    if r.returncode != 0: note(f'Scry refuses {os.path.basename(table)}: {r.stderr.decode()[:140]}')
 ids = [i for i, _ in entries]
 if len(set(ids)) != len(ids): note('two entries for one rule')
 scry = open(os.path.join(root, 'src/ocaml/scry.ml')).read()
 a = scry.index('let data_errors'); b = scry.index('let rec collect_node_errors')
 body = scry[a:b]
-emitted = set(re.findall(r'\berr "([a-z-]+)"', scry)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry)) | set(re.findall(r'\bnamed "([a-z-]+)"', scry)) | set(re.findall(r'\bsemantic_error "([a-z-]+)"', scry)) | set(re.findall(r'~rule:"([a-z-]+)"', scry)) | set(re.findall(r'\badd_rule "([a-z0-9-]+)"', scry)) | set(re.findall(r'\badd "([a-z0-9-]+)"', scry)) | set(re.findall(r'\brefuse_rule (?:~[a-z]+(?::\S+)? )*"([a-z0-9-]+)"', scry)) | set(re.findall(r'Error "([a-z0-9]+-[a-z0-9-]+)"', scry))
+expand = open(os.path.join(root, 'src/ocaml/rune_expand.ml')).read()
+emitted = set(re.findall(r'\brefuse \S+ "([a-z0-9-]+)"', expand)) | set(re.findall(r'\berr "([a-z-]+)"', scry)) | set(re.findall(r'\btile_err "([a-z-]+)"', body)) | set(re.findall(r'Rule_error \("([a-z-]+)"', scry)) | set(re.findall(r'\bnamed "([a-z-]+)"', scry)) | set(re.findall(r'\bsemantic_error "([a-z-]+)"', scry)) | set(re.findall(r'~rule:"([a-z-]+)"', scry)) | set(re.findall(r'\badd_rule "([a-z0-9-]+)"', scry)) | set(re.findall(r'\badd "([a-z0-9-]+)"', scry)) | set(re.findall(r'\brefuse_rule (?:~[a-z]+(?::\S+)? )*"([a-z0-9-]+)"', scry)) | set(re.findall(r'Error "([a-z0-9]+-[a-z0-9-]+)"', scry))
 # the rules that every phase runs, written once in the shared library (fsm/rune-data-admission-shared-v1): a refusal there is { rule = "NAME"; ...
 shared = open(os.path.join(root, 'src/ocaml/admission/data_admission.ml')).read()
 emitted |= set(re.findall(r'rule = "([a-z-]+)"', shared)) | set(re.findall(r'\b(?:refuse|fail) "([a-z-]+)"', shared))
@@ -57,8 +69,7 @@ facts['tiling-gap'] = {2}; facts['tiling-overlap'] = {1}
 for i, t in entries:
     k = max([int(x) for x in re.findall(r'\{(\d)\}', t)] or [0])
     if i in facts and facts[i] != {k}: note(f'{i}: the code gives {sorted(facts[i])} facts and the entry has {k} slots')
-if len(src) > 49152: note(f'the table is {len(src)} bytes, past three quarters of the topic view bound of 65536: split it into topics before it grows past the bound')
-if quiet != '1': print(f'    {len(entries)} entries, {len(emitted)} rules named by the code')
+if quiet != '1': print(f'    {len(entries)} entries in {len(tables)} tables, {len(emitted)} rules named by the code')
 sys.exit(1 if bad else 0)
 PY
 }

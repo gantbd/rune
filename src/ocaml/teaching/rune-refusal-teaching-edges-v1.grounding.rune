@@ -1,0 +1,62 @@
+(grounding rune-refusal-teaching-edges-v1
+  (rosetta
+    (intent "teach, at the moment of refusal, the law, the fault and the fix of every rule of this family of Scry refusals: the edges, the input declarations, the labels and the literals of a machine")
+    (values exact-identity fail-closed bounded-composition calculable-halting)
+    (outcomes "a refusal names its rule and renders this entry with its integers" "the Oracle prints the same entries" "no refusal carries content of the artifact")
+    (who "agents that author machines in Rune and the Scry refusal that answers them")
+    (what "one closed teaching table, one entry for each rule of its family")
+    (when "when Scry refuses a source and when the table is read")
+    (where "the refusal boundary of Scry and the Oracle topic edges")
+    (why "an agent whose only tool is Rune learns from its refusals, so a refusal must teach what the Oracle teaches, from one source")
+    (how "an entry is keyed by its rule name; {1} to {3} are integer slots written as decimal numerals; an entry is at most 480 bytes; a table holds at most 64 entries")
+    (extent "the edges, the input declarations, the labels and the literals of a machine")
+    (examples "a rule name with an integer fact"))
+
+  (surface activated
+    (entry symbol-width guidance "A machine reads a symbol of at most {2} bytes and this one reads {1}. Read a narrower symbol and join bytes in components.")
+    (entry edge-output-bound guidance "An edge declares at most {2} output bytes and this one declares {1}. Split the output over several edges.")
+    (entry symbol-literal-narrow guidance "A symbol literal is exactly as wide as the symbol, and a literal here is narrower than the {1} bytes of the symbol. Write every byte of it.")
+    (entry symbol-no-input guidance "An edge reads (symbol) but the machine declares no finite input. Declare the input symbol and stream, or remove (symbol).")
+    (entry symbol-unlabelled guidance "(symbol) is the symbol an edge reads, so only an edge labelled (on-symbol TYPE any) or with a literal may use it. Label the edge or remove (symbol).")
+    (entry symbol-read-wide guidance "A symbol of more than 8 bytes cannot be read as one value, and this one is {1} bytes. Read a narrower symbol, or take the bytes in turn.")
+    (entry literal-out-of-range guidance "A literal written to a component must fit it, and this one does not fit a component of {1} bits. Use a smaller literal or a wider component.")
+    (entry symbol-write-width guidance "(next C (symbol)) copies the symbol into a component of the same width, and the symbol here is {1} bits. Declare the component as (u {1}).")
+    (entry any-beside-symbol guidance "An (on-symbol TYPE any) edge takes every symbol, so it cannot sit beside another symbol edge. Use literals alone or one any edge.")
+    (entry input-count guidance "A machine that reads input declares exactly one input-symbol, one input-stream and one input-cost. This one declares {1}, {2} and {3} of them. Add the missing ones and remove the repeats.")
+    (entry input-symbol-shape guidance "The input symbol is declared (input-symbol TYPE (bytes W)) with W an integer from 0 to 32 and TYPE a lowercase semantic name. Write it in that form.")
+    (entry input-stream-shape guidance "The input stream is declared (input-stream (vector N TYPE)) with N an integer from 0 to 65535 and TYPE the type named by input-symbol. Use the same TYPE.")
+    (entry input-cost-shape guidance "Cost {1} of input-cost (1 on-symbol, 2 on-end, 3 transition, 4 emit) must appear once with one integer, as in (on-symbol 3). Give it exactly one integer.")
+    (entry input-cost-witness guidance "The costs follow from the input width: on-symbol is {1}, which is one plus the symbol bytes, and on-end, transition and emit are 1. Write those values in input-cost.")
+    (entry literal-form guidance "A symbol literal is written L:HEX with L the number of bytes and HEX lowercase hex digits, as in 2:00ff. Write the length, a colon and the digits, or use any.")
+    (entry literal-digits guidance "A symbol literal of {1} bytes has exactly twice that many hex digits, each 0-9 or a-f in lowercase. Make the length and the digits agree.")
+    (entry edge-invoke-repeat guidance "An edge carries at most one (invoke CHILD) clause and this one has {1}. Keep one.")
+    (entry edge-invoke-shape guidance "An (invoke CHILD) clause names exactly one non-empty child machine atom. Write (invoke NAME) or remove the clause.")
+    (entry edge-label-twice guidance "An edge takes at most one input label, (on-symbol ...) or (on-end), and this one has {1}. Keep one and give the other its own edge.")
+    (entry edge-on-symbol-shape guidance "An input label is (on-symbol TYPE any) or (on-symbol TYPE L:HEX), with exactly two parts after the head. Write it that way.")
+    (entry edge-on-end-args guidance "(on-end) takes no arguments. Write it as (on-end).")
+    (entry edge-precondition-empty guidance "A precondition carries text, and this one is the empty string. Write a non-empty text or remove the clause.")
+    (entry edge-precondition-shape guidance "A precondition is (precondition TEXT) with a quoted text, or (precondition (EXPR)) with one typed expression. Write one of the two.")
+    (entry edge-on-value-twice guidance "An edge has at most one (on-value ...) clause and this one has {1}. Keep one and list several values in a set or a range.")
+    (entry edge-output-twice guidance "An edge has at most one (output ...) clause and this one has {1}. Put all its bytes in one (output ...) clause.")
+    (entry label-without-input guidance "An edge carries an input label, (on-symbol ...) or (on-end), and its machine declares no input. Declare input-symbol, input-stream and input-cost, or remove the label.")
+    (entry input-excludes-form guidance "A machine that reads input has no gates, relations, conditions or nested machines. Remove them or remove the input declarations.")
+    (entry input-edge-excludes guidance "An edge of a machine that reads input has no gate, invoke, effect or precondition clause. Remove the clause.")
+    (entry label-type-mismatch guidance "The type of an input label is the type named by input-symbol, and this label names another. Use the type of input-symbol.")
+    (entry literal-too-wide guidance "A symbol literal has at most {1} bytes, the width of the input symbol, and this one has more. Shorten it.")
+    (entry input-symbol-width guidance "The width of an input symbol is an integer from 0 through {1} written without a leading zero. Write a width in that range.")
+    (entry input-stream-bound guidance "The bound of an input stream is an integer from 0 through {1} written without a leading zero. Write a bound in that range.")
+    (entry input-cost-integer guidance "A cost of the input is an unsigned integer that fits 64 bits, written without a leading zero. Write such an integer.")
+    (entry literal-length guidance "The declared length of a symbol literal is an integer from 0 through {1} written without a leading zero. Write a length in that range.")
+    (entry input-declaration-order guidance "The input declarations come in one order: input-symbol, then input-stream, then input-cost. Reorder them.")
+    (entry input-cost-order guidance "The clauses of input-cost come in one order: on-symbol, on-end, transition, emit. Reorder them.")
+    (entry edge-input-unlabelled guidance "An edge of a machine that reads input carries exactly one label, on-symbol or on-end, and this edge has none. Add the label."))
+
+  (concern machine-data-refusal)
+
+  (foundations
+    (citation "rune-scry-refusal-teaching-v1"
+      (rationale "owns the rendering of a refusal from the closed teaching tables")))
+
+  (standards
+    (citation "Rune Boolean rail"
+      (rationale "requires exact first refusal and bounded deterministic output"))))

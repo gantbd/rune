@@ -7,8 +7,8 @@ module Sexp = Sexplib0.Sexp
 let max_entry_bytes = 480
 let max_slots = 3
 
-let entries : (string * string) list =
-  match Parsexp.Single.parse_string Teaching_source.machine_data_v1 with
+let parse_table source : (string * string) list =
+  match Parsexp.Single.parse_string source with
   | Error _ -> failwith "teaching table: the source does not parse"
   | Ok (Sexp.List (Sexp.Atom "grounding" :: _ :: clauses)) ->
     List.concat_map
@@ -22,6 +22,12 @@ let entries : (string * string) list =
         | _ -> [])
       clauses
   | Ok _ -> failwith "teaching table: not a grounding"
+
+(* the tables by family, each a topic of the Oracle, and their entries in one list *)
+let tables : (string * (string * string) list) list =
+  List.map (fun (name, source) -> (name, parse_table source)) Teaching_source.tables
+
+let entries : (string * string) list = List.concat_map snd tables
 
 (* the slots of a text, in order of appearance: {1} {2} {3} *)
 let slots text =
