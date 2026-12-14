@@ -1,0 +1,1 @@
+(domain D (version 1) (module m) (types ) (ports ) (functions (function f (args) (returns ByteChunkMaterializeResultV4) (body (construct ByteChunkV4 (field a (u64 1)))))) (codecs ) )

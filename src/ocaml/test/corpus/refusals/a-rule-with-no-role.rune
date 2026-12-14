@@ -1,0 +1,1 @@
+(fold fo (rosetta (intent "i") (values v) (outcomes "o") (who "w") (what "w") (when "w") (where "w") (why "w") (how "h") (extent "e") (examples "x")) (rule t))

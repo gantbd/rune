@@ -7,6 +7,7 @@ set -eu
 
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+. "$here/isolate.sh"
 ocaml="$root/src/ocaml"
 rune="$ocaml/_build/default/frontdoor/rune.exe"
 target=aarch64-apple-darwin-machine-kernel-v1

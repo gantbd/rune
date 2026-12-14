@@ -1,0 +1,1 @@
+rule=composition-used-before-defined subject=node=0 facts=

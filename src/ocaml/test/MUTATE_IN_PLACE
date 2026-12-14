@@ -1,0 +1,1 @@
+# suites that still mutate the working tree in place without isolate.sh; the list may only shrink (run_mutation_hygiene_v1_tests.sh)

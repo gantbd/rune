@@ -103,7 +103,7 @@ REFUSALS = {
     'val-without-a-name': (lambda s: swap(s, '(name q (val i))', '(name q (val))'), 'malformed (val NAME)'),
     'mixed-kinds': (lambda s: swap(s, '(for ((i (range 0 1)))\n    (for ((k (set left right)))\n      (state', '(for ((i (range 0 1)))\n    (for ((k (set left right)))\n      (signal xx) (state'), 'one kind'),
     'a-bare-atom-is-a-literal': (lambda s: swap(s, '(name cell (val i) (val k))', '(name cell i (val k))'), 'AFTER:rule=name-duplicate'),
-    'duplicate-generated-state': (lambda s: swap(s, '(i (range 5 8)) (k (set a b c d))', '(i (range 5 8)) (k (set a a c d))'), 'AFTER:pair6'),
+    'duplicate-generated-state': (lambda s: swap(s, '(i (range 5 8)) (k (set a b c d))', '(i (range 5 8)) (k (set a a c d))'), 'AFTER:rule=edge-to-undeclared'),
 }
 
 SCHEMA_REFUSALS = {

@@ -1,0 +1,1 @@
+rule=domain-fixed-bytes-bound subject=node=0 facts=1048576

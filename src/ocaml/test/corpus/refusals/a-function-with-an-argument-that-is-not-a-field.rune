@@ -1,0 +1,1 @@
+(domain D (version 1) (module m) (types ) (ports ) (functions (function f (args x) (returns u64) (body (bool true)))) (codecs ) )

@@ -1,0 +1,1 @@
+rule=component-name-clash subject=component=3 facts=

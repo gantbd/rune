@@ -1,0 +1,1 @@
+rule=resource-cycle subject=node=0 facts=

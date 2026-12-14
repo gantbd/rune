@@ -1,0 +1,1 @@
+(domain-test T (version 1) (subject p/x.rune sha256:0000000000000000000000000000000000000000000000000000000000000000) (cases (case c (expect-true (bool true)))) frob)

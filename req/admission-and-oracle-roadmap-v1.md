@@ -19,16 +19,26 @@ An agent learns from three sources that agree because they share one source each
 ## State
 
 - Named refusals: every node-grammar refusal of Scry names its rule and subject (281 rules in the table, slices 8 to 15; see `req/machine-compose-v1.md`).
-- Not yet named, only shrinking: the transport and limits refusals, the public atom taxonomy, and the world, config and flow dialects. The Stage0 command line belongs to the bootstrap.
+- Not yet named, only shrinking: the reader refusals (a source that does not parse, a typed reader that expects a list) that the admission property found to be the most common ones an edit produces, the transport and limits refusals, the public atom taxonomy, and the world, config and flow dialects. The Stage0 command line belongs to the bootstrap.
 - The law as a whole has no test of its own yet (see the next steps).
 - Defence in depth that no source reaches: the composition stage paths of Invoke and Engrave, three unreachable branches of Scry, and `edge-input-unlabelled` (Stage0 only).
 - The Oracle has the `authoring` chapter for machines, compositions, gates and effects. Chapters for the other dialects, a worked refusal-to-fix walkthrough and a split of the teaching table by family are not written. The table is about 43 KiB against a topic bound of 64 KiB, and a test warns at 48 KiB.
 - The locked room: Scry, Weave, Invoke, Engrave, scribe and augur are verbs. Observation exists per phase; per-step RED, USE and golden signals do not. The agent-facing surface is outside this repository and not audited. The inspector-memory and effects decisions are open.
 - Self-hosting: not begun beyond the differential oracles and the native engravings that exist.
 
+## The testing strategy
+
+Built in the side quest of 2026-12-13, and the way to work from now on:
+
+- **Quick tier**, `make test-quick`, no mutants, safe after every edit: the standalone gate, the teaching table, the refusal corpus (about 24 seconds for 239 cases), the Oracle topics, the admission property (60 cases for each of three seeds) and the mutation hygiene lint.
+- **Refusal corpus** (`src/ocaml/test/corpus/refusals`): one faulty source for each case with its rule, subject and facts beside it, read by one runner. The coverage law holds with it: every rule of the teaching table has a case or stands in `UNCOVERED` with a reason, and the list may only shrink (232 of 281 rules have a case today).
+- **Admission property** (`admission_property.py`): lawful machines of machine-data-v1, each changed by one random edit of its text. Scry must refuse with a rule or admit, and what it admits Weave must weave. 740 cases, 339 admitted and woven, none refused by Weave. The refusals that still carry no rule are listed in `corpus/UNNAMED_REFUSALS` (the reader that does not parse, and the typed reader that expects a list), and the list may only shrink.
+- **Mutation hygiene**: a mutant runs in a private clone (`mutant_lib.sh`, or `isolate.sh` for the suites that edit in place and restore), so a stopped or concurrent run cannot overwrite the working tree; a lint holds the rule.
+- **Full tier**: `make self-assess` on a snapshot copy of the tree (never in the tree that is being edited), with the targets after the first failure run under `make -k`.
+
 ## Next steps, in order
 
-1. A testing strategy that pays for itself: a coverage law (every rule has a corpus case or sits on a shrinking exception list), one refusal corpus with a single fast runner, mutation only in clones (a lint forbids in-place restore), three tiers (fast, affected, full on a snapshot with `make -k`), and a property test of the law (one edit to a lawful machine is refused with a rule or admitted, and an admitted machine is never refused by Weave for a reason of the language).
+1. (done, see above; remaining: shrink `UNCOVERED`, extend the property to every dialect, and a tier of the suites that a diff affects) A testing strategy that pays for itself: a coverage law (every rule has a corpus case or sits on a shrinking exception list), one refusal corpus with a single fast runner, mutation only in clones (a lint forbids in-place restore), three tiers (fast, affected, full on a snapshot with `make -k`), and a property test of the law (one edit to a lawful machine is refused with a rule or admitted, and an admitted machine is never refused by Weave for a reason of the language).
 2. Name the remaining Scry refusals: limits and transport, atom taxonomy, world, config and flow.
 3. Move the remaining language-side checks of Weave into Scry, and give the first refusal one order across phases; add an advisory verb that reports all violations.
 4. Oracle chapters for the other dialects, a worked walkthrough, and the split of the table by family.

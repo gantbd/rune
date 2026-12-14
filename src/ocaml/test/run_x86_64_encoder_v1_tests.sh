@@ -6,6 +6,7 @@ set -eu
 export PYTHONDONTWRITEBYTECODE=1
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+. "$here/isolate.sh"
 vec="$root/src/ocaml/_build/default/frontdoor/x86_64_vectors.exe"
 mod="$root/src/ocaml/frontdoor/x86_64.ml"
 command -v clang >/dev/null && command -v objdump >/dev/null || { echo 'SKIP x86-64 encoder: needs clang and objdump'; exit 0; }

@@ -1,0 +1,1 @@
+rule=principal-owns-undeclared subject=node=0 facts=

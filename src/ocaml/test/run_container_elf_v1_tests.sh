@@ -8,6 +8,7 @@ set -eu
 export PYTHONDONTWRITEBYTECODE=1
 here=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 root=${RUNE_ROOT:-$(CDPATH= cd -- "$here/../../.." && pwd)}
+. "$here/isolate.sh"
 scry="$root/src/ocaml/_build/default/scry.exe"
 cfg="$root/fsm/rune-container-elf-v1.config.rune"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT HUP INT TERM

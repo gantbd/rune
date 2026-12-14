@@ -1,0 +1,1 @@
+rule=domain-fixed-bytes-width subject=node=0 facts=

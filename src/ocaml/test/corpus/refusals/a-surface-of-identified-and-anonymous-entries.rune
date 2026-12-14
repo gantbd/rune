@@ -1,0 +1,1 @@
+(grounding g (rosetta (intent "i") (values v) (outcomes "o") (who "w") (what "w") (when "w") (where "w") (why "w") (how "h") (extent "e") (examples "x")) (surface ambient (entry guidance "t") (entry aa guidance "t")) (foundations (citation "k")) (standards (citation "k")))

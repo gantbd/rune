@@ -1,0 +1,50 @@
+# rules of the teaching table that have no case in this corpus, with the reason; the list may only shrink (run_refusal_corpus_v1_tests.sh)
+component-count shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+width-product shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+symbol-width shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+edge-output-bound shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+view-distinct shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+view-width shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+atom-unknown shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+atom-no-fixed-signature shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+atom-arity shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+atom-result-width shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+atom-operand-width shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+state-two-ends shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+state-no-symbol-edge shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+symbol-literal-narrow named in Scry only because no source reaches it (see req/machine-compose-v1.md)
+tiling-gap shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+tiling-overlap shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+state-needs-scrutinee named in Scry only because no source reaches it (see req/machine-compose-v1.md)
+compute-cycle shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+symbol-no-input shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
+semantic-tags-not-atoms held by run_semantic_effect_grammar_tests.sh
+semantic-key-shape held by run_semantic_effect_grammar_tests.sh
+semantic-purpose-shape held by run_semantic_effect_grammar_tests.sh
+semantic-required-shape held by run_semantic_effect_grammar_tests.sh
+semantic-elevation-twice held by run_semantic_effect_grammar_tests.sh
+semantic-elevation-not-executable held by run_semantic_effect_grammar_tests.sh
+literal-length no case yet
+refinement-body-forms held by run_refine_v1_tests.sh
+refinement-edge-plain held by run_refine_v1_tests.sh
+refinement-edge-order held by run_refine_v1_tests.sh
+exit-twice held by run_refine_v1_tests.sh
+exit-not-state held by run_refine_v1_tests.sh
+exit-not-terminal held by run_refine_v1_tests.sh
+exit-no-coarse-edge held by run_refine_v1_tests.sh
+terminal-undeclared-exit held by run_refine_v1_tests.sh
+coarse-edge-ambiguous held by run_refine_v1_tests.sh
+coarse-edge-vacuous held by run_refine_v1_tests.sh
+edge-input-unlabelled named in Scry only because no source reaches it (see req/machine-compose-v1.md)
+composition-option-constant no case yet
+domain-constant-u64 no case yet
+domain-method-name no case yet
+domain-method-return no case yet
+domain-method-arguments no case yet
+domain-method-body no case yet
+bcm4-literal-hex the public atom taxonomy refuses bad hex first, and that refusal is not named yet
+bcm4-literal-length no case yet: a literal past 4097 bytes needs the taxonomy bound of 8194 hex digits to be named first
+bcm4-sha256 the public atom taxonomy refuses a bad digest first, and that refusal is not named yet
+bcm4-head no case yet
+ir-refused named in Scry only because no source reaches it (see req/machine-compose-v1.md)
+ir-not-canonical named in Scry only because no source reaches it (see req/machine-compose-v1.md)

@@ -321,6 +321,12 @@ for name, (kind, v), rule, subject, facts in cases:
         if src is None: continue
     elif kind == 'src': src = v
     else: src = f.source(v)
+    if os.environ.get('DUMP_CORPUS'):
+        # materialize the case as a file of the refusal corpus (src/ocaml/test/corpus/refusals): the source and, beside it, what Scry must answer
+        slug = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+        open(os.path.join(os.environ['DUMP_CORPUS'], slug + '.rune'), 'w').write(src)
+        open(os.path.join(os.environ['DUMP_CORPUS'], slug + '.expect'), 'w').write(f"rule={rule} subject={subject} facts={','.join(map(str, facts))}\n")
+        continue
     got = refusal(src)
     if got is None: note(f'{name}: admitted'); continue
     head, tx = got

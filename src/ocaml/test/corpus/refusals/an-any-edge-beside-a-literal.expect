@@ -1,0 +1,1 @@
+rule=any-beside-symbol subject=state=1 facts=

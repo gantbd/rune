@@ -1,0 +1,1 @@
+rule=signal-unused subject=signal=1 facts=

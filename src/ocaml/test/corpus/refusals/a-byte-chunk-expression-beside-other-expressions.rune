@@ -1,0 +1,1 @@
+(domain D (version 1) (module m) (types ) (ports ) (functions (function f (args) (returns ByteChunkMaterializeResultV4) (body (if (bool true) (byte-chunk-materialize-v4 (literal (hex aa))) (byte-chunk-materialize-v4 (literal (hex bb))))))) (codecs ) )

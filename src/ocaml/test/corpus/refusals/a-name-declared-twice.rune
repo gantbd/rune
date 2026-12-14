@@ -1,0 +1,1 @@
+(domain D (version 1) (module m) (types (newtype A u64) (newtype A u64)) (ports ) (functions ) (codecs ) )

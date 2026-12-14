@@ -1,0 +1,1 @@
+rule=exits-on-root subject=node=0 facts=
