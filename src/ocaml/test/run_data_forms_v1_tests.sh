@@ -86,7 +86,7 @@ swapped = src.replace('(next a 200) (next phase mix)', '(next phase mix) (next a
 if run(swapped)[1] != ir and ' '.join(run(swapped)[1].split()).find('(data (next a 200) (next phase mix))') < 0: note('the writes of an edge are not sorted by component in the IR')
 named = [
   ('a component in a state', src.replace('(state s0 (rosetta', '(state s0 (component z (u 1)) (rosetta', 1), 'immobile'),
-  ('a component with no type', src.replace('(component b (u 1))', '(component b)'), 'a component is (component NAME TYPE)'),
+  ('a component with no type', src.replace('(component b (u 1))', '(component b)'), 'rule=component-shape'),
   ('an outer on-value of the wrong shape', src.replace('(on-value phase (set mix))', '(on-value phase)'), 'rule=scrutinee-shape'),
   ('a write of the wrong shape', src.replace('(next b (atom', '(next (atom', 1), 'rule=write-shape'),
   ('a component on a nested machine', src.replace('(initial s0)', '(initial s0)\n  (machine inner (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w")) (initial i0) (component z (u 1)) (state i0 (rosetta (intent "x") (values exact-input) (outcomes "x") (who "w") (what "w") (when "w") (where "w") (why "w") (how "w") (extent "w") (examples "w"))))', 1), 'belong to the root machine'),
@@ -151,8 +151,8 @@ mutant "a component may be written twice" 'if List.mem w !seen then fail "compon
 mutant "an explicit keep is allowed" 'if c = w then fail "explicit-keep"' 'if false then fail "explicit-keep"' 1 src/ocaml/admission/data_admission.ml
 mutant "a copy between types is allowed" 'else if comps.(c) <> ty then fail "copy-type-mismatch"' 'else if false && comps.(c) <> ty then fail "copy-type-mismatch"' 1 src/ocaml/admission/data_admission.ml
 mutant "an atom may nest" '| Sexp.List (Sexp.Atom "atom" :: _) -> err "operand-nested-atom" "edge" (edge_ix e) [] at' '| Sexp.List (Sexp.Atom "atom" :: _) -> ()'
-mutant "an empty enum is allowed" 'if names = [] then bad "component' 'if false && names = [] then bad "component'
-mutant "an integer enum value is allowed" 'if List.exists is_dec names then bad' 'if false && List.exists is_dec names then bad'
+mutant "an empty enum is allowed" 'if names = [] then named "enum-empty"' 'if false && names = [] then named "enum-empty"'
+mutant "an integer enum value is allowed" 'if List.exists is_dec names then named "enum-integer"' 'if false && List.exists is_dec names then named "enum-integer"'
 mutant "a scrutinee may mix edges with and without" 'if has_v && has_n then err "state-mixed-value"' 'if false && has_v && has_n then err "state-mixed-value"'
 mutant "a scrutinee may name two components" 'else if has_v && List.length (List.sort_uniq compare scrut) > 1 then err' 'else if false && has_v && List.length (List.sort_uniq compare scrut) > 1 then err'
 mutant "a state may be scrutinised by the symbol and a component" 'else if has_v && has_s then err' 'else if false && has_v && has_s then err'

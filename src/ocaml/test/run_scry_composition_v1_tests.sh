@@ -90,9 +90,9 @@ PY
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry composition: the form is accepted and every refusal of the source alone is made"; else fail "the Scry composition suite"; fi; fi
 
-mutant "a name used before it is defined is accepted" '| Sexp.Atom n -> if not (List.mem n defined) then add' '| Sexp.Atom n -> if false then add'
-mutant "a name defined twice is accepted" 'if List.mem n !defined || List.mem n !stages then add (Printf.sprintf "composition: %s is defined more' 'if false then add (Printf.sprintf "composition: %s is defined more'
-mutant "a stage that is not declared is accepted" 'if not (List.mem st !stages) then add' 'if false then add'
+mutant "a name used before it is defined is accepted" '| Sexp.Atom n -> if not (List.mem n defined) then add "composition-used-before-defined"' '| Sexp.Atom n -> if false && not (List.mem n defined) then add "composition-used-before-defined"'
+mutant "a name defined twice is accepted" 'if List.mem n !defined || List.mem n !stages then add "composition-defined-twice"' 'if false && (List.mem n !defined || List.mem n !stages) then add "composition-defined-twice"'
+mutant "a stage that is not declared is accepted" 'if not (List.mem st !stages) then add "composition-stage-undeclared"' 'if false && not (List.mem st !stages) then add "composition-stage-undeclared"'
 mutant "a cut or a maximum of zero is accepted" 'if nat o a = 0 then add' 'if nat o a < 0 then add'
 mutant "a statement after the output is accepted" 'when !after_output ->' 'when false ->'
 # (a second output is also a statement after the first, so the count of outputs is decided for none; the check of two is not a separate mutant)

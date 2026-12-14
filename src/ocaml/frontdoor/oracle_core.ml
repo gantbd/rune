@@ -73,12 +73,15 @@ let help_view =
       "  rune oracle core --format rune";
       "  rune oracle machine-data";
       "  rune oracle machine-data --format rune";
+      "  rune oracle authoring";
+      "  rune oracle authoring --format rune";
       "  rune oracle --help";
       "";
       "The default view is approachable human text.";
       "--format rune returns the exact canonical Rune grounding source.";
-      "core and machine-data are the only admitted selectors; no arbitrary fact or rule query exists.";
+      "core, machine-data and authoring are the only admitted selectors; no arbitrary fact or rule query exists.";
       "machine-data lists the teaching table from which Scry renders the text of its refusals; core is unchanged.";
+      "authoring teaches how to write a machine that Scry admits, and cites the rules of machine-data.";
       "Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.";
       "" ]
 
@@ -270,12 +273,37 @@ let run arguments =
 
 (* The topic machine-data: the closed teaching table of the refusals of machine-data-v1, the one source from which Scry renders
    the text of a refusal (design fsm/rune-oracle-topic-v1). Its identity is pinned here as that of the core is. *)
-let topic_table_digest =
-  "687cc203b6ed0c8e7dbdc6a3594d45f9cfdcf9f65b0f70081bdc058d0c6c6670"
+(* The view bound of a topic is the bound of its table, which grows with the refusals that Scry names: 65536 bytes since the table passed 32768
+   (the 281 rules of the node grammar, the dialects, the compositions and the domains). A table past it is split into topics of its own. *)
+let topic_view_bound = 65536
 
-let topic_select = function
-  | [ "machine-data" ] -> `Human
-  | [ "machine-data"; "--format"; "rune" ] -> `Rune
+let topic_table_digest =
+  "5447b4bd61a6a5581de9bea89501d932e6d87ddce4f3a138ebe6c90ce1618c19"
+
+(* The topic authoring: the chapter on writing a machine that Scry admits, one closed table of entries (src/ocaml/teaching/rune-oracle-authoring-v1.grounding.rune)
+   whose identity is pinned here. Its rule citations are checked against the refusal table by its test. *)
+let authoring_table_digest = "6ee832fc49a2070d28060ee5d85a7ea0cec57488301d2f4b889b8d2af7768f3c"
+
+let authoring_entries =
+  match Parsexp.Single.parse_string Teaching_source.authoring_v1 with
+  | Ok (Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "grounding" :: _ :: clauses)) ->
+    List.concat_map
+      (function
+        | Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "surface" :: Sexplib0.Sexp.Atom "activated" :: es) ->
+          List.filter_map
+            (function
+              | Sexplib0.Sexp.List [ Sexplib0.Sexp.Atom "entry"; Sexplib0.Sexp.Atom id; Sexplib0.Sexp.Atom _; Sexplib0.Sexp.Atom text ] -> Some (id, text)
+              | _ -> None)
+            es
+        | _ -> [])
+      clauses
+  | _ -> []
+
+let topic_name = function "authoring" :: _ -> "authoring" | _ -> "machine-data"
+
+let topic_select name = function
+  | [ n ] when n = name -> `Human
+  | [ n; "--format"; "rune" ] when n = name -> `Rune
   | _ -> refuse "UnsupportedFormat" "use-rune-oracle-or-format-rune"
 
 let topic_human_view () =
@@ -287,15 +315,32 @@ let topic_human_view () =
        "" ]
      @ List.map (fun (rule, text) -> rule ^ ": " ^ text) Refusal_teaching.entries)
 
+let authoring_human_view () =
+  String.concat "\n"
+    ([ "Rune Oracle Topic authoring-v1";
+       "Authoring table sha256: " ^ authoring_table_digest;
+       "Tool authority: " ^ tool_authority;
+       "A rule cited as [rule NAME] is an entry of the topic machine-data.";
+       "" ]
+     @ List.map (fun (id, text) -> id ^ ": " ^ text) authoring_entries)
+
 let run_topic arguments =
   let command_frame_length = frame_length arguments in
-  let selected_format = topic_select arguments in
-  let source = Teaching_source.machine_data_v1 in
-  if not (String.equal (digest source) topic_table_digest) then
+  let name = topic_name arguments in
+  let selected_format = topic_select name arguments in
+  let source, source_digest =
+    if name = "authoring" then (Teaching_source.authoring_v1, authoring_table_digest)
+    else (Teaching_source.machine_data_v1, topic_table_digest)
+  in
+  if not (String.equal (digest source) source_digest) then
     refuse "AuthorityMismatch" "rebuild-from-bound-source";
-  let view = match selected_format with `Human -> topic_human_view () | `Rune -> source in
+  let view =
+    match selected_format with
+    | `Human -> if name = "authoring" then authoring_human_view () else topic_human_view ()
+    | `Rune -> source
+  in
   let view_length = String.length view in
-  if view_length > 32768 then refuse "ViewOverbound" "reduce-view";
+  if view_length > topic_view_bound then refuse "ViewOverbound" "reduce-view";
   let work_used =
     checked_sum [ command_frame_length; String.length source; view_length; 16 ] "WorkExceeded" "reduce-command-or-source"
   in
@@ -304,8 +349,8 @@ let run_topic arguments =
   in
   let format = match selected_format with `Human -> "human" | `Rune -> "rune" in
   let receipt =
-    Printf.sprintf "rune-oracle-topic-receipt-v1|1|%s|%s|machine-data|%s|%d|%d|%d|success\n"
-      topic_table_digest tool_authority format view_length work_used peak_memory_used
+    Printf.sprintf "rune-oracle-topic-receipt-v1|1|%s|%s|%s|%s|%d|%d|%d|success\n"
+      source_digest tool_authority name format view_length work_used peak_memory_used
   in
   if String.length receipt > 512 then refuse "MemoryExceeded" "reduce-live-bytes";
   output_string stdout view;
@@ -315,5 +360,5 @@ let run_topic arguments =
 
 let run arguments =
   match arguments with
-  | "machine-data" :: _ -> run_topic arguments
+  | ("machine-data" | "authoring") :: _ -> run_topic arguments
   | _ -> run arguments

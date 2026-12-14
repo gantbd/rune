@@ -11,6 +11,7 @@ let usage =
       "  rune oracle";
       "  rune oracle --format rune";
       "  rune oracle machine-data [--format rune]";
+      "  rune oracle authoring [--format rune]";
       "  rune scry SOURCE [-o OUTPUT]";
       "  rune weave --profile PROFILE --entry ENTRY INPUT [-o OUTPUT]";
       "  rune weave --target rust --out-dir DIR INPUT.rune|INPUT.rune.ir";

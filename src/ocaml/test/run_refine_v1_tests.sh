@@ -38,18 +38,18 @@ bad = 0
 # named cases: the message names the law
 named = [
   ('sound', f.parent(), None),
-  ('back edge', f.parent(body_edges=(('a','b'),('b','ok'),('b','bad'),('bad','a'))), 'strictly later state'),
-  ('self loop', f.parent(body_edges=(('a','b'),('b','b'),('b','ok'),('b','bad'))), 'strictly later state'),
-  ('undeclared exit', f.parent(exits='(exits (ok done))'), 'is not a declared exit'),
-  ('exit is not terminal', f.parent(exits='(exits (ok done) (bad held) (a held))'), 'not a terminal state of the body'),
-  ('exit names no coarse edge', f.parent(exits='(exits (ok done) (bad nowhere))'), 'the parent has no edge'),
-  ('vacuous coarse edge', f.parent(coarse=(('start','phase'),('phase','done'),('phase','held'),('phase','start'))), 'vacuous'),
-  ('exit declared twice', f.parent(exits='(exits (ok done) (ok done) (bad held))'), 'declared twice'),
-  ('exit is no state', f.parent(exits='(exits (zzz done) (ok done) (bad held))'), 'is not a state of the body'),
-  ('two coarse edges to one destination', f.parent(coarse=(('start','phase'),('phase','done'),('phase','done'),('phase','held'))), 'ambiguous'),
-  ('an effect in the body', f.parent().replace('(edge (from a) (to b) ', '(edge (from a) (to b) (reads thing) ', 1), 'carries a gate, an invoke, an effect'),
-  ('an unreachable body state is refused by the existing check', f.parent(body_states=('a','b','ok','bad','orphan')), 'unreachable from initial'),
-  ('pairs only', f.parent(exits='(exits ok)'), 'takes pairs'),
+  ('back edge', f.parent(body_edges=(('a','b'),('b','ok'),('b','bad'),('bad','a'))), 'rule=refinement-edge-order'),
+  ('self loop', f.parent(body_edges=(('a','b'),('b','b'),('b','ok'),('b','bad'))), 'rule=refinement-edge-order'),
+  ('undeclared exit', f.parent(exits='(exits (ok done))'), 'rule=terminal-undeclared-exit'),
+  ('exit is not terminal', f.parent(exits='(exits (ok done) (bad held) (a held))'), 'rule=exit-not-terminal'),
+  ('exit names no coarse edge', f.parent(exits='(exits (ok done) (bad nowhere))'), 'rule=exit-no-coarse-edge'),
+  ('vacuous coarse edge', f.parent(coarse=(('start','phase'),('phase','done'),('phase','held'),('phase','start'))), 'rule=coarse-edge-vacuous'),
+  ('exit declared twice', f.parent(exits='(exits (ok done) (ok done) (bad held))'), 'rule=exit-twice'),
+  ('exit is no state', f.parent(exits='(exits (zzz done) (ok done) (bad held))'), 'rule=exit-not-state'),
+  ('two coarse edges to one destination', f.parent(coarse=(('start','phase'),('phase','done'),('phase','done'),('phase','held'))), 'rule=coarse-edge-ambiguous'),
+  ('an effect in the body', f.parent().replace('(edge (from a) (to b) ', '(edge (from a) (to b) (reads thing) ', 1), 'rule=refinement-edge-plain'),
+  ('an unreachable body state is refused by the existing check', f.parent(body_states=('a','b','ok','bad','orphan')), 'rule=state-unreachable'),
+  ('pairs only', f.parent(exits='(exits ok)'), 'rule=exits-shape'),
 ]
 for name, src, frag in named:
     code, err = run(src)
@@ -155,8 +155,8 @@ PY
 mutant "rank not required to increase" 'rank e.e_to <= rank e.e_from then' 'rank e.e_to < rank e.e_from then'
 mutant "a back edge to an earlier state admitted" 'rank e.e_from >= 0 && rank e.e_to >= 0 && rank e.e_to <= rank e.e_from' 'false && (rank e.e_from >= 0 && rank e.e_to >= 0 && rank e.e_to <= rank e.e_from)'
 mutant "an undeclared terminal state admitted" 'if not (List.mem s declared) then' 'if false then'
-mutant "an exit need not be terminal" 'else if not (List.mem s sinks) then err s "exit %s is not a terminal' 'else if false then err s "exit %s is not a terminal'
-mutant "an exit need not name a coarse edge" 'if not (List.exists (fun (e : n_edge) -> String.equal e.e_from name && String.equal e.e_to d) parent_edges) then' 'if false then'
+mutant "an exit need not be terminal" 'else if not (List.mem s sinks) then err "exit-not-terminal" s' 'else if false then err "exit-not-terminal" s'
+mutant "an exit need not name a coarse edge" 'if not (List.exists (fun (e : n_edge) -> String.equal e.e_from name && String.equal e.e_to d) parent_edges) then' 'if false && not (List.exists (fun (e : n_edge) -> String.equal e.e_from name && String.equal e.e_to d) parent_edges) then'
 mutant "a vacuous coarse edge admitted" 'if not (List.exists (fun (_, d) -> String.equal d e.e_to) exits) then' 'if false then'
 mutant "an exit declared twice admitted" 'if List.exists (String.equal s) (List.filteri (fun j _ -> j < i) declared) then' 'if false && List.exists (String.equal s) (List.filteri (fun j _ -> j < i) declared) then'
 mutant "ambiguous coarse edges admitted" 'if List.exists (fun (f : n_edge) -> String.equal f.e_to e.e_to) (List.filteri (fun j _ -> j < i) coarse) then' 'if false && List.exists (fun (f : n_edge) -> String.equal f.e_to e.e_to) (List.filteri (fun j _ -> j < i) coarse) then'

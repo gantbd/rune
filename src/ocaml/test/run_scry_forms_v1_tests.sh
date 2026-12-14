@@ -124,6 +124,171 @@ src('an edge through a gate that is not declared', plain(False, '(gate gg)'), 'e
 src('two conditions of one name', plain(False, extra='(condition c1 ' + ROS + ') (condition c1 ' + ROS + ')'), 'condition-duplicate', 'condition=2')
 src('two relations of one name', plain(False, extra='(relation r1 ' + ROS + ' (walks depends-on) (bound well-founded)) (relation r1 ' + ROS + ' (walks depends-on) (bound well-founded))'), 'relation-duplicate', 'relation=2')
 src('an input label on a machine that reads no input', plain(False, '(on-end)'), 'label-without-input', 'edge=1')
+# components, relations, conditions, gates and edges whose shape is wrong (rules named while the form is read)
+C1 = '(component x (u 8))'
+text('two components of one name', [(C1, C1 + ' ' + C1)], 'component-twice', 'component=2')
+text('a component of width 65', [(C1, '(component x (u 65))')], 'component-width', 'component=1')
+text('a component with no type', [(C1, '(component x)')], 'component-shape', 'component=1')
+text('a component of a type that is not one', [(C1, '(component x (v 8))')], 'component-type-shape', 'component=1')
+text('an enum with no value', [(C1, '(component x (enum))')], 'enum-empty', 'component=1')
+text('an enum value that is a list', [(C1, '(component x (enum (a)))')], 'enum-not-atom', 'component=1')
+text('an enum value that is an integer', [(C1, '(component x (enum 7))')], 'enum-integer', 'component=1')
+text('an enum that repeats a value', [(C1, '(component x (enum a a))')], 'enum-repeat', 'component=1')
+RL = '(relation r1 ' + ROS + ' (walks depends-on) (bound well-founded))'
+GT = lambda crit: f'(gate g1 {ROS} (criteria {crit}))'
+def gated(crit): return plain(False, '(gate g1)', extra=GT(crit))
+src('a relation with no walks clause', plain(False, extra='(relation r1 ' + ROS + ' (bound well-founded))'), 'relation-no-walks', 'node=0')
+src('a relation with no bound clause', plain(False, extra='(relation r1 ' + ROS + ' (walks depends-on))'), 'relation-no-bound', 'node=0')
+src('a relation with no name', plain(False, extra='(relation (walks depends-on))'), 'relation-shape', 'node=0')
+src('a condition with no name', plain(False, extra='(condition (rosetta))'), 'condition-shape', 'node=0')
+src('a criteria clause with two expressions', plain(False, '(gate g1)', extra=f'(gate g1 {ROS} (criteria human agent))'), 'criteria-one-expression', 'node=0')
+src('an empty all group', gated('(all)'), 'criteria-group-empty', 'node=0')
+src('a criterion whose argument is a list', gated('(claim (a) b)'), 'criterion-args-not-atoms', 'node=0')
+src('a criterion that is a bare name', gated('human'), 'criterion-shape', 'node=0')
+src('a state used as a criterion', gated('(in-state s0)'), 'criterion-precondition', 'node=0')
+src('a predicate given too many arguments', gated('(human x)'), 'criterion-arity', 'node=0', ['0', '1'])
+src('a relation given two arguments', plain(False, '(gate g1)', extra=RL + ' ' + GT('(r1 a b)')), 'relation-criterion-arity', 'node=0', ['2'])
+src('a condition given an argument', plain(False, '(gate g1)', extra='(condition c1 ' + ROS + ') ' + GT('(c1 a)')), 'condition-criterion-arity', 'node=0', ['1'])
+src('a criterion that nothing declares', gated('(nobody)'), 'criterion-unknown', 'node=0')
+# the form of a node, its semantic declarations, its typed preconditions and the bounds of the input (rules named while the form is read)
+SEM = '(semantic-read (semantic-key k) (tags a b) (purpose p) (required true) (limit 1))'
+src('a criteria clause on a machine', plain(False, extra='(criteria human)'), 'criteria-not-gate', 'node=0')
+src('input declarations on a state', plain(False).replace('(state s0 ' + ROS + ')', '(state s0 ' + ROS + ' (input-symbol word (bytes 1)))', 1), 'input-not-machine', 'node=0')
+src('an epistemic tier that is not one', plain(False, extra='(epistemic-tier zz)'), 'epistemic-tier-shape', 'node=0')
+src('an empty context', plain(False, extra='(context)'), 'context-empty', 'node=0')
+src('a context with a list in it', plain(False, extra='(context (a))'), 'context-not-atoms', 'node=0')
+src('a state that carries an initial state', plain(False).replace('(state s0 ' + ROS + ')', '(state s0 ' + ROS + ' (initial s1))', 1), 'node-immobile', 'node=0')
+src('a machine with no initial state', plain(False).replace('(initial s0)', '', 1), 'initial-missing', 'node=0')
+src('an exits clause that is not pairs', plain(False, extra='(exits ok)'), 'exits-shape', 'node=0')
+src('a state with no name', plain(False, extra='(state (x))'), 'node-shape', 'node=0')
+src('a semantic read with a limit of zero', plain(False, extra=SEM.replace('(limit 1)', '(limit 0)')), 'semantic-limit-range', 'node=0')
+src('a semantic read twice', plain(False, extra=SEM + ' ' + SEM), 'semantic-read-twice', 'node=0')
+src('a semantic read with no limit clause', plain(False, extra=SEM.replace(' (limit 1)', '')), 'semantic-child-count', 'node=0')
+src('a semantic elevation without the maybe tier', plain(False, extra='(semantic-elevation (semantic-key k) (tags a) (scope room))'), 'semantic-tier-missing', 'node=0')
+src('an empty typed precondition', plain(False, '(precondition ())'), 'predicate-empty-list', 'edge=1')
+src('a typed precondition headed by a state', plain(False, '(precondition (state x))'), 'predicate-head-fsm', 'edge=1')
+src('a typed precondition with a head nobody reserved', plain(False, '(precondition (frob x))'), 'predicate-head-unreserved', 'edge=1')
+src('a literal predicate with no argument', plain(False, '(precondition (lit-int))'), 'predicate-leaf-argument', 'edge=1')
+src('a typed precondition with a headless part', plain(False, '(precondition (and ((x))))'), 'predicate-malformed', 'edge=1')
+text('an input symbol of width 33', [('(bytes 1)', '(bytes 33)')], 'input-symbol-width', 'declaration=1', ['32'])
+text('an input stream bound of 65536', [('(vector 8 word)', '(vector 65536 word)')], 'input-stream-bound', 'declaration=2', ['65535'])
+text('input declarations out of order', [('  (input-stream (vector 8 word))\n', ''), ('(input-symbol word (bytes 1))', '(input-stream (vector 8 word)) (input-symbol word (bytes 1))')], 'input-declaration-order', 'declaration=1')
+text('input costs out of order', [('(on-symbol 2) (on-end 1)', '(on-end 1) (on-symbol 2)')], 'input-cost-order', 'declaration=3')
+text('an input cost that is not an integer', [('(on-symbol 2)', '(on-symbol x)')], 'input-cost-integer', 'declaration=3')
+# rosetta completeness, references, reachability, the effect lattice and the place of nested forms (rules named while the machine is validated)
+THIN = '(rosetta (intent "x"))'
+src('a state with a thin rosetta', plain(False).replace('(state s1 ' + ROS + ')', '(state s1 ' + THIN + ')', 1), 'rosetta-incomplete', 'node=0', ['10'])
+src('an edge with a thin rosetta', plain(False).replace('(edge (from s0) (to s1) ' + ROS, '(edge (from s0) (to s1) ' + THIN, 1), 'rosetta-incomplete', 'edge=1', ['10'])
+src('a relation with a thin rosetta', plain(False, extra='(relation r1 ' + THIN + ' (walks depends-on) (bound well-founded))'), 'rosetta-incomplete', 'relation=0', ['10'])
+src('a condition with a thin rosetta', plain(False, extra='(condition c1 ' + THIN + ')'), 'rosetta-incomplete', 'condition=0', ['10'])
+src('a reference to a relation that nobody lists', plain(False, extra='(ref zzz t)'), 'ref-unknown-relation', 'node=0')
+src('a state that no edge reaches', plain(False, extra='(state s2 ' + ROS + ')'), 'state-unreachable', 'state=1')
+src('an effect outside the permits of its region', plain(False, '(writes d)', extra='(permits read)'), 'effect-outside-lattice', 'edge=1')
+src('exits on the root machine', plain(False, extra='(exits (ok done))'), 'exits-on-root', 'node=0')
+src('a component in a nested machine', plain(False, extra='(machine inner ' + ROS + ' (initial a) (component q (u 8)) (state a ' + ROS + '))'), 'data-forms-nested', 'node=0')
+# the dialects: realm, grounding (surfaces and citations), lattice and fold (rules named while the form is validated)
+RS = '(rosetta (intent "i") (values v) (outcomes "o") (who "w") (what "w") (when "w") (where "w") (why "w") (how "h") (extent "e") (examples "x"))'
+def dia(name, form, rule, facts=()): src(name, form + '\n', rule, 'node=0', facts)
+RES0 = f'(resource r0 {RS})'
+dia('a realm that is not a realm', '(realm)', 'realm-shape')
+dia('a realm with a thin rosetta', '(realm q (rosetta (intent "i")))', 'rosetta-incomplete', ['10'])
+dia('a realm with a tier that is not one', f'(realm q {RS} (epistemic-tier zz))', 'epistemic-tier-shape')
+dia('a resource with a reference of another kind', f'(realm q {RS} (resource r0 {RS} (ref owns r0)))', 'resource-ref-kind')
+dia('a resource that belongs to nothing declared', f'(realm q {RS} (resource r0 {RS} (ref belongs-to zz)))', 'resource-parent-undeclared')
+dia('resources that belong to each other', f'(realm q {RS} (resource a {RS} (ref belongs-to b)) (resource b {RS} (ref belongs-to a)))', 'resource-cycle')
+dia('a principal with no kind', f'(realm q {RS} (principal p {RS}))', 'principal-kind-missing')
+dia('a principal that owns nothing declared', f'(realm q {RS} (principal p {RS} (kind human) (ref owns zz)))', 'principal-owns-undeclared')
+dia('a principal that is a member of nothing declared', f'(realm q {RS} (principal p {RS} (kind human) (ref member zz)))', 'principal-member-undeclared')
+dia('a principal with a reference of another kind', f'(realm q {RS} (principal p {RS} (kind human) (ref belongs-to p)))', 'principal-ref-kind')
+dia('principals that are members of each other', f'(realm q {RS} (principal a {RS} (kind human) (ref member b)) (principal b {RS} (kind human) (ref member a)))', 'principal-cycle')
+def gr(body, found='(foundations (citation "k"))', stand='(standards (citation "k"))', head=f'(rosetta {RS[9:-1]})'):
+    return f'(grounding g {RS} {body} {found} {stand})'
+dia('a grounding that is not one', '(grounding)', 'grounding-shape')
+dia('an empty concern', gr('(concern)'), 'grounding-concern-empty')
+dia('a concern with a list in it', gr('(concern (a))'), 'grounding-concern-not-atoms')
+dia('a grounding with no foundations', gr('', found=''), 'grounding-foundations-missing')
+dia('a grounding with empty foundations', gr('', found='(foundations)'), 'grounding-foundations-empty')
+dia('a grounding with no standards', gr('', stand=''), 'grounding-standards-missing')
+dia('a grounding with empty standards', gr('', stand='(standards)'), 'grounding-standards-empty')
+dia('a citation that is a bare string', gr('', found='(foundations "k")'), 'citation-shape')
+dia('a citation with an empty rationale', gr('', found='(foundations (citation "k" (rationale "")))'), 'citation-rationale-shape')
+dia('a citation with another clause', gr('', found='(foundations (citation "k" (why "x")))'), 'citation-subclause')
+dia('a citation with no key', gr('', found='(foundations (citation))'), 'citation-key-missing')
+dia('a surface of a depth that is not one', gr('(surface zz (entry guidance "t"))'), 'surface-depth')
+dia('a surface depth written twice', gr('(surface ambient (entry guidance "t")) (surface ambient (entry guidance "t"))'), 'surface-depth-twice')
+dia('a surface with no entry', gr('(surface ambient)'), 'surface-empty')
+dia('a surface of 65 entries', gr('(surface ambient ' + ' '.join('(entry guidance "t")' for _ in range(65)) + ')'), 'surface-too-long', ['64'])
+dia('a surface of identified and anonymous entries', gr('(surface ambient (entry guidance "t") (entry aa guidance "t"))'), 'surface-mixed')
+dia('an entry of a kind that is not one', gr('(surface ambient (entry zz "t"))'), 'surface-entry-kind')
+dia('an entry with empty text', gr('(surface ambient (entry guidance ""))'), 'surface-entry-text')
+dia('an entry with an id that is not kebab case', gr('(surface ambient (entry Aa guidance "t"))'), 'surface-entry-id')
+dia('two entries of one id', gr('(surface ambient (entry aa guidance "t") (entry aa guidance "t"))'), 'surface-entry-id-twice')
+dia('an entry of no form', gr('(surface ambient (entry))'), 'surface-entry-shape')
+dia('a surface of no form', gr('(surface)'), 'surface-shape')
+def lat(body): return f'(lattice l {RS} {body})'
+dia('a lattice that is not one', '(lattice)', 'lattice-shape')
+dia('a lattice with no facet', lat(''), 'lattice-no-facet')
+dia('a facet with no member', lat('(facet f)'), 'facet-empty')
+dia('a member with one tag', lat('(facet f (member a))'), 'member-shape')
+dia('a pair that belongs to two facets', lat('(facet f (member a b)) (facet g (member a b))'), 'member-in-other-facet')
+dia('a pair stated twice in a facet', lat('(facet f (member a b) (member a b))'), 'member-twice')
+dia('two facets of one name', lat('(facet f (member a b)) (facet f (member c d))'), 'facet-twice')
+def fo(body): return f'(fold fo {RS} {body})'
+dia('a fold that is not one', '(fold)', 'fold-shape')
+dia('a fold with no rule', fo(''), 'fold-no-rule')
+dia('a rule with no role', fo('(rule t)'), 'fold-rule-no-roles')
+dia('a rule with a role that is a list', fo('(rule t (a))'), 'fold-role-not-atom')
+dia('a rule with no tag', fo('(rule)'), 'fold-rule-no-tag')
+dia('a tag in two rules', fo('(rule t a) (rule t b)'), 'fold-tag-twice')
+# compositions, domains and domain tests (rules named while the form is validated)
+def comp(*parts): return '(composition c ' + RS + ' ' + ' '.join(parts) + ')'
+ST, IN2 = '(stage s m)', '(input i (bytes 2))'
+dia('a composition that is not one', '(composition)', 'composition-shape')
+dia('a composition with a name that is not one', '(composition 1c ' + RS + ' ' + ST + ' ' + IN2 + ' (output i))', 'composition-name-invalid')
+dia('a composition with no output', comp(ST, IN2), 'composition-output-count')
+dia('a statement after the output', comp(ST, IN2, '(output i)', '(let r i)'), 'composition-after-output')
+dia('a name used before it is defined', comp(ST, IN2, '(output q)'), 'composition-used-before-defined')
+dia('a byte above 255', comp(ST, IN2, '(let r (bytes 300))', '(output r)'), 'composition-byte-range')
+dia('a length that is not a constant', comp(ST, '(input i (bytes x))', '(output i)'), 'composition-constant')
+dia('a byte expression of no form', comp(ST, IN2, '(let r (frob))', '(output r)'), 'composition-expression-shape')
+dia('a name defined twice', comp(ST, IN2, '(let i (bytes 1))', '(output i)'), 'composition-defined-twice')
+dia('a stage declared twice', comp(ST, ST, IN2, '(output i)'), 'composition-stage-twice')
+dia('a stage with a name that is not one', comp('(stage 1s m)', IN2, '(output i)'), 'composition-stage-names')
+dia('a stage of no form', comp('(stage s)', IN2, '(output i)'), 'composition-stage-shape')
+dia('an input of no form', comp(ST, '(input i)', '(output i)'), 'composition-input-shape')
+dia('a run of a stage that is not declared', comp(ST, IN2, '(let r (run zz (instance i)))', '(output r)'), 'composition-stage-undeclared')
+dia('an option given twice', comp(ST, IN2, '(let r (run s (instance i) (instance i)))', '(output r)'), 'composition-option-twice')
+dia('a cut of zero', comp(ST, IN2, '(let r (product s (cut 0) (max 1) (stream i)))', '(output r)'), 'composition-option-positive')
+dia('an option that is not a constant', comp(ST, IN2, '(let r (run s (bound i)))', '(output r)'), 'composition-constant')
+dia('an option that a run does not take', comp(ST, IN2, '(let r (run s (cut 1)))', '(output r)'), 'composition-option-unknown')
+dia('a product with no cut', comp(ST, IN2, '(let r (product s (max 1) (stream i)))', '(output r)'), 'composition-product-options')
+dia('a statement of no form', comp(ST, IN2, '(let)', '(output i)'), 'composition-statement-shape')
+dia('an output of no form', comp(ST, IN2, '(output)'), 'composition-output-shape')
+D0 = '(domain D (version 1) (module m) (types) (ports) (functions) (codecs))'
+def dom(types='', ports='', funcs='', codecs='', extra=''): return f'(domain D (version 1) (module m) (types {types}) (ports {ports}) (functions {funcs}) (codecs {codecs}) {extra})'
+dia('a domain that is not one', '(domain)', 'domain-shape')
+dia('a domain with no codecs section', '(domain D (version 1) (module m) (types) (ports) (functions))', 'domain-section-missing')
+dia('a domain with a section nobody lists', dom(extra='(frob)'), 'domain-section-unknown')
+dia('a domain with a section of no form', dom(extra='frob'), 'domain-section-shape')
+dia('a type with a name that is not one', dom('(newtype 1x u64)'), 'domain-name-invalid')
+dia('a name declared twice', dom('(newtype A u64) (newtype A u64)'), 'domain-declaration-twice')
+dia('a record with no field', dom('(record R)'), 'domain-record-shape')
+dia('a type declaration nobody lists', dom('(frob X)'), 'domain-type-unsupported')
+dia('a port of no form', dom(ports='(port)'), 'domain-port-shape')
+dia('a function with a name that is not one', dom(funcs='(function 1f (args) (returns u64) (body (bool true)))'), 'domain-function-name')
+dia('a function of no form', dom(funcs='(function)'), 'domain-function-syntax')
+dia('a codec of no form', dom(codecs='(codec)'), 'domain-codec-shape')
+dia('a byte chunk expression with no source', dom(funcs='(function f (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4)))'), 'bcm4-source-count')
+dia('a byte chunk expression of an unknown source', dom(funcs='(function f (args) (returns ByteChunkMaterializeResultV4) (body (byte-chunk-materialize-v4 (zz))))'), 'bcm4-source-variant')
+T0 = '(domain-test T (version 1) (subject p/x.rune sha256:' + '0' * 64 + ') (cases (case c (expect-true (bool true)))))'
+dia('a domain test that is not one', '(domain-test)', 'domain-test-shape')
+dia('a domain test with no case', T0.replace('(case c (expect-true (bool true)))', ''), 'domain-test-no-case')
+dia('a domain test with no subject', '(domain-test T (version 1) (cases (case c (expect-true (bool true)))))', 'domain-test-section-missing')
+dia('a domain test with a section nobody lists', T0[:-1] + ' (frob))', 'domain-test-section-unknown')
+dia('a domain test with a section of no form', T0[:-1] + ' frob)', 'domain-test-section-shape')
+dia('a domain test with a subject that is not a digest', T0.replace('sha256:' + '0' * 64, 'x'), 'domain-test-subject')
+dia('a domain test with a case of no form', T0.replace('(expect-true (bool true))', '(frob)'), 'domain-test-case-shape')
+dia('a rune with a head nobody lists', '(frobnicate x)', 'rune-head-unrecognized')
 text('a clause that the grammar does not list', [('(initial s0)', '(initial s0) (frob x)')], 'unknown-clause', 'clause=3')
 text('a clause that is not a list', [('(initial s0)', '(initial s0) plain')], 'clause-not-headed', 'clause=3')
 text('a permitted verb that is not a verb kind', [('(initial s0)', '(initial s0) (permits frob)')], 'permits-verb-unknown', 'clause=1')
@@ -159,7 +324,7 @@ for name, (kind, v), rule, subject, facts in cases:
     got = refusal(src)
     if got is None: note(f'{name}: admitted'); continue
     head, tx = got
-    m = re.fullmatch(r'rune scry refused: ordinal=\d+;detail=\d+;phase=\d+;rule=([a-z-]+);([a-z]+=\d+);line=\d+;col=\d+', head)
+    m = re.fullmatch(r'rune scry refused: ordinal=\d+;detail=\d+;phase=\d+;rule=([a-z0-9-]+);([a-z]+=\d+);line=\d+;col=\d+', head)
     if not m: note(f'{name}: the refusal is {head!r}'); continue
     if (m.group(1), m.group(2)) != (rule, subject): note(f'{name}: names {m.group(1)};{m.group(2)}, expected {rule};{subject}'); continue
     if tx != teach(rule, facts): note(f'{name}: the text is {tx!r}, expected {teach(rule, facts)!r}')
@@ -173,7 +338,7 @@ if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS the refusals of the
 mutant "a literal above its component is admitted" 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range"' 'if false && ucmp v (max_value ty) > 0 then fail "literal-out-of-range"' 1 src/ocaml/admission/data_admission.ml
 mutant "an explicit keep is admitted" 'if c = w then fail "explicit-keep"' 'if false then fail "explicit-keep"' 1 src/ocaml/admission/data_admission.ml
 mutant "a range with its bounds swapped is admitted" 'else if not (dec_le lo hi) then err "range-order"' 'else if false then err "range-order"'
-mutant "an unreachable state is refused without a rule" 'if c.n_components <> [] then begin' 'if false then begin'
+mutant "the states of a machine are numbered from zero when one is unreachable" 'add (Rule_error ("state-unreachable", "state", ix 1 state_names, [], s))' 'add (Rule_error ("state-unreachable", "state", ix 0 state_names, [], s))'
 mutant "the width fact of a literal is wrong" 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int (bits_of ty) ]' 'if ucmp v (max_value ty) > 0 then fail "literal-out-of-range" ix [ string_of_int 0 ]' 1 src/ocaml/admission/data_admission.ml
 mutant "a component is located one place late" 'if k = name then i else go (i + 1) r in go 1 comps' 'if k = name then i + 1 else go (i + 1) r in go 1 comps'
 mutant "a copy between types is admitted" 'else if comps.(c) <> ty then fail "copy-type-mismatch"' 'else if false && comps.(c) <> ty then fail "copy-type-mismatch"' 1 src/ocaml/admission/data_admission.ml
@@ -187,6 +352,19 @@ mutant "the clauses of a form are numbered from zero" '  go 1 clauses' '  go 0 c
 mutant "a second state of one name is admitted" 'if Hashtbl.mem seen nm then add (mk (i + 1) nm)' 'if Hashtbl.mem seen nm then ignore (mk (i + 1) nm)'
 mutant "a rosetta key stated twice is admitted" 'if List.mem_assoc k acc then Error (Rule_error ("rosetta-key-twice", "clause", i, [], at))' 'if false then Error (Rule_error ("rosetta-key-twice", "clause", i, [], at))'
 mutant "a signal that no edge emits is admitted" 'if not (List.mem s emitted) then add (Rule_error ("signal-unused", "signal", i + 1, [], s))' 'if not (List.mem s emitted) && false then add (Rule_error ("signal-unused", "signal", i + 1, [], s))'
+mutant "a second component of one name is admitted" 'if List.mem_assoc name acc then named "component-twice" "component" i [] machine_name' 'if false then named "component-twice" "component" i [] machine_name'
+mutant "the components of a machine are numbered from zero" '  go 0 [] clauses' '  go 1 [] clauses'
+mutant "a criterion that nothing declares is admitted" 'add (Rule_error ("criterion-unknown", "node", 0, [], gate));' '();'
+mutant "the argument count of a criterion is not stated" '[ string_of_int arity; string_of_int (List.length args) ]' '[ string_of_int arity; string_of_int arity ]'
+mutant "a relation with no bound is admitted" '| _ -> named "relation-no-bound" "node" 0 [] rd_name' '| _ -> Ok "recursive"'
+mutant "a criteria clause on a machine is admitted" 'named "criteria-not-gate" "node" 0 [] n_name' 'Ok None'
+mutant "a machine with no initial state is admitted" '| _ -> named "initial-missing" "node" 0 [] n_name' '| _ -> Ok "s0"'
+mutant "a limit outside its range is admitted" 'Some limit when limit >= 1 && limit <= 256 -> Ok ()' 'Some _ -> Ok ()'
+mutant "an input symbol of any width is admitted" 'when n >= 0 && n <= max_value -> Ok n' 'when n >= 0 -> Ok n'
+mutant "an empty typed precondition is admitted" 'named "predicate-empty-list" "edge" 0 [] e_from' 'Ok ()'
+mutant "a composition with no output is admitted" 'if !outputs <> 1 then add "composition-output-count"' 'if false then add "composition-output-count"'
+mutant "a record with no field is admitted" 'add_rule "domain-record-shape" []' '()'
+mutant "a domain with a missing section is admitted" 'add_rule "domain-section-missing" []' '()'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-forms-v1"

@@ -2,13 +2,16 @@
 ; as a string (as the Oracle embeds its own) so that the refusal of Scry and the Oracle read one source.
 (rule
  (targets teaching_source.ml)
- (deps rune-refusal-teaching-machine-data-v1.grounding.rune)
+ (deps rune-refusal-teaching-machine-data-v1.grounding.rune rune-oracle-authoring-v1.grounding.rune)
  (action
   (with-stdout-to
    teaching_source.ml
    (progn
     (echo "let machine_data_v1 = {rune|")
     (cat rune-refusal-teaching-machine-data-v1.grounding.rune)
+    (echo "|rune}\n")
+    (echo "let authoring_v1 = {rune|")
+    (cat rune-oracle-authoring-v1.grounding.rune)
     (echo "|rune}\n")))))
 
 (library

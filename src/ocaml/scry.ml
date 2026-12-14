@@ -65,10 +65,7 @@ type error =
   (* Config dialect (ADR-0174): the ADE's runtime config grounds through scry. *)
   | Config_error of string
   (* Node grammar (ADR-0186/0188/0191): the (machine|state|gate …) front. *)
-  | Node_error of string
   | Flow_error of string
-  (* a located node error (ADR-0191 §3): message + a token to locate in source. *)
-  | Node_error_at of string * string
   (* a located node error that also names its rule and subject (closed rule name, subject kind, 1-based index) *)
   | Rule_error of string * string * int * string list * string
 
@@ -92,12 +89,8 @@ let error_message = function
     Printf.sprintf "world flavor: action '%s' must be (transform (channel N) (delta F) (demand a b c d)) or (sense (demand a b c d))" a
   | Config_error s ->
     Printf.sprintf "config rune: %s (ADR-0174)" s
-  | Node_error s ->
-    Printf.sprintf "node rune: %s" s
   | Flow_error s ->
     Printf.sprintf "flow rune: %s" s
-  | Node_error_at (s, _) ->
-    Printf.sprintf "node rune: %s" s
   | Rule_error (rule, kind, ix, facts, _) ->
     Printf.sprintf "node rune: %s [rule=%s;%s=%d]" (Refusal_teaching.render rule facts) rule kind ix
 
@@ -870,7 +863,6 @@ let error_location contents = function
   | World_bad_number s
   | World_bad_quadrant s
   | World_bad_action s -> locate_atom contents s
-  | Node_error_at (_, at) -> locate_atom contents at
   | Rule_error (_, _, _, _, at) -> locate_atom contents at
   | _ -> (1, 1)
 
@@ -1140,13 +1132,14 @@ let reject_unknown_clauses ~(ctx : string) ~(allowed : string list)
   in
   go 1 clauses
 
+(* a refusal of a form that names its rule, its subject and its integer facts (closed rule names; fsm/rune-scry-refusal-teaching-v1). An edge
+   is subject 0 until the machine that holds it numbers it. *)
+let named rule kind ix facts at = Error (Rule_error (rule, kind, ix, List.map string_of_int facts, at))
+
 (* Native semantic operations are runtime declarations, not grounding tags.
    Their clause bags are deliberately closed and total so consumers can retain
    them as content-addressed authority without reparsing prose. *)
-let semantic_error head name message =
-  Error
-    (Node_error_at
-       (Printf.sprintf "%s '%s': %s" head name message, name))
+let semantic_error rule name = Error (Rule_error (rule, "node", 0, [], name))
 
 let require_semantic_clauses ~node_head ~node_name ~declaration ~allowed clauses =
   let* () =
@@ -1156,11 +1149,10 @@ let require_semantic_clauses ~node_head ~node_name ~declaration ~allowed clauses
   in
   match List.find_opt (fun key -> clause_count key clauses <> 1) allowed with
   | None -> Ok ()
-  | Some key ->
-    semantic_error node_head node_name
-      (Printf.sprintf "(%s …) requires exactly one (%s …) clause" declaration key)
+  | Some _ ->
+    semantic_error "semantic-child-count" node_name
 
-let validate_semantic_tags ~node_head ~node_name ~declaration clauses =
+let validate_semantic_tags ~node_name clauses =
   match find_clause "tags" clauses with
   | Some xs ->
     (match atoms xs with
@@ -1169,13 +1161,9 @@ let validate_semantic_tags ~node_head ~node_name ~declaration clauses =
             && List.for_all semantic_tag tags
             && List.sort_uniq String.compare tags = tags -> Ok ()
      | Ok _ ->
-       semantic_error node_head node_name
-         (Printf.sprintf
-            "(%s …) tags must be sorted, unique normalized semantic tag atoms"
-            declaration)
+       semantic_error "semantic-tags-invalid" node_name
      | Error _ ->
-       semantic_error node_head node_name
-         (Printf.sprintf "(%s …) tags must be a flat atom list" declaration))
+       semantic_error "semantic-tags-not-atoms" node_name)
   | None -> assert false
 
 let validate_semantic_read ~node_head ~node_name clauses =
@@ -1188,34 +1176,29 @@ let validate_semantic_read ~node_head ~node_name clauses =
     match find_clause "semantic-key" clauses with
     | Some [Sexp.Atom value] when nonempty_bounded 512 value -> Ok ()
     | _ ->
-      semantic_error node_head node_name
-        "(semantic-read …) semantic-key must be one non-empty atom of at most 512 bytes"
+      semantic_error "semantic-key-shape" node_name
   in
-  let* () = validate_semantic_tags ~node_head ~node_name ~declaration clauses in
+  let* () = validate_semantic_tags ~node_name clauses in
   let* () =
     match find_clause "purpose" clauses with
     | Some [Sexp.Atom value] when nonempty_bounded 128 value -> Ok ()
     | _ ->
-      semantic_error node_head node_name
-        "(semantic-read …) purpose must be one non-empty atom of at most 128 bytes"
+      semantic_error "semantic-purpose-shape" node_name
   in
   let* () =
     match find_clause "required" clauses with
     | Some [Sexp.Atom ("true" | "false")] -> Ok ()
     | _ ->
-      semantic_error node_head node_name
-        "(semantic-read …) required must be true or false"
+      semantic_error "semantic-required-shape" node_name
   in
   match find_clause "limit" clauses with
   | Some [Sexp.Atom value] ->
     (match int_of_string_opt value with
      | Some limit when limit >= 1 && limit <= 256 -> Ok ()
      | _ ->
-       semantic_error node_head node_name
-         "(semantic-read …) limit must be an integer from 1 through 256")
+       semantic_error "semantic-limit-range" node_name)
   | _ ->
-    semantic_error node_head node_name
-      "(semantic-read …) limit must be an integer from 1 through 256"
+    semantic_error "semantic-limit-range" node_name
 
 let validate_semantic_elevation ~node_head ~node_name ~tier clauses =
   let declaration = "semantic-elevation" in
@@ -1227,22 +1210,19 @@ let validate_semantic_elevation ~node_head ~node_name ~tier clauses =
     match tier with
     | Some [Sexp.Atom "maybe"] -> Ok ()
     | _ ->
-      semantic_error node_head node_name
-        "(semantic-elevation …) requires an explicit (epistemic-tier maybe) on the same executable node"
+      semantic_error "semantic-tier-missing" node_name
   in
   let* () =
     match find_clause "semantic-key" clauses with
     | Some [Sexp.Atom value] when nonempty_bounded 512 value -> Ok ()
     | _ ->
-      semantic_error node_head node_name
-        "(semantic-elevation …) semantic-key must be one non-empty atom of at most 512 bytes"
+      semantic_error "semantic-key-shape" node_name
   in
-  let* () = validate_semantic_tags ~node_head ~node_name ~declaration clauses in
+  let* () = validate_semantic_tags ~node_name clauses in
   match find_clause "scope" clauses with
   | Some [Sexp.Atom ("workspace" | "room")] -> Ok ()
   | _ ->
-    semantic_error node_head node_name
-      "(semantic-elevation …) scope must be workspace or room"
+    semantic_error "semantic-scope-shape" node_name
 
 let validate_semantic_declarations ~node_head ~node_name clauses =
   let read_count = clause_count "semantic-read" clauses in
@@ -1250,20 +1230,18 @@ let validate_semantic_declarations ~node_head ~node_name clauses =
   let executable = node_head = "state" || node_head = "machine" in
   let* () =
     if read_count > 1 then
-      semantic_error node_head node_name "duplicate (semantic-read …) declaration"
+      semantic_error "semantic-read-twice" node_name
     else if read_count = 1 && not executable then
-      semantic_error node_head node_name
-        "(semantic-read …) is valid only on an executable state or machine"
+      semantic_error "semantic-read-not-executable" node_name
     else
       match find_clause "semantic-read" clauses with
       | Some body -> validate_semantic_read ~node_head ~node_name body
       | None -> Ok ()
   in
   if elevation_count > 1 then
-    semantic_error node_head node_name "duplicate (semantic-elevation …) declaration"
+    semantic_error "semantic-elevation-twice" node_name
   else if elevation_count = 1 && not executable then
-    semantic_error node_head node_name
-      "(semantic-elevation …) is valid only on an executable state or machine"
+    semantic_error "semantic-elevation-not-executable" node_name
   else
     match find_clause "semantic-elevation" clauses with
     | Some body ->
@@ -1329,23 +1307,12 @@ let rec validate_typed_predicate_expr ~(e_from : string) ~(e_to : string)
        Atoms appear ONLY as arguments to ref-name / lit-atom / etc. *)
     Ok ()  (* leaf — caller validates context *)
   | Sexp.List [] ->
-    Error (Node_error_at
-             (Printf.sprintf
-                "edge %s→%s has (precondition ()) — empty predicate list refused (skip-not, ADR-0203; ADR-0287 §V3)"
-                e_from e_to, e_from))
+    named "predicate-empty-list" "edge" 0 [] e_from
   | Sexp.List (Sexp.Atom head :: args) ->
     if List.mem head fsm_atoms_refused_in_predicates then
-      Error (Node_error_at
-               (Printf.sprintf
-                  "edge %s→%s precondition refuses FSM atom '%s' inside typed predicate (namespace discipline, ADR-0287 §7 Path Path1)"
-                  e_from e_to head, e_from))
+      named "predicate-head-fsm" "edge" 0 [] e_from
     else if not (List.mem head predicate_reserved_atoms) then
-      Error (Node_error_at
-               (Printf.sprintf
-                  "edge %s→%s precondition uses unreserved predicate head '%s' — allowed: %s (ADR-0287 §7)"
-                  e_from e_to head
-                  (String.concat " / " predicate_reserved_atoms),
-                e_from))
+      named "predicate-head-unreserved" "edge" 0 [] e_from
     else
       (* Recurse into args. For literal/reference heads, the argument
          is a leaf atom (lit-int N / lit-atom A / lit-bool B / ref-name N)
@@ -1358,17 +1325,11 @@ let rec validate_typed_predicate_expr ~(e_from : string) ~(e_to : string)
         (match args with
          | [Sexp.Atom _] -> Ok ()
          | _ ->
-           Error (Node_error_at
-                    (Printf.sprintf
-                       "edge %s→%s precondition: '%s' expects exactly one atom argument (ADR-0287 §7)"
-                       e_from e_to head, e_from)))
+           named "predicate-leaf-argument" "edge" 0 [] e_from)
       else
         validate_typed_predicate_args ~e_from ~e_to args
   | Sexp.List _ ->
-    Error (Node_error_at
-             (Printf.sprintf
-                "edge %s→%s precondition: malformed predicate sub-expression — every form is a headed list (ADR-0287 §7)"
-                e_from e_to, e_from))
+    named "predicate-malformed" "edge" 0 [] e_from
 
 and validate_typed_predicate_args ~(e_from : string) ~(e_to : string)
     (args : Sexp.t list) : (unit, error) result =
@@ -1383,12 +1344,9 @@ let validate_typed_precondition ~(e_from : string) ~(e_to : string)
   match s with
   | Sexp.List _ -> validate_typed_predicate_expr ~e_from ~e_to s
   | Sexp.Atom _ ->
-    Error (Node_error_at
-             (Printf.sprintf
-                "edge %s→%s precondition: typed form expects a list (ADR-0287 §V3)"
-                e_from e_to, e_from))
+    invalid_arg "validate_typed_precondition: the caller passes only lists"
 
-let parse_bounded_uint ~what ~max_value value =
+let parse_bounded_uint ~rule ~kind ~ix ~max_value value =
   let canonical =
     String.length value > 0
     && String.for_all (function '0'..'9' -> true | _ -> false) value
@@ -1396,9 +1354,9 @@ let parse_bounded_uint ~what ~max_value value =
   in
   match canonical, int_of_string_opt value with
   | true, Some n when n >= 0 && n <= max_value -> Ok n
-  | _ -> Error (Node_error (Printf.sprintf "%s must be an integer from 0 through %d" what max_value))
+  | _ -> named rule kind ix [ max_value ] ""
 
-let parse_u64 ~what value =
+let parse_u64 value =
   let canonical =
     String.length value > 0
     && String.for_all (function '0'..'9' -> true | _ -> false) value
@@ -1406,11 +1364,8 @@ let parse_u64 ~what value =
   in
   match canonical, Int64.of_string_opt value with
   | true, Some n when Int64.compare n 0L >= 0 -> Ok n
-  | _ -> Error (Node_error (what ^ " must be an unsigned 64-bit integer"))
+  | _ -> named "input-cost-integer" "declaration" 3 [] "input-cost"
 
-(* a refusal of a form that names its rule, its subject and its integer facts (closed rule names; fsm/rune-scry-refusal-teaching-v1). An edge
-   is subject 0 until the machine that holds it numbers it. *)
-let named rule kind ix facts at = Error (Rule_error (rule, kind, ix, List.map string_of_int facts, at))
 
 let parse_finite_input clauses =
   let symbol_count = clause_count "input-symbol" clauses in
@@ -1424,13 +1379,13 @@ let parse_finite_input clauses =
     let* () =
       match Finite_input_order.validate_machine clauses with
       | Ok () -> Ok ()
-      | Error message -> Error (Node_error message)
+      | Error _ -> named "input-declaration-order" "declaration" 1 [] "input-symbol"
     in
     let* fi_symbol_type, fi_width =
       match find_clause "input-symbol" clauses with
       | Some [Sexp.Atom ty; Sexp.List [Sexp.Atom "bytes"; Sexp.Atom width]]
         when semantic_tag ty ->
-        let* width = parse_bounded_uint ~what:"input-symbol width" ~max_value:32 width in
+        let* width = parse_bounded_uint ~rule:"input-symbol-width" ~kind:"declaration" ~ix:1 ~max_value:32 width in
         Ok (ty, width)
       | _ -> named "input-symbol-shape" "declaration" 1 [] "input-symbol"
     in
@@ -1438,7 +1393,7 @@ let parse_finite_input clauses =
       match find_clause "input-stream" clauses with
       | Some [Sexp.List [Sexp.Atom "vector"; Sexp.Atom count; Sexp.Atom ty]]
         when String.equal ty fi_symbol_type ->
-        parse_bounded_uint ~what:"input-stream bound" ~max_value:65535 count
+        parse_bounded_uint ~rule:"input-stream-bound" ~kind:"declaration" ~ix:2 ~max_value:65535 count
       | _ -> named "input-stream-shape" "declaration" 2 [] "input-stream"
     in
     let* fi_on_symbol_cost, fi_on_end_cost, fi_transition_cost, fi_emit_cost =
@@ -1449,13 +1404,13 @@ let parse_finite_input clauses =
         let* () =
           match Finite_input_order.validate_cost cost_clauses with
           | Ok () -> Ok ()
-          | Error message -> Error (Node_error message)
+          | Error _ -> named "input-cost-order" "declaration" 3 [] "input-cost"
         in
         let single position name =
           if clause_count name cost_clauses <> 1 then named "input-cost-shape" "declaration" 3 [ position ] "input-cost"
           else
             match find_clause name cost_clauses with
-            | Some [Sexp.Atom value] -> parse_u64 ~what:("input-cost " ^ name) value
+            | Some [Sexp.Atom value] -> parse_u64 value
             | _ -> named "input-cost-shape" "declaration" 3 [ position ] "input-cost"
         in
         let* cs = single 1 "on-symbol" in
@@ -1478,7 +1433,7 @@ let decode_hex_literal atom =
   | Some colon ->
     let declared = String.sub atom 0 colon in
     let hex = String.sub atom (colon + 1) (String.length atom - colon - 1) in
-    let* length = parse_bounded_uint ~what:"on-symbol literal length" ~max_value:32 declared in
+    let* length = parse_bounded_uint ~rule:"literal-length" ~kind:"edge" ~ix:0 ~max_value:32 declared in
     let lower_hex c = match c with '0'..'9' | 'a'..'f' -> true | _ -> false in
     if String.length hex <> 2 * length || not (String.for_all lower_hex hex) then
       named "literal-digits" "edge" 0 [ length ] atom
@@ -1595,7 +1550,7 @@ let parse_edge (s : Sexp.t) : (n_edge, error) result =
       | l -> named "edge-output-twice" "edge" 0 [ List.length l ] e_from
     in
     Ok { e_from; e_to; e_gate; e_invoke; e_emits; e_input; e_effects; e_rosetta; e_precondition; e_next; e_on_value; e_output }
-  | _ -> Error (Node_error "expected (edge (from S) (to S') (gate N)? (emit Sig)* (verb Domain)* (rosetta …))")
+  | _ -> invalid_arg "parse_edge: the caller passes only lists headed edge"
 
 (* (component NAME TYPE), TYPE (u N) with N an integer from 0 to 64 or (enum A B ...) of at least one distinct name that is not
    an integer (so a literal and an enum value never read alike). Names are unique among components. *)
@@ -1603,30 +1558,30 @@ let is_dec s =
   s <> "" && String.for_all (fun c -> c >= '0' && c <= '9') s && (String.length s = 1 || s.[0] <> '0')
 
 let parse_components machine_name clauses : ((string * comp_ty) list, error) result =
-  let bad fmt = Printf.ksprintf (fun m -> Error (Node_error_at (Printf.sprintf "machine '%s': %s" machine_name m, machine_name))) fmt in
-  let rec go acc = function
+  let rec go i acc = function
     | [] -> Ok (List.rev acc)
     | Sexp.List [ Sexp.Atom "component"; Sexp.Atom name; ty ] :: tl ->
-      if List.mem_assoc name acc then bad "component '%s' is declared twice" name
+      let i = i + 1 in
+      if List.mem_assoc name acc then named "component-twice" "component" i [] machine_name
       else (
         match ty with
         | Sexp.List [ Sexp.Atom "u"; Sexp.Atom n ] ->
-          if is_dec n && String.length n <= 2 && int_of_string n <= 64 then go ((name, CU (int_of_string n)) :: acc) tl
-          else bad "component '%s': (u N) needs an integer N from 0 to 64" name
+          if is_dec n && String.length n <= 2 && int_of_string n <= 64 then go i ((name, CU (int_of_string n)) :: acc) tl
+          else named "component-width" "component" i [] machine_name
         | Sexp.List (Sexp.Atom "enum" :: names) ->
           let names = List.map (function Sexp.Atom a -> Some a | _ -> None) names in
-          if names = [] then bad "component '%s': an enum needs at least one name (an empty enum has no instance)" name
-          else if List.exists (fun x -> x = None) names then bad "component '%s': enum values are plain atoms" name
+          if names = [] then named "enum-empty" "component" i [] machine_name
+          else if List.exists (fun x -> x = None) names then named "enum-not-atom" "component" i [] machine_name
           else
             let names = List.filter_map (fun x -> x) names in
-            if List.exists is_dec names then bad "component '%s': an enum value may not be an integer" name
-            else if List.length (List.sort_uniq compare names) <> List.length names then bad "component '%s': an enum repeats a value" name
-            else go ((name, CEnum names) :: acc) tl
-        | _ -> bad "component '%s': the type is (u N) or (enum A B ...)" name)
-    | Sexp.List (Sexp.Atom "component" :: _) :: _ -> bad "a component is (component NAME TYPE)"
-    | _ :: tl -> go acc tl
+            if List.exists is_dec names then named "enum-integer" "component" i [] machine_name
+            else if List.length (List.sort_uniq compare names) <> List.length names then named "enum-repeat" "component" i [] machine_name
+            else go i ((name, CEnum names) :: acc) tl
+        | _ -> named "component-type-shape" "component" i [] machine_name)
+    | Sexp.List (Sexp.Atom "component" :: _) :: _ -> named "component-shape" "component" (i + 1) [] machine_name
+    | _ :: tl -> go i acc tl
   in
-  go [] clauses
+  go 0 [] clauses
 
 (* a relation declaration (ADR-0202 §6): (relation NAME (rosetta …) (walks LABEL…)
    (bound well-founded|recursive)). Parsed here; rosetta-completeness is demanded in
@@ -1638,21 +1593,19 @@ let parse_relation (s : Sexp.t) : (reldecl, error) result =
     let* rd_walks =
       match find_clause "walks" rest with
       | Some (_ :: _ as xs) -> atoms xs
-      | _ -> Error (Node_error_at
-                      (Printf.sprintf "relation '%s' needs (walks LABEL …) — the ref-kinds it traverses" rd_name, rd_name))
+      | _ -> named "relation-no-walks" "node" 0 [] rd_name
     in
     let* rd_bound =
       match find_clause "bound" rest with
       | Some [ Sexp.Atom (("well-founded" | "recursive") as b) ] -> Ok b
-      | _ -> Error (Node_error_at
-                      (Printf.sprintf "relation '%s' needs (bound well-founded|recursive)" rd_name, rd_name))
+      | _ -> named "relation-no-bound" "node" 0 [] rd_name
     in
     let* () =
       reject_unknown_clauses ~ctx:(Printf.sprintf "relation %s" rd_name)
         ~allowed:[ "rosetta"; "walks"; "bound" ] rest
     in
     Ok { rd_name; rd_rosetta; rd_walks; rd_bound }
-  | _ -> Error (Node_error "expected (relation NAME (rosetta …) (walks LABEL…) (bound well-founded|recursive))")
+  | _ -> named "relation-shape" "node" 0 [] ""
 
 (* a (condition NAME (rosetta …)) declaration: a world-state predicate a gate reads
    (ADR-0202 §3). Rosetta-complete like any element; resolution against the world
@@ -1666,7 +1619,7 @@ let parse_condition (s : Sexp.t) : (conddecl, error) result =
         ~allowed:[ "rosetta" ] rest
     in
     Ok { cd_name; cd_rosetta }
-  | _ -> Error (Node_error "expected (condition NAME (rosetta …))")
+  | _ -> named "condition-shape" "node" 0 [] ""
 
 (* ── gate-criteria: the policy algebra (ADR-0202 / criteria-grammar.md) ──────── *)
 
@@ -1705,15 +1658,15 @@ let rec parse_crit (s : Sexp.t) : (crit, error) result =
     let* xs = parse_crit_list rest in Ok (CAny xs)
   | Sexp.List [ Sexp.Atom "not"; x ] -> let* c = parse_crit x in Ok (CNot c)
   | Sexp.List (Sexp.Atom ("all" | "any") :: []) ->
-    Error (Node_error "(all …)/(any …) needs at least one criterion")
+    named "criteria-group-empty" "node" 0 [] ""
   | Sexp.List (Sexp.Atom p :: args) ->
     let rec go acc = function
       | [] -> Ok (List.rev acc)
       | Sexp.Atom x :: tl -> go (x :: acc) tl
-      | _ -> Error (Node_error (Printf.sprintf "criterion (%s …) takes only atom arguments" p))
+      | _ -> named "criterion-args-not-atoms" "node" 0 [] p
     in
     let* a = go [] args in Ok (CPred (p, a))
-  | _ -> Error (Node_error "a criterion is (all …)/(any …)/(not …) or a predicate (pname arg*)")
+  | _ -> named "criterion-shape" "node" 0 [] ""
 and parse_crit_list = function
   | [] -> Ok []
   | x :: tl -> let* c = parse_crit x in let* r = parse_crit_list tl in Ok (c :: r)
@@ -1723,7 +1676,7 @@ let parse_criteria (clauses : Sexp.t list) : (crit option, error) result =
   match find_clause "criteria" clauses with
   | None -> Ok None
   | Some [ expr ] -> let* c = parse_crit expr in Ok (Some c)
-  | Some _ -> Error (Node_error "(criteria EXPR) takes exactly one expression")
+  | Some _ -> named "criteria-one-expression" "node" 0 [] ""
 
 (* validate the tree against the closed vocabulary + the declared relations;
    accumulate errors; return the join of all literal tiers (the conservative gate
@@ -1735,19 +1688,14 @@ let rec criteria_errors ~(relations : string list) ~(conditions : string list) (
   | CNot x -> criteria_errors ~relations ~conditions gate x add
   | CPred (p, args) ->
     if List.mem p forbidden_precondition then begin
-      add (Node_error_at
-             (Printf.sprintf
-                "gate '%s': '%s' is a precondition, not a criterion — state is the edge's (from …) (criteria-grammar.md §7)"
-                gate p, gate));
+      add (Rule_error ("criterion-precondition", "node", 0, [], gate));
       TBool
     end
     else
       (match List.assoc_opt p criteria_vocab with
        | Some (arity, tier) ->
          if List.length args <> arity then
-           add (Node_error_at
-                  (Printf.sprintf "gate '%s': criterion '%s' takes %d argument(s), got %d"
-                     gate p arity (List.length args), gate));
+           add (Rule_error ("criterion-arity", "node", 0, [ string_of_int arity; string_of_int (List.length args) ], gate));
          tier
        | None ->
          (* a relation predicate (ADR-0202 §6): must be DECLARED via (relation …);
@@ -1755,27 +1703,18 @@ let rec criteria_errors ~(relations : string list) ~(conditions : string list) (
             minimal dead-policy check (the full type-closure proof is staged). *)
          if List.mem p relations then begin
            if List.length args > 1 then
-             add (Node_error_at
-                    (Printf.sprintf
-                       "gate '%s': relation '%s' takes 0 (→ self) or 1 (→ a target) argument(s), got %d"
-                       gate p (List.length args), gate));
+             add (Rule_error ("relation-criterion-arity", "node", 0, [ string_of_int (List.length args) ], gate));
            TBool
          end
          else if List.mem p conditions then begin
            (* a declared world-state condition (ADR-0202 §3): a 0-arg bool predicate
               read from the world Env at runtime. *)
            if List.length args <> 0 then
-             add (Node_error_at
-                    (Printf.sprintf
-                       "gate '%s': condition '%s' takes no arguments, got %d"
-                       gate p (List.length args), gate));
+             add (Rule_error ("condition-criterion-arity", "node", 0, [ string_of_int (List.length args) ], gate));
            TBool
          end
          else begin
-           add (Node_error_at
-                  (Printf.sprintf
-                     "gate '%s': unknown criterion '%s' — not in the predicate vocabulary, no (relation %s …) and no (condition %s …) declared (criteria-grammar.md §3/§6)"
-                     gate p p p, gate));
+           add (Rule_error ("criterion-unknown", "node", 0, [], gate));
            TBool
          end)
 
@@ -1950,8 +1889,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
       match find_clause "criteria" rest with
       | None -> Ok None
       | Some _ when head <> "gate" ->
-        Error (Node_error_at
-                 (Printf.sprintf "%s '%s': (criteria …) is only valid on a gate (ADR-0202)" head n_name, n_name))
+        named "criteria-not-gate" "node" 0 [] n_name
       | Some _ -> parse_criteria rest
     in
     let n_kind =
@@ -1963,7 +1901,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
          && (clause_count "input-symbol" rest > 0
              || clause_count "input-stream" rest > 0
              || clause_count "input-cost" rest > 0)
-      then Error (Node_error_at (Printf.sprintf "%s '%s': finite input declarations are valid only on a machine" head n_name, n_name))
+      then named "input-not-machine" "node" 0 [] n_name
       else Ok ()
     in
     (* the node clause-bag is CLOSED (skip not): every clause must be a recognized
@@ -2014,11 +1952,7 @@ and parse_node (s : Sexp.t) : (node, error) result =
       | None -> Ok ()
       | Some [Sexp.Atom ("bool" | "maybe" | "mu")] -> Ok ()
       | _ ->
-        Error (Node_error_at
-                 (Printf.sprintf
-                    "%s '%s' has malformed (epistemic-tier …) — \
-                     expected one of bool|maybe|mu (ADR-0274)"
-                    head n_name, n_name))
+        named "epistemic-tier-shape" "node" 0 [] n_name
     in
     (* rune/req/folding.md validation: when (context …) is present, it
        must be a non-empty flat list of bare atoms — the same shape and
@@ -2028,14 +1962,12 @@ and parse_node (s : Sexp.t) : (node, error) result =
       match find_clause "context" rest with
       | None -> Ok ()
       | Some [] ->
-        Error (Node_error_at
-                 (Printf.sprintf "%s '%s': (context …) must be non-empty when present" head n_name, n_name))
+        named "context-empty" "node" 0 [] n_name
       | Some xs ->
         (match atoms xs with
          | Ok _ -> Ok ()
          | Error _ ->
-           Error (Node_error_at
-                    (Printf.sprintf "%s '%s': (context …) must be a list of atoms" head n_name, n_name)))
+           named "context-not-atoms" "node" 0 [] n_name)
     in
     let* () =
       validate_semantic_declarations ~node_head:head ~node_name:n_name rest
@@ -2051,18 +1983,14 @@ and parse_node (s : Sexp.t) : (node, error) result =
      | KState | KGate | KSignal ->
        (* immobile — a leaf carries no motion. A sub-FSM must be a (machine …). *)
        if has_compound_clause then
-         Error (Node_error_at
-                  (Printf.sprintf
-                     "%s '%s' is immobile — it carries no initial/state/edge; use (machine %s …) for a sub-FSM"
-                     head n_name n_name, n_name))
+         named "node-immobile" "node" 0 [] n_name
        else Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria; n_body = NAtom }
      | KMachine ->
        let* n_input = parse_finite_input rest in
        let* n_initial =
          match find_clause "initial" rest with
          | Some [Sexp.Atom a] -> Ok a
-         | _ -> Error (Node_error_at
-                         (Printf.sprintf "machine '%s' needs (initial S)" n_name, n_name))
+         | _ -> named "initial-missing" "node" 0 [] n_name
        in
        let* n_states = parse_states rest in
        let* n_components = parse_components n_name rest in
@@ -2108,14 +2036,13 @@ and parse_node (s : Sexp.t) : (node, error) result =
              | [] -> Ok (Some (List.rev acc))
              | Sexp.List [ Sexp.Atom s; Sexp.Atom d ] :: tl -> go ((s, d) :: acc) tl
              | _ ->
-               Error (Node_error_at
-                        (Printf.sprintf "machine '%s': (exits …) takes pairs (EXIT-STATE COARSE-DESTINATION)" n_name, n_name))
+               named "exits-shape" "node" 0 [] n_name
            in
            go [] pairs
        in
        Ok { n_name; n_kind; n_rosetta; n_permits; n_refs; n_criteria;
             n_body = NCompound { n_initial; n_states; n_gates; n_signals; n_edges; n_relations; n_conditions; n_input; n_exits; n_components } })
-  | _ -> Error (Node_error "expected (machine|state|gate|signal NAME (rosetta …) …)")
+  | _ -> named "node-shape" "node" 0 [] ""
 
 (* the effect lattice (ADR-0191 §2a): a capability is a verb-set; None is the
    top (unbounded). meet = ∩, with None acting as the identity (no constraint).
@@ -2167,15 +2094,13 @@ let check_refinement ~(parent_edges : n_edge list) (child : node) (add : error -
     | None -> ()
     | Some exits ->
       let name = child.n_name in
-      let err at fmt =
-        Printf.ksprintf (fun m -> add (Node_error_at (Printf.sprintf "refinement '%s': %s" name m, at))) fmt
-      in
+      let err rule at = add (Rule_error (rule, "node", 0, [], at)) in
       if b.n_gates <> [] || b.n_signals <> [] || b.n_relations <> [] || b.n_conditions <> [] || b.n_input <> None then
-        err name "a refinement body carries states and edges only (gates, signals, relations, conditions and finite input are Deferred)";
+        err "refinement-body-forms" name;
       List.iter
         (fun (e : n_edge) ->
           if e.e_effects <> [] || e.e_gate <> None || e.e_invoke <> None || e.e_precondition <> None then
-            err e.e_from "edge %s to %s carries a gate, an invoke, an effect or a precondition; the edges of a refinement body are plain (Deferred)" e.e_from e.e_to)
+            err "refinement-edge-plain" e.e_from)
         b.n_edges;
       let states = List.map (fun (s : node) -> s.n_name) b.n_states in
       let rank s =
@@ -2185,7 +2110,7 @@ let check_refinement ~(parent_edges : n_edge list) (child : node) (add : error -
       List.iter
         (fun (e : n_edge) ->
           if rank e.e_from >= 0 && rank e.e_to >= 0 && rank e.e_to <= rank e.e_from then
-            err e.e_from "edge %s to %s does not go to a strictly later state in the authored order (a cycle or a back edge)" e.e_from e.e_to)
+            err "refinement-edge-order" e.e_from)
         b.n_edges;
       let has_out s = List.exists (fun (e : n_edge) -> String.equal e.e_from s) b.n_edges in
       (* every body state is reachable from the entry: Scry's own check refuses an unreachable one *)
@@ -2194,24 +2119,24 @@ let check_refinement ~(parent_edges : n_edge list) (child : node) (add : error -
       List.iteri
         (fun i (s, d) ->
           if List.exists (String.equal s) (List.filteri (fun j _ -> j < i) declared) then
-            err s "exit %s is declared twice" s
-          else if not (List.mem s states) then err s "exit %s is not a state of the body" s
-          else if not (List.mem s sinks) then err s "exit %s is not a terminal state of the body" s;
+            err "exit-twice" s
+          else if not (List.mem s states) then err "exit-not-state" s
+          else if not (List.mem s sinks) then err "exit-not-terminal" s;
           if not (List.exists (fun (e : n_edge) -> String.equal e.e_from name && String.equal e.e_to d) parent_edges) then
-            err s "exit %s maps to %s but the parent has no edge %s to %s" s d name d)
+            err "exit-no-coarse-edge" s)
         exits;
       List.iter
         (fun s ->
           if not (List.mem s declared) then
-            err s "terminal state %s is not a declared exit, so a path would leave the refinement undeclared" s)
+            err "terminal-undeclared-exit" s)
         sinks;
       let coarse = List.filter (fun (e : n_edge) -> String.equal e.e_from name) parent_edges in
       List.iteri
         (fun i (e : n_edge) ->
           if List.exists (fun (f : n_edge) -> String.equal f.e_to e.e_to) (List.filteri (fun j _ -> j < i) coarse) then
-            err e.e_to "two coarse edges %s to %s make the exit map ambiguous" name e.e_to;
+            err "coarse-edge-ambiguous" e.e_to;
           if not (List.exists (fun (_, d) -> String.equal d e.e_to) exits) then
-            err e.e_to "coarse edge %s to %s is named by no exit, so it has no realizing path (vacuous)" name e.e_to)
+            err "coarse-edge-vacuous" e.e_to)
         coarse)
 
 (* ---- the data forms (fsm/rune-scry-data-forms-v1): typed locally, with no catalogue and no enumeration of a product ---- *)
@@ -2563,19 +2488,13 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
      Entities (machine/state/gate — what is, what decides) carry the FULL rosetta
      (IVO + every narrative key); a signal is a transient output token, held to
      full IVO like an edge. *)
-  let kind_name = match n.n_kind with KMachine -> "machine" | KState -> "state" | KGate -> "gate" | KSignal -> "signal" in
   (* every element — node OR signal — carries the FULL rosetta (ADR-0201, the
      entity/transient split of 0194 dissolved). No IVO-only allowance. *)
   let missing = rosetta_missing n.n_rosetta in
   (match missing with
    | [] -> ()
    | missing ->
-     add (Node_error_at
-            (Printf.sprintf
-               "%s '%s': rosetta is incomplete — missing %s; every element states its own (ADR-0194). Add %s"
-               kind_name n.n_name (String.concat ", " missing)
-               (String.concat " " (List.map (fun k -> Printf.sprintf "(%s \"…\")" k) missing)),
-             n.n_name)));
+     add (Rule_error ("rosetta-incomplete", "node", 0, [ string_of_int (List.length missing) ], n.n_name)));
   (* the gate's criteria (ADR-0202 / criteria-grammar.md): validate against the
      closed predicate vocabulary + arities; reject precondition atoms (state is the
      edge's (from …)). The DNF/tier is computed here too (criteria_errors returns the
@@ -2589,11 +2508,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
   List.iter
     (fun r ->
       if not (List.mem r.r_rel known_relations) then
-        add (Node_error (Printf.sprintf
-          "%s: (ref %s …) — '%s' is not a known relation (one of: %s) (ADR-0189)"
-          path r.r_rel r.r_rel (String.concat ", " known_relations)));
-      if String.equal r.r_target "" then
-        add (Node_error (Printf.sprintf "%s: (ref %s …) — empty target" path r.r_rel)))
+        add (Rule_error ("ref-unknown-relation", "node", 0, [], n.n_name)))
     n.n_refs;
   match n.n_body with
   | NAtom -> ()
@@ -2624,8 +2539,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
            | None ->
              (* a data machine has compute states: a state labels all its edges or none (checked in data_errors) *)
              if c.n_components = [] then
-               add (Node_error_at
-                      (Printf.sprintf "finite-input edge %s→%s requires exactly one on-symbol or on-end label" e.e_from e.e_to, e.e_from))
+               add (Rule_error ("edge-input-unlabelled", "edge", edge_position c.n_edges e, [], e.e_from))
            | Some FEnd -> ()
            | Some (FAny ty) ->
              if not (String.equal ty input.fi_symbol_type) then
@@ -2693,10 +2607,8 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
       visit c.n_initial;
       List.iter
         (fun s -> if not (Hashtbl.mem reached s) then
-            if c.n_components <> [] then begin
-              let rec ix i = function [] -> 0 | x :: r -> if x = s then i else ix (i + 1) r in
-              add (Rule_error ("state-unreachable", "state", ix 1 state_names, [], s))
-            end else add (Node_error (Printf.sprintf "%s: state '%s' is unreachable from initial" path s)))
+            (let rec ix i = function [] -> 0 | x :: r -> if x = s then i else ix (i + 1) r in
+             add (Rule_error ("state-unreachable", "state", ix 1 state_names, [], s))))
         state_names
     end;
     (* the effect lattice (ADR-0191 §2a): an edge is motion FROM its source
@@ -2716,13 +2628,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
           List.iter
             (fun (eff : n_effect) ->
               if not (List.mem eff.ef_verb allowed) then
-                add (Node_error_at
-                       (Printf.sprintf
-                          "%s: edge %s→%s bears (%s %s), outside the effect lattice — '%s' is not in the permitted set {%s} for that region; widen its (permits …) or drop the effect (ADR-0191 §2a)"
-                          path e.e_from e.e_to (verb_name eff.ef_verb) eff.ef_domain
-                          (verb_name eff.ef_verb)
-                          (String.concat " " (List.map verb_name allowed)),
-                        e.e_from)))
+                add (Rule_error ("effect-outside-lattice", "edge", edge_position c.n_edges e, [], e.e_from)))
             e.e_effects)
       c.n_edges;
     (* each edge — a motion — carries its OWN FULL rosetta (ADR-0201): IVO + the
@@ -2734,10 +2640,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
         match rosetta_missing own with
         | [] -> ()
         | missing ->
-          add (Node_error_at
-                 (Printf.sprintf
-                    "%s: edge %s→%s has an incomplete rosetta — missing %s; every motion states its own complete rosetta (ADR-0201)"
-                    path e.e_from e.e_to (String.concat ", " missing), e.e_from)))
+          add (Rule_error ("rosetta-incomplete", "edge", edge_position c.n_edges e, [ string_of_int (List.length missing) ], e.e_from)))
       c.n_edges;
     (* relation declarations (ADR-0202 §6): each carries a FULL rosetta like any
        element (ADR-0201). Names join the in-scope set its gates' criteria bind to.
@@ -2749,10 +2652,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
         match rosetta_missing r.rd_rosetta with
         | [] -> ()
         | missing ->
-          add (Node_error_at
-                 (Printf.sprintf
-                    "%s: relation '%s' has an incomplete rosetta — missing %s; every element states its own (ADR-0201)"
-                    path r.rd_name (String.concat ", " missing), r.rd_name)))
+          add (Rule_error ("rosetta-incomplete", "relation", 0, [ string_of_int (List.length missing) ], r.rd_name)))
       c.n_relations;
     let in_scope_relations = relations @ List.map (fun (r : reldecl) -> r.rd_name) c.n_relations in
     (* condition declarations (ADR-0202 §3): each a full-rosetta element (0201); names
@@ -2763,10 +2663,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
         match rosetta_missing cd.cd_rosetta with
         | [] -> ()
         | missing ->
-          add (Node_error_at
-                 (Printf.sprintf
-                    "%s: condition '%s' has an incomplete rosetta — missing %s; every element states its own (ADR-0201)"
-                    path cd.cd_name (String.concat ", " missing), cd.cd_name)))
+          add (Rule_error ("rosetta-incomplete", "condition", 0, [ string_of_int (List.length missing) ], cd.cd_name)))
       c.n_conditions;
     let in_scope_conditions = conditions @ List.map (fun (cd : conddecl) -> cd.cd_name) c.n_conditions in
     (* recurse into the holofractal, threading the meet-folded permits bound (it
@@ -2790,7 +2687,7 @@ let validate_node (s : Sexp.t) : (node, error list) result =
     let errs = ref [] in
     (match n.n_body with
      | NCompound { n_exits = Some _; _ } ->
-       errs := Node_error_at (Printf.sprintf "machine '%s': (exits …) belongs to a nested machine, which refines the state it stands for in its parent" n.n_name, n.n_name) :: !errs
+       errs := Rule_error ("exits-on-root", "node", 0, [], n.n_name) :: !errs
      | _ -> ());
     (* the data forms belong to the root machine; a nested machine is a refinement view and carries none (Level 2b is Deferred) *)
     let rec nested_data (m : node) =
@@ -2801,7 +2698,7 @@ let validate_node (s : Sexp.t) : (node, error list) result =
           (fun (ch : node) ->
             (match ch.n_body with
              | NCompound cb when cb.n_components <> [] || List.exists (fun (e : n_edge) -> e.e_next <> [] || e.e_on_value <> None || e.e_output <> []) cb.n_edges ->
-               errs := Node_error_at (Printf.sprintf "machine '%s': the data forms (component, next, on-value) belong to the root machine, not a nested one" ch.n_name, ch.n_name) :: !errs
+               errs := Rule_error ("data-forms-nested", "node", 0, [], ch.n_name) :: !errs
              | _ -> ());
             nested_data ch)
           b.n_states
@@ -3065,13 +2962,11 @@ let node_to_actor_sexp ?(lean = false) ~(source : Sexp.t) (n : node) : Sexp.t =
 let validate_realm (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
   let add e = errs := e :: !errs in
-  let chk_rosetta ctx tok rest =
+  let chk_rosetta _ctx tok rest =
     match parse_rosetta rest with
     | Error e -> add e
     | Ok r ->
-      List.iter
-        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
-        (rosetta_missing r)
+      (match rosetta_missing r with [] -> () | missing -> add (Rule_error ("rosetta-incomplete", "node", 0, [ string_of_int (List.length missing) ], tok)))
   in
   (match s with
    | Sexp.List (Sexp.Atom "realm" :: Sexp.Atom _name :: body) ->
@@ -3092,9 +2987,7 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
       | None -> ()
       | Some [Sexp.Atom ("bool" | "maybe" | "mu")] -> ()
       | _ ->
-        add (Node_error_at
-               ("realm has malformed (epistemic-tier …) — \
-                 expected one of bool|maybe|mu (ADR-0274)", "realm")));
+        add (Rule_error ("epistemic-tier-shape", "node", 0, [], "realm")));
      let forms head = List.filter (function Sexp.List (Sexp.Atom h :: _) when h = head -> true | _ -> false) body in
      let resource_forms = forms "resource" in
      let principal_forms = forms "principal" in
@@ -3111,9 +3004,9 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
            List.iter
              (fun (rf : n_ref) ->
                if rf.r_rel <> "belongs-to" then
-                 add (Node_error_at (Printf.sprintf "resource '%s': a resource's only ref is (belongs-to …), got '%s'" rn rf.r_rel, rn));
+                 add (Rule_error ("resource-ref-kind", "node", 0, [], rn));
                if rf.r_rel = "belongs-to" && not (List.mem rf.r_target resources) then
-                 add (Node_error_at (Printf.sprintf "resource '%s': belongs-to '%s' is not a declared resource" rn rf.r_target, rn)))
+                 add (Rule_error ("resource-parent-undeclared", "node", 0, [], rn)))
              (parse_n_refs rest)
          | _ -> ())
        resource_forms;
@@ -3133,18 +3026,18 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
               above and the bool rail screams it — total, no optionality. *)
            (match find_clause "kind" rest with
             | Some [ Sexp.Atom k ] when List.mem k [ "human"; "agent"; "service" ] -> ()
-            | _ -> add (Node_error_at (Printf.sprintf "principal '%s' needs (kind human|agent|service)" pn, pn)));
+            | _ -> add (Rule_error ("principal-kind-missing", "node", 0, [], pn)));
            List.iter
              (fun (rf : n_ref) ->
                match rf.r_rel with
                | "owns" ->
                  if not (List.mem rf.r_target resources) then
-                   add (Node_error_at (Printf.sprintf "principal '%s': owns '%s' is not a declared resource" pn rf.r_target, pn))
+                   add (Rule_error ("principal-owns-undeclared", "node", 0, [], pn))
                | "member" ->
                  if not (List.mem rf.r_target principals) then
-                   add (Node_error_at (Printf.sprintf "principal '%s': member '%s' is not a declared principal" pn rf.r_target, pn))
-               | other ->
-                 add (Node_error_at (Printf.sprintf "principal '%s': a principal's refs are owns|member, got '%s'" pn other, pn)))
+                   add (Rule_error ("principal-member-undeclared", "node", 0, [], pn))
+               | _ ->
+                 add (Rule_error ("principal-ref-kind", "node", 0, [], pn)))
              (parse_n_refs rest)
          | _ -> ())
        principal_forms;
@@ -3163,14 +3056,14 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
        let adj n = List.filter_map (fun (a, b) -> if a = n then Some b else None) es in
        let rec dfs stack n =
          if List.mem n stack then
-           add (Node_error (Printf.sprintf "realm: '%s' is cyclic at '%s' — it must be well-founded/acyclic so reachability terminates (#1, ADR-0202)" label n))
+           (if label = "member" then add (Rule_error ("principal-cycle", "node", 0, [], n)) else add (Rule_error ("resource-cycle", "node", 0, [], n)))
          else List.iter (dfs (n :: stack)) (adj n)
        in
        List.iter (dfs []) nodes
      in
      acyclic "belongs-to" (edges "belongs-to" resource_forms) resources;
      acyclic "member" (edges "member" principal_forms) principals
-   | _ -> add (Node_error "a realm rune is (realm NAME (rosetta …) (resource …)* (principal …)*)"));
+   | _ -> add (Rule_error ("realm-shape", "node", 0, [], "")));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* Validates one (foundations ...) or (standards ...) clause body under the
@@ -3184,16 +3077,12 @@ let validate_realm (s : Sexp.t) : (unit, error list) result =
    found 90% of existing citations are bare key-only, so requiring rationale
    on every citation would invent authoring work the migration itself has
    no reason to demand. *)
-let validate_citations ~ctx ~clause_name name (entries : Sexp.t list) : error list =
+let validate_citations ~ctx:_ ~clause_name:_ name (entries : Sexp.t list) : error list =
   let errs = ref [] in
   let add e = errs := e :: !errs in
   let bad_shape () =
     add
-      (Node_error_at
-         ( Printf.sprintf
-             "%s: (%s …) entries must be (citation \"KEY\" (rationale \"...\")?) — not a bare string or other form (rune/req/citation-structuring.md)"
-             ctx clause_name,
-           name ))
+      (Rule_error ("citation-shape", "node", 0, [], name))
   in
   List.iter
     (fun entry ->
@@ -3206,24 +3095,13 @@ let validate_citations ~ctx ~clause_name name (entries : Sexp.t list) : error li
           | [ Sexp.Atom r ] when String.trim r <> "" -> ()
           | _ ->
             add
-              (Node_error_at
-                 ( Printf.sprintf
-                     "%s: (%s …) citation's (rationale …) must be a single non-empty string, or omitted entirely"
-                     ctx clause_name,
-                   name )))
+              (Rule_error ("citation-rationale-shape", "node", 0, [], name)))
         | _ ->
           add
-            (Node_error_at
-               ( Printf.sprintf
-                   "%s: (%s …) citation has an unrecognized sub-clause — only an optional (rationale \"...\") is allowed after the key (schema is closed, ADR-0203)"
-                   ctx clause_name,
-                 name )))
+            (Rule_error ("citation-subclause", "node", 0, [], name)))
       | Sexp.List (Sexp.Atom "citation" :: _) ->
         add
-          (Node_error_at
-             ( Printf.sprintf "%s: (%s …) citation is missing its key — (citation \"KEY\" ...) requires a non-empty key string"
-                 ctx clause_name,
-               name ))
+          (Rule_error ("citation-key-missing", "node", 0, [], name))
       | _ -> bad_shape ())
     entries;
   List.rev !errs
@@ -3267,20 +3145,16 @@ let validate_grounding_surfaces name (body : Sexp.t list) : error list =
       | Sexp.List (Sexp.Atom "surface" :: Sexp.Atom depth :: entries) ->
         if not (valid_depth depth) then
           add
-            (Node_error_at
-               ( "grounding: surface depth must be ambient|activated|reference",
-                 name ));
+            (Rule_error ("surface-depth", "node", 0, [], name));
         if Hashtbl.mem seen depth then
           add
-            (Node_error_at
-               (Printf.sprintf "grounding: duplicate surface depth '%s'" depth, name))
+            (Rule_error ("surface-depth-twice", "node", 0, [], name))
         else Hashtbl.add seen depth ();
         if entries = [] then
-          add (Node_error_at ("grounding: surface entries must be non-empty", name));
+          add (Rule_error ("surface-empty", "node", 0, [], name));
         if List.length entries > 64 then
           add
-            (Node_error_at
-               ("grounding: surface may contain at most 64 entries", name));
+            (Rule_error ("surface-too-long", "node", 0, [ "64" ], name));
         let identity_mode = ref None in
         let entry_ids = Hashtbl.create (List.length entries) in
         List.iter
@@ -3292,18 +3166,13 @@ let validate_grounding_surfaces name (body : Sexp.t list) : error list =
               | Some false -> ()
               | Some true ->
                 add
-                  (Node_error_at
-                     ( "grounding: surface may not mix identified and anonymous entries",
-                       name )));
+                  (Rule_error ("surface-mixed", "node", 0, [], name)));
               if not (valid_kind kind) then
                 add
-                  (Node_error_at
-                     ( "grounding: surface entry kind must be guidance|question|hazard|probe|reference",
-                       name ));
+                  (Rule_error ("surface-entry-kind", "node", 0, [], name));
               if String.trim text = "" then
                 add
-                  (Node_error_at
-                     ("grounding: surface entry text must be non-empty", name))
+                  (Rule_error ("surface-entry-text", "node", 0, [], name))
             | Sexp.List
                 [ Sexp.Atom "entry"; Sexp.Atom id; Sexp.Atom kind; Sexp.Atom text ] ->
               (match !identity_mode with
@@ -3311,40 +3180,27 @@ let validate_grounding_surfaces name (body : Sexp.t list) : error list =
               | Some true -> ()
               | Some false ->
                 add
-                  (Node_error_at
-                     ( "grounding: surface may not mix identified and anonymous entries",
-                       name )));
+                  (Rule_error ("surface-mixed", "node", 0, [], name)));
               if not (valid_entry_id id) then
                 add
-                  (Node_error_at
-                     ( "grounding: surface entry id must be lower-kebab-case",
-                       name ));
+                  (Rule_error ("surface-entry-id", "node", 0, [], name));
               if Hashtbl.mem entry_ids id then
                 add
-                  (Node_error_at
-                     ( Printf.sprintf "grounding: duplicate surface entry id '%s'" id,
-                       name ))
+                  (Rule_error ("surface-entry-id-twice", "node", 0, [], name))
               else Hashtbl.add entry_ids id ();
               if not (valid_kind kind) then
                 add
-                  (Node_error_at
-                     ( "grounding: surface entry kind must be guidance|question|hazard|probe|reference",
-                       name ));
+                  (Rule_error ("surface-entry-kind", "node", 0, [], name));
               if String.trim text = "" then
                 add
-                  (Node_error_at
-                     ("grounding: surface entry text must be non-empty", name))
+                  (Rule_error ("surface-entry-text", "node", 0, [], name))
             | _ ->
               add
-                (Node_error_at
-                   ( "grounding: surface entries must be exactly (entry KIND \"TEXT\") or (entry ID KIND \"TEXT\")",
-                     name )))
+                (Rule_error ("surface-entry-shape", "node", 0, [], name)))
           entries
       | _ ->
         add
-            (Node_error_at
-             ( "grounding: malformed surface; expected (surface DEPTH (entry KIND \"TEXT\")+) or identified entries",
-               name )))
+            (Rule_error ("surface-shape", "node", 0, [], name)))
     surfaces;
   List.rev !errs
 
@@ -3362,13 +3218,11 @@ let validate_grounding_surfaces name (body : Sexp.t list) : error list =
 let validate_grounding (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
   let add e = errs := e :: !errs in
-  let chk_rosetta ctx tok rest =
+  let chk_rosetta _ctx tok rest =
     match parse_rosetta rest with
     | Error e -> add e
     | Ok r ->
-      List.iter
-        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
-        (rosetta_missing r)
+      (match rosetta_missing r with [] -> () | missing -> add (Rule_error ("rosetta-incomplete", "node", 0, [ string_of_int (List.length missing) ], tok)))
   in
   (match s with
    | Sexp.List (Sexp.Atom "grounding" :: Sexp.Atom name :: body) ->
@@ -3378,20 +3232,20 @@ let validate_grounding (s : Sexp.t) : (unit, error list) result =
      List.iter add (validate_grounding_surfaces name body);
      (match find_clause "concern" body with
       | None -> ()
-      | Some [] -> add (Node_error_at ("grounding: (concern …) must be non-empty when present", name))
+      | Some [] -> add (Rule_error ("grounding-concern-empty", "node", 0, [], name))
       | Some xs ->
         (match atoms xs with
          | Ok _ -> ()
-         | Error _ -> add (Node_error_at ("grounding: (concern …) must be a list of atoms", name))));
+         | Error _ -> add (Rule_error ("grounding-concern-not-atoms", "node", 0, [], name))));
      (match find_clause "foundations" body with
-      | None -> add (Node_error_at ("grounding: missing required (foundations …) — a citation grounds every judgment", name))
-      | Some [] -> add (Node_error_at ("grounding: (foundations …) must be non-empty", name))
+      | None -> add (Rule_error ("grounding-foundations-missing", "node", 0, [], name))
+      | Some [] -> add (Rule_error ("grounding-foundations-empty", "node", 0, [], name))
       | Some xs -> List.iter add (validate_citations ~ctx:"grounding" ~clause_name:"foundations" name xs));
      (match find_clause "standards" body with
-      | None -> add (Node_error_at ("grounding: missing required (standards …) — a recognized standards-body citation grounds every judgment", name))
-      | Some [] -> add (Node_error_at ("grounding: (standards …) must be non-empty", name))
+      | None -> add (Rule_error ("grounding-standards-missing", "node", 0, [], name))
+      | Some [] -> add (Rule_error ("grounding-standards-empty", "node", 0, [], name))
       | Some xs -> List.iter add (validate_citations ~ctx:"grounding" ~clause_name:"standards" name xs))
-   | _ -> add (Node_error "a grounding rune is (grounding NAME (rosetta …) (concern …)? (foundations …) (standards …))"));
+   | _ -> add (Rule_error ("grounding-shape", "node", 0, [], "")));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* ---- Lattice dialect (authored to close a real, three-times-named gap:
@@ -3421,13 +3275,11 @@ let validate_grounding (s : Sexp.t) : (unit, error list) result =
 let validate_lattice (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
   let add e = errs := e :: !errs in
-  let chk_rosetta ctx tok rest =
+  let chk_rosetta _ctx tok rest =
     match parse_rosetta rest with
     | Error e -> add e
     | Ok r ->
-      List.iter
-        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
-        (rosetta_missing r)
+      (match rosetta_missing r with [] -> () | missing -> add (Rule_error ("rosetta-incomplete", "node", 0, [ string_of_int (List.length missing) ], tok)))
   in
   (match s with
    | Sexp.List (Sexp.Atom "lattice" :: Sexp.Atom name :: body) ->
@@ -3438,7 +3290,7 @@ let validate_lattice (s : Sexp.t) : (unit, error list) result =
        List.filter (function Sexp.List (Sexp.Atom "facet" :: _) -> true | _ -> false) body
      in
      if facet_forms = [] then
-       add (Node_error_at ("lattice: at least one (facet …) is required — a taxonomy with no facets checks nothing", name));
+       add (Rule_error ("lattice-no-facet", "node", 0, [], name));
      (* per-facet: a name, and one or more (member A B) tag-pairs — no
         facet-level rosetta requirement, see the dialect comment above *)
      let facet_members = Hashtbl.create 16 in
@@ -3455,13 +3307,13 @@ let validate_lattice (s : Sexp.t) : (unit, error list) result =
              List.filter (function Sexp.List (Sexp.Atom "member" :: _) -> true | _ -> false) frest
            in
            if member_forms = [] then
-             add (Node_error_at (Printf.sprintf "facet '%s': at least one (member A B) is required — an empty facet has no orthogonality meaning" fname, fname));
+             add (Rule_error ("facet-empty", "node", 0, [], fname));
            let members =
              List.filter_map
                (function
                  | Sexp.List [ Sexp.Atom "member"; Sexp.Atom a; Sexp.Atom b ] -> Some (a, b)
                  | Sexp.List (Sexp.Atom "member" :: _) ->
-                   add (Node_error_at (Printf.sprintf "facet '%s': (member A B) needs exactly two atoms — a concern's root term and its narrower term, matching a grounding rune's own (concern A B) clause" fname, fname));
+                   add (Rule_error ("member-shape", "node", 0, [], fname));
                    None
                  | _ -> None)
                member_forms
@@ -3470,10 +3322,9 @@ let validate_lattice (s : Sexp.t) : (unit, error list) result =
              (fun (a, b) ->
                (match Hashtbl.find_opt seen_pairs (a, b) with
                 | Some prior_facet when prior_facet <> fname ->
-                  add (Node_error_at
-                         (Printf.sprintf "facet '%s': (member %s %s) already belongs to facet '%s' — a concern tag belongs to exactly one facet" fname a b prior_facet, fname))
+                  add (Rule_error ("member-in-other-facet", "node", 0, [], fname))
                 | Some _ ->
-                  add (Node_error_at (Printf.sprintf "facet '%s': (member %s %s) is declared more than once in this facet" fname a b, fname))
+                  add (Rule_error ("member-twice", "node", 0, [], fname))
                 | None -> Hashtbl.add seen_pairs (a, b) fname)
              )
              members;
@@ -3489,11 +3340,11 @@ let validate_lattice (s : Sexp.t) : (unit, error list) result =
        | [] -> ()
        | n :: rest ->
          if List.mem n rest then
-           add (Node_error_at (Printf.sprintf "lattice: facet '%s' is declared more than once" n, name));
+           add (Rule_error ("facet-twice", "node", 0, [], name));
          check_dups rest
      in
      check_dups facet_names
-   | _ -> add (Node_error "a lattice rune is (lattice NAME (rosetta …) (facet NAME (member A B)*)*)"));
+   | _ -> add (Rule_error ("lattice-shape", "node", 0, [], "")));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* rune/req/folding.md: a fold rune maps a context tag to the set of
@@ -3513,13 +3364,11 @@ let validate_lattice (s : Sexp.t) : (unit, error list) result =
 let validate_fold (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
   let add e = errs := e :: !errs in
-  let chk_rosetta ctx tok rest =
+  let chk_rosetta _ctx tok rest =
     match parse_rosetta rest with
     | Error e -> add e
     | Ok r ->
-      List.iter
-        (fun k -> add (Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok)))
-        (rosetta_missing r)
+      (match rosetta_missing r with [] -> () | missing -> add (Rule_error ("rosetta-incomplete", "node", 0, [ string_of_int (List.length missing) ], tok)))
   in
   (match s with
    | Sexp.List (Sexp.Atom "fold" :: Sexp.Atom name :: body) ->
@@ -3530,20 +3379,20 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
        List.filter (function Sexp.List (Sexp.Atom "rule" :: _) -> true | _ -> false) body
      in
      if rule_forms = [] then
-       add (Node_error_at ("fold: at least one (rule TAG role …) is required — a fold table with no rules checks nothing", name));
+       add (Rule_error ("fold-no-rule", "node", 0, [], name));
      let tags =
        List.filter_map
          (function
            | Sexp.List (Sexp.Atom "rule" :: Sexp.Atom tag :: roles) ->
              (if roles = [] then
-                add (Node_error_at (Printf.sprintf "fold: rule '%s' names no roles — a rule that folds in nothing is a real authoring mistake, not a legitimate empty case" tag, tag))
+                add (Rule_error ("fold-rule-no-roles", "node", 0, [], tag))
               else
                 match atoms roles with
                 | Ok _ -> ()
-                | Error _ -> add (Node_error_at (Printf.sprintf "fold: rule '%s': every role must be a bare atom" tag, tag)));
+                | Error _ -> add (Rule_error ("fold-role-not-atom", "node", 0, [], tag)));
              Some tag
            | Sexp.List (Sexp.Atom "rule" :: _) ->
-             add (Node_error_at ("fold: (rule TAG role …) needs a context tag before its role atoms", name));
+             add (Rule_error ("fold-rule-no-tag", "node", 0, [], name));
              None
            | _ -> None)
          rule_forms
@@ -3552,11 +3401,11 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
        | [] -> ()
        | t :: rest ->
          if List.mem t rest then
-           add (Node_error_at (Printf.sprintf "fold: rule tag '%s' is declared more than once — ambiguous about which roles actually fold in for that tag" t, t));
+           add (Rule_error ("fold-tag-twice", "node", 0, [], t));
          check_dups rest
      in
      check_dups tags
-   | _ -> add (Node_error "a fold rune is (fold NAME (rosetta …) (rule TAG role …)*)"));
+   | _ -> add (Rule_error ("fold-shape", "node", 0, [], "")));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* A composition (req/machine-compose-v1.md) is a straight-line, closed, non-Turing list of statements over byte strings: stages are declared, inputs are bounded
@@ -3565,14 +3414,13 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
    that does not fit its cut and maximum, a symbol that is not one byte) is Weave's, which has the stage objects. *)
 let validate_composition (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
-  let add m = errs := Node_error m :: !errs in
-  let chk_rosetta ctx tok rest =
+  let at = ref "" in
+  let add rule = errs := Rule_error (rule, "node", 0, [], !at) :: !errs in
+  let chk_rosetta _ctx tok rest =
     match parse_rosetta rest with
     | Error e -> errs := e :: !errs
     | Ok r ->
-      List.iter
-        (fun k -> errs := Node_error_at (Printf.sprintf "%s: rosetta is incomplete — missing %s (ADR-0201)" ctx k, tok) :: !errs)
-        (rosetta_missing r)
+      (match rosetta_missing r with [] -> () | missing -> errs := Rule_error ("rosetta-incomplete", "node", 0, [ string_of_int (List.length missing) ], tok) :: !errs)
   in
   let valid_name v =
     String.length v > 0
@@ -3580,69 +3428,70 @@ let validate_composition (s : Sexp.t) : (unit, error list) result =
     && String.for_all (fun c -> (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c = '-' || c = '_') v
   in
   let number v = String.length v > 0 && String.length v < 10 && String.for_all (fun c -> c >= '0' && c <= '9') v && (String.length v = 1 || v.[0] <> '0') in
-  let nat ctx v = if number v then int_of_string v else (add (Printf.sprintf "composition: %s: %s is not a constant of the source" ctx v); 0) in
+  let nat ctx v = if number v then int_of_string v else (add "composition-constant"; ignore ctx; 0) in
   let rec expr defined e =
     match e with
-    | Sexp.Atom n -> if not (List.mem n defined) then add (Printf.sprintf "composition: %s is used before it is defined" n)
+    | Sexp.Atom n -> if not (List.mem n defined) then add "composition-used-before-defined"
     | Sexp.List (Sexp.Atom "bytes" :: bs) ->
-      List.iter (function Sexp.Atom b when number b && int_of_string b < 256 -> () | _ -> add "composition: (bytes ...) takes constants from 0 to 255") bs
+      List.iter (function Sexp.Atom b when number b && int_of_string b < 256 -> () | _ -> add "composition-byte-range") bs
     | Sexp.List [ Sexp.Atom "zeros"; Sexp.Atom n ] -> ignore (nat "zeros" n)
     | Sexp.List (Sexp.Atom "cat" :: (_ :: _ as es)) -> List.iter (expr defined) es
     | Sexp.List [ Sexp.Atom "slice"; e1; Sexp.Atom o; Sexp.Atom l ] -> expr defined e1; ignore (nat "slice offset" o); ignore (nat "slice length" l)
-    | _ -> add "composition: a byte expression is a name, (bytes B...), (zeros N), (cat E...) or (slice E OFFSET LENGTH)"
+    | _ -> add "composition-expression-shape"
   in
   (match s with
    | Sexp.List (Sexp.Atom "composition" :: Sexp.Atom name :: body) ->
-     if not (valid_name name) then add (Printf.sprintf "composition: %s is not a name" name);
+     at := name;
+     if not (valid_name name) then add "composition-name-invalid";
      chk_rosetta "composition" name body;
      (match reject_unknown_clauses ~ctx:"composition" ~allowed:[ "rosetta"; "stage"; "input"; "let"; "output" ] body with
       | Error e -> errs := e :: !errs | Ok () -> ());
      let stages = ref [] and defined = ref [] and outputs = ref 0 and after_output = ref false in
      let define n =
-       if List.mem n !defined || List.mem n !stages then add (Printf.sprintf "composition: %s is defined more than once" n)
-       else if not (valid_name n) then add (Printf.sprintf "composition: %s is not a name" n)
+       if List.mem n !defined || List.mem n !stages then add "composition-defined-twice"
+       else if not (valid_name n) then add "composition-name-invalid"
        else defined := n :: !defined
      in
      List.iter
        (fun c ->
          (match c with
-          | Sexp.List (Sexp.Atom ("stage" | "input" | "let" | "output") :: _) when !after_output -> add "composition: a statement after the output"
+          | Sexp.List (Sexp.Atom ("stage" | "input" | "let" | "output") :: _) when !after_output -> add "composition-after-output"
           | _ -> ());
          match c with
          | Sexp.List [ Sexp.Atom "stage"; Sexp.Atom n; Sexp.Atom m ] ->
-           if List.mem n !stages || List.mem n !defined then add (Printf.sprintf "composition: %s is declared more than once" n)
-           else if not (valid_name n && valid_name m) then add (Printf.sprintf "composition: stage %s %s: names are needed" n m)
+           if List.mem n !stages || List.mem n !defined then add "composition-stage-twice"
+           else if not (valid_name n && valid_name m) then add "composition-stage-names"
            else stages := n :: !stages
-         | Sexp.List (Sexp.Atom "stage" :: _) -> add "composition: a stage is (stage NAME MACHINE)"
+         | Sexp.List (Sexp.Atom "stage" :: _) -> add "composition-stage-shape"
          | Sexp.List [ Sexp.Atom "input"; Sexp.Atom n; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom l ] ] -> ignore (nat "input length" l); define n
-         | Sexp.List (Sexp.Atom "input" :: _) -> add "composition: an input is (input NAME (bytes LENGTH))"
+         | Sexp.List (Sexp.Atom "input" :: _) -> add "composition-input-shape"
          | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; (Sexp.List (Sexp.Atom (("run" | "product") as k) :: Sexp.Atom st :: opts)) ] ->
-           if not (List.mem st !stages) then add (Printf.sprintf "composition: %s is not a declared stage" st);
+           if not (List.mem st !stages) then add "composition-stage-undeclared";
            let allowed = if k = "run" then [ "instance"; "stream"; "bound" ] else [ "cut"; "max"; "instance"; "stream"; "bound" ] in
            let seen = ref [] in
            List.iter
              (function
                | Sexp.List [ Sexp.Atom o; v ] when List.mem o allowed ->
-                 if List.mem o !seen then add (Printf.sprintf "composition: (%s ...) is given twice in a %s" o k);
+                 if List.mem o !seen then add "composition-option-twice";
                  seen := o :: !seen;
                  (match o, v with
                   | ("instance" | "stream"), e -> expr !defined e
-                  | ("cut" | "max"), Sexp.Atom a -> if nat o a = 0 then add (Printf.sprintf "composition: (%s ...) is a positive constant" o)
+                  | ("cut" | "max"), Sexp.Atom a -> if nat o a = 0 then add "composition-option-positive"
                   | "bound", Sexp.Atom a -> ignore (nat o a)
-                  | _ -> add (Printf.sprintf "composition: (%s ...) is a constant" o))
-               | _ -> add (Printf.sprintf "composition: a %s takes only %s" k (String.concat ", " allowed)))
+                  | _ -> add "composition-option-constant")
+               | _ -> add "composition-option-unknown")
              opts;
            if k = "product" && not (List.mem "cut" !seen && List.mem "max" !seen && List.mem "stream" !seen) then
-             add "composition: a product needs (cut C), (max N) and (stream E)";
+             add "composition-product-options";
            define n
          | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; define n
-         | Sexp.List (Sexp.Atom "let" :: _) -> add "composition: a statement is (let NAME (run STAGE ...)), (let NAME (product STAGE ...)) or (let NAME BYTES)"
+         | Sexp.List (Sexp.Atom "let" :: _) -> add "composition-statement-shape"
          | Sexp.List [ Sexp.Atom "output"; e ] -> expr !defined e; incr outputs; after_output := true
-         | Sexp.List (Sexp.Atom "output" :: _) -> add "composition: an output is (output E)"
+         | Sexp.List (Sexp.Atom "output" :: _) -> add "composition-output-shape"
          | _ -> ())
        body;
-     if !outputs <> 1 then add "composition: exactly one (output E) is required"
-   | _ -> add "a composition is (composition NAME (rosetta ...) (stage NAME MACHINE)* (input NAME (bytes N))* (let NAME STATEMENT)* (output E))");
+     if !outputs <> 1 then add "composition-output-count"
+   | _ -> add "composition-shape");
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* A domain artifact is a closed, non-Turing schema/program.  Scry emits the
@@ -3650,7 +3499,8 @@ let validate_composition (s : Sexp.t) : (unit, error list) result =
    deterministic material lowering.  There is deliberately no raw target text. *)
 let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
   let errs = ref [] in
-  let add message = errs := Node_error message :: !errs in
+  let at = ref "" in
+  let add_rule rule facts = errs := Rule_error (rule, "node", 0, facts, !at) :: !errs in
   let valid_name value =
     String.length value > 0
     && let c = value.[0] in
@@ -3689,10 +3539,10 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
       (match source with
        | Sexp.List [ Sexp.Atom "literal"; Sexp.List [ Sexp.Atom "hex"; Sexp.Atom encoded ] ] ->
          (match Byte_chunk_materialize_v4.of_hex encoded with
-          | Error _ -> Error "domain: BCM4 literal hex must be lowercase, even, and hexadecimal"
-          | Ok bytes when String.length bytes > 4097 -> Error "domain: BCM4 literal exceeds the 4097-byte source ceiling"
+          | Error _ -> Error "bcm4-literal-hex"
+          | Ok bytes when String.length bytes > 4097 -> Error "bcm4-literal-length"
           | Ok bytes -> Ok (Byte_chunk_materialize_v4.ByteChunkMaterializeV4 (Byte_chunk_materialize_v4.Literal bytes)))
-       | Sexp.List (Sexp.Atom "literal" :: _) -> Error "domain: BCM4 literal must be exactly (literal (hex H))"
+       | Sexp.List (Sexp.Atom "literal" :: _) -> Error "bcm4-literal-shape"
        | Sexp.List
            [ Sexp.Atom "resource-slice";
              Sexp.List [ Sexp.Atom "identity"; Sexp.List [ Sexp.Atom "sha256"; Sexp.Atom digest ] ];
@@ -3700,21 +3550,21 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
              Sexp.List [ Sexp.Atom "offset"; Sexp.List [ Sexp.Atom "u64"; Sexp.Atom offset ] ];
              Sexp.List [ Sexp.Atom "length"; Sexp.List [ Sexp.Atom "u64"; Sexp.Atom requested_n ] ] ] ->
          (match Byte_chunk_materialize_v4.of_hex digest with
-          | Error _ -> Error "domain: BCM4 sha256 must be exactly 64 lowercase hexadecimal digits"
-          | Ok digest when String.length digest <> 32 -> Error "domain: BCM4 sha256 must be exactly 64 lowercase hexadecimal digits"
+          | Error _ -> Error "bcm4-sha256"
+          | Ok digest when String.length digest <> 32 -> Error "bcm4-sha256"
           | Ok digest ->
             (match canonical_u64 resource_length, canonical_u64 offset, canonical_u64 requested_n with
              | Some resource_length, Some offset, Some requested_n ->
                Ok (Byte_chunk_materialize_v4.ByteChunkMaterializeV4
                      (Byte_chunk_materialize_v4.Resource_slice
                         { slice_digest = digest; resource_length; offset; requested_n }))
-             | _ -> Error "domain: BCM4 u64 fields must be canonical unsigned decimal"))
+             | _ -> Error "bcm4-u64"))
        | Sexp.List (Sexp.Atom "resource-slice" :: _) ->
-         Error "domain: BCM4 resource fields are missing, unknown, duplicated, or out of order"
-       | _ -> Error "domain: BCM4 source variant must be literal or resource-slice")
+         Error "bcm4-resource-shape"
+       | _ -> Error "bcm4-source-variant")
     | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) ->
-      Error "domain: BCM4 expression requires exactly one source variant"
-    | _ -> Error "domain: BCM4 expression head is malformed"
+      Error "bcm4-source-count"
+    | _ -> Error "bcm4-head"
   in
   let rec contains_bcm4 = function
     | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) -> true
@@ -3775,8 +3625,8 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
   let names = Hashtbl.create 32 in
   let lowered_bodies = Hashtbl.create 8 in
   let declare kind name =
-    if not (valid_name name) then add (Printf.sprintf "domain: invalid %s name '%s'" kind name)
-    else if Hashtbl.mem names name then add (Printf.sprintf "domain: duplicate declaration '%s'" name)
+    if not (valid_name name) then add_rule "domain-name-invalid" []
+    else if Hashtbl.mem names name then add_rule "domain-declaration-twice" []
     else Hashtbl.add names name kind
   in
   let valid_field head = function
@@ -3785,28 +3635,28 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
   in
   let validate_decl = function
     | Sexp.List (_ :: Sexp.Atom ("ByteChunkV4" | "ByteChunkMaterializeResultV4") :: _) ->
-      add "domain: BCM4 intrinsic types cannot be declared by source"
+      add_rule "domain-bcm4-declared" []
     | Sexp.List [ Sexp.Atom "newtype"; Sexp.Atom name; ty ] when valid_type ty -> declare "type" name
     | Sexp.List [ Sexp.Atom "fixed-bytes"; Sexp.Atom name; Sexp.Atom width ] ->
       declare "type" name;
-      (try let n = int_of_string width in if n <= 0 || n > 1_048_576 then add "domain: fixed-bytes bound is outside 1..=1048576"
-       with Failure _ -> add "domain: fixed-bytes width must be an integer")
+      (try let n = int_of_string width in if n <= 0 || n > 1_048_576 then add_rule "domain-fixed-bytes-bound" [ "1048576" ]
+       with Failure _ -> add_rule "domain-fixed-bytes-width" [])
     | Sexp.List (Sexp.Atom "record" :: Sexp.Atom name :: fields) ->
       declare "type" name;
       if fields = [] || not (List.for_all (valid_field "field") fields) then
-        add (Printf.sprintf "domain: record %s needs (field NAME TYPE)+" name)
+        add_rule "domain-record-shape" []
     | Sexp.List (Sexp.Atom "enum" :: Sexp.Atom name :: variants) ->
       declare "type" name;
       if variants = [] || not (List.for_all (function
         | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom v ] -> valid_name v
         | Sexp.List [ Sexp.Atom "variant"; Sexp.Atom v; ty ] -> valid_name v && valid_type ty
-        | _ -> false) variants) then add (Printf.sprintf "domain: enum %s has malformed variants" name)
+        | _ -> false) variants) then add_rule "domain-enum-variants" []
     | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom name; ty;
                   Sexp.List [ Sexp.Atom "u64"; Sexp.Atom value ] ] when valid_type ty ->
-      declare "constant" name; (try ignore (Int64.of_string value) with Failure _ -> add "domain: invalid u64 constant")
+      declare "constant" name; (try ignore (Int64.of_string value) with Failure _ -> add_rule "domain-constant-u64" [])
     | Sexp.List [ Sexp.Atom "constant"; Sexp.Atom name; ty;
                   Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom _ ] ] when valid_type ty -> declare "constant" name
-    | _ -> add "domain: unsupported type declaration"
+    | _ -> add_rule "domain-type-unsupported" []
   in
   let validate_port = function
     | Sexp.List (Sexp.Atom "port" :: Sexp.Atom name :: methods) ->
@@ -3814,23 +3664,23 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
       if methods = [] || not (List.for_all (function
         | Sexp.List [ Sexp.Atom "method"; Sexp.Atom m; Sexp.List (Sexp.Atom "args" :: args); Sexp.List [ Sexp.Atom "returns"; ty ] ] ->
           valid_name m && valid_type ty && List.for_all (valid_field "arg") args
-        | _ -> false) methods) then add (Printf.sprintf "domain: port %s has malformed methods" name)
-    | _ -> add "domain: malformed port"
+        | _ -> false) methods) then add_rule "domain-port-methods" []
+    | _ -> add_rule "domain-port-shape" []
   in
   let validate_function = function
     | Sexp.List [ Sexp.Atom "function"; Sexp.Atom name; Sexp.List (Sexp.Atom "args" :: args);
                   Sexp.List [ Sexp.Atom "returns"; ty ]; Sexp.List [ Sexp.Atom "body"; body ] ] ->
-      if not (valid_name name) then add "domain: invalid function name"
-      else if not (valid_type ty) then add ("domain: invalid function return type for " ^ name)
-      else if not (List.for_all (valid_field "arg") args) then add ("domain: invalid function arguments for " ^ name)
+      if not (valid_name name) then add_rule "domain-function-name" []
+      else if not (valid_type ty) then add_rule "domain-function-return" []
+      else if not (List.for_all (valid_field "arg") args) then add_rule "domain-function-arguments" []
       else
         (match body with
          | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) ->
            (match parse_bcm4_expr body with
-            | Error message -> add message
+            | Error rule -> add_rule rule []
             | Ok node ->
               if ty <> Sexp.Atom "ByteChunkMaterializeResultV4" then
-                add "domain: BCM4 expression requires return type ByteChunkMaterializeResultV4"
+                add_rule "domain-bcm4-return" []
               else begin
                 let ir4 = Byte_chunk_materialize_v4.encode_ir4 node in
                 let embedded = Byte_chunk_materialize_v4.embedded_ir4 ir4 in
@@ -3847,22 +3697,23 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
               end)
          | _ ->
            if contains_bcm4 body then
-             add "domain: BCM4 expression is allowed only as the complete function body"
+             add_rule "domain-bcm4-body" []
            else if constructs_bcm4_intrinsic body then
-             add "domain: BCM4 intrinsic types have no user constructor"
-           else if not (valid_expr body) then add ("domain: unsupported function body for " ^ name)
+             add_rule "domain-bcm4-constructor" []
+           else if not (valid_expr body) then add_rule "domain-function-body" []
            else declare "function" name)
     | Sexp.List [ Sexp.Atom "method"; Sexp.Atom owner; Sexp.Atom name; Sexp.List (Sexp.Atom "args" :: args);
                   Sexp.List [ Sexp.Atom "returns"; ty ]; Sexp.List [ Sexp.Atom "body"; body ] ] ->
-      if not (valid_name owner && valid_name name) then add "domain: invalid method name"
-      else if not (valid_type ty) then add ("domain: invalid method return type for " ^ owner ^ "::" ^ name)
-      else if not (List.for_all (valid_field "arg") args) then add ("domain: invalid method arguments for " ^ owner ^ "::" ^ name)
-      else if not (valid_expr body) then add ("domain: unsupported method body for " ^ owner ^ "::" ^ name)
+      if not (valid_name owner && valid_name name) then add_rule "domain-method-name" []
+      else if not (valid_type ty) then add_rule "domain-method-return" []
+      else if not (List.for_all (valid_field "arg") args) then add_rule "domain-method-arguments" []
+      else if not (valid_expr body) then add_rule "domain-method-body" []
       else declare "method" (owner ^ "__" ^ name)
-    | form -> add ("domain: function uses unsupported or malformed syntax: " ^ Sexp.to_string_hum form)
+    | _ -> add_rule "domain-function-syntax" []
   in
   (match s with
    | Sexp.List (Sexp.Atom "domain" :: Sexp.Atom name :: clauses) when valid_name name ->
+     at := name;
      let seen = Hashtbl.create 8 in
      List.iter (function
        | Sexp.List [ Sexp.Atom "version"; Sexp.Atom "1" ] -> Hashtbl.replace seen "version" true
@@ -3875,12 +3726,12 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
          List.iter (function
            | Sexp.List [ Sexp.Atom "codec"; ty; Sexp.List [ Sexp.Atom "encode"; Sexp.Atom en ]; Sexp.List [ Sexp.Atom "decode"; Sexp.Atom de ] ]
              when valid_type ty && valid_name en && valid_name de -> ()
-           | _ -> add "domain: codec must be (codec TYPE (encode NAME) (decode NAME))") codecs
-       | Sexp.List (Sexp.Atom h :: _) -> add (Printf.sprintf "domain: unknown section '%s'" h)
-       | _ -> add "domain: malformed section") clauses;
-     List.iter (fun required -> if not (Hashtbl.mem seen required) then add ("domain: missing " ^ required ^ " section"))
+           | _ -> add_rule "domain-codec-shape" []) codecs
+       | Sexp.List (Sexp.Atom _ :: _) -> add_rule "domain-section-unknown" []
+       | _ -> add_rule "domain-section-shape" []) clauses;
+     List.iter (fun required -> if not (Hashtbl.mem seen required) then add_rule "domain-section-missing" [])
        [ "version"; "module"; "types"; "ports"; "functions"; "codecs" ]
-   | _ -> add "a domain rune is (domain NAME (version 1) (module NAME) (types ...) (ports ...) (functions ...) (codecs ...))");
+   | _ -> add_rule "domain-shape" []);
   let lower = function
     | Sexp.List (Sexp.Atom "domain" :: Sexp.Atom name :: clauses) ->
       let clauses = List.map (function
@@ -3901,7 +3752,8 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
 
 let validate_domain_test (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
-  let add message = errs := Node_error message :: !errs in
+  let at = ref "" in
+  let add_rule rule facts = errs := Rule_error (rule, "node", 0, facts, !at) :: !errs in
   let valid_digest value =
     String.length value = 71 && String.sub value 0 7 = "sha256:"
     && String.for_all (function '0'..'9' | 'a'..'f' -> true | _ -> false) (String.sub value 7 64)
@@ -3916,27 +3768,28 @@ let validate_domain_test (s : Sexp.t) : (unit, error list) result =
     | _ -> false
   in
   (match s with
-   | Sexp.List (Sexp.Atom "domain-test" :: Sexp.Atom _ :: clauses) ->
+   | Sexp.List (Sexp.Atom "domain-test" :: Sexp.Atom dt_name :: clauses) ->
+     at := dt_name;
      let seen = Hashtbl.create 4 in
      List.iter (function
        | Sexp.List [ Sexp.Atom "version"; Sexp.Atom "1" ] -> Hashtbl.replace seen "version" true
        | Sexp.List [ Sexp.Atom "subject"; Sexp.Atom path; Sexp.Atom digest ] ->
          Hashtbl.replace seen "subject" true;
-         if path = "" || not (valid_digest digest) then add "domain-test: subject needs a relative path and lowercase sha256"
+         if path = "" || not (valid_digest digest) then add_rule "domain-test-subject" []
        | Sexp.List (Sexp.Atom "cases" :: cases) ->
          Hashtbl.replace seen "cases" true;
-         if cases = [] then add "domain-test: at least one case is required";
+         if cases = [] then add_rule "domain-test-no-case" [];
          List.iter (function
            | Sexp.List [ Sexp.Atom "case"; Sexp.Atom _; Sexp.List [ Sexp.Atom "expect-true"; expression ] ]
              when valid_test_expr expression -> ()
            | Sexp.List [ Sexp.Atom "case"; Sexp.Atom _; Sexp.List [ Sexp.Atom "expect-eq"; left; right ] ]
              when valid_test_expr left && valid_test_expr right -> ()
-           | _ -> add "domain-test: case must contain one closed expect-true or expect-eq") cases
-       | Sexp.List (Sexp.Atom h :: _) -> add (Printf.sprintf "domain-test: unknown section '%s'" h)
-       | _ -> add "domain-test: malformed section") clauses;
-     List.iter (fun required -> if not (Hashtbl.mem seen required) then add ("domain-test: missing " ^ required ^ " section"))
+           | _ -> add_rule "domain-test-case-shape" []) cases
+       | Sexp.List (Sexp.Atom _ :: _) -> add_rule "domain-test-section-unknown" []
+       | _ -> add_rule "domain-test-section-shape" []) clauses;
+     List.iter (fun required -> if not (Hashtbl.mem seen required) then add_rule "domain-test-section-missing" [])
        [ "version"; "subject"; "cases" ]
-   | _ -> add "a domain-test rune is (domain-test NAME (version 1) (subject PATH SHA256) (cases ...))");
+   | _ -> add_rule "domain-test-shape" []);
   match List.rev !errs with [] -> Ok () | es -> Error es
 
 (* ADR-0201 (canonical/invariant): comments are forbidden in a rune — the rosetta
@@ -3988,11 +3841,11 @@ let has_finite_input_source = function
 let canonical_ir_bytes sexp =
   let bytes = Sexp.to_string sexp ^ "\n" in
   match Finite_input_ir.decode bytes with
-  | Error message -> Error ("canonical finite-input IR refused: " ^ message)
+  | Error _ -> Error "ir-refused"
   | Ok decoded ->
     let encoded = Sexp.to_string decoded ^ "\n" in
     if String.equal bytes encoded then Ok bytes
-    else Error "canonical IR decode/re-encode changed bytes"
+    else Error "ir-not-canonical"
 
 type cli = {
   cli_lean : bool;
@@ -4236,7 +4089,7 @@ let run_scry_semantics args =
           let ir = node_to_actor_sexp ~lean ~source:sexp n in
           if finite_input_source then
             (match canonical_ir_bytes ir with
-             | Error message -> report [ Node_error message ]
+             | Error rule -> report [ Rule_error (rule, "node", 0, [], "") ]
              | Ok bytes ->
                if cli_emit_semantic_ir_id then
                  prerr_endline ("semantic-ir-id " ^ semantic_ir_id bytes);
@@ -4245,10 +4098,7 @@ let run_scry_semantics args =
         | Error errs -> report errs)
      | other ->
        report
-         [ Node_error
-             (Printf.sprintf
-                "unrecognized rune head: '%s' — expected machine|state|gate, realm, world, config, workspace, forge, grounding, lattice, fold, domain, domain-test, or composition"
-                other) ])
+         [ Rule_error ("rune-head-unrecognized", "node", 0, [], other) ])
   | _ ->
     prerr_endline "usage: scry [--lean] [--stage0-law FILE] [--emit-semantic-ir-id] <file.rune>";
     exit 2

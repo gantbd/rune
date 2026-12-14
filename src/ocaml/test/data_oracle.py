@@ -126,8 +126,6 @@ def violations(spec):
 
 # the message fragment of each law in Scry's refusal, so the two sets can be compared
 FRAGMENTS = {
-    'comp-dup': 'is declared twice', 'comp-u': 'needs an integer N from 0 to 64', 'enum-empty': 'needs at least one name',
-    'enum-int': 'may not be an integer', 'enum-dup': 'an enum repeats a value',
     'name-clash': 'has the name of a state, gate or signal', 'undeclared': 'is not declared', 'written-twice': 'is written twice',
     'next-range': "' is outside the range of component '", 'keep': 'is an explicit keep', 'copy-type': 'needs components of identical type',
     'symbol-no-input': '(symbol) needs a finite input declaration', 'symbol-no-label': '(symbol) is read only on an edge labelled with a symbol',
@@ -147,7 +145,8 @@ FRAGMENTS = {
 }
 
 # the rule that Scry names for each law (the laws that no rule names yet are found by their fragment)
-RULES = {'name-clash': 'component-name-clash', 'undeclared': 'component-undeclared', 'written-twice': 'component-written-twice', 'next-range': 'literal-out-of-range',
+RULES = {'comp-dup': 'component-twice', 'comp-u': 'component-width', 'enum-empty': 'enum-empty', 'enum-int': 'enum-integer', 'enum-dup': 'enum-repeat',
+    'name-clash': 'component-name-clash', 'undeclared': 'component-undeclared', 'written-twice': 'component-written-twice', 'next-range': 'literal-out-of-range',
     'keep': 'explicit-keep', 'copy-type': 'copy-type-mismatch', 'symbol-no-input': 'symbol-no-input', 'symbol-no-label': 'symbol-unlabelled', 'symbol-width': 'symbol-read-wide',
     'symbol-type': 'symbol-write-width', 'edge-two-scrut': 'scrutinee-twice', 'scrut-mix': 'state-mixed-scrutinee', 'label-mixed': 'state-mixed-label', 'any-overlap': 'any-beside-symbol',
     'atom-nested': 'operand-nested-atom', 'atom-noop': 'atom-no-operand', 'atom-name': 'atom-name-numeric', 'operand-literal': 'operand-word', 'operand-form': 'operand-shape',

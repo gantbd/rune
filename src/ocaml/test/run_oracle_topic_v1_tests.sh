@@ -51,12 +51,14 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/oracle_core.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS rune oracle machine-data prints the teaching table exactly, with a receipt, and refuses what is not its selector"; else fail "the Oracle topic"; fi; fi
-mutant "the pin of the table is another digest" '"687cc203b6ed0c8e7dbdc6a3594d45f9cfdcf9f65b0f70081bdc058d0c6c6670"' '"0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba"'
+mutant "the pin of the table is another digest" '"5447b4bd61a6a5581de9bea89501d932e6d87ddce4f3a138ebe6c90ce1618c19"' '"0b9aad3fd0d72b835fd5bfb75f6cf4859f846e3eebc91360c69a1c1f91f5dba"'
 mutant "the human view drops the last entry" '@ List.map (fun (rule, text) -> rule ^ ": " ^ text) Refusal_teaching.entries)' '@ List.map (fun (rule, text) -> rule ^ ": " ^ text) (List.tl (List.rev Refusal_teaching.entries)))'
-mutant "the rune view is the human view" 'let view = match selected_format with `Human -> topic_human_view () | `Rune -> source in' 'let view = topic_human_view () in'
+mutant "the rune view is the human view" '    | `Rune -> source
+  in' '    | `Rune -> topic_human_view ()
+  in'
 mutant "the receipt names the wrong format" 'let format = match selected_format with `Human -> "human" | `Rune -> "rune" in' 'let format = match selected_format with `Human -> "rune" | `Rune -> "human" in'
-mutant "a duplicate selector is admitted" '  | [ "machine-data" ] -> `Human' '  | [ "machine-data" ] | [ "machine-data"; "machine-data" ] -> `Human'
-mutant "a trailing argument is admitted" '  | [ "machine-data"; "--format"; "rune" ] -> `Rune' '  | "machine-data" :: "--format" :: "rune" :: _ -> `Rune'
+mutant "a duplicate selector is admitted" '  | [ n ] when n = name -> `Human' '  | [ n ] | [ n; _ ] when n = name -> `Human'
+mutant "a trailing argument is admitted" '  | [ n; "--format"; "rune" ] when n = name -> `Rune' '  | n :: "--format" :: "rune" :: _ when n = name -> `Rune'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS oracle-topic-v1"

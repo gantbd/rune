@@ -24,16 +24,16 @@ reject() {
 accept valid-surfaces.grounding.rune
 accept valid-identified-surfaces.grounding.rune
 accept valid-legacy.grounding.rune
-reject reject-depth.grounding.rune "depth"
-reject reject-duplicate.grounding.rune "duplicate"
-reject reject-empty.grounding.rune "non-empty"
-reject reject-kind.grounding.rune "kind"
-reject reject-empty-text.grounding.rune "text"
-reject reject-malformed-entry.grounding.rune "exactly"
-reject reject-mixed-entry-identity.grounding.rune "mix"
-reject reject-duplicate-entry-id.grounding.rune "duplicate surface entry id"
-reject reject-entry-id.grounding.rune "entry id"
-reject reject-over-limit.grounding.rune "64"
+reject reject-depth.grounding.rune "rule=surface-depth"
+reject reject-duplicate.grounding.rune "rule=surface-depth-twice"
+reject reject-empty.grounding.rune "rule=surface-empty"
+reject reject-kind.grounding.rune "rule=surface-entry-kind"
+reject reject-empty-text.grounding.rune "rule=surface-entry-text"
+reject reject-malformed-entry.grounding.rune "rule=surface-entry-shape"
+reject reject-mixed-entry-identity.grounding.rune "rule=surface-mixed"
+reject reject-duplicate-entry-id.grounding.rune "rule=surface-entry-id-twice"
+reject reject-entry-id.grounding.rune "rule=surface-entry-id"
+reject reject-over-limit.grounding.rune "rule=surface-too-long"
 
 printf 'sme-surface-grammar: %s passed, %s failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
