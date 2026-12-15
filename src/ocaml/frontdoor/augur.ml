@@ -116,22 +116,38 @@ let scry_diagnostics ~scry_path uri text =
         else begin
           let message = try String.trim (In_channel.with_open_bin err_path In_channel.input_all) with _ -> "" in
           let message = if message = "" then "scry refused the document" else message in
-          (* "scry: LINE:COL: text" carries a position; a refusal without one anchors to the first line *)
-          let positioned =
+          (* "scry: LINE:COL: text [rule=R;...]" is one fault with a position: the report of Scry is total, so each fault of the document is one diagnostic, in
+             Scry's order, with its rule as the code; a refusal without a position anchors to the first line *)
+          let positioned line =
             let prefix = "scry: " in
-            if String.length message > 6 && String.sub message 0 6 = prefix then
-              match String.index_opt message ':' with
-              | _ ->
-                  let rest = String.sub message 6 (String.length message - 6) in
-                  (match String.split_on_char ':' rest with
-                   | l :: c :: tail when int_of_string_opt l <> None && int_of_string_opt (String.trim c) <> None ->
-                       Some (int_of_string l - 1, int_of_string (String.trim c) - 1, String.trim (String.concat ":" tail))
-                   | _ -> None)
+            if String.length line > 6 && String.sub line 0 6 = prefix then
+              let rest = String.sub line 6 (String.length line - 6) in
+              (match String.split_on_char ':' rest with
+               | l :: c :: tail when int_of_string_opt l <> None && int_of_string_opt (String.trim c) <> None ->
+                   Some (int_of_string l - 1, int_of_string (String.trim c) - 1, String.trim (String.concat ":" tail))
+               | _ -> None)
             else None
           in
-          match positioned with
-          | Some (line, col, text_) -> [ diagnostic text ~line ~byte_col:col text_ ]
-          | None -> [ diagnostic text ~line:0 ~byte_col:0 message ]
+          let with_code rule d = match d with J.Obj fields -> J.Obj (fields @ [ ("code", J.Str rule) ]) | d -> d in
+          let rule_of t =
+            match String.rindex_opt t '[' with
+            | Some i when String.length t > i + 6 && String.sub t i 6 = "[rule=" ->
+                (match String.index_from_opt t i ';' with
+                 | Some j -> Some (String.sub t (i + 6) (j - i - 6), String.trim (String.sub t 0 i))
+                 | None -> None)
+            | _ -> None
+          in
+          let one line =
+            match positioned line with
+            | Some (l, c, t) ->
+                (match rule_of t with
+                 | Some (rule, plain) -> with_code rule (diagnostic text ~line:l ~byte_col:c plain)
+                 | None -> diagnostic text ~line:l ~byte_col:c t)
+            | None -> diagnostic text ~line:0 ~byte_col:0 line
+          in
+          (match List.filter (fun l -> String.trim l <> "") (String.split_on_char '\n' message) with
+           | [] -> [ diagnostic text ~line:0 ~byte_col:0 message ]
+           | lines -> List.map one lines)
         end)
 
 let publish ~scry_path uri text version =

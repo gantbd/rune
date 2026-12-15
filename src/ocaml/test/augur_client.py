@@ -91,7 +91,11 @@ def behaviour_check(rune, root, work):
     assert c.open(uri, good)['diagnostics'] == []
     bad = '(machine caf\u00e9 (initial a) ; c\n)\n'
     dg = c.change(uri, bad)['diagnostics']
-    assert len(dg) == 1 and 'comment-forbidden' in dg[0]['message'], dg
+    assert len(dg) == 1 and dg[0].get('code') == 'comment-forbidden', dg
+    # the report of Scry is total, so the document shows every fault, one diagnostic each, with its rule as the code
+    several = open(os.path.join(root, 'src/ocaml/test/corpus/refusals/total-report-three-independent-faults.rune'), encoding='utf-8').read()
+    dgs = c.open('file:///total/a.machine.rune', several)['diagnostics']
+    assert [d.get('code') for d in dgs] == ['state-unreachable', 'state-two-ends', 'tiling-gap'], dgs
     # the column is Scry's byte column converted to UTF-16: the comment is the 27th character
     assert dg[0]['range']['start'] == {'line': 0, 'character': 26}, dg[0]['range']
     assert c.change(uri, good, 3)['diagnostics'] == [], 'a repaired document must clear'

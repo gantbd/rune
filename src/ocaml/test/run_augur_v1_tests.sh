@@ -43,6 +43,7 @@ PY
 }
 suite() { if sample >/dev/null 2>&1; then return 0; else return 1; fi; }   # a mutant is caught when the sample fails
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/frontdoor/augur.ml; mutant_init "$@"
+mutant "the editor shows only the first fault" '           | lines -> List.map one lines)' '           | lines -> List.map one (List.filteri (fun i _ -> i = 0) lines))'
 mutant "diagnostics dropped"            'let diagnostics = scry_diagnostics ~scry_path uri text in' 'let diagnostics = ignore (scry_path, uri, text); [] in'
 mutant "an edit is not applied (stale text served)" '| None, Some text when String.length text <= max_document ->
                       Hashtbl.replace state.documents uri text;' '| None, Some text when String.length text <= max_document ->
@@ -54,4 +55,4 @@ mutant "columns left as bytes"          'utf16_length (String.sub l 0 byte_col)'
 mutant "scratch directory not removed"  '~finally:(fun () -> try Array.iter (fun x -> Sys.remove (Filename.concat dir x)) (Sys.readdir dir); Unix.rmdir dir with _ -> ())' '~finally:(fun () -> ())'
 run_mutants
 [ "$failures" = 0 ] || { echo "FAIL augur v1: $failures failure(s)" >&2; exit 1; }
-echo "PASS augur v1: diagnostics equal rune scry, formatting equals rune scribe, nothing else served, bounded, hermetic, 7 server mutants caught"
+echo "PASS augur v1: diagnostics equal rune scry, formatting equals rune scribe, nothing else served, bounded, hermetic, 8 server mutants caught"
