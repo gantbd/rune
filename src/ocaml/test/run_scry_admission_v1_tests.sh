@@ -19,6 +19,8 @@ failures=0
 fail() { echo "  FAIL $1" >&2; failures=$((failures + 1)); }
 
 suite() { # QUIET: 1 is the fail-fast run of the mutants (fewer machines)
+  # the report is total: the cases of the corpus that list several faults (a mutant that cuts the report, or hides a fault behind another, must fail here)
+  CORPUS_FILTER=total-report sh "$here/run_refusal_corpus_v1_tests.sh" --suite >/dev/null 2>&1 || { echo "  FAIL the total report of the corpus" >&2; return 1; }
   python3 - "$rune" "$tmp/w" "$here" "$1" <<'PY'
 import sys, os, re, random, subprocess, shutil, collections
 rune, work, here, quiet = sys.argv[1:]
@@ -226,8 +228,15 @@ PY
 
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry admits what Weave admits and refuses what Weave must refuse for a language reason"; else fail "the Scry admission suite"; fi; fi
-mutant "the front door drops the rule and the subject" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (_, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n%s\n" ordinal detail phase text'
-mutant "the front door drops the teaching text" '| Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '| Some (located, _) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
+mutant "the front door drops the rule and the subject" '  | Some (located, text) ->
+    Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '  | Some (_, text) ->
+    Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n%s\n" ordinal detail phase text'
+mutant "the front door drops the teaching text" '  | Some (located, text) ->
+    Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '  | Some (located, _) ->
+    Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
+mutant "the report lists only the first fault" 'first_rule := Some first; more_rules := rest' 'first_rule := Some first; more_rules := (if false then rest else [])'
+mutant "a fault that follows from another is listed as its own" '| "state-unreachable" -> not (caused_by [ "edge-from-undeclared"; "edge-to-undeclared"; "data-forms-nested" ])' '| "state-unreachable" -> not (caused_by [] && false)'
+mutant "the data admission waits for every other fault" '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()' '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> incr seen_errors'
 mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "a gap names the wrong value" 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u lo;' 1 src/ocaml/admission/data_admission.ml
 mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 states'

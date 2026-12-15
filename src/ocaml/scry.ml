@@ -272,6 +272,8 @@ let validate_world (s : Sexp.t) : (unit, error list) result =
     | Sexp.List (Sexp.Atom "world" :: Sexp.Atom _ :: rest) -> rest
     | _ -> add (wr "world-head" ""); []
   in
+  let headless = !errs <> [] in
+  if headless then Error (List.rev !errs) else begin
 
   (* the flavor carries a FULL rosetta too (ADR-0201/0203 option B): IVO + every
      journalistic key — the same bar as a node. Comments are forbidden, so the
@@ -309,6 +311,7 @@ let validate_world (s : Sexp.t) : (unit, error list) result =
            Hashtbl.replace seen k ();
            if not (List.mem k known_laws) then add (wr "world-law-unknown" k);
            if not (is_number n) then add (wr "world-law-number" n)
+         | Sexp.List (Sexp.Atom k :: _) -> Hashtbl.replace seen k (); add (wr "world-law-shape" k)
          | _ -> add (wr "world-law-shape" ""))
        laws;
      List.iter (fun k -> if not (Hashtbl.mem seen k) then add (wr "world-law-missing" k)) known_laws);
@@ -364,6 +367,7 @@ let validate_world (s : Sexp.t) : (unit, error list) result =
        acts);
 
   match !errs with [] -> Ok () | es -> Error (List.rev es)
+  end
 
 (* ---- Config dialect (ADR-0174) -------------------------------------------
    A config rune is (config SECTION...) where each SECTION is (name CHILD...)
@@ -484,6 +488,9 @@ let exit status = raise (Scry_exit status)
 
 (* the closed rule and subject of the first refusal, when it has one (L16: closed names and integers only) *)
 let first_rule : (string * string) option ref = ref None
+
+(* Every further fault of the same refusal, in order after the first: Scry reports the whole of what it found, not a part (the first stays the exact first refusal). *)
+let more_rules : (string * string) list ref = ref []
 
 (* a refusal of the reader or of a bound, before any form exists: it names its rule, its subject and its integer facts like every other refusal of Scry *)
 let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
@@ -2444,7 +2451,14 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
 let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : string list)
     ~(conditions : string list) (path : string) (n : node) (add : error -> unit) : unit =
   let seen_errors = ref 0 in
-  let add e = incr seen_errors; add e in
+  (* a fault that leaves the forms of the machine as the author wrote them does not stop the admission of its data, which then reports its own faults beside it;
+     any other fault might make a later one a mere consequence, so it is reported alone *)
+  let add e =
+    (match e with
+     | Rule_error (("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()
+     | _ -> incr seen_errors);
+    add e
+  in
   (* the rosetta demand (ADR-0194): an element carries its OWN complete rosetta —
      no fold leniency (a gate is not the machine; it cannot borrow its narrative).
      Entities (machine/state/gate — what is, what decides) carry the FULL rosetta
@@ -2639,7 +2653,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     List.iter recurse c.n_states;
     List.iter recurse c.n_gates;
     List.iter recurse c.n_signals;
-    (* the admission of a data machine starts from a machine that every other check of this node, and of its children, accepted *)
+    (* the admission of a data machine starts from a machine whose forms every other check of this node, and of its children, accepted, the faults that leave the forms alone apart *)
     if !seen_errors = 0 then data_admission n n.n_body add
 
 let validate_node (s : Sexp.t) : (node, error list) result =
@@ -3929,9 +3943,42 @@ let run_scry_semantics args =
        (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
     let report errs =
       (match errs with
-       | (Rule_error (rule, kind, ix, facts, _) as e) :: _ ->
-         let (line, col) = error_location contents e in
-         first_rule := Some (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d" rule kind ix line col, Refusal_teaching.render rule facts)
+       | (Rule_error _) :: _ ->
+         (* a fault that only follows from another is not a fault of its own: it is left out while its cause is reported *)
+         let errs =
+           let rules = List.map (fun (Rule_error (r, _, _, _, _)) -> r) errs in
+           let caused_by causes = List.exists (fun c -> List.mem c rules) causes in
+           List.filter
+             (fun (Rule_error (r, _, _, _, _)) ->
+               match r with
+               | "state-unreachable" -> not (caused_by [ "edge-from-undeclared"; "edge-to-undeclared"; "data-forms-nested" ])
+               | "state-mixed-scrutinee" -> not (caused_by [ "scrutinee-twice" ])
+               | "composition-used-before-defined" -> not (caused_by [ "composition-input-shape" ])
+               | "composition-output-count" -> not (caused_by [ "composition-output-shape" ])
+               | _ -> true)
+             errs
+         in
+         let located =
+           List.filter_map
+             (function
+               | Rule_error (rule, kind, ix, facts, _) as e ->
+                 let (line, col) = error_location contents e in
+                 Some (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d" rule kind ix line col, Refusal_teaching.render rule facts))
+             errs
+         in
+         (* one fault found by two checks is listed once, and so is a cycle that is found from each of its members *)
+         let located = List.fold_left (fun acc x -> if List.mem x acc then acc else acc @ [ x ]) [] located in
+         let cycle_key (l, _) = match String.index_opt l ';' with Some i -> String.sub l 0 i | None -> l in
+         let located =
+           List.fold_left
+             (fun acc x ->
+               let k = cycle_key x in
+               if (k = "rule=principal-cycle" || k = "rule=resource-cycle") && List.exists (fun y -> cycle_key y = k) acc then acc else acc @ [ x ])
+             [] located
+         in
+         (match located with
+          | first :: rest -> first_rule := Some first; more_rules := rest
+          | [] -> ())
        | _ -> ());
       List.iter
         (fun e ->
@@ -4208,7 +4255,9 @@ let refusal_tuple (meter : scry_meter) legacy_status =
 
 let diagnostic ordinal detail phase =
   match !first_rule with
-  | Some (located, text) -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text
+  | Some (located, text) ->
+    Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text
+    ^ String.concat "" (List.map (fun (located, text) -> Printf.sprintf "rune scry also: %s\n%s\n" located text) !more_rules)
   | None -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n" ordinal detail phase
 
 let row_of_run executable_digest (run : semantic_run) =

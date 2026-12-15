@@ -26,6 +26,8 @@ def teach(rule, facts):
     return t
 covered = {}
 cases = sorted(glob.glob(os.path.join(corpus, '*.rune')))
+only = os.environ.get('CORPUS_FILTER', '')
+if only: cases = [c for c in cases if only in os.path.basename(c)]
 for path in cases:
     name = os.path.basename(path)[:-5]
     exp = open(path[:-5] + '.expect').read().strip()
@@ -41,7 +43,22 @@ for path in cases:
     if r.returncode == 0: note(f'{name}: admitted'); continue
     if not g: note(f'{name}: the refusal is {head!r}'); continue
     if (g.group(1), g.group(2)) != (rule, subject): note(f'{name}: names {g.group(1)};{g.group(2)}, expected {rule};{subject}'); continue
-    if '\n'.join(lines[1:]) != teach(rule, facts): note(f'{name}: the text is {chr(10).join(lines[1:])!r}')
+    # the report is total: the first refusal, then every further fault in order ("rune scry also: ..." and its text), which a case lists in NAME.also, one fault to a line as in NAME.expect
+    cut = [i for i, l in enumerate(lines) if l.startswith('rune scry also: ')]
+    first_text = '\n'.join(lines[1:cut[0]] if cut else lines[1:])
+    if first_text != teach(rule, facts): note(f'{name}: the text is {first_text!r}')
+    got = []
+    for k, i in enumerate(cut):
+        end = cut[k + 1] if k + 1 < len(cut) else len(lines)
+        h = re.fullmatch(r'rune scry also: rule=([a-z0-9-]+);([a-z]+=\d+);line=\d+;col=\d+', lines[i])
+        got.append((h.group(1), h.group(2), '\n'.join(lines[i + 1:end])) if h else ('?', '?', lines[i]))
+    want = []
+    if os.path.exists(path[:-5] + '.also'):
+        for l in open(path[:-5] + '.also').read().strip().split('\n'):
+            m2 = re.fullmatch(r'rule=(\S+) subject=(\S+) facts=(\S*)', l)
+            want.append((m2.group(1), m2.group(2), teach(m2.group(1), [x for x in m2.group(3).split(',') if x])))
+    if got != want: note(f'{name}: the further faults are {[g[:2] for g in got]}, expected {[w[:2] for w in want]}')
+if only: sys.exit(1 if bad else 0)
 # the coverage law
 uncovered = {}
 for line in open(os.path.join(corpus, 'UNCOVERED')).read().split('\n'):
