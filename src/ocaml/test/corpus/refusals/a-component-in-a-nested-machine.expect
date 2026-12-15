@@ -1,1 +1,2 @@
 rule=data-forms-nested subject=node=0 facts=
+rule=state-unreachable subject=state=1 facts= after=data-forms-nested

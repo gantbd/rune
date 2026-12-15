@@ -96,6 +96,10 @@ def behaviour_check(rune, root, work):
     several = open(os.path.join(root, 'src/ocaml/test/corpus/refusals/total-report-three-independent-faults.rune'), encoding='utf-8').read()
     dgs = c.open('file:///total/a.machine.rune', several)['diagnostics']
     assert [d.get('code') for d in dgs] == ['state-unreachable', 'state-two-ends', 'tiling-gap'], dgs
+    # a cascade is a hint that names the faults it follows from; the root is the error
+    casc = open(os.path.join(root, 'src/ocaml/test/corpus/refusals/an-edge-from-a-state-that-is-not-declared.rune'), encoding='utf-8').read()
+    dgc = c.open('file:///total/b.machine.rune', casc)['diagnostics']
+    assert [(d.get('code'), d['severity']) for d in dgc] == [('edge-from-undeclared', 1), ('state-unreachable', 4), ('state-no-symbol-edge', 4)] and 'follows from edge-from-undeclared' in dgc[1]['message'], dgc
     # the column is Scry's byte column converted to UTF-16: the comment is the 27th character
     assert dg[0]['range']['start'] == {'line': 0, 'character': 26}, dg[0]['range']
     assert c.change(uri, good, 3)['diagnostics'] == [], 'a repaired document must clear'

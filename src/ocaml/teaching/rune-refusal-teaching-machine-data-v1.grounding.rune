@@ -67,6 +67,10 @@
     (entry component-type-shape guidance "The type of a component is (u N) or (enum A B ...). Write one of those two forms.")
     (entry component-shape guidance "A component is written (component NAME TYPE). Give it exactly a name and a type."))
 
+  (surface reference
+    (entry state-no-symbol-edge reference "edge-from-undeclared")
+    (entry state-mixed-scrutinee reference "scrutinee-twice"))
+
   (concern machine-data-refusal)
 
   (foundations

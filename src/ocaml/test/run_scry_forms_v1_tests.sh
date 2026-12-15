@@ -331,7 +331,7 @@ for name, (kind, v), rule, subject, facts in cases:
     got = refusal(src)
     if got is None: note(f'{name}: admitted'); continue
     head, tx = got
-    tx = tx.split('\nrune scry also: ')[0]   # the first refusal; the further faults of a source are held by the corpus (the further lines of .expect)
+    tx = re.split(r'\nrune scry (?:also|follows): ', tx)[0]   # the first refusal; the further faults of a source are held by the corpus (the further lines of .expect)
     m = re.fullmatch(r'rune scry refused: ordinal=\d+;detail=\d+;phase=\d+;rule=([a-z0-9-]+);([a-z]+=\d+);line=\d+;col=\d+', head)
     if not m: note(f'{name}: the refusal is {head!r}'); continue
     if (m.group(1), m.group(2)) != (rule, subject): note(f'{name}: names {m.group(1)};{m.group(2)}, expected {rule};{subject}'); continue

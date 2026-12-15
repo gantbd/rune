@@ -4,3 +4,5 @@ rule=edge-to-undeclared subject=edge=6 facts=
 rule=edge-to-undeclared subject=edge=7 facts=
 rule=edge-to-undeclared subject=edge=8 facts=
 rule=edge-to-undeclared subject=edge=9 facts=
+rule=state-unreachable subject=state=7 facts= after=edge-to-undeclared
+rule=state-unreachable subject=state=8 facts= after=edge-to-undeclared

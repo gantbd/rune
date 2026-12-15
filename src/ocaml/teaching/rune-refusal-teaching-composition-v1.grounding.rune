@@ -35,6 +35,10 @@
     (entry composition-output-count guidance "A composition has exactly one output. Add one or remove the extra ones.")
     (entry composition-shape guidance "A composition is written (composition NAME (rosetta ...) statements (output E)). Give it a name and an output."))
 
+  (surface reference
+    (entry composition-used-before-defined reference "composition-input-shape")
+    (entry composition-output-count reference "composition-output-shape"))
+
   (concern machine-data-refusal)
 
   (foundations

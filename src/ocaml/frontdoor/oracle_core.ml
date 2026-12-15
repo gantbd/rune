@@ -277,12 +277,12 @@ let run arguments =
 let topic_view_bound = 32768
 
 let topic_pins =
-  [ ("machine-data", "550a697464342abb0f3da7137c30dba0a69d5f16b093ab8f9d5df48c055315f8");
+  [ ("machine-data", "3b1d2843a9df159aad27f1da348df036d22818f9eeb9093326664f80c6fa43eb");
     ("edges", "69fc2b1ea16aac5d458fd27a5e82b177b7065d4ed6b663b872c8dc7384b33b46");
-    ("structure", "6813dab721ebd5c9114546c036f5727cf3b564ecf3d89ab12c1063d0433c647a");
+    ("structure", "25b94c8081339d7c3902252dd655add851c21658848119ab3e52dfa06e195650");
     ("gates", "c25a95922eae985a487a0d629992bf7b34817380f00cc75e349a0281643c7cd4");
     ("records", "8b068772d0f8aa949c16c96c7e24521176fbeda300d16cbd0a7b52840a2b15d7");
-    ("composition", "a4952a76f37cd6571e3b0a97c8f4b0f7ec42848029aeb0623d43fc2283794fd6");
+    ("composition", "453009a12281469e07c04125f8f84e57fdc5153498bda87a9099646a2f14d3a8");
     ("domain", "d490cac34d0f1a0c78f373fe8fe8bd5e4e4a17cc96f949786e47299f28e69dce");
     ("reader", "c14aec86944b6b8129e3720f3f31978788390be921dabf7a75846e5d4a4a428d");
     ("dialects", "e2ec56cab8d9bbfb2ce9409194d8f1c10fb1c506afa7bb05dc3f800e475e184a") ]

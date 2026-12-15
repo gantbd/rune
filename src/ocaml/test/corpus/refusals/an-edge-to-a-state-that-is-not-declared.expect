@@ -1,1 +1,2 @@
 rule=edge-to-undeclared subject=edge=1 facts=
+rule=state-unreachable subject=state=2 facts= after=edge-to-undeclared

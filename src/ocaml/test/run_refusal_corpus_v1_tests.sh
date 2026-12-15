@@ -44,21 +44,21 @@ for path in cases:
     if r.returncode == 0: note(f'{name}: admitted'); continue
     if not g: note(f'{name}: the refusal is {head!r}'); continue
     if (g.group(1), g.group(2)) != (rule, subject): note(f'{name}: names {g.group(1)};{g.group(2)}, expected {rule};{subject}'); continue
-    # the report is total: the first refusal, then every further fault in order ("rune scry also: ..." and its text), which a case lists on the lines after the first in NAME.expect, one fault to a line
-    cut = [i for i, l in enumerate(lines) if l.startswith('rune scry also: ')]
+    # the report is total: the first refusal, then every further fault in order ("rune scry also: ..." and its text), which a case lists on the lines after the first in NAME.expect, one fault to a line (a cascade ends with after=RULE,RULE, the faults it follows from, and comes after every root)
+    cut = [i for i, l in enumerate(lines) if l.startswith('rune scry also: ') or l.startswith('rune scry follows: ')]
     first_text = '\n'.join(lines[1:cut[0]] if cut else lines[1:])
     if first_text != teach(rule, facts): note(f'{name}: the text is {first_text!r}')
     got = []
     for k, i in enumerate(cut):
         end = cut[k + 1] if k + 1 < len(cut) else len(lines)
-        h = re.fullmatch(r'rune scry also: rule=([a-z0-9-]+);([a-z]+=\d+);line=\d+;col=\d+', lines[i])
-        got.append((h.group(1), h.group(2), '\n'.join(lines[i + 1:end])) if h else ('?', '?', lines[i]))
+        h = re.fullmatch(r'rune scry (also|follows): rule=([a-z0-9-]+);([a-z]+=\d+);line=\d+;col=\d+(?:;after=(\S+))?', lines[i])
+        got.append((h.group(2), h.group(3), '\n'.join(lines[i + 1:end]), h.group(4) or '') if h else ('?', '?', lines[i], ''))
     want = []
     if True:
         for l in exp_lines[1:]:
-            m2 = re.fullmatch(r'rule=(\S+) subject=(\S+) facts=(\S*)', l)
-            want.append((m2.group(1), m2.group(2), teach(m2.group(1), [x for x in m2.group(3).split(',') if x])))
-    if got != want: note(f'{name}: the further faults are {[g[:2] for g in got]}, expected {[w[:2] for w in want]}')
+            m2 = re.fullmatch(r'rule=(\S+) subject=(\S+) facts=(\S*)(?: after=(\S+))?', l)
+            want.append((m2.group(1), m2.group(2), teach(m2.group(1), [x for x in m2.group(3).split(',') if x]), m2.group(4) or ''))
+    if got != want: note(f'{name}: the further faults are {[g[:2] + g[3:] for g in got]}, expected {[w[:2] + w[3:] for w in want]}')
 if only: sys.exit(1 if bad else 0)
 # the coverage law
 uncovered = {}

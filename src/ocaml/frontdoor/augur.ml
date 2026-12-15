@@ -66,10 +66,10 @@ let position text ~line ~byte_col =
 
 let pos_json line character = J.Obj [ ("line", J.Num (float_of_int line)); ("character", J.Num (float_of_int character)) ]
 
-let diagnostic text ~line ~byte_col message =
+let diagnostic ?(severity = 1.) text ~line ~byte_col message =
   let l, c, end_c = position text ~line ~byte_col in
   J.Obj [ ("range", J.Obj [ ("start", pos_json l c); ("end", pos_json l end_c) ]);
-          ("severity", J.Num 1.); ("source", J.Str "rune scry"); ("message", J.Str message) ]
+          ("severity", J.Num severity); ("source", J.Str "rune scry"); ("message", J.Str message) ]
 
 (* ---- Scry's verdict on a text ---- *)
 
@@ -129,6 +129,12 @@ let scry_diagnostics ~scry_path uri text =
             else None
           in
           let with_code rule d = match d with J.Obj fields -> J.Obj (fields @ [ ("code", J.Str rule) ]) | d -> d in
+          (* a cascade, a fault that follows from others the document also holds, is a hint that names its causes: the roots are the errors *)
+          let after_of t =
+            match String.rindex_opt t ';' with
+            | Some j when String.length t > j + 7 && String.sub t (j + 1) 6 = "after=" -> Some (String.sub t (j + 7) (String.length t - j - 8))
+            | _ -> None
+          in
           let rule_of t =
             match String.rindex_opt t '[' with
             | Some i when String.length t > i + 6 && String.sub t i 6 = "[rule=" ->
@@ -141,7 +147,10 @@ let scry_diagnostics ~scry_path uri text =
             match positioned line with
             | Some (l, c, t) ->
                 (match rule_of t with
-                 | Some (rule, plain) -> with_code rule (diagnostic text ~line:l ~byte_col:c plain)
+                 | Some (rule, plain) ->
+                     (match after_of t with
+                      | Some causes -> with_code rule (diagnostic ~severity:4. text ~line:l ~byte_col:c (plain ^ " (follows from " ^ causes ^ ")"))
+                      | None -> with_code rule (diagnostic text ~line:l ~byte_col:c plain))
                  | None -> diagnostic text ~line:l ~byte_col:c t)
             | None -> diagnostic text ~line:0 ~byte_col:0 line
           in

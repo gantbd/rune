@@ -50,6 +50,9 @@
     (entry node-shape guidance "A machine, state, gate or signal is written (KIND NAME (rosetta ...) ...) and starts with a name. Give the form a name.")
     (entry rosetta-incomplete guidance "The rosetta of this element lacks {1} of its required keys, and every element states its own complete rosetta. Add the missing keys."))
 
+  (surface reference
+    (entry state-unreachable reference "edge-from-undeclared edge-to-undeclared data-forms-nested"))
+
   (concern machine-data-refusal)
 
   (foundations

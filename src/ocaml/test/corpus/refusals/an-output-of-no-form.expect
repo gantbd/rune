@@ -1,1 +1,2 @@
 rule=composition-output-shape subject=node=0 facts=
+rule=composition-output-count subject=node=0 facts= after=composition-output-shape

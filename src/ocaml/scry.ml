@@ -55,10 +55,6 @@ type error =
   (* a located node error that also names its rule and subject (closed rule name, subject kind, 1-based index) *)
   | Rule_error of string * string * int * string list * string
 
-let error_message = function
-  | Rule_error (rule, kind, ix, facts, _) ->
-    Printf.sprintf "node rune: %s [rule=%s;%s=%d]" (Refusal_teaching.render rule facts) rule kind ix
-
 let ( let* ) = Result.bind
 
 (* Stage0's two content identities use SHA-256 directly.  This closed,
@@ -490,7 +486,7 @@ let exit status = raise (Scry_exit status)
 let first_rule : (string * string) option ref = ref None
 
 (* Every further fault of the same refusal, in order after the first: Scry reports the whole of what it found, not a part (the first stays the exact first refusal). *)
-let more_rules : (string * string) list ref = ref []
+let more_rules : (string * (string * string)) list ref = ref []
 
 (* a refusal of the reader or of a bound, before any form exists: it names its rule, its subject and its integer facts like every other refusal of Scry *)
 let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
@@ -3950,51 +3946,42 @@ let run_scry_semantics args =
     (* scry validates both rune dialects (ADR-0155), dispatching on the head:
        (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
     let report errs =
-      (match errs with
-       | (Rule_error _) :: _ ->
-         (* a fault that only follows from another is not a fault of its own: it is left out while its cause is reported *)
-         let errs =
-           let rules = List.map (fun (Rule_error (r, _, _, _, _)) -> r) errs in
-           let caused_by causes = List.exists (fun c -> List.mem c rules) causes in
-           List.filter
-             (fun (Rule_error (r, _, _, _, _)) ->
-               match r with
-               | "state-unreachable" -> not (caused_by [ "edge-from-undeclared"; "edge-to-undeclared"; "data-forms-nested" ])
-               | "state-mixed-scrutinee" -> not (caused_by [ "scrutinee-twice" ])
-               | "state-no-symbol-edge" -> not (caused_by [ "edge-from-undeclared" ])
-               | "composition-used-before-defined" -> not (caused_by [ "composition-input-shape" ])
-               | "composition-output-count" -> not (caused_by [ "composition-output-shape" ])
-               | _ -> true)
-             errs
-         in
-         let located =
-           List.filter_map
-             (function
-               | Rule_error (rule, kind, ix, facts, _) as e ->
-                 let (line, col) = error_location contents e in
-                 Some (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d" rule kind ix line col, Refusal_teaching.render rule facts))
-             errs
-         in
-         (* one fault found by two checks is listed once, and so is a cycle that is found from each of its members *)
-         let located = List.fold_left (fun acc x -> if List.mem x acc then acc else acc @ [ x ]) [] located in
-         let cycle_key (l, _) = match String.index_opt l ';' with Some i -> String.sub l 0 i | None -> l in
-         let located =
-           List.fold_left
-             (fun acc x ->
-               let k = cycle_key x in
-               if (k = "rule=principal-cycle" || k = "rule=resource-cycle") && List.exists (fun y -> cycle_key y = k) acc then acc else acc @ [ x ])
-             [] located
-         in
-         (match located with
-          | first :: rest -> first_rule := Some first; more_rules := rest
-          | [] -> ())
-       | _ -> ());
+      (* the faults, each once (one found by two checks, and a cycle found from each of its members, is listed once) *)
+      let faults =
+        List.map
+          (fun (Rule_error (rule, kind, ix, facts, _) as e) ->
+            let (line, col) = error_location contents e in
+            (rule, kind, ix, line, col, Refusal_teaching.render rule facts))
+          errs
+      in
+      let faults = List.fold_left (fun acc x -> if List.mem x acc then acc else acc @ [ x ]) [] faults in
+      let faults =
+        List.fold_left
+          (fun acc ((rule, _, _, _, _, _) as x) ->
+            if (rule = "principal-cycle" || rule = "resource-cycle") && List.exists (fun (r, _, _, _, _, _) -> r = rule) acc then acc else acc @ [ x ])
+          [] faults
+      in
+      (* the faults form a directed acyclic graph: a fault follows from the faults present whose rules the table names as its causes; the roots come first, in the order of the
+         checks, and then the cascades, each with the rules it follows from. The first root is the exact first refusal. *)
+      let present = List.map (fun (r, _, _, _, _, _) -> r) faults in
+      let after rule = List.filter (fun c -> List.mem c present) (Refusal_teaching.causes_of rule) in
+      let roots = List.filter (fun (r, _, _, _, _, _) -> after r = []) faults in
+      let cascades = List.filter (fun (r, _, _, _, _, _) -> after r <> []) faults in
+      let located (rule, kind, ix, line, col, text) =
+        let tail = match after rule with [] -> "" | cs -> ";after=" ^ String.concat "," cs in
+        (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d%s" rule kind ix line col tail, text)
+      in
+      (match roots @ cascades with
+       | first :: rest ->
+         first_rule := Some (located first);
+         more_rules := List.map (fun ((rule, _, _, _, _, _) as f) -> ((if after rule = [] then "also" else "follows"), located f)) rest
+       | [] -> ());
       List.iter
-        (fun e ->
-          let (line, col) = error_location contents e in
-          prerr_endline
-            (Printf.sprintf "scry: %d:%d: %s" line col (error_message e)))
-        errs;
+        (fun ((rule, kind, ix, line, col, text) as f) ->
+          ignore f;
+          let tail = match after rule with [] -> "" | cs -> ";after=" ^ String.concat "," cs in
+          prerr_endline (Printf.sprintf "scry: %d:%d: %s [rule=%s;%s=%d%s]" line col text rule kind ix tail))
+        (roots @ cascades);
       exit 3
     in
     let head = match sexp with Sexp.List (Sexp.Atom h :: _) -> h | _ -> "" in
@@ -4266,7 +4253,7 @@ let diagnostic ordinal detail phase =
   match !first_rule with
   | Some (located, text) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text
-    ^ String.concat "" (List.map (fun (located, text) -> Printf.sprintf "rune scry also: %s\n%s\n" located text) !more_rules)
+    ^ String.concat "" (List.map (fun (word, (located, text)) -> Printf.sprintf "rune scry %s: %s\n%s\n" word located text) !more_rules)
   | None -> Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d\n" ordinal detail phase
 
 let row_of_run executable_digest (run : semantic_run) =

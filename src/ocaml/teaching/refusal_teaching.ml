@@ -23,11 +23,32 @@ let parse_table source : (string * string) list =
       clauses
   | Ok _ -> failwith "teaching table: not a grounding"
 
+(* what a rule follows from: the entries of the surface reference of a table, each (entry RULE reference "CAUSE CAUSE ...") with the rules of the faults that make
+   this one a cascade. The relation is a directed acyclic graph over the rules, checked when the module starts. *)
+let parse_causes source : (string * string list) list =
+  match Parsexp.Single.parse_string source with
+  | Ok (Sexp.List (Sexp.Atom "grounding" :: _ :: clauses)) ->
+    List.concat_map
+      (function
+        | Sexp.List (Sexp.Atom "surface" :: Sexp.Atom "reference" :: es) ->
+          List.map
+            (function
+              | Sexp.List [ Sexp.Atom "entry"; Sexp.Atom id; Sexp.Atom "reference"; Sexp.Atom text ] ->
+                (id, List.filter (fun x -> x <> "") (String.split_on_char ' ' text))
+              | _ -> failwith "teaching table: a cascade is (entry RULE reference \"CAUSE ...\")")
+            es
+        | _ -> [])
+      clauses
+  | _ -> []
+
 (* the tables by family, each a topic of the Oracle, and their entries in one list *)
 let tables : (string * (string * string) list) list =
   List.map (fun (name, source) -> (name, parse_table source)) Teaching_source.tables
 
 let entries : (string * string) list = List.concat_map snd tables
+
+let causes : (string * string list) list =
+  List.concat_map (fun (_, source) -> parse_causes source) Teaching_source.tables
 
 (* the slots of a text, in order of appearance: {1} {2} {3} *)
 let slots text =
@@ -58,6 +79,22 @@ let () =
     entries
 
 let rules = List.map fst entries
+
+(* every name is a rule, no rule follows from itself, and the relation has no cycle *)
+let () =
+  List.iter
+    (fun (r, cs) ->
+      if not (List.mem r rules) then failwith ("teaching table: a cascade of " ^ r ^ ", which is no rule");
+      if cs = [] then failwith ("teaching table: a cascade of " ^ r ^ " with no cause");
+      List.iter (fun c -> if not (List.mem c rules) then failwith ("teaching table: " ^ r ^ " follows " ^ c ^ ", which is no rule")) cs)
+    causes;
+  let rec reaches seen r =
+    List.exists (fun c -> List.mem c seen || reaches (c :: seen) c) (try List.assoc r causes with Not_found -> [])
+  in
+  List.iter (fun (r, _) -> if reaches [ r ] r then failwith ("teaching table: " ^ r ^ " follows from itself")) causes
+
+(* the rules whose faults make a fault of this rule a cascade *)
+let causes_of rule = try List.assoc rule causes with Not_found -> []
 
 (* the text of a rule with its facts, each a decimal numeral; the number of facts equals the number of slots *)
 let render rule facts =

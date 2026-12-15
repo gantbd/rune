@@ -1,1 +1,2 @@
 rule=composition-input-shape subject=node=0 facts=
+rule=composition-used-before-defined subject=node=0 facts= after=composition-input-shape

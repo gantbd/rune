@@ -235,8 +235,9 @@ mutant "the front door drops the teaching text" '  | Some (located, text) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '  | Some (located, _) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
 mutant "a fault of an edge does not keep its state out of the admission" '(List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs)' '(List.mem (state_ix st.n_name) blocked_states)'
-mutant "the report lists only the first fault" 'first_rule := Some first; more_rules := rest' 'first_rule := Some first; more_rules := (if false then rest else [])'
-mutant "a fault that follows from another is listed as its own" '| "state-unreachable" -> not (caused_by [ "edge-from-undeclared"; "edge-to-undeclared"; "data-forms-nested" ])' '| "state-unreachable" -> not (caused_by [] && false)'
+mutant "the report lists only the first fault" 'more_rules := List.map (fun' 'more_rules := List.filteri (fun _ _ -> false) @@ List.map (fun'
+mutant "a cascade is reported as a root" 'let roots = List.filter (fun (r, _, _, _, _, _) -> after r = []) faults in' 'let roots = List.filter (fun (_, _, _, _, _, _) -> true) faults in'
+mutant "no fault follows from another" 'let causes_of rule = try List.assoc rule causes with Not_found -> []' 'let causes_of rule = ignore rule; []' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "the data admission waits for every other fault" '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()' '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> incr seen_errors'
 mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "a gap names the wrong value" 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u lo;' 1 src/ocaml/admission/data_admission.ml

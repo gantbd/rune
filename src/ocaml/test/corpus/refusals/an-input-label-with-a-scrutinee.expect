@@ -1,1 +1,2 @@
 rule=scrutinee-twice subject=edge=1 facts=
+rule=state-mixed-scrutinee subject=state=1 facts= after=scrutinee-twice
