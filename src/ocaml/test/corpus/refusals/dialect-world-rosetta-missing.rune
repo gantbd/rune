@@ -1,0 +1,17 @@
+(world typed_world_accepted
+  (laws
+    (growth-rate       0.5)
+    (decay-rate        0.1)
+    (diffusivity       0.01)
+    (gravity           0.0)
+    (activation-energy 0.0))
+
+  (continent
+    (grid (width 4) (height 4))
+    (quadrants
+      (basin (k 0.1 0.1 0.1 0.1)))
+    (seed        (structure 0.02 0.02 0.02 0.02))
+    (temperature 1.0))
+
+  (lexicon
+    (action scout (sense (demand 0.0 0.0 0.0 0.0)))))

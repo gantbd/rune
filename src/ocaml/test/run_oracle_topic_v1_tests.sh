@@ -26,7 +26,7 @@ def note(m):
     if quiet == '1': sys.exit(1)
 def run(*a): return subprocess.run([rune, 'oracle', *a], capture_output=True, timeout=60)
 tool = re.search(r'let tool_authority = "([0-9a-f]+)"', open(os.path.join(root, 'src/ocaml/frontdoor/oracle_core.ml')).read()).group(1)
-TOPICS = ['machine-data', 'edges', 'structure', 'gates', 'records', 'composition', 'domain', 'reader']
+TOPICS = ['machine-data', 'edges', 'structure', 'gates', 'records', 'composition', 'domain', 'reader', 'dialects']
 def table_path(n): return os.path.join(root, 'src/ocaml/teaching', 'rune-refusal-teaching-machine-data-v1.grounding.rune' if n == 'machine-data' else f'rune-refusal-teaching-{n}-v1.grounding.rune')
 for name in TOPICS:
     table = open(table_path(name), 'rb').read()
@@ -47,7 +47,7 @@ for name in TOPICS:
     if len(want) > 32768: note(f'{name}: a view of {len(want)} bytes is past the bound of a topic')
 for args in ([ 'machine-data', 'machine-data'], ['machine-data', 'x'], ['machine-data', '--format'], ['machine-data', '--format', 'human'],
              ['machine-data', '--format', 'rune', 'x'], ['machine-data', 'core'], ['machine-data', 'component-count'], ['--format', 'machine-data'],
-             ['reader', 'edges'], ['edges', 'reader'], ['dialects'], ['gates', 'x']):
+             ['reader', 'edges'], ['edges', 'reader'], ['nonesuch'], ['gates', 'x']):
     p = run(*args)
     if p.returncode != 2 or p.stdout: note(f'{args}: expected exit 2 and no output, got {p.returncode} and {len(p.stdout)} bytes')
 sys.exit(1 if bad else 0)

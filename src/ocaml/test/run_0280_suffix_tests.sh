@@ -66,21 +66,21 @@ expect_accept "02 .machine.rune with (machine …) — accepted" \
 
 expect_reject "03 .machine.rune with (realm …) — rejected" \
   "$FIX/03-typed-machine-mismatch-realm-body.machine.rune" \
-  'filename suffix "machine" does not match parsed form "(realm'
+  'rule=suffix-mismatch'
 
 expect_accept "04 .realm.rune with (realm …) — accepted" \
   "$FIX/04-typed-realm-accepted.realm.rune"
 
 expect_reject "05 .realm.rune with (machine …) — rejected" \
   "$FIX/05-typed-realm-mismatch-machine-body.realm.rune" \
-  'filename suffix "realm" does not match parsed form "(machine'
+  'rule=suffix-mismatch'
 
 expect_accept "06 .world.rune with (world …) — accepted" \
   "$FIX/06-typed-world-accepted.world.rune"
 
 expect_reject "07 .audit.rune unknown suffix — rejected with rename-or-extend guidance" \
   "$FIX/07-unknown-suffix-rejected.audit.rune" \
-  'is not a recognized rune shape'
+  'rule=suffix-unknown'
 
 expect_accept "08 multi-dot .cycles.0001.machine.rune — rightmost segment used as suffix" \
   "$FIX/08-multidot-typed-accepted.cycles.0001.machine.rune"

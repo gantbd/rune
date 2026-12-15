@@ -80,7 +80,7 @@ let help_view =
       "The default view is approachable human text.";
       "--format rune returns the exact canonical Rune grounding source.";
       "core and the topics are the only admitted selectors; no arbitrary fact or rule query exists.";
-      "The topics machine-data, edges, structure, gates, records, composition, domain and reader list the teaching tables from which Scry renders the text of its refusals, one for each family; core is unchanged.";
+      "The topics machine-data, edges, structure, gates, records, composition, domain, reader and dialects list the teaching tables from which Scry renders the text of its refusals, one for each family; core is unchanged.";
       "The topic authoring teaches how to write a machine that Scry admits, and cites the rules of the others.";
       "Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.";
       "" ]
@@ -284,7 +284,8 @@ let topic_pins =
     ("records", "8b068772d0f8aa949c16c96c7e24521176fbeda300d16cbd0a7b52840a2b15d7");
     ("composition", "a4952a76f37cd6571e3b0a97c8f4b0f7ec42848029aeb0623d43fc2283794fd6");
     ("domain", "d490cac34d0f1a0c78f373fe8fe8bd5e4e4a17cc96f949786e47299f28e69dce");
-    ("reader", "c14aec86944b6b8129e3720f3f31978788390be921dabf7a75846e5d4a4a428d") ]
+    ("reader", "c14aec86944b6b8129e3720f3f31978788390be921dabf7a75846e5d4a4a428d");
+    ("dialects", "e2ec56cab8d9bbfb2ce9409194d8f1c10fb1c506afa7bb05dc3f800e475e184a") ]
 
 let topic_table_digest name = List.assoc name topic_pins
 

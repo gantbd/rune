@@ -1,0 +1,1 @@
+rule=flow-no-node subject=node=0 facts=

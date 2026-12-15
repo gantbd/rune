@@ -13,38 +13,40 @@ let identifier s =
   let valid_rest = function 'a'..'z' | 'A'..'Z' | '0'..'9' | '_' | '-' -> true | _ -> false in
   String.length s > 0 && valid_first s.[0] && String.for_all valid_rest s
 
-let parse sexp =
+(* [parse_named] refuses with closed rule names (the teaching table "dialects"); [at] is the token to locate.
+   [parse] keeps the readable messages for the exporter. *)
+let parse_named sexp =
   let errors = ref [] in
-  let fail fmt = Printf.ksprintf (fun s -> errors := s :: !errors) fmt in
+  let fail ?(at = "") rule fmt = Printf.ksprintf (fun s -> errors := (rule, at, s) :: !errors) fmt in
   let required_id ctx s =
-    if not (identifier s) then fail "%s: invalid identifier %S" ctx s
+    if not (identifier s) then fail ~at:s "flow-identifier-invalid" "%s: invalid identifier %S" ctx s
   in
   let properties ctx clauses =
     let label = ref None and within = ref None and attrs = ref [] in
     let seen = Hashtbl.create 8 in
     List.iter (function
       | Sexp.List [Sexp.Atom "label"; Sexp.Atom s] ->
-        if !label <> None then fail "%s: duplicate label" ctx else label := Some s
+        if !label <> None then fail ~at:s "flow-label-duplicate" "%s: duplicate label" ctx else label := Some s
       | Sexp.List [Sexp.Atom "in"; Sexp.Atom id] ->
-        if !within <> None then fail "%s: duplicate in" ctx else within := Some id;
+        if !within <> None then fail ~at:id "flow-in-duplicate" "%s: duplicate in" ctx else within := Some id;
         required_id ctx id
       | Sexp.List [Sexp.Atom "attr"; Sexp.Atom key; Sexp.Atom value] ->
         required_id ctx key;
-        if Hashtbl.mem seen key then fail "%s: duplicate attr %s" ctx key;
+        if Hashtbl.mem seen key then fail ~at:key "flow-attr-duplicate" "%s: duplicate attr %s" ctx key;
         Hashtbl.replace seen key ();
         attrs := (key, value) :: !attrs
-      | _ -> fail "%s: expected (label TEXT), (in BOUNDARY), or (attr KEY VALUE)" ctx
+      | _ -> fail ~at:ctx "flow-property-unknown" "%s: expected (label TEXT), (in BOUNDARY), or (attr KEY VALUE)" ctx
     ) clauses;
     let label = match !label with
       | Some s when String.trim s <> "" -> s
-      | _ -> fail "%s: nonempty label required" ctx; ""
+      | _ -> fail ~at:ctx "flow-label-missing" "%s: nonempty label required" ctx; ""
     in
     (label, !within, List.rev !attrs)
   in
   let names = Hashtbl.create 16 in
   let unique kind id =
     required_id kind id;
-    if Hashtbl.mem names id then fail "duplicate graph identifier %s" id;
+    if Hashtbl.mem names id then fail ~at:id "flow-identifier-duplicate" "duplicate graph identifier %s" id;
     Hashtbl.replace names id kind
   in
   let result = match sexp with
@@ -55,7 +57,7 @@ let parse sexp =
         | Sexp.List (Sexp.Atom "boundary" :: Sexp.Atom id :: props) ->
           unique "boundary" id;
           let label, within, attrs = properties ("boundary " ^ id) props in
-          if within <> None then fail "boundary %s: (in ...) is only valid on nodes" id;
+          if within <> None then fail ~at:id "flow-in-on-non-node" "boundary %s: (in ...) is only valid on nodes" id;
           boundaries := { id; kind = "boundary"; label; attrs } :: !boundaries
         | Sexp.List (Sexp.Atom "node" :: Sexp.Atom id :: Sexp.Atom kind :: props) ->
           unique "node" id; required_id ("node " ^ id ^ " kind") kind;
@@ -67,28 +69,33 @@ let parse sexp =
           required_id ("edge " ^ id ^ " source") source;
           required_id ("edge " ^ id ^ " target") target;
           let label, within, attrs = properties ("edge " ^ id) props in
-          if within <> None then fail "edge %s: (in ...) is only valid on nodes" id;
+          if within <> None then fail ~at:id "flow-in-on-non-node" "edge %s: (in ...) is only valid on nodes" id;
           edges := { item = { id; kind; label; attrs }; source; target } :: !edges
-        | _ -> fail "flow: expected boundary, node, or edge declaration"
+        | _ -> fail "flow-form-unknown" "flow: expected boundary, node, or edge declaration"
       ) forms;
       let boundaries = List.rev !boundaries and nodes = List.rev !nodes
       and edges = List.rev !edges in
-      if nodes = [] then fail "flow: at least one node is required";
+      if nodes = [] then fail ~at:name "flow-no-node" "flow: at least one node is required";
       let has_node id = List.exists (fun (n : node) -> n.item.id = id) nodes in
       let has_boundary id = List.exists (fun b -> b.id = id) boundaries in
       List.iter (fun (n : node) -> match n.boundary with
-        | Some id when not (has_boundary id) -> fail "node %s: unknown boundary %s" n.item.id id
+        | Some id when not (has_boundary id) -> fail ~at:id "flow-boundary-unknown" "node %s: unknown boundary %s" n.item.id id
         | _ -> ()) nodes;
       List.iter (fun (e : edge) ->
-        if not (has_node e.source) then fail "edge %s: unknown source %s" e.item.id e.source;
-        if not (has_node e.target) then fail "edge %s: unknown target %s" e.item.id e.target
+        if not (has_node e.source) then fail ~at:e.source "flow-edge-source-unknown" "edge %s: unknown source %s" e.item.id e.source;
+        if not (has_node e.target) then fail ~at:e.target "flow-edge-target-unknown" "edge %s: unknown target %s" e.item.id e.target
       ) edges;
       Some { name; boundaries; nodes; edges }
-    | _ -> fail "expected (flow NAME (boundary ...) (node ...) (edge ...) ...)"; None
+    | _ -> fail "flow-head" "expected (flow NAME (boundary ...) (node ...) (edge ...) ...)"; None
   in
   match result, List.rev !errors with
   | Some graph, [] -> Ok graph
   | _, errors -> Error errors
+
+let parse sexp =
+  match parse_named sexp with
+  | Ok graph -> Ok graph
+  | Error errors -> Error (List.map (fun (_, _, text) -> text) errors)
 
 let escaped s =
   let b = Buffer.create (String.length s) in

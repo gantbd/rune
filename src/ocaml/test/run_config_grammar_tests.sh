@@ -64,9 +64,9 @@ echo
 expect_accept "the minimal legal config rune (one section, one key/value)" "$FIX/valid-minimal.config.rune"
 expect_accept "a config rune with multiple sections, nested clauses" "$FIX/valid-multi-section-nested.config.rune"
 expect_accept "a section whose child is a bare value atom, not a sub-list" "$FIX/valid-leaf-value-atom.config.rune"
-expect_reject "a rune not headed by 'config' is refused" "$FIX/reject-wrong-head.config.rune" "config"
-expect_reject "an empty list clause is refused" "$FIX/reject-empty-list-clause.config.rune" "empty list"
-expect_reject "a clause headed by a list, not an atom, is refused" "$FIX/reject-list-headed-clause.config.rune" "headed by an atom"
+expect_reject "a rune not headed by 'config' is refused" "$FIX/reject-wrong-head.config.rune" "rule=suffix-mismatch"
+expect_reject "an empty list clause is refused" "$FIX/reject-empty-list-clause.config.rune" "rule=clause-empty"
+expect_reject "a clause headed by a list, not an atom, is refused" "$FIX/reject-list-headed-clause.config.rune" "rule=clause-list-headed"
 
 echo
 echo "config-grammar: $PASS passed, $FAIL failed"

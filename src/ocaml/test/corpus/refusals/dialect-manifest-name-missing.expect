@@ -1,0 +1,1 @@
+rule=manifest-name-missing subject=node=0 facts=

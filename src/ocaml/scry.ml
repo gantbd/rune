@@ -52,43 +52,10 @@ module Sexp = Sexplib0.Sexp
 (* Raw — straight from sexp, no invariants enforced. *)
 
 type error =
-  (* World flavor dialect (ADR-0155) *)
-  | World_missing of string
-  | World_bad_number of string
-  | World_bad_grid
-  | World_empty_quadrants
-  | World_bad_quadrant of string
-  | World_bad_seed
-  | World_empty_lexicon
-  | World_bad_action of string
-  (* Config dialect (ADR-0174): the ADE's runtime config grounds through scry. *)
-  | Config_error of string
-  (* Node grammar (ADR-0186/0188/0191): the (machine|state|gate …) front. *)
-  | Flow_error of string
   (* a located node error that also names its rule and subject (closed rule name, subject kind, 1-based index) *)
   | Rule_error of string * string * int * string list * string
 
 let error_message = function
-  | World_missing s ->
-    Printf.sprintf "world flavor is missing required element: %s (ADR-0155)" s
-  | World_bad_number s ->
-    Printf.sprintf "world flavor: '%s' should be a number" s
-  | World_bad_grid ->
-    "world flavor: (grid (width N) (height N)) requires positive integers"
-  | World_empty_quadrants ->
-    "world flavor: (quadrants ...) must declare at least one quadrant"
-  | World_bad_quadrant q ->
-    Printf.sprintf "world flavor: quadrant '%s' needs (k a b c d) — four numbers" q
-  | World_bad_seed ->
-    "world flavor: (seed (structure a b c d)) requires four numbers"
-  | World_empty_lexicon ->
-    "world flavor: (lexicon ...) must declare at least one (action ...)"
-  | World_bad_action a ->
-    Printf.sprintf "world flavor: action '%s' must be (transform (channel N) (delta F) (demand a b c d)) or (sense (demand a b c d))" a
-  | Config_error s ->
-    Printf.sprintf "config rune: %s (ADR-0174)" s
-  | Flow_error s ->
-    Printf.sprintf "flow rune: %s" s
   | Rule_error (rule, kind, ix, facts, _) ->
     Printf.sprintf "node rune: %s [rule=%s;%s=%d]" (Refusal_teaching.render rule facts) rule kind ix
 
@@ -295,13 +262,15 @@ let is_vec n xs =
   List.length xs = n
   && List.for_all (function Sexp.Atom a -> is_number a | _ -> false) xs
 
+let wr rule at = Rule_error (rule, "node", 0, [], at)
+
 let validate_world (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
   let add e = errs := e :: !errs in
   let body =
     match s with
     | Sexp.List (Sexp.Atom "world" :: Sexp.Atom _ :: rest) -> rest
-    | _ -> add (World_missing "(world NAME ...)"); []
+    | _ -> add (wr "world-head" ""); []
   in
 
   (* the flavor carries a FULL rosetta too (ADR-0201/0203 option B): IVO + every
@@ -309,73 +278,73 @@ let validate_world (s : Sexp.t) : (unit, error list) result =
      rosetta is the flavor's sole carrier of context. The schema is closed: a
      missing required key, or an unknown key, is a hard error (skip not). *)
   (match section "rosetta" body with
-   | None -> add (World_missing "rosetta — the flavor's context (ADR-0201)")
+   | None -> add (wr "world-rosetta-missing" "")
    | Some r ->
      (match find_clause "intent" r with
       | Some [Sexp.Atom _] -> ()
-      | _ -> add (World_missing "rosetta (intent \"…\")"));
+      | _ -> add (wr "world-rosetta-intent" ""));
      List.iter
        (fun k ->
          match find_clause k r with
          | Some (_ :: _) -> ()
-         | _ -> add (World_missing (Printf.sprintf "rosetta (%s …)" k)))
+         | _ -> add (wr "world-rosetta-key-missing" k))
        ("values" :: "outcomes" :: narrative_keys);
      let known = "intent" :: "values" :: "outcomes" :: narrative_keys in
      List.iter
        (function
          | Sexp.List (Sexp.Atom k :: _) ->
            if not (List.mem k known) then
-             add (World_missing (Printf.sprintf "unknown rosetta key '%s' (the rosetta schema is closed)" k))
-         | _ -> add (World_missing "malformed rosetta clause (not a headed list)"))
+             add (wr "world-rosetta-key-unknown" k)
+         | _ -> add (wr "world-rosetta-clause" ""))
        r);
 
   (* laws — every known law present, each numeric; no unknown laws *)
   (match section "laws" body with
-   | None -> add (World_missing "laws")
+   | None -> add (wr "world-laws-missing" "")
    | Some laws ->
      let seen = Hashtbl.create 8 in
      List.iter
        (function
          | Sexp.List [Sexp.Atom k; Sexp.Atom n] ->
            Hashtbl.replace seen k ();
-           if not (List.mem k known_laws) then add (World_missing ("unknown law " ^ k));
-           if not (is_number n) then add (World_bad_number n)
-         | _ -> add (World_missing "law (key value)"))
+           if not (List.mem k known_laws) then add (wr "world-law-unknown" k);
+           if not (is_number n) then add (wr "world-law-number" n)
+         | _ -> add (wr "world-law-shape" ""))
        laws;
-     List.iter (fun k -> if not (Hashtbl.mem seen k) then add (World_missing ("law " ^ k))) known_laws);
+     List.iter (fun k -> if not (Hashtbl.mem seen k) then add (wr "world-law-missing" k)) known_laws);
 
   (* continent — grid (positive ints), quadrants (≥1, each a 4-vec), seed (4-vec, optional) *)
   (match section "continent" body with
-   | None -> add (World_missing "continent")
+   | None -> add (wr "world-continent-missing" "")
    | Some cont ->
      (match find_clause "grid" cont with
       | Some g ->
         let dim k = match find_clause k g with Some [Sexp.Atom a] -> a | _ -> "" in
-        if not (is_pos_int (dim "width") && is_pos_int (dim "height")) then add World_bad_grid
-      | None -> add World_bad_grid);
+        if not (is_pos_int (dim "width") && is_pos_int (dim "height")) then add (wr "world-grid" "")
+      | None -> add (wr "world-grid" ""));
      (match find_clause "quadrants" cont with
-      | None -> add (World_missing "quadrants")
-      | Some [] -> add World_empty_quadrants
+      | None -> add (wr "world-quadrants-missing" "")
+      | Some [] -> add (wr "world-quadrants-empty" "")
       | Some qs ->
         List.iter
           (function
             | Sexp.List (Sexp.Atom qname :: rest) ->
               (match find_clause "k" rest with
                | Some ks when is_vec 4 ks -> ()
-               | _ -> add (World_bad_quadrant qname))
-            | _ -> add (World_bad_quadrant "?"))
+               | _ -> add (wr "world-quadrant" qname))
+            | _ -> add (wr "world-quadrant" ""))
           qs);
      (match find_clause "seed" cont with
       | None -> ()
       | Some seed ->
         (match find_clause "structure" seed with
          | Some xs when is_vec 4 xs -> ()
-         | _ -> add World_bad_seed)));
+         | _ -> add (wr "world-seed" ""))));
 
   (* lexicon — ≥1 action; each a transform (channel int, delta, demand 4-vec) or sense (demand 4-vec) *)
   (match section "lexicon" body with
-   | None -> add (World_missing "lexicon")
-   | Some [] -> add World_empty_lexicon
+   | None -> add (wr "world-lexicon-missing" "")
+   | Some [] -> add (wr "world-lexicon-empty" "")
    | Some acts ->
      List.iter
        (function
@@ -390,8 +359,8 @@ let validate_world (s : Sexp.t) : (unit, error list) result =
              | None ->
                (match find_clause "sense" clauses with Some sn -> demand_ok sn | None -> false)
            in
-           if not ok then add (World_bad_action aname)
-         | _ -> add (World_bad_action "?"))
+           if not ok then add (wr "world-action" aname)
+         | _ -> add (wr "world-action" ""))
        acts);
 
   match !errs with [] -> Ok () | es -> Error (List.rev es)
@@ -405,16 +374,16 @@ let validate_world (s : Sexp.t) : (unit, error list) result =
    Typed and per-key invariant checks are staged. *)
 let validate_config (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
-  let add e = errs := Config_error e :: !errs in
+  let add rule = errs := wr rule "" :: !errs in
   let rec walk = function
     | Sexp.Atom _ -> ()                              (* a value atom — a leaf's value *)
-    | Sexp.List [] -> add "empty list — every clause needs a head atom"
+    | Sexp.List [] -> add "clause-empty"
     | Sexp.List (Sexp.Atom _ :: rest) -> List.iter walk rest
-    | Sexp.List (Sexp.List _ :: _) -> add "a clause must be headed by an atom, not a list"
+    | Sexp.List (Sexp.List _ :: _) -> add "clause-list-headed"
   in
   (match s with
    | Sexp.List (Sexp.Atom "config" :: rest) -> List.iter walk rest
-   | _ -> add "a config rune must be (config …)");
+   | _ -> ());
   match !errs with [] -> Ok () | es -> Error (List.rev es)
 
 (* ---- Workspace + Forge dialects (ADR-0281) --------------------------------
@@ -429,20 +398,19 @@ let validate_config (s : Sexp.t) : (unit, error list) result =
    the (workspace pies …) form's second token. *)
 let validate_workspace_or_forge ~(head : string) (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
-  let add e = errs := Config_error e :: !errs in
+  let add rule = errs := wr rule "" :: !errs in
   let rec walk = function
     | Sexp.Atom _ -> ()                              (* a value atom — a leaf's value *)
-    | Sexp.List [] -> add "empty list — every clause needs a head atom"
+    | Sexp.List [] -> add "clause-empty"
     | Sexp.List (Sexp.Atom _ :: rest) -> List.iter walk rest
-    | Sexp.List (Sexp.List _ :: _) -> add "a clause must be headed by an atom, not a list"
+    | Sexp.List (Sexp.List _ :: _) -> add "clause-list-headed"
   in
   (match s with
    | Sexp.List (Sexp.Atom h :: Sexp.Atom _name :: rest) when String.equal h head ->
      List.iter walk rest
    | Sexp.List (Sexp.Atom h :: _) when String.equal h head ->
-     add (Printf.sprintf "a (%s …) rune needs an instance name: (%s NAME …)" head head)
-   | _ ->
-     add (Printf.sprintf "a %s rune must be (%s NAME …)" head head));
+     add "manifest-name-missing"
+   | _ -> ());
   match !errs with [] -> Ok () | es -> Error (List.rev es)
 
 (* Read incrementally rather than seeking for a length. Besides regular files,
@@ -858,11 +826,7 @@ let locate_atom contents atom =
     scan 0 1 1
 
 let error_location contents = function
-  | World_bad_number s
-  | World_bad_quadrant s
-  | World_bad_action s -> locate_atom contents s
   | Rule_error (_, _, _, _, at) -> locate_atom contents at
-  | _ -> (1, 1)
 
 (* ============================================================
    Node grammar (ADR-0186/0188/0191) — the honest constructors, the source
@@ -3999,24 +3963,14 @@ let run_scry_semantics args =
     (match filename_shape path with
      | Shape_bare -> ()
      | Shape_typed shape when shape = head -> ()
-     | Shape_typed shape ->
-       prerr_endline
-         (Printf.sprintf
-            "scry: %s: filename suffix \"%s\" does not match parsed form \"(%s …)\" (ADR-0280)"
-            path shape head);
-       exit 3
-     | Shape_unknown shape ->
-       prerr_endline
-         (Printf.sprintf
-            "scry: %s: filename suffix \"%s\" is not a recognized rune shape — expected one of %s, or rename to bare *.rune (ADR-0280 skip-not)"
-            path shape (String.concat ", " recognized_suffixes));
-       exit 3);
+     | Shape_typed _ -> refuse_rule "suffix-mismatch" "node" 0 []
+     | Shape_unknown _ -> refuse_rule "suffix-unknown" "node" 0 []);
     (!active_meter).phase <- 6;
     (match head with
      | "flow" ->
-       (match Flow_model.parse sexp with
+       (match Flow_model.parse_named sexp with
         | Ok _ -> emit_public_ir sexp
-        | Error errors -> report (List.map (fun e -> Flow_error e) errors))
+        | Error errors -> report (List.map (fun (rule, at, _) -> wr rule at) errors))
      | "world" ->
        (match validate_world sexp with
         | Ok () -> emit_public_ir sexp

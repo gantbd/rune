@@ -19,7 +19,7 @@ An agent learns from three sources that agree because they share one source each
 ## State
 
 - Named refusals: every node-grammar refusal of Scry names its rule and subject (337 rules in the table, slices 8 to 17; see `req/machine-compose-v1.md`).
-- Not yet named, only shrinking: the world, config and flow dialects. The reader, the bounds and the public atoms (slice 16) and the generator expansion (slice 17) are named, and the admission property finds no refusal without a rule. The Stage0 command line belongs to the bootstrap.
+- Not yet named, only shrinking: the Stage0 command line, which belongs to the bootstrap. The reader, the bounds and the public atoms (slice 16), the generator expansion (slice 17) and the world, config, flow and suffix refusals (slice 18) are named, and the admission property finds no refusal without a rule.
 - The law as a whole has no test of its own yet (see the next steps).
 - Defence in depth that no source reaches: the composition stage paths of Invoke and Engrave, three unreachable branches of Scry, and `edge-input-unlabelled` (Stage0 only).
 - The Oracle has the `authoring` chapter for machines, compositions, gates and effects. Chapters for the other dialects, and a worked refusal-to-fix walkthrough are not written. The refusal table is split into eight tables of at most 64 entries, each an Oracle topic with a view bound of 32 KiB, and each admitted by Scry as a grounding.
@@ -39,7 +39,7 @@ Built in the side quest of 2026-12-13, and the way to work from now on:
 ## Next steps, in order
 
 1. (done, see above; remaining: shrink `UNCOVERED`, extend the property to every dialect, and a tier of the suites that a diff affects) A testing strategy that pays for itself: a coverage law (every rule has a corpus case or sits on a shrinking exception list), one refusal corpus with a single fast runner, mutation only in clones (a lint forbids in-place restore), three tiers (fast, affected, full on a snapshot with `make -k`), and a property test of the law (one edit to a lawful machine is refused with a rule or admitted, and an admitted machine is never refused by Weave for a reason of the language).
-2. Name the remaining Scry refusals: limits and transport, atom taxonomy, world, config and flow.
+2. Name the remaining Scry refusals: done except the Stage0 command line (bootstrap).
 3. Move the remaining language-side checks of Weave into Scry, and give the first refusal one order across phases; add an advisory verb that reports all violations.
 4. Oracle chapters for the other dialects and a worked walkthrough (the split of the refusal table by family is done).
 5. Per-step RED, USE and golden signals, then the inspector and effects decisions.

@@ -2,7 +2,7 @@
 ; embedded as strings (as the Oracle embeds its own) so that the refusal of Scry and the Oracle read one source. The authoring chapter of the Oracle is embedded the same way.
 (rule
  (targets teaching_source.ml)
- (deps rune-refusal-teaching-machine-data-v1.grounding.rune rune-refusal-teaching-edges-v1.grounding.rune rune-refusal-teaching-structure-v1.grounding.rune rune-refusal-teaching-gates-v1.grounding.rune rune-refusal-teaching-records-v1.grounding.rune rune-refusal-teaching-composition-v1.grounding.rune rune-refusal-teaching-domain-v1.grounding.rune rune-refusal-teaching-reader-v1.grounding.rune rune-oracle-authoring-v1.grounding.rune)
+ (deps rune-refusal-teaching-machine-data-v1.grounding.rune rune-refusal-teaching-edges-v1.grounding.rune rune-refusal-teaching-structure-v1.grounding.rune rune-refusal-teaching-gates-v1.grounding.rune rune-refusal-teaching-records-v1.grounding.rune rune-refusal-teaching-composition-v1.grounding.rune rune-refusal-teaching-domain-v1.grounding.rune rune-refusal-teaching-reader-v1.grounding.rune rune-refusal-teaching-dialects-v1.grounding.rune rune-oracle-authoring-v1.grounding.rune)
  (action
   (with-stdout-to
    teaching_source.ml
@@ -31,6 +31,9 @@
     (echo "let reader_v1 = {rune|")
     (cat rune-refusal-teaching-reader-v1.grounding.rune)
     (echo "|rune}\n")
+    (echo "let dialects_v1 = {rune|")
+    (cat rune-refusal-teaching-dialects-v1.grounding.rune)
+    (echo "|rune}\n")
     (echo "let authoring_v1 = {rune|")
     (cat rune-oracle-authoring-v1.grounding.rune)
     (echo "|rune}\n")
@@ -43,6 +46,7 @@
     (echo "  (\"composition\", composition_v1);\n")
     (echo "  (\"domain\", domain_v1);\n")
     (echo "  (\"reader\", reader_v1);\n")
+    (echo "  (\"dialects\", dialects_v1);\n")
     (echo "]\n")))))
 
 (library

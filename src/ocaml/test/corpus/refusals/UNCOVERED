@@ -66,3 +66,5 @@ schema-param-shape no case yet: the expansion fixtures do not reach it
 schema-param-twice no case yet: the expansion fixtures do not reach it
 schema-shape no case yet: the expansion fixtures do not reach it
 use-shape no case yet: the expansion fixtures do not reach it
+suffix-mismatch a file name carries the case, held by run_0280_suffix_tests.sh
+suffix-unknown a file name carries the case, held by run_0280_suffix_tests.sh
