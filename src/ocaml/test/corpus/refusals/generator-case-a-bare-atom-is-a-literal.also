@@ -1,5 +1,0 @@
-rule=name-duplicate subject=node=10 facts=
-rule=edge-to-undeclared subject=edge=6 facts=
-rule=edge-to-undeclared subject=edge=7 facts=
-rule=edge-to-undeclared subject=edge=8 facts=
-rule=edge-to-undeclared subject=edge=9 facts=

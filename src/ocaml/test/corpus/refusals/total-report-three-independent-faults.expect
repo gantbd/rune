@@ -1,1 +1,3 @@
 rule=state-unreachable subject=state=4 facts=
+rule=state-two-ends subject=state=1 facts=2
+rule=tiling-gap subject=state=2 facts=255,8

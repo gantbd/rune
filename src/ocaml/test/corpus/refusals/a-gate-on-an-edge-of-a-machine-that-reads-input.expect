@@ -1,1 +1,2 @@
 rule=input-edge-excludes subject=edge=1 facts=
+rule=edge-gate-undeclared subject=edge=1 facts=
