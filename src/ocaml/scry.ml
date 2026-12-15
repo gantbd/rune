@@ -2324,7 +2324,7 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
     c.n_states
 
 (* ---- the admission of fsm/rune-scry-data-admission-v1, run after every other check of a node found nothing ---- *)
-let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
+let data_admission ~(blocked_edges : int list) ~(blocked_states : int list) (n : node) (body : n_body) (add : error -> unit) : unit =
   match body with
   | NAtom -> ()
   | NCompound c ->
@@ -2351,7 +2351,7 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
     let ledges = Array.of_list (List.map (lower_edge comps cix ~has_input:(c.n_input <> None)) c.n_edges) in
     let lsym = match c.n_input with Some i -> Some i.fi_width | None -> None in
     let edge_at ix = List.nth c.n_edges (ix - 1) in
-    (match Data_admission.bounds ~comps:lcomps ~symbol_width:lsym ~edges:ledges with
+    (match (if blocked_edges <> [] then None else Data_admission.bounds ~comps:lcomps ~symbol_width:lsym ~edges:ledges) with
      | Some r ->
        let at = if r.Data_admission.kind = "edge" then (edge_at r.Data_admission.ix).e_from else first_state in
        err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at
@@ -2366,6 +2366,8 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
     List.iter
       (fun (st : node) ->
         let outs = outs_of_state st.n_name in
+        (* a state whose own forms, or whose edges, a fault was found in is not asked again: the fault would only come back as a consequence *)
+        if not (List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs) then
         let labelled = List.exists (fun (e : n_edge) -> e.e_input <> None) outs in
         let valued = List.exists (fun (e : n_edge) -> e.e_on_value <> None) outs in
         if labelled then begin
@@ -2435,7 +2437,7 @@ let data_admission (n : node) (body : n_body) (add : error -> unit) : unit =
           if Hashtbl.mem reading_t e.e_from || s = 0 || d = 0 then None else Some (s - 1, d - 1))
         c.n_edges
     in
-    (match Data_admission.compute_cycle ~n:(List.length c.n_states) compute with
+    (match (if blocked_edges <> [] || blocked_states <> [] then None else Data_admission.compute_cycle ~n:(List.length c.n_states) compute) with
      | Some r ->
        let at = (List.nth c.n_states (r.Data_admission.ix - 1)).n_name in
        err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts at
@@ -2452,13 +2454,19 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     ~(conditions : string list) (path : string) (n : node) (add : error -> unit) : unit =
   let seen_errors = ref 0 in
   (* a fault that leaves the forms of the machine as the author wrote them does not stop the admission of its data, which then reports its own faults beside it;
-     any other fault might make a later one a mere consequence, so it is reported alone *)
-  let add e =
+     a fault of an edge or of a state keeps that edge or state, and the states its edges leave, out of the admission of the data, where it could only come back as a
+     consequence; any other fault, and any fault of a nested machine, stops the admission of the data as a whole *)
+  let blocked_edges = ref [] and blocked_states = ref [] in
+  let add_own e =
     (match e with
      | Rule_error (("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()
+     | Rule_error (_, "edge", ix, _, _) -> blocked_edges := ix :: !blocked_edges
+     | Rule_error (_, "state", ix, _, _) -> blocked_states := ix :: !blocked_states
      | _ -> incr seen_errors);
     add e
   in
+  let add_child e = incr seen_errors; add e in
+  let add = add_own in
   (* the rosetta demand (ADR-0194): an element carries its OWN complete rosetta —
      no fold leniency (a gate is not the machine; it cannot borrow its narrative).
      Entities (machine/state/gate — what is, what decides) carry the FULL rosetta
@@ -2647,14 +2655,14 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
        gate's criteria bind to its machine's declarations). Rosetta does not fold (0194). *)
     let recurse child =
       collect_node_errors ~inherited:machine_bound ~relations:in_scope_relations
-        ~conditions:in_scope_conditions (path ^ "/" ^ child.n_name) child add
+        ~conditions:in_scope_conditions (path ^ "/" ^ child.n_name) child add_child
     in
     List.iter (fun child -> check_refinement ~parent_edges:c.n_edges child add) c.n_states;
     List.iter recurse c.n_states;
     List.iter recurse c.n_gates;
     List.iter recurse c.n_signals;
     (* the admission of a data machine starts from a machine whose forms every other check of this node, and of its children, accepted, the faults that leave the forms alone apart *)
-    if !seen_errors = 0 then data_admission n n.n_body add
+    if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~blocked_states:!blocked_states n n.n_body add
 
 let validate_node (s : Sexp.t) : (node, error list) result =
   match parse_node s with
@@ -3953,6 +3961,7 @@ let run_scry_semantics args =
                match r with
                | "state-unreachable" -> not (caused_by [ "edge-from-undeclared"; "edge-to-undeclared"; "data-forms-nested" ])
                | "state-mixed-scrutinee" -> not (caused_by [ "scrutinee-twice" ])
+               | "state-no-symbol-edge" -> not (caused_by [ "edge-from-undeclared" ])
                | "composition-used-before-defined" -> not (caused_by [ "composition-input-shape" ])
                | "composition-output-count" -> not (caused_by [ "composition-output-shape" ])
                | _ -> true)

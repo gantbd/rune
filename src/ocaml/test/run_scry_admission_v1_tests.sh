@@ -234,6 +234,7 @@ mutant "the front door drops the rule and the subject" '  | Some (located, text)
 mutant "the front door drops the teaching text" '  | Some (located, text) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '  | Some (located, _) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
+mutant "a fault of an edge does not keep its state out of the admission" '(List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs)' '(List.mem (state_ix st.n_name) blocked_states)'
 mutant "the report lists only the first fault" 'first_rule := Some first; more_rules := rest' 'first_rule := Some first; more_rules := (if false then rest else [])'
 mutant "a fault that follows from another is listed as its own" '| "state-unreachable" -> not (caused_by [ "edge-from-undeclared"; "edge-to-undeclared"; "data-forms-nested" ])' '| "state-unreachable" -> not (caused_by [] && false)'
 mutant "the data admission waits for every other fault" '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()' '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> incr seen_errors'
@@ -275,7 +276,7 @@ mutant "a gap at the top of a range is admitted" '| Some e -> Some { rule = "til
 mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 then err "state-needs-scrutinee"' 'else if List.length outs > 2 then err "state-needs-scrutinee"'
 mutant "a cycle of edges that read no symbol is admitted" 'if settled = n then Ok (List.rev !order)' 'if true then Ok (List.rev !order)' 1 src/ocaml/admission/data_admission.ml
 mutant "an edge that reads a symbol counts as a compute edge" 'if Hashtbl.mem reading_t e.e_from || s = 0 || d = 0 then None' 'if s = 0 || d = 0 then None'
-mutant "the admission is never run" 'if !seen_errors = 0 then data_admission n n.n_body add' 'if false then data_admission n n.n_body add'
+mutant "the admission is never run" 'if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~blocked_states:!blocked_states n n.n_body add' 'if false then data_admission ~blocked_edges:!blocked_edges ~blocked_states:!blocked_states n n.n_body add'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-admission-v1"
