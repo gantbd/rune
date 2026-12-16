@@ -146,3 +146,6 @@ let format_source text =
   match read text with
   | Error reason -> Error reason
   | Ok node -> Ok (pretty node 0 ^ "\n")
+
+(* a tree as the canonical text *)
+let render node = pretty node 0 ^ "\n"

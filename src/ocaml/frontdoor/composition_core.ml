@@ -1309,7 +1309,65 @@ let replace_atomically path bytes =
      Unix.rename temp path
    with e -> (try Sys.remove temp with _ -> ()); raise e)
 
-let run_scribe ~scry_path arguments =
+(* The edit sentences (req/scribe-edit-v1.md): `rune scribe [--dry] SENTENCE [then SENTENCE]... in FILE`. Every sentence is applied to
+   the tree of the file, the result is laid out by the one printer and admitted by Scry once, and only an admitted result is written:
+   a refused edit leaves the file as it was and prints Scry's whole report. *)
+let scribe_edit_refuse file reason = stop ~stderr_bytes:(Printf.sprintf "rune: scribe: EditRefused: %s: %s\n" file reason) 2
+
+let scribe_edit_verbs = [ "new"; "add"; "remove"; "set"; "rename" ]
+
+let run_scribe_edit ~scry_path ~dry words =
+  let rec split_in acc = function
+    | [ "in"; file ] -> (List.rev acc, file)
+    | [] | [ _ ] -> error "scribe" "InvocationMalformed" "end-the-sentence-with-in-FILE"
+    | w :: rest -> split_in (w :: acc) rest
+  in
+  let sentence_words, file = split_in [] words in
+  if file = "" || classify file <> Some Source then error "scribe" "InputSuffixMismatch" "use-dot-rune-source";
+  let sentences = match Scribe_edit.parse sentence_words with Ok s -> s | Error m -> scribe_edit_refuse file m in
+  let exists = Sys.file_exists file in
+  let node =
+    if not exists then None
+    else begin
+      require_regular "scribe" file;
+      match Scribe.read (read "scribe" ~maximum:scry_source_limit file) with
+      | Ok n -> Some n
+      | Error reason -> scribe_edit_refuse file ("the file does not read: " ^ reason)
+    end
+  in
+  let edited = match Scribe_edit.apply node sentences with Ok n -> n | Error m -> scribe_edit_refuse file m in
+  let text = Scribe.render edited in
+  (match Scribe.format_source text with
+   | Ok again when String.equal again text -> ()
+   | _ -> scribe_edit_refuse file "the layout is not a fixed point");
+  let dir = Filename.temp_file ".rune-scribe-" "" in
+  Sys.remove dir;
+  Unix.mkdir dir 0o700;
+  let cleanup () = try Array.iter (fun f -> Sys.remove (Filename.concat dir f)) (Sys.readdir dir); Unix.rmdir dir with _ -> () in
+  Fun.protect ~finally:cleanup (fun () ->
+      let source = Filename.concat dir ("b-" ^ Filename.basename file) in
+      let out = open_out_bin source in
+      output_string out text;
+      close_out out;
+      try ignore (scry_to_path ~scry_path ~form:Explicit_output source (source ^ ".ir"))
+      with Stop r -> scribe_edit_refuse file ("the result is not admitted by scry, so nothing was written:\n" ^ String.trim r.stderr_bytes));
+  if dry then { status = 0; stdout_bytes = text; stderr_bytes = "" }
+  else begin
+    (if exists then replace_atomically file text
+     else begin
+       let temp = Filename.temp_file ~temp_dir:(Filename.dirname file) ".rune-scribe-" ".tmp" in
+       (try
+          let o = open_out_bin temp in
+          output_string o text;
+          close_out o;
+          Unix.chmod temp 0o644;
+          Unix.rename temp file
+        with e -> (try Sys.remove temp with _ -> ()); raise e)
+     end);
+    { status = 0; stdout_bytes = ""; stderr_bytes = "" }
+  end
+
+let run_scribe_format ~scry_path arguments =
   let check, output, paths =
     match arguments with
     | "--check" :: rest when rest <> [] -> (true, None, rest)
@@ -1559,4 +1617,11 @@ let run_invoke ~scry_path arguments =
       | path :: _ :: _ when object_profile path = Some Machine_compose.profile_id -> run_invoke_compose arguments
       | _ -> run_invoke ~scry_path arguments)
 let run_engrave ~scry_path arguments = observed "engrave" arguments (fun () -> run_engrave ~scry_path arguments)
+let run_scribe ~scry_path arguments =
+  match arguments with
+  | "--dry" :: (verb :: _ as rest) when List.mem verb scribe_edit_verbs -> run_scribe_edit ~scry_path ~dry:true rest
+  | verb :: _ when List.mem verb scribe_edit_verbs -> run_scribe_edit ~scry_path ~dry:false arguments
+  | "format" :: rest -> run_scribe_format ~scry_path rest
+  | _ -> run_scribe_format ~scry_path arguments
+
 let run_scribe ~scry_path arguments = observed "scribe" arguments (fun () -> run_scribe ~scry_path arguments)

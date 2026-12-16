@@ -34,6 +34,7 @@ let usage =
       "  rune scribe FILE|DIR...";
       "  rune scribe --check FILE|DIR...";
       "  rune scribe -o OUTPUT FILE";
+      "  rune scribe [--dry] SENTENCE [then SENTENCE]... in FILE   (rune oracle authoring teaches the sentences)";
       "  rune engrave --target aarch64-apple-darwin-machine-kernel-v1 OBJECT.rune.obj [-o OUTPUT]";
       "";
       "Scry validates .rune source and writes canonical .rune.ir.";
