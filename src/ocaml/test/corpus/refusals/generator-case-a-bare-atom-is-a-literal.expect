@@ -1,8 +1,8 @@
 rule=name-duplicate subject=node=9 facts=
-rule=name-duplicate subject=node=10 facts=
 rule=edge-to-undeclared subject=edge=6 facts=
 rule=edge-to-undeclared subject=edge=7 facts=
 rule=edge-to-undeclared subject=edge=8 facts=
 rule=edge-to-undeclared subject=edge=9 facts=
+rule=name-duplicate subject=node=10 facts=
 rule=state-unreachable subject=state=7 facts= after=edge-to-undeclared
 rule=state-unreachable subject=state=8 facts= after=edge-to-undeclared

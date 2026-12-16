@@ -3987,6 +3987,12 @@ let run_scry_semantics args =
       let after rule = List.filter (fun c -> List.mem c present) (Refusal_teaching.causes_of rule) in
       let roots = List.filter (fun (r, _, _, _, _, _) -> after r = []) faults in
       let cascades = List.filter (fun (r, _, _, _, _, _) -> after r <> []) faults in
+      (* one order for the report: the first root stays the exact first refusal; the rest of the roots, and then the cascades, follow by source position *)
+      let by_position l =
+        List.stable_sort (fun (r1, _, _, l1, c1, _) (r2, _, _, l2, c2, _) -> compare (l1, c1, r1) (l2, c2, r2)) l
+      in
+      let roots = match roots with first :: rest -> first :: by_position rest | [] -> [] in
+      let cascades = by_position cascades in
       let located (rule, kind, ix, line, col, text) =
         let tail = match after rule with [] -> "" | cs -> ";after=" ^ String.concat "," cs in
         (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d%s" rule kind ix line col tail, text)

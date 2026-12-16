@@ -282,6 +282,8 @@ mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 
 mutant "a cycle of edges that read no symbol is admitted" 'if settled = n then Ok (List.rev !order)' 'if true then Ok (List.rev !order)' 1 src/ocaml/admission/data_admission.ml
 mutant "an edge that reads a symbol counts as a compute edge" 'if Hashtbl.mem reading_t e.e_from || s = 0 || d = 0 then None' 'if s = 0 || d = 0 then None'
 mutant "the admission is never run" 'if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~label_blocked:!label_blocked ~blocked_states:!blocked_states n n.n_body add' 'if false then data_admission ~blocked_edges:!blocked_edges ~label_blocked:!label_blocked ~blocked_states:!blocked_states n n.n_body add'
+mutant "the roots after the first are left in the order of the checks" 'let roots = match roots with first :: rest -> first :: by_position rest | [] -> [] in' 'let roots = match roots with first :: rest -> first :: rest | [] -> [] in'
+mutant "the cascades are left in the order of the checks" 'let cascades = by_position cascades in' 'let cascades = cascades in'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-admission-v1"
