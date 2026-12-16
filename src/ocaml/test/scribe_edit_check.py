@@ -206,12 +206,170 @@ def delta(kind, before, after, **k):
     return want is not None and sorted(map(key, want)) == sorted(map(key, a))
 
 
+def fmt(t):
+    return t if isinstance(t, str) else "(" + " ".join(fmt(x) for x in t) + ")"
+
+
+def atom(t):
+    return isinstance(t, str) and not t.startswith('"') and t != "then"
+
+
+EFFECTS = ("reads", "writes", "creates", "destroys")
+
+
+def edge_words(e):
+    """The sentence of an edge, or None when the edge is not written as from, to, rosetta and clauses."""
+    parts = e[1:]
+    if len(parts) < 3 or head(parts[0]) != "from" or head(parts[1]) != "to" or head(parts[2]) != "rosetta":
+        return None
+    if not (len(parts[0]) == 2 and atom(parts[0][1]) and len(parts[1]) == 2 and atom(parts[1][1])):
+        return None
+    words = ["add", "edge", "from", parts[0][1], "to", parts[1][1], "rosetta", fmt(parts[2])]
+    for c in parts[3:]:
+        h = head(c)
+        if h == "emit" and len(c) == 2 and atom(c[1]):
+            words += ["emitting", c[1]]
+        elif h == "next" and len(c) == 3 and atom(c[1]):
+            words += ["setting", c[1], "to", fmt(c[2])]
+        elif h == "on-symbol" and len(c) == 3 and atom(c[1]) and c[2] == "any":
+            words += ["on", "symbol", c[1]]
+        elif c == ["on-end"]:
+            words += ["on", "end"]
+        elif h == "on-value" and len(c) == 3 and atom(c[1]) and head(c[2]) == "range" and len(c[2]) == 3 and atom(c[2][1]) and atom(c[2][2]):
+            words += ["when", c[1], "is", "between", c[2][1], "and", c[2][2]]
+        elif h == "on-value" and len(c) == 3 and atom(c[1]) and head(c[2]) == "set" and len(c[2]) > 1 and all(atom(v) for v in c[2][1:]):
+            words += ["when", c[1], "is", "one", "of", " ".join(c[2][1:])]
+        elif h == "gate" and len(c) == 2 and atom(c[1]):
+            words += ["gated", "by", c[1]]
+        elif h in EFFECTS and len(c) == 2 and atom(c[1]):
+            words += [h, c[1]]
+        else:
+            words += ["containing", fmt(c)]
+    return words
+
+
+def to_sentences(tree):
+    """Every form of an admitted machine or composition as a sentence where one exists, and as add form where not.
+    Returns (sentences, named, fallback), or None when the file is not one the sentences can begin."""
+    root, name, kids = tree[0], tree[1], tree[2:]
+    if root not in ("machine", "composition") or not atom(name):
+        return None
+    ros = [k for k in kids if head(k) == "rosetta"]
+    if len(ros) != 1 or (root == "composition" and head(kids[0]) != "rosetta"):
+        return None
+    sent = [["new", root, name, "rosetta", fmt(ros[0])]]
+    named = fallback = 0
+    for k in kids:
+        h = head(k)
+        w = None
+        if h == "rosetta":
+            continue
+        if h in ("state", "signal", "condition", "relation") and len(k) >= 3 and atom(k[1]) and head(k[2]) == "rosetta":
+            w = ["add", h, k[1], "rosetta", fmt(k[2])] + sum((["containing", fmt(x)] for x in k[3:]), [])
+        elif h == "gate" and len(k) >= 4 and atom(k[1]) and head(k[2]) == "rosetta" and head(k[3]) == "criteria" and len(k[3]) == 2:
+            w = ["add", "gate", k[1], "rosetta", fmt(k[2]), "requiring", fmt(k[3][1])] + sum((["containing", fmt(x)] for x in k[4:]), [])
+        elif h == "edge":
+            w = edge_words(k)
+        elif h == "component" and len(k) == 3 and atom(k[1]):
+            w = ["add", "component", k[1], "as", fmt(k[2])]
+        elif h == "initial" and len(k) == 2 and atom(k[1]):
+            w = ["set", "initial", "to", k[1]]
+        elif h == "permits" and len(k) > 1 and all(atom(x) for x in k[1:]):
+            w = ["set", "permits", "to"] + k[1:]
+        elif h == "input-symbol" and len(k) == 3 and atom(k[1]) and head(k[2]) == "bytes" and len(k[2]) == 2 and atom(k[2][1]):
+            w = ["set", "input", "symbol", k[1], "to", k[2][1], "bytes"]
+        elif h == "input-stream" and len(k) == 2 and head(k[1]) == "vector" and len(k[1]) == 3 and atom(k[1][1]) and atom(k[1][2]):
+            w = ["set", "input", "stream", "to", k[1][1], "of", k[1][2]]
+        elif h == "input-cost" and len(k) == 5 and [head(x) for x in k[1:]] == ["on-symbol", "on-end", "transition", "emit"] and all(len(x) == 2 and atom(x[1]) for x in k[1:]):
+            w = ["set", "input", "cost", "to"] + [x[1] for x in k[1:]]
+        elif h == "exits" and len(k) > 1 and all(isinstance(p, list) and len(p) == 2 and atom(p[0]) and atom(p[1]) for p in k[1:]):
+            sent += [["add", "exit", p[0], "to", p[1]] for p in k[1:]]
+            named += len(k) - 1
+            continue
+        elif h == "stage" and len(k) == 3 and atom(k[1]) and atom(k[2]):
+            w = ["add", "stage", k[1], "of", k[2]]
+        elif h == "input" and len(k) == 3 and atom(k[1]) and head(k[2]) == "bytes" and len(k[2]) == 2 and atom(k[2][1]):
+            w = ["add", "input", k[1], "of", k[2][1], "bytes"]
+        elif h == "let" and len(k) == 3 and atom(k[1]) and head(k[2]) in ("run", "product") and len(k[2]) >= 2 and atom(k[2][1]):
+            kind, parts, ok = k[2][0], [], True
+            for c in k[2][2:]:
+                ch = head(c)
+                if kind == "run" and ch in ("instance", "stream") and len(c) == 2:
+                    parts += [ch, fmt(c[1])]
+                elif ch in ("bound", "cut", "max") and len(c) == 2 and atom(c[1]) and (kind == "product" or ch == "bound"):
+                    parts += [ch, c[1]]
+                elif kind == "product" and ch == "stream" and len(c) == 2:
+                    parts += ["stream", fmt(c[1])]
+                else:
+                    ok = False
+            w = ["add", kind, k[1], "of", k[2][1]] + parts if ok else None
+        elif h == "let" and len(k) == 3 and atom(k[1]) and head(k[2]) not in ("run", "product"):
+            w = ["add", "let", k[1], "as", fmt(k[2])]
+        elif h == "ref" and len(k) == 3 and atom(k[1]) and atom(k[2]):
+            w = ["add", "ref", k[1], k[2]]
+        elif h == "output" and len(k) == 2:
+            w = ["set", "output", "to", fmt(k[1])]
+        if w is None:
+            w = ["add", "form", fmt(k)]
+            fallback += 1
+        else:
+            named += 1
+        sent.append(w)
+    return sent, named, fallback
+
+
+def corpus(rune, work, files):
+    """Each admitted file is built from nothing by the sentences that say it, and equals its own canonical layout."""
+    bad = built = named = fallback = skipped = 0
+    for i, f in enumerate(files):
+        try:
+            tree = read(open(f).read())
+        except Exception:
+            skipped += 1
+            continue
+        conv = to_sentences(tree) if isinstance(tree, list) else None
+        canon = os.path.join(work, f"c{i}-canon.rune")
+        if conv is None or run(rune, "-o", canon, f).returncode != 0:
+            skipped += 1
+            continue
+        sent, n, fb = conv
+        out = os.path.join(work, f"c{i}-built.rune")
+        # the suffix of the target names its kind
+        out = os.path.join(work, f"c{i}-" + os.path.basename(f))
+        r = run(rune, *join_then(sent), "in", out)
+        if r.returncode != 0:
+            print(f"  {os.path.basename(f)}: the sentences are refused: {r.stderr.strip()[:300]}")
+            bad += 1
+            continue
+        if open(canon).read() != open(out).read():
+            print(f"  {os.path.basename(f)}: the built file differs from its canonical layout")
+            bad += 1
+            continue
+        built += 1
+        named += n
+        fallback += fb
+        os.remove(out)
+        os.remove(canon)
+    print(f"  corpus: {built} files built from nothing equal their canonical layout; {named} forms by a sentence, {fallback} by add form, {skipped} skipped")
+    return bad, built, named
+
+
 if __name__ == "__main__":
     mode = sys.argv[1]
     if mode == "buildup":
         rune, work = sys.argv[2:4]
         seeds = range(int(sys.argv[4]))
         sys.exit(1 if buildup(rune, work, seeds) else 0)
+    if mode == "names":
+        tree = read(open(sys.argv[2]).read())
+        print(" ".join(f"{head(c)}:{second(c) if second(c) and not isinstance(second(c), list) else '-'}" if head(c) != "edge" else
+                       "edge:" + next(x[1] for x in c[1:] if head(x) == "from") + ">" + next(x[1] for x in c[1:] if head(x) == "to")
+                       for c in tree[2:] if isinstance(c, list)))
+        sys.exit(0)
+    if mode == "corpus":
+        rune, work = sys.argv[2:4]
+        bad, built, named = corpus(rune, work, sys.argv[4:])
+        sys.exit(1 if bad or built == 0 else 0)
     if mode == "delta":
         kind, before, after = sys.argv[2:5]
         kv = dict(a.split("=", 1) for a in sys.argv[5:])

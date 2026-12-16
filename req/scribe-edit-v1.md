@@ -1,6 +1,6 @@
 # `rune scribe` edit sentences (v1)
 
-Status: **implemented (first drop, 2026-12-15).** `src/ocaml/frontdoor/scribe_edit.ml`, wired in `run_scribe` (`composition_core.ml`); tests in `src/ocaml/test/run_scribe_edit_v1_tests.sh` with the independent checker `scribe_edit_check.py`; taught by the `edit*` entries of the Oracle topic `authoring`.
+Status: **implemented (first drop 2026-12-15; the data, gate, effect, input, composition sentences and placement 2026-12-16).** `src/ocaml/frontdoor/scribe_edit.ml`, wired in `run_scribe` (`composition_core.ml`); tests in `src/ocaml/test/run_scribe_edit_v1_tests.sh` with the independent checker `scribe_edit_check.py`; taught by the `edit*` entries of the Oracle topic `authoring`.
 
 ## 1. Why
 
@@ -8,29 +8,37 @@ An agent whose only tool is Rune should not spend tokens on layout, and should n
 
 ## 2. The sentences
 
-One canonical spelling for each; no synonyms, so the Oracle teaches one thing and the tests hold one case. A run is `rune scribe [--dry] SENTENCE [then SENTENCE]... in FILE`.
+One canonical spelling for each; no synonyms, so the Oracle teaches one thing and the tests hold one case. A run is `rune scribe [--dry] SENTENCE [then SENTENCE]... in FILE`. A file holds one machine or one composition; a sentence for the other kind is refused.
 
 | Sentence | Meaning |
 | --- | --- |
-| `new machine NAME because TEXT with KEY TEXT ...` | a file that is not there yet; the rosetta of the machine, every key given |
-| `add state NAME [because TEXT] [with KEY TEXT]...` | `(state NAME ROSETTA)` |
-| `add signal NAME [because TEXT] [with KEY TEXT]...` | `(signal NAME ROSETTA)` |
-| `add edge from A to B [emitting S] [containing FORM]... [because TEXT] [with KEY TEXT]...` | `(edge (from A) (to B) ROSETTA [(emit S)] FORM...)` |
+| `new machine\|composition NAME because TEXT with KEY TEXT ...` | a file that is not there yet; the rosetta of the root, every key given (or all of it, `rosetta FORM`) |
+| `add state\|signal\|condition\|relation NAME [containing FORM]...` | `(KIND NAME ROSETTA FORM...)` |
+| `add gate NAME requiring FORM [containing FORM]...` | `(gate NAME ROSETTA (criteria FORM) FORM...)` |
+| `add edge from A to B [CLAUSE]...` | `(edge (from A) (to B) ROSETTA FORM...)`, the forms in the order of the clauses |
 | `add component NAME as FORM` | `(component NAME FORM)` |
-| `remove state\|signal\|component NAME` | that form |
+| `add exit STATE to DESTINATION`, `remove exit STATE` | a pair of the `(exits ...)` form of a nested machine |
+| `add form FORM`, `remove form FORM` | one root-level form written whole, and the one equal to it |
+| `add stage NAME of MACHINE`, `add input NAME of N bytes` | `(stage NAME MACHINE)`, `(input NAME (bytes N))` |
+| `add run NAME of STAGE [instance E] [stream E] [bound N]` | `(let NAME (run STAGE ...))` |
+| `add product NAME of STAGE [cut N] [max N] [stream E] [bound N]` | `(let NAME (product STAGE ...))` |
+| `add let NAME as E`, `add ref KIND TARGET` | `(let NAME E)`, `(ref KIND TARGET)` |
+| `remove state\|signal\|component\|condition\|relation\|gate\|stage\|input\|let\|run\|product NAME` | that form |
 | `remove edge from A to B [containing FORM]...` | the one edge that matches; two matches are refused with their number |
-| `add form FORM`, `remove form FORM` | one machine-level form written whole, and the one equal to it; the escape for every form no other sentence covers |
-| `set initial to NAME` | replaces `(initial X)`, or adds it |
-| `rename state A to B` | the state and every `from`, `to` and `initial` that names it |
+| `set initial to NAME`, `set permits to EFFECT...`, `set output to E` | replaces the form of that head, or adds it (the output is always last) |
+| `set input symbol T to N bytes`, `set input stream to K of T`, `set input cost to A B C D` | the three input declarations, replaced as above |
+| `rename state A to B` | the state and every `from`, `to`, `initial` and exit that names it |
 
-A name is one argument of the command line, so a state called `to` or `then` needs no quoting. A rosetta of a made form takes every key from the rosetta of its machine; `because TEXT` sets the intent and the outcomes, `with KEY TEXT` sets one key (`with values` takes atoms separated by spaces). `new machine` has no parent to copy from, so it must give all eleven. `then` joins sentences; the whole run is applied to the tree and admitted once.
+A clause of an edge is one of `emitting S`, `on symbol T`, `on end`, `setting C to V` (V a word or a form such as `'(symbol)'`), `when C is between LO and HI`, `when C is one of 'V V ...'`, `gated by G`, `reads|writes|creates|destroys D`, `containing FORM`. A place ends a sentence: `first` (just after the rosetta), `last` (the default; a composition keeps its output last), `before` or `after` a target, which is `KIND NAME` or `edge from A to B`.
+
+A name is one argument of the command line, so a state called `to` or `first` needs no quoting (only the word `then` between sentences is reserved). A rosetta of a made form takes every key from the rosetta of its root; `because TEXT` sets the intent and the outcomes, `with KEY TEXT` sets one key (`with values` takes atoms separated by spaces), and `rosetta FORM` gives the whole rosetta. `new` has no parent to copy from, so it must give all eleven. `then` joins sentences; the whole run is applied to the tree and admitted once.
 
 ## 3. Laws
 
 1. **Only an admitted result is written.** The tree is laid out by the printer of `Scribe`, a copy goes through Scry, and the file is replaced atomically only when Scry admits it. A refused run leaves the file byte-identical, leaves nothing beside it, exits 2 and prints Scry's whole report (every fault, roots and cascades) after the words `EditRefused`.
 2. **Every output is canonical.** The printer is the one `rune scribe format` uses; `rune scribe --check` passes on every file a sentence writes, and the layout is a fixed point.
 3. **A sentence changes what it says.** Delta laws, held by an independent checker with its own reader: add and remove change one child, rename changes the names and nothing else, `set initial` leaves one `initial`, and a state added and removed again returns the file.
-4. **Completeness of the first drop.** Machines built from nothing by sentences (30 seeded chains of states, signals, components and edges, with and without `containing`) equal the same machine written down directly and laid out by `rune scribe -o`.
+4. **Completeness.** Machines built from nothing by sentences (30 seeded chains of states, signals, components and edges) equal the same machine written down directly and laid out by `rune scribe -o`; and every machine and composition of the repository that Scry admits (189) is converted by an independent script into sentences, built from nothing in one run, and equals its own canonical layout (`make test-scribe-edit-corpus`: 5,270 forms by a named sentence, 829 by `add form`, the latter being forms in an order the sentences do not write, such as an edge that states its clauses before its rosetta, or forms of a generator).
 5. **The Oracle teaches only what runs.** Each `Example:` of an `edit*` entry of the authoring chapter is run on a base machine by the test and does what the entry says; an `Example, refused:` is refused and changes nothing.
 6. **No new file kind.** No sidecar, temp file or report file is left; `--dry` prints the result and writes nothing.
 7. **`format` is unchanged.** `rune scribe FILE...` is `rune scribe format FILE...`; its layout is pinned by the golden hashes as before.
@@ -41,7 +49,7 @@ A machine needs its states, its initial state, its edges and its signals togethe
 
 ## 5. Not yet
 
-- Verbs for the data forms of a machine (`on-symbol`, `on-value`, `next`, `old`, `atom`, `emit` bytes), for gates, relations and conditions, and for compositions. Until they exist, `containing FORM` carries any clause of an edge and `add form FORM` any other form of a machine, so every admissible machine can be built by sentences.
-- `--before` and `--after` placement; the new form is appended and the printer keeps the order within a kind.
+- A sentence for the clauses of an edge in the order the sentences do not write (a rosetta after the clauses), for generators (`for`, `schema`, `use`) and for a nested machine inside a state; each is `add form` today.
+- `add exit` and `remove exit` have no Oracle example, because an exit belongs to a nested machine that refines a state of its parent, and the base machines of the chapter are roots.
 - A report in Rune (`--format rune`), and a batch written as a Rune file of the same sentences.
 - Edits of the other dialects (world, config, flow, manifest).
