@@ -14,7 +14,6 @@ state-two-ends shared admission rule, held by run_data_forms_v1_tests.sh and run
 state-no-symbol-edge shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
 symbol-literal-narrow named in Scry only because no source reaches it (see req/machine-compose-v1.md)
 tiling-gap shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
-tiling-overlap shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
 state-needs-scrutinee named in Scry only because no source reaches it (see req/machine-compose-v1.md)
 compute-cycle shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
 symbol-no-input shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
@@ -68,3 +67,4 @@ schema-shape no case yet: the expansion fixtures do not reach it
 use-shape no case yet: the expansion fixtures do not reach it
 suffix-mismatch a file name carries the case, held by run_0280_suffix_tests.sh
 suffix-unknown a file name carries the case, held by run_0280_suffix_tests.sh
+tiling-gap-open a cascade, which is never the first refusal; held by the second line of total-report-a-gap-beside-an-edge-with-a-refused-label

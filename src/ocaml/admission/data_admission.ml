@@ -10,29 +10,39 @@ type refusal = { rule : string; kind : string; ix : int; facts : string list }
 let ucmp = Int64.unsigned_compare
 
 (* Tile the range [0, top] of the scrutinee of state [state] (a component of [bits] bits) by the intervals of its
-   edges. Each edge is (its 1-based position, its intervals sorted and disjoint). The first fault in the sweep order
-   is the refusal: an interval above the range, an overlap, a gap, or an uncovered tail. *)
-let tiling ~state ~bits ~top (edges : (int * (int64 * int64) list) list) : refusal option =
+   edges. Each edge is (its 1-based position, its intervals sorted and disjoint). Every fault of the sweep, in sweep order:
+   an interval above the range, an overlap, a gap, or an uncovered tail. The sweep goes on past a fault, so that a state with
+   two faults names both; the first of them is the refusal that Weave gives. *)
+let tiling_all ~state ~bits ~top (edges : (int * (int64 * int64) list) list) : refusal list =
   let all =
     List.concat_map (fun (ix, ivs) -> List.map (fun (lo, hi) -> (lo, hi, ix)) ivs) edges
     |> List.stable_sort (fun (a, _, _) (b, _, _) -> ucmp a b)
   in
   let u = Printf.sprintf "%Lu" in
+  let found = ref [] in
+  let add r = found := r :: !found in
+  let gap e = add { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] } in
+  let overlap lo = add { rule = "tiling-overlap"; kind = "state"; ix = state; facts = [ u lo ] } in
+  let umax a b = if ucmp a b >= 0 then a else b in
+  (* where the sweep stands after an interval ending at hi: nothing is expected past the top *)
+  let after e hi = if ucmp hi top >= 0 then None else Some (umax e (Int64.add hi 1L)) in
   let rec sweep expected = function
-    | [] ->
-        (match expected with
-         | None -> None
-         | Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })
+    | [] -> (match expected with None -> () | Some e -> gap e)
     | (lo, hi, ix) :: rest ->
         (match expected with
-         | None -> Some { rule = "tiling-overlap"; kind = "state"; ix = state; facts = [ u lo ] }
+         | None -> overlap lo; sweep None rest
          | Some e ->
-             if ucmp lo e < 0 then Some { rule = "tiling-overlap"; kind = "state"; ix = state; facts = [ u lo ] }
-             else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] }
-             else if ucmp hi top > 0 then Some { rule = "range-outside"; kind = "edge"; ix; facts = [ string_of_int bits ] }
-             else sweep (if ucmp hi top = 0 then None else Some (Int64.add hi 1L)) rest)
+             if ucmp lo e < 0 then (overlap lo; sweep (after e hi) rest)
+             else begin
+               if ucmp lo e > 0 then gap e;
+               if ucmp hi top > 0 then (add { rule = "range-outside"; kind = "edge"; ix; facts = [ string_of_int bits ] }; sweep None rest)
+               else sweep (after lo hi) rest
+             end)
   in
-  sweep (Some 0L) all
+  sweep (Some 0L) all;
+  List.rev !found
+
+let tiling ~state ~bits ~top edges : refusal option = match tiling_all ~state ~bits ~top edges with r :: _ -> Some r | [] -> None
 
 (* Kahn's order of the states 0 .. n-1 over the edges that read no symbol, given as (source, destination)
    pairs. Ok the states in the order they were settled (a state before every state it reaches), or Error
@@ -166,10 +176,13 @@ let typing ~comps ~symbol_width ~edges : refusal option =
    no symbol edge, then the tiling of the symbol range of [width] bytes. *)
 let symbol_max w = if w <= 0 then 0L else if w >= 8 then -1L else Int64.sub (Int64.shift_left 1L (8 * w)) 1L
 
-let reading_state ~state ~width ~ends ~(symbols : (int * (int64 * int64) list) list) : refusal option =
-  if ends > 1 then Some { rule = "state-two-ends"; kind = "state"; ix = state; facts = [ string_of_int ends ] }
-  else if symbols = [] then Some { rule = "state-no-symbol-edge"; kind = "state"; ix = state; facts = [] }
-  else tiling ~state ~bits:(8 * width) ~top:(symbol_max width) symbols
+let reading_state_all ~state ~width ~ends ~(symbols : (int * (int64 * int64) list) list) : refusal list =
+  (if ends > 1 then [ { rule = "state-two-ends"; kind = "state"; ix = state; facts = [ string_of_int ends ] } ] else [])
+  @ (if symbols = [] then [ { rule = "state-no-symbol-edge"; kind = "state"; ix = state; facts = [] } ]
+     else tiling_all ~state ~bits:(8 * width) ~top:(symbol_max width) symbols)
+
+let reading_state ~state ~width ~ends ~symbols : refusal option =
+  match reading_state_all ~state ~width ~ends ~symbols with r :: _ -> Some r | [] -> None
 
 (* The atoms of every edge, each a well typed arrow of the catalogue: its name an entry with one fixed signature, the operand count
    and widths of the signature, a result as wide as the component it writes, and the symbol or a view read at the width the signature

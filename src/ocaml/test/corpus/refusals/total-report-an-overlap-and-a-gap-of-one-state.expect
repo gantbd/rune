@@ -1,0 +1,2 @@
+rule=tiling-overlap subject=state=2 facts=5
+rule=tiling-gap subject=state=2 facts=21,8

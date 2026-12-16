@@ -28,9 +28,9 @@ lenient_scry() {
   python3 - "$tmp/lenient/src/ocaml/scry.ml" <<'PY2'
 import sys
 p = sys.argv[1]; s = open(p).read()
-old = 'if !seen_errors = 0 then data_admission n n.n_body add'
+old = 'if !seen_errors = 0 then data_admission ~blocked_edges'
 assert s.count(old) == 1, 'the admission call of Scry is not where the lenient fixture expects it'
-s = s.replace(old, 'if false then data_admission n n.n_body add')
+s = s.replace(old, 'if false then data_admission ~blocked_edges')
 # nor does it check the atoms of an edge against the catalogue: those faults reach Weave, which must refuse them as Scry would
 old2 = 'Data_admission.atoms_all ~comps:(lower_comps comps) ~symbol_width:lsym ~edges:ledges\n      @ '
 assert s.count(old2) == 1, 'the atom check of Scry is not where the lenient fixture expects it'
@@ -416,9 +416,9 @@ PY
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS machine-data-v1 Weave: the independent plan, the denotation step, the inspector, the canonical instance and the refusals agree"; else fail "the machine-data-v1 Weave suite"; fi; fi
 
 mutant "an entry that differs from the pinned catalogue is accepted" 'if Some a.Atom_catalogue.entry_digest <> Atom_pinned.entry_digest a.Atom_catalogue.atom then' 'if false && Some a.Atom_catalogue.entry_digest <> Atom_pinned.entry_digest a.Atom_catalogue.atom then'
-mutant "a gap in a tiling is accepted" 'else if ucmp lo e > 0 then Some {' 'else if false then Some {' 1 src/ocaml/admission/data_admission.ml
-mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then Some { rule = "tiling-overlap"' 'if false then Some { rule = "tiling-overlap"' 1 src/ocaml/admission/data_admission.ml
-mutant "an uncovered tail is accepted" '| Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })' '| Some _ -> None)' 1 src/ocaml/admission/data_admission.ml
+mutant "a gap in a tiling is accepted" 'if ucmp lo e > 0 then gap e;' 'if false then gap e;' 1 src/ocaml/admission/data_admission.ml
+mutant "an overlap in a tiling is accepted" 'if ucmp lo e < 0 then (overlap lo; sweep (after e hi) rest)' 'if false then (overlap lo; sweep (after e hi) rest)' 1 src/ocaml/admission/data_admission.ml
+mutant "an uncovered tail is accepted" '| [] -> (match expected with None -> () | Some e -> gap e)' '| [] -> (match expected with None -> () | Some _ -> ())' 1 src/ocaml/admission/data_admission.ml
 mutant "writes are not sorted by component" 'let writes = List.sort (fun a b -> compare a.wcomp b.wcomp) nexts in' 'let writes = List.rev nexts in'
 mutant "adjacent intervals are not merged" 'ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo >= 0 ->' 'ucmp phi (-1L) <> 0 && ucmp (Int64.add phi 1L) lo > 0 ->'
 mutant "the cost bound is not computed" 'c_cost_bound = Array.fold_left (fun m e -> max m (edge_cost table e)) 0 table.edges;' 'c_cost_bound = Array.fold_left (fun m _ -> m) 0 table.edges;'

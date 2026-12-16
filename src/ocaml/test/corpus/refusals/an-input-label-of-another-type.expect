@@ -1,1 +1,2 @@
 rule=label-type-mismatch subject=edge=1 facts=
+rule=tiling-gap-open subject=state=1 facts=0,8 after=label-type-mismatch

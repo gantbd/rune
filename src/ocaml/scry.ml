@@ -2320,7 +2320,14 @@ let data_errors (_n : node) (body : n_body) (add : error -> unit) : unit =
     c.n_states
 
 (* ---- the admission of fsm/rune-scry-data-admission-v1, run after every other check of a node found nothing ---- *)
-let data_admission ~(blocked_edges : int list) ~(blocked_states : int list) (n : node) (body : n_body) (add : error -> unit) : unit =
+(* the faults of an edge that leave what it covers unknown: the faults of its labels (what it reads, and what value of a component it takes).
+   Such an edge covers nothing in the tiling of its state, and a gap that is left beside it is the rule tiling-gap-open (its cause is any of these). *)
+let label_rules =
+  [ "label-type-mismatch"; "label-without-input"; "literal-too-wide"; "edge-input-unlabelled"; "symbol-unlabelled";
+    "scrutinee-shape"; "scrutinee-twice"; "set-shape"; "set-outside"; "set-repeat"; "range-order"; "range-outside"; "enum-range";
+    "edge-on-value-twice"; "edge-label-twice"; "edge-on-symbol-shape"; "edge-on-end-args"; "literal-digits"; "literal-form" ]
+
+let data_admission ~(blocked_edges : int list) ~(label_blocked : int list) ~(blocked_states : int list) (n : node) (body : n_body) (add : error -> unit) : unit =
   match body with
   | NAtom -> ()
   | NCompound c ->
@@ -2361,9 +2368,24 @@ let data_admission ~(blocked_edges : int list) ~(blocked_states : int list) (n :
     let reading_t = Hashtbl.create 64 in
     List.iter
       (fun (st : node) ->
-        let outs = outs_of_state st.n_name in
-        (* a state whose own forms, or whose edges, a fault was found in is not asked again: the fault would only come back as a consequence *)
-        if not (List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs) then
+        (* an edge whose label holds a fault covers nothing, so the tiling is asked of the edges whose labels are sound; a gap that is left
+           where such an edge stands is a gap that the edge may close, and it is told apart by its rule. A fault of another part of an edge (what it
+           writes, what it emits) does not change what the edge covers and does not keep the state out. A state that holds a fault of its own is not asked again. *)
+        let all_outs = outs_of_state st.n_name in
+        let outs = List.filter (fun (e : n_edge) -> not (List.mem (edge_ix e) label_blocked)) all_outs in
+        let open_ = List.length outs <> List.length all_outs in
+        let reopen (r : Data_admission.refusal) : Data_admission.refusal =
+          if not open_ then r
+          else if r.Data_admission.rule = "tiling-gap" then { r with Data_admission.rule = "tiling-gap-open" }
+          else if r.Data_admission.rule = "state-no-symbol-edge" then
+            { r with Data_admission.rule = "tiling-gap-open"; Data_admission.facts = [ "0"; si (8 * width) ] }
+          else r
+        in
+        let report (r : Data_admission.refusal) =
+          let r = reopen r in
+          err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts st.n_name
+        in
+        if not (List.mem (state_ix st.n_name) blocked_states) && outs <> [] then
         let labelled = List.exists (fun (e : n_edge) -> e.e_input <> None) outs in
         let valued = List.exists (fun (e : n_edge) -> e.e_on_value <> None) outs in
         if labelled then begin
@@ -2385,9 +2407,7 @@ let data_admission ~(blocked_edges : int list) ~(blocked_states : int list) (n :
               syms
           in
           if not narrow then
-            (match Data_admission.reading_state ~state:(state_ix st.n_name) ~width ~ends:(List.length ends) ~symbols:lowered with
-             | Some r -> err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts st.n_name
-             | None -> ())
+            List.iter report (Data_admission.reading_state_all ~state:(state_ix st.n_name) ~width ~ends:(List.length ends) ~symbols:lowered)
           else if List.length ends > 1 then err "state-two-ends" "state" (state_ix st.n_name) [si (List.length ends)] st.n_name
         end
         else if valued then begin
@@ -2418,12 +2438,10 @@ let data_admission ~(blocked_edges : int list) ~(blocked_states : int list) (n :
             let top = match ty with CU k -> u64 (pow2m1_dec k) | CEnum names -> Int64.of_int (List.length names - 1) in
             let lowered = List.map2 (fun e (ivs, _) -> (edge_ix e, List.map (fun (lo, hi) -> (u64 lo, u64 hi)) ivs)) outs intervals in
             (* the tiling of the range is the rule that Weave runs on the decoded object (rune_data_admission) *)
-            (match Data_admission.tiling ~state:(state_ix st.n_name) ~bits:(bits_of ty) ~top lowered with
-             | Some r -> err r.Data_admission.rule r.Data_admission.kind r.Data_admission.ix r.Data_admission.facts st.n_name
-             | None -> ())
+            List.iter report (Data_admission.tiling_all ~state:(state_ix st.n_name) ~bits:(bits_of ty) ~top lowered)
           end
         end
-        else if List.length outs > 1 then err "state-needs-scrutinee" "state" (state_ix st.n_name) [si (List.length outs)] st.n_name)
+        else if List.length outs > 1 && not open_ then err "state-needs-scrutinee" "state" (state_ix st.n_name) [si (List.length outs)] st.n_name)
       c.n_states;
     (* the edges that read no symbol are acyclic: the order is the one that Weave computes on the object *)
     let compute =
@@ -2452,11 +2470,13 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
   (* a fault that leaves the forms of the machine as the author wrote them does not stop the admission of its data, which then reports its own faults beside it;
      a fault of an edge or of a state keeps that edge or state, and the states its edges leave, out of the admission of the data, where it could only come back as a
      consequence; any other fault, and any fault of a nested machine, stops the admission of the data as a whole *)
-  let blocked_edges = ref [] and blocked_states = ref [] in
+  let blocked_edges = ref [] and blocked_states = ref [] and label_blocked = ref [] in
   let add_own e =
     (match e with
      | Rule_error (("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()
-     | Rule_error (_, "edge", ix, _, _) -> blocked_edges := ix :: !blocked_edges
+     | Rule_error (rule, "edge", ix, _, _) ->
+       blocked_edges := ix :: !blocked_edges;
+       if List.mem rule label_rules then label_blocked := ix :: !label_blocked
      | Rule_error (_, "state", ix, _, _) -> blocked_states := ix :: !blocked_states
      | _ -> incr seen_errors);
     add e
@@ -2658,7 +2678,7 @@ let rec collect_node_errors ~(inherited : n_verb list option) ~(relations : stri
     List.iter recurse c.n_gates;
     List.iter recurse c.n_signals;
     (* the admission of a data machine starts from a machine whose forms every other check of this node, and of its children, accepted, the faults that leave the forms alone apart *)
-    if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~blocked_states:!blocked_states n n.n_body add
+    if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~label_blocked:!label_blocked ~blocked_states:!blocked_states n n.n_body add
 
 let validate_node (s : Sexp.t) : (node, error list) result =
   match parse_node s with

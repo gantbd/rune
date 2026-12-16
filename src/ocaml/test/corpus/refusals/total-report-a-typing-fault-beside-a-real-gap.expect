@@ -1,0 +1,2 @@
+rule=literal-out-of-range subject=edge=3 facts=8
+rule=tiling-gap subject=state=2 facts=10,8

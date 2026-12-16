@@ -192,7 +192,9 @@ def located(sp):
     p = run(rune, 'scry', src, '-o', src + '.ir')
     lines = p.stderr.decode('utf-8', 'replace').strip().split('\n')
     head = lines[0].split(';phase=5;', 1)[1] if ';phase=5;' in lines[0] else lines[0]
-    return head, '\n'.join(lines[1:])
+    rest = lines[1:]
+    cut = next((k for k, l in enumerate(rest) if l.startswith('rune scry also: ') or l.startswith('rune scry follows: ')), len(rest))
+    return head, '\n'.join(rest[:cut])   # the text of the first refusal; the faults after it are the lines that follow
 for i, (name, sp, refused, wv) in enumerate(hand):
     want_refusal = language_refusal(sp) is not None
     ir = scry(sp, 'h')
@@ -234,13 +236,15 @@ mutant "the front door drops the rule and the subject" '  | Some (located, text)
 mutant "the front door drops the teaching text" '  | Some (located, text) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '  | Some (located, _) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
-mutant "a fault of an edge does not keep its state out of the admission" '(List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs)' '(List.mem (state_ix st.n_name) blocked_states)'
+mutant "an edge whose label is refused is tiled as if it were sound" 'let outs = List.filter (fun (e : n_edge) -> not (List.mem (edge_ix e) label_blocked)) all_outs in' 'let outs = List.filter (fun (_ : n_edge) -> ignore label_blocked; true) all_outs in'
+mutant "a fault of what an edge writes keeps its state out of the tiling" 'if not (List.mem (state_ix st.n_name) blocked_states) && outs <> [] then' 'if not (List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs) && outs <> [] then'
+mutant "a gap beside a refused label is a gap of its own" 'else if r.Data_admission.rule = "tiling-gap" then { r with Data_admission.rule = "tiling-gap-open" }' 'else if r.Data_admission.rule = "tiling-gap" then r'
 mutant "the report lists only the first fault" 'more_rules := List.map (fun' 'more_rules := List.filteri (fun _ _ -> false) @@ List.map (fun'
 mutant "a cascade is reported as a root" 'let roots = List.filter (fun (r, _, _, _, _, _) -> after r = []) faults in' 'let roots = List.filter (fun (_, _, _, _, _, _) -> true) faults in'
 mutant "no fault follows from another" 'let causes_of rule = try List.assoc rule causes with Not_found -> []' 'let causes_of rule = ignore rule; []' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "the data admission waits for every other fault" '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()' '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> incr seen_errors'
 mutant "a slot is rendered one fact late" 'Buffer.add_string b (List.nth facts (Char.code text.[i + 1] - Char.code '"'"'1'"'"'));' 'Buffer.add_string b (List.nth facts ((Char.code text.[i + 1] - Char.code '"'"'1'"'"' + 1) mod (List.length facts)));' 1 src/ocaml/teaching/refusal_teaching.ml
-mutant "a gap names the wrong value" 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'else if ucmp lo e > 0 then Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u lo;' 1 src/ocaml/admission/data_admission.ml
+mutant "a gap names the wrong value" 'let gap e = add { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e;' 'let gap e = add { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u (Int64.add e 1L);' 1 src/ocaml/admission/data_admission.ml
 mutant "a state is located one place late" 'if s.n_name = name then i else go (i + 1) r in go 1 states' 'if s.n_name = name then i + 1 else go (i + 1) r in go 1 states'
 mutant "an edge is located one place late" 'let ix = i + 1 in
       List.iter
@@ -267,17 +271,17 @@ mutant "a symbol operand without input is admitted" 'None -> fail "symbol-no-inp
                          | Some sw -> if 8 * sw' 1 src/ocaml/admission/data_admission.ml
 mutant "a view read at a width other than 32 is admitted" 'else if width <> 32 then bad ())' 'else if false then bad ())' 1 src/ocaml/admission/data_admission.ml
 mutant "the pinned catalogue gives no signature" '[ Some o ], true -> Data_admission.Sig' '[ Some o ], false -> Data_admission.Sig' 1 src/ocaml/atoms/atom_pinned.ml
-mutant "two end edges are admitted" 'if ends > 1 then Some' 'if ends > 2 then Some' 1 src/ocaml/admission/data_admission.ml
-mutant "a reading state with no symbol edge is admitted" 'else if symbols = [] then Some' 'else if false then Some' 1 src/ocaml/admission/data_admission.ml
+mutant "two end edges are admitted" '(if ends > 1 then [ { rule = "state-two-ends"' '(if ends > 2 then [ { rule = "state-two-ends"' 1 src/ocaml/admission/data_admission.ml
+mutant "a reading state with no symbol edge is admitted" '@ (if symbols = [] then [ { rule = "state-no-symbol-edge"' '@ (if false then [ { rule = "state-no-symbol-edge"' 1 src/ocaml/admission/data_admission.ml
 mutant "a symbol literal narrower than the symbol is admitted" 'let narrow = List.exists (fun b -> String.length b < width) lits in' 'let narrow = List.exists (fun b -> String.length b < width - 1) lits in'
 mutant "255 literals are taken to cover a byte" 'Int64.sub (Int64.shift_left 1L (8 * w)) 1L' 'Int64.sub (Int64.shift_left 1L (8 * w)) 2L' 1 src/ocaml/admission/data_admission.ml
-mutant "a gap between two cases is admitted" 'else if ucmp lo e > 0 then Some {' 'else if false then Some {' 1 src/ocaml/admission/data_admission.ml
-mutant "two edges for one value are admitted" 'if ucmp lo e < 0 then Some { rule = "tiling-overlap"' 'if false then Some { rule = "tiling-overlap"' 1 src/ocaml/admission/data_admission.ml
-mutant "a gap at the top of a range is admitted" '| Some e -> Some { rule = "tiling-gap"; kind = "state"; ix = state; facts = [ u e; string_of_int bits ] })' '| Some _ -> None)' 1 src/ocaml/admission/data_admission.ml
-mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 then err "state-needs-scrutinee"' 'else if List.length outs > 2 then err "state-needs-scrutinee"'
+mutant "a gap between two cases is admitted" 'if ucmp lo e > 0 then gap e;' 'if false then gap e;' 1 src/ocaml/admission/data_admission.ml
+mutant "two edges for one value are admitted" 'if ucmp lo e < 0 then (overlap lo; sweep (after e hi) rest)' 'if false then (overlap lo; sweep (after e hi) rest)' 1 src/ocaml/admission/data_admission.ml
+mutant "a gap at the top of a range is admitted" '| [] -> (match expected with None -> () | Some e -> gap e)' '| [] -> (match expected with None -> () | Some _ -> ())' 1 src/ocaml/admission/data_admission.ml
+mutant "two edges with no scrutinee are admitted" 'else if List.length outs > 1 && not open_ then err "state-needs-scrutinee"' 'else if List.length outs > 2 && not open_ then err "state-needs-scrutinee"'
 mutant "a cycle of edges that read no symbol is admitted" 'if settled = n then Ok (List.rev !order)' 'if true then Ok (List.rev !order)' 1 src/ocaml/admission/data_admission.ml
 mutant "an edge that reads a symbol counts as a compute edge" 'if Hashtbl.mem reading_t e.e_from || s = 0 || d = 0 then None' 'if s = 0 || d = 0 then None'
-mutant "the admission is never run" 'if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~blocked_states:!blocked_states n n.n_body add' 'if false then data_admission ~blocked_edges:!blocked_edges ~blocked_states:!blocked_states n n.n_body add'
+mutant "the admission is never run" 'if !seen_errors = 0 then data_admission ~blocked_edges:!blocked_edges ~label_blocked:!label_blocked ~blocked_states:!blocked_states n n.n_body add' 'if false then data_admission ~blocked_edges:!blocked_edges ~label_blocked:!label_blocked ~blocked_states:!blocked_states n n.n_body add'
 run_mutants
 [ "$failures" -eq 0 ] || { echo "FAIL $failures check(s)" >&2; exit 1; }
 echo "PASS scry-admission-v1"

@@ -1,0 +1,2 @@
+rule=range-order subject=edge=4 facts=
+rule=tiling-gap-open subject=state=2 facts=10,8 after=range-order

@@ -161,6 +161,7 @@ def categories(stderr):
     out, unknown = set(), []
     for line in stderr.splitlines():
         m = re.search(r'\[rule=([a-z-]+);', line)
+        if m and m.group(1) == 'tiling-gap-open': continue   # a gap beside an edge whose label is refused is a consequence of that fault, not a law of its own
         if m:
             if m.group(1) in LAW_OF: out.add(LAW_OF[m.group(1)])
             else: unknown.append(line.strip()[:120])

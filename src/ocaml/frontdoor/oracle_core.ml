@@ -277,7 +277,7 @@ let run arguments =
 let topic_view_bound = 32768
 
 let topic_pins =
-  [ ("machine-data", "3b1d2843a9df159aad27f1da348df036d22818f9eeb9093326664f80c6fa43eb");
+  [ ("machine-data", "9e20751032f79de393ee482f6922977870410d38e5eb36ba80df6de3af93c152");
     ("edges", "69fc2b1ea16aac5d458fd27a5e82b177b7065d4ed6b663b872c8dc7384b33b46");
     ("structure", "25b94c8081339d7c3902252dd655add851c21658848119ab3e52dfa06e195650");
     ("gates", "c25a95922eae985a487a0d629992bf7b34817380f00cc75e349a0281643c7cd4");
