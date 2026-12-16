@@ -18,6 +18,7 @@ let rosetta_keys = [ "intent"; "values"; "outcomes"; "who"; "what"; "when"; "whe
 let usage =
   [ ("new machine", "new machine NAME because TEXT with KEY TEXT ... (every rosetta key not given by because)");
     ("new composition", "new composition NAME because TEXT with KEY TEXT ... (every rosetta key not given by because)");
+    ("add machine", "add machine NAME [containing FORM]... [because TEXT] [with KEY TEXT]... [rosetta FORM] [PLACE]");
     ("add state", "add state NAME [containing FORM]... [because TEXT] [with KEY TEXT]... [rosetta FORM] [PLACE]");
     ("add signal", "add signal NAME [containing FORM]... [because TEXT] [with KEY TEXT]... [rosetta FORM] [PLACE]");
     ("add condition", "add condition NAME [containing FORM]... [because TEXT] [with KEY TEXT]... [rosetta FORM] [PLACE]");
@@ -34,6 +35,7 @@ let usage =
     ("add ref", "add ref KIND TARGET [PLACE]");
     ("add run", "add run NAME of STAGE [instance E] [stream E] [bound N] [PLACE]");
     ("add product", "add product NAME of STAGE [cut N] [max N] [stream E] [bound N] [PLACE]");
+    ("remove machine", "remove machine NAME");
     ("remove state", "remove state NAME");
     ("remove signal", "remove signal NAME");
     ("remove component", "remove component NAME");
@@ -53,6 +55,8 @@ let usage =
     ("set input", "set input symbol TYPE to N bytes, or set input stream to K of TYPE, or set input cost to ON-SYMBOL ON-END TRANSITION EMIT");
     ("set output", "set output to E");
     ("rename state", "rename state A to B") ]
+
+let scope_usage = "a sentence may begin within machine NAME, to be made inside a nested machine of the file"
 
 let place_usage = "PLACE is first, last, before KIND NAME, after KIND NAME, before edge from A to B or after edge from A to B"
 
@@ -122,13 +126,13 @@ type act =
   | Set_form of string * node (* the head replaced, or the form added *)
   | Rename_state of string * string
 
-type sentence = { verb : string; act : act; clauses : clause list }
+type sentence = { verb : string; act : act; clauses : clause list; scope : string list }
 
 let effect_words = [ "reads"; "writes"; "creates"; "destroys" ]
 
 let target_of verb = function
   | "edge" :: "from" :: a :: "to" :: b :: rest -> (Edge_between (name_arg verb a, name_arg verb b), rest)
-  | kind :: name :: rest when List.mem kind [ "state"; "signal"; "component"; "condition"; "relation"; "gate"; "stage"; "input"; "let"; "run"; "product" ] ->
+  | kind :: name :: rest when List.mem kind [ "machine"; "state"; "signal"; "component"; "condition"; "relation"; "gate"; "stage"; "input"; "let"; "run"; "product" ] ->
       (Named (kind, name_arg verb name), rest)
   | _ -> words_error verb ("a place needs a target; " ^ place_usage)
 
@@ -203,18 +207,23 @@ let sentence verb act rest ~allowed =
       | With (k, _) -> if List.length (List.filter (function With (k', _) -> k = k' | _ -> false) cs) > 1 then words_error verb (Printf.sprintf "with %s is said twice" k)
       | _ -> ())
     cs;
-  { verb; act; clauses = cs }
+  { verb; act; clauses = cs; scope = [] }
 
 let edge_clauses = [ `Because; `With; `Rosetta; `Place; `Emitting; `Containing; `Setting; `On_symbol; `On_end; `Between; `One_of; `Gated; `Effect ]
-let removable = [ "state"; "signal"; "component"; "condition"; "relation"; "gate"; "stage"; "input"; "let"; "run"; "product" ]
+let removable = [ "machine"; "state"; "signal"; "component"; "condition"; "relation"; "gate"; "stage"; "input"; "let"; "run"; "product" ]
 
-let parse_sentence words =
+let rec parse_sentence words =
   let n = name_arg in
   match words with
+  | "within" :: "machine" :: name :: ((_ :: _) as rest) -> (
+      match parse_sentence rest with
+      | Ok ({ act = New _; _ }) -> refuse "within: a new file has no machine to be within"
+      | Ok s -> Ok { s with scope = n "within" name :: s.scope }
+      | Error _ as e -> e)
   | "new" :: (("machine" | "composition") as k) :: name :: rest ->
       let verb = "new " ^ k in
       Ok (sentence verb (New (k, n verb name)) rest ~allowed:[ `Because; `With; `Rosetta ])
-  | "add" :: (("state" | "signal" | "condition" | "relation") as k) :: name :: rest ->
+  | "add" :: (("state" | "signal" | "condition" | "relation" | "machine") as k) :: name :: rest ->
       let verb = "add " ^ k in
       Ok (sentence verb (Add_named (k, n verb name)) rest ~allowed:rosetta_clauses)
   | "add" :: "gate" :: name :: rest ->
@@ -272,8 +281,8 @@ let parse_sentence words =
       let narrowed = List.filter (fun (v, _) -> starts v (head ^ second)) known in
       refuse "%S is not a sentence of scribe (%s %s ...); the sentences are: %s; %s" (String.concat " " words) (List.hd words) second
         (String.concat "; " (List.map snd (if narrowed <> [] then narrowed else if known <> [] then known else usage)))
-        place_usage
-  | w :: _ -> refuse "%S does not begin a sentence of scribe; a sentence begins new, add, remove, set or rename" w
+        (place_usage ^ "; " ^ scope_usage)
+  | w :: _ -> refuse "%S does not begin a sentence of scribe; a sentence begins new, add, remove, set, rename or within" w
   | [] -> refuse "an empty sentence"
 
 (* the words of a command line, cut at `then` *)
@@ -384,7 +393,10 @@ let edge_form a b ~base cs =
     | Effect (e, d) -> Some (Form [ Token e; Token d ])
     | _ -> None
   in
-  Form ([ Token "edge"; Form [ Token "from"; Token a ]; Form [ Token "to"; Token b ]; rosetta_form ~base cs ] @ List.filter_map clause_form cs)
+  let r = rosetta_form ~base cs in
+  let explicit = List.exists (function Rosetta _ -> true | _ -> false) cs in
+  let clause_form = function Rosetta _ -> Some r | c -> clause_form c in
+  Form ([ Token "edge"; Form [ Token "from"; Token a ]; Form [ Token "to"; Token b ] ] @ (if explicit then [] else [ r ]) @ List.filter_map clause_form cs)
 
 let let_form kind name stage cs =
   let part = function
@@ -409,7 +421,16 @@ let composition_acts = function
   | Remove (("state" | "signal" | "component" | "condition" | "relation" | "gate"), _) -> false
   | _ -> true
 
-let apply_one node s =
+let rec apply_one node s =
+  match (s.scope, node) with
+  | m :: rest, Some (Form (Token root :: Token name :: children)) ->
+      let i = index_of (Named ("machine", m)) children in
+      let nested = apply_one (Some (List.nth children i)) { s with scope = rest } in
+      Form (Token root :: Token name :: List.mapi (fun j c -> if j = i then nested else c) children)
+  | _ :: _, _ -> refuse "within: the file does not hold a machine to be within"
+  | [], _ -> apply_here node s
+
+and apply_here node s =
   match (node, s.act) with
   | None, New (k, name) -> Form [ Token k; Token name; rosetta_form ~base:None s.clauses ]
   | Some _, New (k, _) -> refuse "new %s: the file already holds one" k
@@ -433,9 +454,10 @@ let apply_one node s =
        | New _ -> assert false
        | Add_named (kind, n) ->
            if exists kind n then refuse "add %s: a %s called %s is already there" kind kind n;
-           let criteria = List.filter_map (function Requiring f -> Some (Form [ Token "criteria"; f ]) | _ -> None) s.clauses in
-           let extra = List.filter_map (function Containing f -> Some f | _ -> None) s.clauses in
-           put (Form ([ Token kind; Token n; rosetta_form ~base s.clauses ] @ criteria @ extra))
+           let r = rosetta_form ~base s.clauses in
+           let explicit = List.exists (function Rosetta _ -> true | _ -> false) s.clauses in
+           let part = function Requiring f -> Some (Form [ Token "criteria"; f ]) | Containing f -> Some f | Rosetta _ -> Some r | _ -> None in
+           put (Form ([ Token kind; Token n ] @ (if explicit then [] else [ r ]) @ List.filter_map part s.clauses))
        | Add_edge (a, b) -> put (edge_form a b ~base s.clauses)
        | Add_component (n, ty) ->
            if exists "component" n then refuse "add component: a component called %s is already there" n;

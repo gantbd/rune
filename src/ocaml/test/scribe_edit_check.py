@@ -218,16 +218,18 @@ EFFECTS = ("reads", "writes", "creates", "destroys")
 
 
 def edge_words(e):
-    """The sentence of an edge, or None when the edge is not written as from, to, rosetta and clauses."""
+    """The sentence of an edge: from and to first, then the clauses in the order written, the rosetta among them."""
     parts = e[1:]
-    if len(parts) < 3 or head(parts[0]) != "from" or head(parts[1]) != "to" or head(parts[2]) != "rosetta":
+    if len(parts) < 3 or head(parts[0]) != "from" or head(parts[1]) != "to" or sum(1 for c in parts if head(c) == "rosetta") != 1:
         return None
     if not (len(parts[0]) == 2 and atom(parts[0][1]) and len(parts[1]) == 2 and atom(parts[1][1])):
         return None
-    words = ["add", "edge", "from", parts[0][1], "to", parts[1][1], "rosetta", fmt(parts[2])]
-    for c in parts[3:]:
+    words = ["add", "edge", "from", parts[0][1], "to", parts[1][1]]
+    for c in parts[2:]:
         h = head(c)
-        if h == "emit" and len(c) == 2 and atom(c[1]):
+        if h == "rosetta":
+            words += ["rosetta", fmt(c)]
+        elif h == "emit" and len(c) == 2 and atom(c[1]):
             words += ["emitting", c[1]]
         elif h == "next" and len(c) == 3 and atom(c[1]):
             words += ["setting", c[1], "to", fmt(c[2])]
@@ -248,26 +250,43 @@ def edge_words(e):
     return words
 
 
-def to_sentences(tree):
-    """Every form of an admitted machine or composition as a sentence where one exists, and as add form where not.
-    Returns (sentences, named, fallback), or None when the file is not one the sentences can begin."""
-    root, name, kids = tree[0], tree[1], tree[2:]
-    if root not in ("machine", "composition") or not atom(name):
+def named_words(k):
+    """A state, signal, condition, relation, gate or nested machine, its forms in the order written."""
+    h = k[0]
+    if len(k) < 3 or not atom(k[1]) or sum(1 for x in k[2:] if head(x) == "rosetta") != 1:
         return None
-    ros = [k for k in kids if head(k) == "rosetta"]
-    if len(ros) != 1 or (root == "composition" and head(kids[0]) != "rosetta"):
+    if h == "gate" and sum(1 for x in k[2:] if head(x) == "criteria") > 1:
         return None
-    sent = [["new", root, name, "rosetta", fmt(ros[0])]]
-    named = fallback = 0
+    words = ["add", h, k[1]]
+    for x in k[2:]:
+        if head(x) == "rosetta":
+            words += ["rosetta", fmt(x)]
+        elif h == "gate" and head(x) == "criteria" and len(x) == 2:
+            words += ["requiring", fmt(x[1])]
+        else:
+            words += ["containing", fmt(x)]
+    return words
+
+
+def kid_sentences(kids, root, scope):
+    """The sentences that say the children of a machine or a composition, each beginning with the scope; (sentences, named, fallback)."""
+    sent, named, fallback = [], 0, 0
+    pre = scope
     for k in kids:
         h = head(k)
         w = None
         if h == "rosetta":
             continue
-        if h in ("state", "signal", "condition", "relation") and len(k) >= 3 and atom(k[1]) and head(k[2]) == "rosetta":
-            w = ["add", h, k[1], "rosetta", fmt(k[2])] + sum((["containing", fmt(x)] for x in k[3:]), [])
-        elif h == "gate" and len(k) >= 4 and atom(k[1]) and head(k[2]) == "rosetta" and head(k[3]) == "criteria" and len(k[3]) == 2:
-            w = ["add", "gate", k[1], "rosetta", fmt(k[2]), "requiring", fmt(k[3][1])] + sum((["containing", fmt(x)] for x in k[4:]), [])
+        if h == "machine" and root == "machine" and len(k) >= 3 and atom(k[1]) and sum(1 for x in k[2:] if head(x) == "rosetta") == 1:
+            own = [x for x in k[2:] if head(x) == "rosetta"]
+            sent.append(pre + ["add", "machine", k[1], "rosetta", fmt(own[0])])
+            inner, n2, f2 = kid_sentences(k[2:], "machine", pre + ["within", "machine", k[1]])
+            sent += inner
+            named += 1 + n2
+            fallback += f2
+            continue
+        if h in ("state", "signal", "condition", "relation", "gate"):
+            w = named_words(k)
         elif h == "edge":
             w = edge_words(k)
         elif h == "component" and len(k) == 3 and atom(k[1]):
@@ -283,7 +302,7 @@ def to_sentences(tree):
         elif h == "input-cost" and len(k) == 5 and [head(x) for x in k[1:]] == ["on-symbol", "on-end", "transition", "emit"] and all(len(x) == 2 and atom(x[1]) for x in k[1:]):
             w = ["set", "input", "cost", "to"] + [x[1] for x in k[1:]]
         elif h == "exits" and len(k) > 1 and all(isinstance(p, list) and len(p) == 2 and atom(p[0]) and atom(p[1]) for p in k[1:]):
-            sent += [["add", "exit", p[0], "to", p[1]] for p in k[1:]]
+            sent += [pre + ["add", "exit", p[0], "to", p[1]] for p in k[1:]]
             named += len(k) - 1
             continue
         elif h == "stage" and len(k) == 3 and atom(k[1]) and atom(k[2]):
@@ -314,8 +333,22 @@ def to_sentences(tree):
             fallback += 1
         else:
             named += 1
-        sent.append(w)
+        sent.append(pre + w)
     return sent, named, fallback
+
+
+def to_sentences(tree):
+    """Every form of an admitted machine or composition as a sentence where one exists, and as add form where not.
+    Returns (sentences, named, fallback), or None when the file is not one the sentences can begin."""
+    root, name, kids = tree[0], tree[1], tree[2:]
+    if root not in ("machine", "composition") or not atom(name):
+        return None
+    ros = [k for k in kids if head(k) == "rosetta"]
+    if len(ros) != 1 or (root == "composition" and head(kids[0]) != "rosetta"):
+        return None
+    sent = [["new", root, name, "rosetta", fmt(ros[0])]]
+    more, named, fallback = kid_sentences(kids, root, [])
+    return sent + more, named, fallback
 
 
 def corpus(rune, work, files):

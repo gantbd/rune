@@ -124,6 +124,21 @@ checks() {
   "$rune" scribe new composition c because "comp" $KEYS_WITH then add stage s of mach then add input i of 4 bytes \
     then add run r of s instance i stream i bound 8 then set output to r in comp0.composition.rune 2>/dev/null || fail "the composition base was not built"
   cp base0 base0.machine.rune
+  # shellcheck disable=SC2086
+  "$rune" scribe new machine p because "parent" $KEYS_WITH then add state start then add state done then add state held then set initial to start \
+    then add machine phase because "one phase" then within machine phase add state a then within machine phase add state b \
+    then within machine phase add state ok then within machine phase add state bad then within machine phase set initial to a \
+    then within machine phase add edge from a to b then within machine phase add edge from b to ok then within machine phase add edge from b to bad \
+    then within machine phase add exit ok to done then within machine phase add exit bad to held \
+    then add edge from start to phase then add edge from phase to done then add edge from phase to held in nest0.machine.rune 2>/dev/null || fail "the nested base machine was not built"
+  # a sentence within a machine changes that machine and not the root
+  cp nest0.machine.rune nest1.machine.rune
+  "$rune" scribe within machine phase rename state ok to fine in nest1.machine.rune 2>/dev/null || fail "rename within a nested machine"
+  grep -q '(state fine' nest1.machine.rune && grep -q '(ok done)\|(fine done)' nest1.machine.rune || fail "rename within renamed no state or exit"
+  grep -q '(state start' nest1.machine.rune && grep -q '(state done' nest1.machine.rune || fail "a sentence within a machine changed the root"
+  "$rune" scribe within machine nope add state z in nest1.machine.rune >/dev/null 2>"$tmp/err" && fail "within a machine that is not there passed"
+  grep -q 'there is no machine nope' "$tmp/err" || fail "a missing machine was not named"
+  "$rune" scribe within machine phase new machine q because x $KEYS_WITH in nest2.machine.rune >/dev/null 2>&1 && fail "within a new file passed"
 
   # 6c. a place decides the order, and a composition keeps its output last
   order() { python3 "$chk" names "$1" | tr -d '\n'; }
@@ -147,7 +162,7 @@ checks() {
   # 6d. real machines and compositions of the repository are built from nothing by sentences and equal their canonical layout
   mkdir "$d/corp"
   python3 "$chk" corpus "$rune" "$d/corp" "$root/fsm/rune-container-body-v1.machine.rune" "$root/fsm/rune-lifecycle-driver-v1.machine.rune" \
-    "$root/fsm/rune-sha256-v1.machine.rune" "$root/src/ocaml/test/fixtures/compose/container-cascade-v1.composition.rune" >/dev/null || fail "a real file built from nothing differs from its canonical layout"
+    "$root/fsm/rune-sha256-v1.machine.rune" "$root/src/ocaml/test/fixtures/compose/container-cascade-v1.composition.rune" "$root/fsm/actor-execution-profile-v1-tests.machine.rune" >/dev/null || fail "a real file built from nothing differs from its canonical layout"
 
   # 7. the Oracle teaches only what runs: every example of an edit entry of the authoring chapter is run on the base machine
   # and does what the entry says (refused where it says refused)
@@ -155,12 +170,12 @@ checks() {
 import re, shlex, subprocess, sys, os, shutil
 rune, table, d, work = sys.argv[1:]
 os.makedirs(work, exist_ok=True)
-bases = {'': ('base0', '.machine.rune'), 'data': ('data0.machine.rune', '.machine.rune'), 'composition': ('comp0.composition.rune', '.composition.rune')}
+bases = {'': ('base0', '.machine.rune'), 'nested': ('nest0.machine.rune', '.machine.rune'), 'data': ('data0.machine.rune', '.machine.rune'), 'composition': ('comp0.composition.rune', '.composition.rune')}
 entries = re.findall(r'\(entry (edit[a-z-]*) (?:guidance|hazard) "(.*?)"\)', open(table).read(), re.S)
 bad = 0
 ran = 0
 for name, text in entries:
-    for m in re.finditer(r'Example(?: \((data|composition)\))?(, refused)?: rune scribe (.*?) in FILE', text):
+    for m in re.finditer(r'Example(?: \((data|composition|nested)\))?(, refused)?: rune scribe (.*?) in FILE', text):
         base, suffix = bases[m.group(1) or '']
         refused = bool(m.group(2))
         words = shlex.split(m.group(3))
@@ -213,6 +228,8 @@ mutant "a composition output is not kept last" '| "composition", [ (i, _) ], h w
 mutant "setting swaps its component and its value" '| Setting (c, v) -> Some (Form [ Token "next"; Token c; v ])' '| Setting (c, v) -> Some (Form [ Token "next"; v; Token c ])'
 mutant "on end is dropped from an edge" '| On_end -> Some (Form [ Token "on-end" ])' '| On_end -> None'
 mutant "a run is made as a product" 'Form [ Token "let"; Token name; Form (Token kind :: Token stage :: List.filter_map part cs) ]' 'Form [ Token "let"; Token name; Form (Token (if kind = "run" then "product" else "run") :: Token stage :: List.filter_map part cs) ]'
+mutant "a sentence within a machine is lost" 'Form (Token root :: Token name :: List.mapi (fun j c -> if j = i then nested else c) children)' 'Form (Token root :: Token name :: List.mapi (fun j c -> if j = i then (ignore nested; c) else c) children)'
+mutant "an explicit rosetta is kept and another is made first" '(if explicit then [] else [ r ]) @ List.filter_map clause_form cs)' '(if explicit then [ r ] else [ r ]) @ List.filter_map clause_form cs)'
 run_mutants
 [ "$failures" = 0 ] || { echo "FAIL scribe-edit-v1: $failures failure(s)" >&2; exit 1; }
-echo "PASS scribe-edit-v1: 30 machines built from nothing equal the machines written directly, sentences change what they say, a refused edit changes nothing, 19 mutants caught"
+echo "PASS scribe-edit-v1: 30 machines built from nothing equal the machines written directly, sentences change what they say, a refused edit changes nothing, 21 mutants caught"

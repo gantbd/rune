@@ -291,7 +291,7 @@ let topic_table_digest name = List.assoc name topic_pins
 
 (* The topic authoring: the chapter on writing a machine that Scry admits, one closed table of entries (src/ocaml/teaching/rune-oracle-authoring-v1.grounding.rune)
    whose identity is pinned here. Its rule citations are checked against the refusal tables by its test. *)
-let authoring_table_digest = "426e654c284221691c518d6f014ba9c280805ffdaf9f4790d2e1274965bd79b2"
+let authoring_table_digest = "a938ee5094586c5f01537b62f131ab2b739dc9a075337d9da22b461a7ffed541"
 
 let authoring_entries =
   match Parsexp.Single.parse_string Teaching_source.authoring_v1 with

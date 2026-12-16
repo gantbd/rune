@@ -1314,7 +1314,7 @@ let replace_atomically path bytes =
    a refused edit leaves the file as it was and prints Scry's whole report. *)
 let scribe_edit_refuse file reason = stop ~stderr_bytes:(Printf.sprintf "rune: scribe: EditRefused: %s: %s\n" file reason) 2
 
-let scribe_edit_verbs = [ "new"; "add"; "remove"; "set"; "rename" ]
+let scribe_edit_verbs = [ "new"; "add"; "remove"; "set"; "rename"; "within" ]
 
 let run_scribe_edit ~scry_path ~dry words =
   let rec split_in acc = function
