@@ -52,3 +52,8 @@ After version 1 (decided 2026-12-14): remove the fixed ceilings of Scry (`rune-s
 - A full self-assess takes about 90 minutes and stops at the first failure: run it on a snapshot copy, with the remaining targets under `make -k`, and never edit a tree while a suite that mutates it runs.
 - A mutant must build; an unused variable is an error, so guard a mutation with `&& false` or `ignore`.
 - Re-pin the digest of the teaching table in `oracle_core.ml` and in `run_oracle_topic_v1_tests.sh` whenever the table changes.
+
+
+## Composition admission property (2026-12-16)
+
+`make test-composition-admission-property` takes the cascade composition, changes it by one random edit of its text (750 cases, three fixed seeds) and asks Scry, then Weave under `machine-compose-v1` with the stage objects. Scry refuses with a rule or admits; what it admits, Weave binds, except for a stage that names another machine than its object (a fact of the binding) and three classes that the independent reference (`compose_ref.py`) also refuses: a stream longer than `cut * max`, a slice outside its bytes, an instance wider than the stage. The first two follow from bounds that the source declares, so they are gaps of Scry: the evaluation of the bound of an expression belongs in Scry whenever every run it reads declares one. The list `KNOWN` in the property may only shrink.
