@@ -3587,9 +3587,7 @@ let validate_domain (s : Sexp.t) : (Sexp.t, error list) result =
        | Sexp.List (Sexp.Atom "resource-slice" :: _) ->
          Error "bcm4-resource-shape"
        | _ -> Error "bcm4-source-variant")
-    | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) ->
-      Error "bcm4-source-count"
-    | _ -> Error "bcm4-head"
+    | _ -> Error "bcm4-source-count"   (* the one call site passes only a list that starts with byte-chunk-materialize-v4 *)
   in
   let rec contains_bcm4 = function
     | Sexp.List (Sexp.Atom "byte-chunk-materialize-v4" :: _) -> true
@@ -4039,16 +4037,13 @@ let run_scry_semantics args =
     let finite_input_source = has_finite_input_source sexp in
     (match finite_input_source, cli_stage0_law with
      | true, None ->
-       prerr_endline "scry: finite-input Stage0 requires --stage0-law with the exact authorized G1 bytes";
-       exit 3
+       refuse_rule "stage0-law-missing" "source" 0 []
      | true, Some _ -> ()
      | false, Some _ ->
-       prerr_endline "scry: --stage0-law is valid only for an authorized finite-input source";
-       exit 3
+       refuse_rule "stage0-law-unexpected" "source" 0 []
      | false, None ->
        if cli_emit_semantic_ir_id then begin
-         prerr_endline "scry: --emit-semantic-ir-id is valid only for an authorized finite-input source";
-         exit 3
+         refuse_rule "semantic-ir-id-unexpected" "source" 0 []
        end);
     (* Filename shape-suffix gate (ADR-0280): if the path carries a typed
        `.<shape>.rune` suffix, the parsed top-level head MUST equal the

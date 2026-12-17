@@ -1,0 +1,1 @@
+rule=state-needs-scrutinee subject=state=1 facts=2

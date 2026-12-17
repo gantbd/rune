@@ -56,7 +56,6 @@
     (entry bcm4-resource-shape guidance "A resource slice has its identity, resource-length, offset and length fields once and in that order. Rewrite it.")
     (entry bcm4-source-variant guidance "The source of a byte-chunk expression is a literal or a resource-slice. Use one of the two.")
     (entry bcm4-source-count guidance "A byte-chunk expression has exactly one source. Give it one.")
-    (entry bcm4-head guidance "A byte-chunk expression is written (byte-chunk-materialize-v4 SOURCE). Rewrite it.")
     (entry rune-head-unrecognized guidance "The first word of a rune names its kind: machine, state, gate, realm, world, config, workspace, forge, grounding, lattice, fold, domain, domain-test or composition. Use one of those.")
     (entry ir-refused guidance "The toolchain could not write this machine as canonical IR, which is a fault of the toolchain and not of the source. Report the machine.")
     (entry ir-not-canonical guidance "The toolchain wrote IR that did not decode to the same bytes, which is a fault of the toolchain and not of the source. Report the machine."))

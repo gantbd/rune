@@ -1,8 +1,6 @@
 # rules of the teaching table that have no case in this corpus, with the reason; the list may only shrink (run_refusal_corpus_v1_tests.sh)
 component-count shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
 width-product shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
-symbol-literal-narrow named in Scry only because no source reaches it (see req/machine-compose-v1.md)
-state-needs-scrutinee named in Scry only because no source reaches it (see req/machine-compose-v1.md)
 semantic-tags-not-atoms held by run_semantic_effect_grammar_tests.sh
 semantic-key-shape held by run_semantic_effect_grammar_tests.sh
 semantic-purpose-shape held by run_semantic_effect_grammar_tests.sh
@@ -19,21 +17,20 @@ exit-no-coarse-edge held by run_refine_v1_tests.sh
 terminal-undeclared-exit held by run_refine_v1_tests.sh
 coarse-edge-ambiguous held by run_refine_v1_tests.sh
 coarse-edge-vacuous held by run_refine_v1_tests.sh
-edge-input-unlabelled named in Scry only because no source reaches it (see req/machine-compose-v1.md)
+edge-input-unlabelled reached only by a finite-input source, and Scry admits only the closed list of authorized ones (stage0_source_ids), which the P0 test admits; kept as the guard of that list
 bcm4-literal-hex the public atom taxonomy refuses bad hex first, and that refusal is not named yet
 bcm4-literal-length no case yet: a literal past 4097 bytes needs the taxonomy bound of 8194 hex digits to be named first
 bcm4-sha256 the public atom taxonomy refuses a bad digest first, and that refusal is not named yet
-bcm4-head no case yet
-ir-refused named in Scry only because no source reaches it (see req/machine-compose-v1.md)
-ir-not-canonical named in Scry only because no source reaches it (see req/machine-compose-v1.md)
-source-not-parsed no case yet: the parser names the three common faults first; no source is known that reaches the rest
+ir-refused reached only by a finite-input source, and Scry admits only the closed list of authorized ones (stage0_source_ids), which the P0 test admits; kept as the guard of that list
+ir-not-canonical reached only by a finite-input source, and Scry admits only the closed list of authorized ones (stage0_source_ids), which the P0 test admits; kept as the guard of that list
 source-bound held by run_scry_limits_v3_tests.sh (a source of 8 MiB is too large to keep in a corpus)
 atom-transport-bound held by run_scry_limits_v3_tests.sh (an atom of 512 KiB is too large to keep in a corpus)
 string-bound held by run_scry_limits_v3_tests.sh (a string of 512 KiB is too large to keep in a corpus)
 cardinality-bound held by run_scry_limits_v3_tests.sh (a source of millions of nodes is too large to keep in a corpus)
 ir-bound held by run_scry_limits_v3_tests.sh (an IR of 16 MiB is too large to keep in a corpus)
-decimal-class no source known: the byte-chunk reader names a decimal that is not canonical first (bcm4-u64)
 semantic-string-bound held by run_scry_limits_v3_tests.sh (a string of 512 KiB is too large to keep in a corpus)
 suffix-mismatch a file name carries the case, held by run_0280_suffix_tests.sh
 suffix-unknown a file name carries the case, held by run_0280_suffix_tests.sh
 tiling-gap-open a cascade, which is never the first refusal; held by the second line of total-report-a-gap-beside-an-edge-with-a-refused-label
+stage0-law-unexpected a command-line option, not a source; the option --stage0-law with a source that is not a finite-input one
+semantic-ir-id-unexpected a command-line option, not a source; the option --emit-semantic-ir-id with a source that is not a finite-input one

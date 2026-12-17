@@ -48,6 +48,9 @@
     (entry node-immobile guidance "A state, a gate or a signal carries no initial state, state, edge or component. Use a machine for a form that moves.")
     (entry initial-missing guidance "A machine names its first state with one (initial S) clause. Add the clause.")
     (entry node-shape guidance "A machine, state, gate or signal is written (KIND NAME (rosetta ...) ...) and starts with a name. Give the form a name.")
+    (entry stage0-law-missing guidance "A machine with an input and no components is a finite-input source, which requires --stage0-law with the exact authorized G1 bytes. If this is a data machine, declare its components.")
+    (entry stage0-law-unexpected guidance "The option --stage0-law is valid only for an authorized finite-input source, which is a machine with an input and no components. Remove the option.")
+    (entry semantic-ir-id-unexpected guidance "The option --emit-semantic-ir-id is valid only for an authorized finite-input source, which is a machine with an input and no components. Remove the option.")
     (entry rosetta-incomplete guidance "The rosetta of this element lacks {1} of its required keys, and every element states its own complete rosetta. Add the missing keys."))
 
   (surface reference
