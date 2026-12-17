@@ -1,0 +1,2 @@
+rule=generator-for-shape subject=generator=0 facts=
+rule=use-shape subject=generator=0 facts=

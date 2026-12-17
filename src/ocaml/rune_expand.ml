@@ -37,6 +37,10 @@ exception Refuse of refusal
 
 let refuse at rule facts = raise (Refuse { rule; facts; at })
 
+(* The faults met so far, each rule once, in the order met: an item that is refused is left out and the walk goes on with its siblings, so the report holds every fault the generator can find, not the first. *)
+let found : refusal list ref = ref []
+let note (r : refusal) = if not (List.exists (fun (q : refusal) -> q.rule = r.rule) !found) then found := !found @ [ r ]
+
 let max_generated = 4095
 let max_iterations = 16384
 let max_depth = 3
@@ -133,6 +137,7 @@ let rec eval st env depth ud form =
 and walk_items st ~inside ~count env depth ud items =
   List.concat_map
     (fun item ->
+      try
       if is_for item then expand_for st env depth ud item
       else if st.machine && is_use item then expand_use st env depth ud item
       else if st.machine && is_schema item then begin
@@ -144,7 +149,8 @@ and walk_items st ~inside ~count env depth ud items =
       else
         match item with
         | Sexp.List xs -> [ Sexp.List (walk_items st ~inside:false ~count:false env depth ud xs) ]
-        | Sexp.Atom _ -> [ item ])
+        | Sexp.Atom _ -> [ item ]
+      with Refuse r -> note r; [])
     items
 
 and expand_for st env depth ud form =
@@ -235,13 +241,16 @@ and expand_use st env depth ud form =
       walk_items st ~inside:true ~count:true env' 0 (ud + 1) schema.body
   | _ -> refuse "use" "use-shape" []
 
-let expand (source : Sexp.t) : (Sexp.t, refusal) result =
+let expand (source : Sexp.t) : (Sexp.t, refusal list) result =
+  found := [];
   try
     let machine = match source with Sexp.List (Sexp.Atom "machine" :: _) -> true | _ -> false in
     if is_for source || (machine && (is_use source || is_schema source)) then
       refuse "for" "generator-whole-source" [];
     let st = { machine; defs = []; generated = 0; iterations = 0 } in
     match source with
-    | Sexp.List items -> Ok (Sexp.List (walk_items st ~inside:false ~count:false [] 0 0 items))
+    | Sexp.List items ->
+        let out = Sexp.List (walk_items st ~inside:false ~count:false [] 0 0 items) in
+        if !found = [] then Ok out else Error !found
     | Sexp.Atom _ -> Ok source
-  with Refuse r -> Error r
+  with Refuse r -> note r; Error !found

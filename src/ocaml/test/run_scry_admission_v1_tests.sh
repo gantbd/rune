@@ -239,6 +239,7 @@ mutant "the front door drops the teaching text" '  | Some (located, text) ->
 mutant "the atom taxonomy reports only the first atom of a wrong class" '  walk Identifier sexp;
   if !found <> [] then refuse_rules !found;' '  walk Identifier sexp;
   if !found <> [] then refuse_rules [ List.hd !found ];'
+mutant "the generator stops at the first fault it meets" '      with Refuse r -> note r; [])' '      with Refuse r -> note r; raise (Refuse r))' 1 src/ocaml/rune_expand.ml
 mutant "an edge whose label is refused is tiled as if it were sound" 'let outs = List.filter (fun (e : n_edge) -> not (List.mem (edge_ix e) label_blocked)) all_outs in' 'let outs = List.filter (fun (_ : n_edge) -> ignore label_blocked; true) all_outs in'
 mutant "a fault of what an edge writes keeps its state out of the tiling" 'if not (List.mem (state_ix st.n_name) blocked_states) && outs <> [] then' 'if not (List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs) && outs <> [] then'
 mutant "a gap beside a refused label is a gap of its own" 'else if r.Data_admission.rule = "tiling-gap" then { r with Data_admission.rule = "tiling-gap-open" }' 'else if r.Data_admission.rule = "tiling-gap" then r'

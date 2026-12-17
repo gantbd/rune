@@ -1,1 +1,2 @@
 rule=schema-twice subject=generator=0 facts=
+rule=use-arity subject=generator=0 facts=1,0

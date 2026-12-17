@@ -497,9 +497,9 @@ let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
 
 (* a refusal that found several faults in one pass over the source: each rule once, in the order met; the first is the exact first refusal and the rest follow as "also" *)
 let refuse_rules ?(status = 3) faults =
-  let faults = List.fold_left (fun acc ((rule, _, _) as x) -> if List.exists (fun (r, _, _) -> r = rule) acc then acc else acc @ [ x ]) [] faults in
-  let located (rule, kind, facts) =
-    (Printf.sprintf "rule=%s;%s=0;line=1;col=1" rule kind, Refusal_teaching.render rule (List.map string_of_int facts))
+  let faults = List.fold_left (fun acc ((rule, _, _, _, _) as x) -> if List.exists (fun (r, _, _, _, _) -> r = rule) acc then acc else acc @ [ x ]) [] faults in
+  let located (rule, kind, line, col, facts) =
+    (Printf.sprintf "rule=%s;%s=0;line=%d;col=%d" rule kind line col, Refusal_teaching.render rule (List.map string_of_int facts))
   in
   (match faults with
    | first :: rest ->
@@ -507,8 +507,8 @@ let refuse_rules ?(status = 3) faults =
        more_rules := List.map (fun f -> ("also", located f)) rest
    | [] -> ());
   List.iter
-    (fun ((rule, kind, _) as f) ->
-       prerr_endline (Printf.sprintf "scry: 1:1: %s [rule=%s;%s=0]" (snd (located f)) rule kind))
+    (fun ((rule, kind, line, col, _) as f) ->
+       prerr_endline (Printf.sprintf "scry: %d:%d: %s [rule=%s;%s=0]" line col (snd (located f)) rule kind))
     faults;
   exit status
 
@@ -545,7 +545,7 @@ let check_public_lexical_bounds source =
   let in_string = ref false and escaped = ref false and atom_length = ref 0 in
   let string_length = ref 0 in
   let found = ref [] in
-  let fault rule facts = found := !found @ [ (rule, "source", facts) ] in
+  let fault rule facts = found := !found @ [ (rule, "source", 1, 1, facts) ] in
   let finish_atom () =
     if !atom_length > 0 then begin
       incr atoms;
@@ -629,7 +629,7 @@ type public_atom_context =
 
 let check_public_atom_taxonomy sexp =
   let found = ref [] in
-  let fault rule facts = found := !found @ [ (rule, "source", facts) ] in
+  let fault rule facts = found := !found @ [ (rule, "source", 1, 1, facts) ] in
   let check_identifier value =
     let size = String.length value in
     if size = 0 || size > 128 then
@@ -3995,9 +3995,13 @@ let run_scry_semantics args =
     let sexp =
       match Rune_expand.expand sexp with
       | Ok expanded -> expanded
-      | Error { Rune_expand.rule; facts; at } ->
-        let (line, col) = locate_atom contents at in
-        refuse_rule ~line ~col rule "generator" 0 facts
+      | Error found ->
+        refuse_rules
+          (List.map
+             (fun { Rune_expand.rule; facts; at } ->
+                let (line, col) = locate_atom contents at in
+                (rule, "generator", line, col, facts))
+             found)
     in
     (!active_meter).phase <- 5;
     if cli_stage0_law = None then check_public_atom_taxonomy sexp;
