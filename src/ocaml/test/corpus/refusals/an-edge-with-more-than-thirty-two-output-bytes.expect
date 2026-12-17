@@ -1,0 +1,1 @@
+rule=edge-output-bound subject=edge=1 facts=33,32

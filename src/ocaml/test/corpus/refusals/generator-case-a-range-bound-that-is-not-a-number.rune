@@ -1,0 +1,4 @@
+(machine expand-chain
+  (rosetta (intent "hold a generated chain") (values exact-input) (outcomes "hold a generated chain") (who "the generator tests") (what "one generated state or edge") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "generated"))
+  (initial q0)
+  (for ((i (range 0 abc))) (state (name q (val i)) (rosetta (intent "hold a generated chain") (values exact-input) (outcomes "hold a generated chain") (who "the generator tests") (what "one generated state or edge") (when "on the path") (where "boundary") (why "fidelity to the FSM") (how "closed construction") (extent "one value") (examples "generated")))))
