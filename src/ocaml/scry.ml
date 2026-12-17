@@ -3411,11 +3411,16 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
 (* A composition (req/machine-compose-v1.md) is a straight-line, closed, non-Turing list of statements over byte strings: stages are declared, inputs are bounded
    byte strings, a statement names only what an earlier statement defined, every name is defined once, every length is a constant of the source, and the
    output is the one last statement. Scry checks what the source alone decides; what needs the plans of the stages (an instance wider than a stage, a stream
-   that does not fit its cut and maximum, a symbol that is not one byte) is Weave's, which has the stage objects. *)
+   that does not fit its cut and maximum when a run makes it, a symbol that is not one byte) is Weave's, and so is a slice that only the plan of a run shows outside its bytes, which has the stage objects. *)
 let validate_composition (s : Sexp.t) : (unit, error list) result =
   let errs = ref [] in
   let at = ref "" in
   let add rule = errs := Rule_error (rule, "node", 0, [], !at) :: !errs in
+  let addf rule facts = errs := Rule_error (rule, "node", 0, List.map string_of_int facts, !at) :: !errs in
+  (* what the source alone says of the length of a name: an upper bound (an input, a literal, the declared bound of a run) and the bound that Weave derives when no plan is needed to know it
+     (an input, a literal, a cat and a slice of those); a run or a product has no such bound, since its own is the least of its plan and of what is declared *)
+  let benv = ref [] in
+  let add_bounds a b = match a, b with Some x, Some y -> Some (x + y) | _ -> None in
   let chk_rosetta _ctx tok rest =
     match parse_rosetta rest with
     | Error e -> errs := e :: !errs
@@ -3429,15 +3434,24 @@ let validate_composition (s : Sexp.t) : (unit, error list) result =
   in
   let number v = String.length v > 0 && String.length v < 10 && String.for_all (fun c -> c >= '0' && c <= '9') v && (String.length v = 1 || v.[0] <> '0') in
   let nat ctx v = if number v then int_of_string v else (add "composition-constant"; ignore ctx; 0) in
-  let rec expr defined e =
+  let rec expr defined e : int option * int option =
     match e with
-    | Sexp.Atom n -> if not (List.mem n defined) then add "composition-used-before-defined"
+    | Sexp.Atom n ->
+      if not (List.mem n defined) then (add "composition-used-before-defined"; (None, None))
+      else (match List.assoc_opt n !benv with Some b -> b | None -> (None, None))
     | Sexp.List (Sexp.Atom "bytes" :: bs) ->
-      List.iter (function Sexp.Atom b when number b && int_of_string b < 256 -> () | _ -> add "composition-byte-range") bs
-    | Sexp.List [ Sexp.Atom "zeros"; Sexp.Atom n ] -> ignore (nat "zeros" n)
-    | Sexp.List (Sexp.Atom "cat" :: (_ :: _ as es)) -> List.iter (expr defined) es
-    | Sexp.List [ Sexp.Atom "slice"; e1; Sexp.Atom o; Sexp.Atom l ] -> expr defined e1; ignore (nat "slice offset" o); ignore (nat "slice length" l)
-    | _ -> add "composition-expression-shape"
+      List.iter (function Sexp.Atom b when number b && int_of_string b < 256 -> () | _ -> add "composition-byte-range") bs;
+      (Some (List.length bs), Some (List.length bs))
+    | Sexp.List [ Sexp.Atom "zeros"; Sexp.Atom n ] -> let k = nat "zeros" n in (Some k, Some k)
+    | Sexp.List (Sexp.Atom "cat" :: (_ :: _ as es)) ->
+      List.fold_left (fun (u, r) x -> let (u', r') = expr defined x in (add_bounds u u', add_bounds r r')) (Some 0, Some 0) es
+    | Sexp.List [ Sexp.Atom "slice"; e1; Sexp.Atom o; Sexp.Atom l ] ->
+      let (ub, _) = expr defined e1 in
+      let o = nat "slice offset" o in
+      let l = nat "slice length" l in
+      (match ub with Some u when o + l > u -> addf "composition-slice-outside" [ o + l; u ] | _ -> ());
+      (Some l, Some l)
+    | _ -> add "composition-expression-shape"; (None, None)
   in
   (match s with
    | Sexp.List (Sexp.Atom "composition" :: Sexp.Atom name :: body) ->
@@ -3463,30 +3477,41 @@ let validate_composition (s : Sexp.t) : (unit, error list) result =
            else if not (valid_name n && valid_name m) then add "composition-stage-names"
            else stages := n :: !stages
          | Sexp.List (Sexp.Atom "stage" :: _) -> add "composition-stage-shape"
-         | Sexp.List [ Sexp.Atom "input"; Sexp.Atom n; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom l ] ] -> ignore (nat "input length" l); define n
+         | Sexp.List [ Sexp.Atom "input"; Sexp.Atom n; Sexp.List [ Sexp.Atom "bytes"; Sexp.Atom l ] ] ->
+           let k = nat "input length" l in
+           benv := (n, (Some k, Some k)) :: !benv; define n
          | Sexp.List (Sexp.Atom "input" :: _) -> add "composition-input-shape"
          | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; (Sexp.List (Sexp.Atom (("run" | "product") as k) :: Sexp.Atom st :: opts)) ] ->
            if not (List.mem st !stages) then add "composition-stage-undeclared";
            let allowed = if k = "run" then [ "instance"; "stream"; "bound" ] else [ "cut"; "max"; "instance"; "stream"; "bound" ] in
            let seen = ref [] in
+           let cutv = ref 0 and maxv = ref 0 and boundv = ref None and streamv = ref None in
            List.iter
              (function
                | Sexp.List [ Sexp.Atom o; v ] when List.mem o allowed ->
                  if List.mem o !seen then add "composition-option-twice";
                  seen := o :: !seen;
                  (match o, v with
-                  | ("instance" | "stream"), e -> expr !defined e
-                  | ("cut" | "max"), Sexp.Atom a -> if nat o a = 0 then add "composition-option-positive"
-                  | "bound", Sexp.Atom a -> ignore (nat o a)
+                  | "instance", e -> ignore (expr !defined e)
+                  | "stream", e -> let (_, r) = expr !defined e in streamv := r
+                  | ("cut" | "max"), Sexp.Atom a ->
+                    let x = nat o a in
+                    if x = 0 then add "composition-option-positive";
+                    if o = "cut" then cutv := x else maxv := x
+                  | "bound", Sexp.Atom a -> boundv := Some (nat o a)
                   | _ -> add "composition-option-constant")
                | _ -> add "composition-option-unknown")
              opts;
            if k = "product" && not (List.mem "cut" !seen && List.mem "max" !seen && List.mem "stream" !seen) then
              add "composition-product-options";
+           (match !streamv with
+            | Some st when k = "product" && !cutv > 0 && !maxv > 0 && st > !cutv * !maxv -> addf "composition-stream-over-product" [ st; !cutv * !maxv ]
+            | _ -> ());
+           benv := (n, (!boundv, None)) :: !benv;
            define n
-         | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; define n
+         | Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> benv := (n, expr !defined e) :: !benv; define n
          | Sexp.List (Sexp.Atom "let" :: _) -> add "composition-statement-shape"
-         | Sexp.List [ Sexp.Atom "output"; e ] -> expr !defined e; incr outputs; after_output := true
+         | Sexp.List [ Sexp.Atom "output"; e ] -> ignore (expr !defined e); incr outputs; after_output := true
          | Sexp.List (Sexp.Atom "output" :: _) -> add "composition-output-shape"
          | _ -> ())
        body;

@@ -10,9 +10,9 @@ from admission_property import TOKEN
 import compose_ref as cr
 
 root = os.path.abspath(os.path.join(here, '..', '..', '..'))
-# the reasons of the reference for what Weave refuses and Scry admits today; the list may only shrink. The first two follow from the bounds that the source declares whenever every run it reads declares one
-# (the cut of a product against the bound of its stream, a slice against the bound of its operand), so Scry can decide them, and the work is the evaluation of the bound of an expression in Scry; the third needs the plans of the stages.
-KNOWN = {'a stream longer than cut * max': 'decidable from declared bounds', 'slice outside its bytes': 'decidable from declared bounds', 'an instance wider than the stage': 'needs the plans'}
+# the reasons of the reference for what Weave refuses and Scry admits today; the list may only shrink. Scry decides a slice past an input, a literal or the declared bound of a run, and a stream of inputs and
+# literals over its cut times its maximum; what is left needs the plan of a stage (a run is as long as its plan says, below what it declares).
+KNOWN = {'a stream longer than cut * max': 'the stream is a run, as long as its plan says', 'slice outside its bytes': 'the source is a run whose plan is shorter than what it declares', 'an instance wider than the stage': 'needs the plans'}
 STAGE_MACHINES = {'frame': 'container-frame-v1', 'body': 'container-body-v1', 'hash': 'sha256-stream-v1', 'sig': 'container-sig-v1'}
 def sh(*a): return subprocess.run(list(a), capture_output=True)
 

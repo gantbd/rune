@@ -2,8 +2,8 @@
 # machine-compose-v1, slice 2 (req/machine-compose-v1.md): Scry accepts the form `(composition ...)` (suffix `.composition.rune`) and refuses what the source alone decides:
 # a name used before it is defined, a name defined twice, a stage that is not declared, a cut or a maximum that is not a positive constant, a statement after the output,
 # no output or two, a product without its cut, maximum and stream, a byte outside 0..255, an unknown clause, a missing rosetta, a name that is not one. What needs the plans of
-# the stages (an instance wider than a stage, a slice outside its bytes, a product stream over its cut times its maximum, a symbol that is not one byte) is Weave's, and
-# Scry accepts it. The verdicts are the oracle's (compose_ref.py parses the typed IR and the source to the same tree; its own refusals agree on the shared cases), and each
+# the stages (an instance wider than a stage, a stream of a run over its cut times its maximum, a symbol that is not one byte) is Weave's, and
+# Scry accepts it; a slice past an input, a literal or the declared bound of a run, and a stream of inputs and literals over its cut times its maximum, the source alone decides. The verdicts are the oracle's (compose_ref.py parses the typed IR and the source to the same tree; its own refusals agree on the shared cases), and each
 # mutant of the validator is caught by a source it must refuse.
 set -eu
 export PYTHONDONTWRITEBYTECODE=1
@@ -64,6 +64,10 @@ refuse = [
  ('an input without its bytes', mut('(input snum (bytes 24))', '(input snum 24)')),
  ('a value statement that uses a name before it is defined', mut('(let digest', '(let early (cat later pump))\n  (let later (slice pump 0 4))\n  (let digest')),
  ('a value statement that defines a name twice', mut('(let digest', '(let tags (slice pump 0 4))\n  (let digest')),
+ ('a slice that ends beyond the declared bound of a run', mut('(slice digest 0 16)', '(slice digest 16 32)')),
+ ('a slice that ends beyond an input', mut('(slice digest 0 16)', '(slice pump 399990 16)')),
+ ('a product over a stream that its cut and maximum do not hold', mut('(let digest', '(let early (product hash (cut 4) (max 4) (stream (slice pump 0 20))))\n  (let digest')),
+ ('a product over an input that its cut and maximum do not hold', mut('(let digest', '(let early (product hash (cut 4) (max 4) (stream identity)))\n  (let digest')),
  ('a missing rosetta', src[:src.index('  (rosetta')] + src[src.index('  (stage frame'):]),
 ]
 for why, text in refuse:
@@ -73,7 +77,7 @@ for why, text in refuse:
 # what needs the plans of the stages is Weave's: Scry accepts it, and the reference refuses it with the plans
 weave_level = [
  ('an instance wider than the stage', mut('(instance (cat bnum (zeros 16)))', '(instance (cat bnum (zeros 400)))')),
- ('a slice outside its bytes', mut('(slice digest 0 16)', '(slice digest 16 32)')),
+ ('a stream of a run over its cut times its maximum (a run is as long as its plan says, below what it declares)', mut('(cut 16384)', '(cut 256)')),
 ]
 for why, text in weave_level:
     ok, _ = scry(text)
@@ -90,16 +94,21 @@ PY
 . "$here/mutant_lib.sh"; mut_targets="./frontdoor/rune.exe ./scry.exe"; modrel=src/ocaml/scry.ml; mutant_init "$@"
 if [ "$mut_mode" = all ]; then if suite 0; then echo "  PASS Scry composition: the form is accepted and every refusal of the source alone is made"; else fail "the Scry composition suite"; fi; fi
 
-mutant "a name used before it is defined is accepted" '| Sexp.Atom n -> if not (List.mem n defined) then add "composition-used-before-defined"' '| Sexp.Atom n -> if false && not (List.mem n defined) then add "composition-used-before-defined"'
+mutant "a name used before it is defined is accepted" 'if not (List.mem n defined) then (add "composition-used-before-defined"; (None, None))' 'if false && not (List.mem n defined) then (add "composition-used-before-defined"; (None, None))'
 mutant "a name defined twice is accepted" 'if List.mem n !defined || List.mem n !stages then add "composition-defined-twice"' 'if false && (List.mem n !defined || List.mem n !stages) then add "composition-defined-twice"'
 mutant "a stage that is not declared is accepted" 'if not (List.mem st !stages) then add "composition-stage-undeclared"' 'if false && not (List.mem st !stages) then add "composition-stage-undeclared"'
-mutant "a cut or a maximum of zero is accepted" 'if nat o a = 0 then add' 'if nat o a < 0 then add'
+mutant "a cut or a maximum of zero is accepted" 'if x = 0 then add "composition-option-positive"' 'if x < 0 then add "composition-option-positive"'
 mutant "a statement after the output is accepted" 'when !after_output ->' 'when false ->'
 # (a second output is also a statement after the first, so the count of outputs is decided for none; the check of two is not a separate mutant)
 mutant "no output is accepted" 'if !outputs <> 1 then' 'if !outputs > 1 then'
 mutant "a product without its clauses is accepted" 'if k = "product" && not (List.mem "cut" !seen' 'if false && not (List.mem "cut" !seen'
 mutant "a byte of 256 is accepted" 'number b && int_of_string b < 256' 'number b'
 mutant "an unknown clause is accepted" '~allowed:[ "rosetta"; "stage"; "input"; "let"; "output" ] body with' '~allowed:[ "rosetta"; "stage"; "input"; "let"; "output"; "frob" ] body with'
-mutant "the name of a value statement is not defined" '| Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; define n' '| Sexp.List [ Sexp.Atom "let"; Sexp.Atom n; e ] -> expr !defined e; ignore n'
+mutant "the name of a value statement is not defined" 'benv := (n, expr !defined e) :: !benv; define n' 'benv := (n, expr !defined e) :: !benv; ignore n'
+mutant "a slice past its source is accepted" 'Some u when o + l > u -> addf' 'Some u when false && o + l > u -> addf'
+mutant "a product stream over its cut and maximum is accepted" 'Some st when k = "product" && !cutv > 0' 'Some st when false && k = "product" && !cutv > 0'
+mutant "the declared bound of a run is not an upper bound" 'benv := (n, (!boundv, None)) :: !benv;' 'benv := (n, (None, None)) :: !benv;'
+mutant "a run is as long as it declares" 'benv := (n, (!boundv, None)) :: !benv;' 'benv := (n, (!boundv, !boundv)) :: !benv;'
+mutant "a slice is as long as its source" 'let (ub, _) = expr defined e1 in' 'let (_, ub) = expr defined e1 in'
 run_mutants
 [ "$failures" = 0 ] && echo "PASS scry-composition-v1" || { echo "FAIL scry-composition-v1: $failures"; exit 1; }

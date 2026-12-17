@@ -114,7 +114,8 @@ def mut(old, new, text=src):
     assert text.count(old) == 1, old
     return text.replace(old, new)
 refused('an instance wider than the stage', mut('(instance (cat bnum (zeros 16)))', '(instance (cat bnum (zeros 400)))'))
-refused('a slice outside its bytes', mut('(slice digest 0 16)', '(slice digest 16 32)'))
+# Scry refuses a slice past what a source declares; what only the plan shows is Weave's: a run of one byte of stream declared at 1000 bytes is 96 by its plan
+refused('a slice outside the bytes that the plan of a run gives', mut('(let digest', '(let early (run hash (stream (bytes 1)) (bound 1000)))\n  (let late (slice early 0 900))\n  (let digest'))
 refused('a product stream over its cut times its maximum', mut('(max 32)', '(max 2)'))
 refused('an entry that names no composition', src, entry='another-name')
 refused('a stream into a stage that reads no symbols', lsrc.replace('(let lout (run lay (instance lens)))', '(let lout (run lay (instance lens) (stream pump)))'), stage_paths=lobjs)

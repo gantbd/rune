@@ -32,6 +32,8 @@
     (entry composition-product-options guidance "A product needs a cut, a max and a stream. Add the missing options.")
     (entry composition-statement-shape guidance "A statement is (let NAME (run STAGE ...)), (let NAME (product STAGE ...)) or (let NAME BYTES). Rewrite it.")
     (entry composition-output-shape guidance "An output is written (output E). Rewrite it.")
+    (entry composition-slice-outside guidance "A slice ends at byte {1} of its source, and the source holds at most {2} bytes. Shorten the slice or choose a longer source.")
+    (entry composition-stream-over-product guidance "A product takes at most cut times max bytes of stream, which is {2}, and this stream holds {1}. Raise the cut or the max, or shorten the stream.")
     (entry composition-output-count guidance "A composition has exactly one output. Add one or remove the extra ones.")
     (entry composition-shape guidance "A composition is written (composition NAME (rosetta ...) statements (output E)). Give it a name and an output."))
 
