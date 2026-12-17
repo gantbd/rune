@@ -236,10 +236,13 @@ mutant "the front door drops the rule and the subject" '  | Some (located, text)
 mutant "the front door drops the teaching text" '  | Some (located, text) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n%s\n" ordinal detail phase located text' '  | Some (located, _) ->
     Printf.sprintf "rune scry refused: ordinal=%d;detail=%d;phase=%d;%s\n" ordinal detail phase located'
+mutant "the atom taxonomy reports only the first atom of a wrong class" '  walk Identifier sexp;
+  if !found <> [] then refuse_rules !found;' '  walk Identifier sexp;
+  if !found <> [] then refuse_rules [ List.hd !found ];'
 mutant "an edge whose label is refused is tiled as if it were sound" 'let outs = List.filter (fun (e : n_edge) -> not (List.mem (edge_ix e) label_blocked)) all_outs in' 'let outs = List.filter (fun (_ : n_edge) -> ignore label_blocked; true) all_outs in'
 mutant "a fault of what an edge writes keeps its state out of the tiling" 'if not (List.mem (state_ix st.n_name) blocked_states) && outs <> [] then' 'if not (List.mem (state_ix st.n_name) blocked_states || List.exists (fun (e : n_edge) -> List.mem (edge_ix e) blocked_edges) outs) && outs <> [] then'
 mutant "a gap beside a refused label is a gap of its own" 'else if r.Data_admission.rule = "tiling-gap" then { r with Data_admission.rule = "tiling-gap-open" }' 'else if r.Data_admission.rule = "tiling-gap" then r'
-mutant "the report lists only the first fault" 'more_rules := List.map (fun' 'more_rules := List.filteri (fun _ _ -> false) @@ List.map (fun'
+mutant "the report lists only the first fault" 'more_rules := List.map (fun ((rule' 'more_rules := List.filteri (fun _ _ -> false) @@ List.map (fun ((rule'
 mutant "a cascade is reported as a root" 'let roots = List.filter (fun (r, _, _, _, _, _) -> after r = []) faults in' 'let roots = List.filter (fun (_, _, _, _, _, _) -> true) faults in'
 mutant "no fault follows from another" 'let causes_of rule = try List.assoc rule causes with Not_found -> []' 'let causes_of rule = ignore rule; []' 1 src/ocaml/teaching/refusal_teaching.ml
 mutant "the data admission waits for every other fault" '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> ()' '(("state-unreachable" | "rosetta-incomplete" | "signal-unused"), _, _, _, _) -> incr seen_errors'

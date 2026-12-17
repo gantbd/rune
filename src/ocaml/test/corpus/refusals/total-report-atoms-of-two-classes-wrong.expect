@@ -1,0 +1,2 @@
+rule=decimal-class subject=source=0 facts=
+rule=digest-class subject=source=0 facts=

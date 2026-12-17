@@ -495,6 +495,23 @@ let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
   prerr_endline (Printf.sprintf "scry: %d:%d: %s [rule=%s;%s=%d]" line col text rule kind ix);
   exit status
 
+(* a refusal that found several faults in one pass over the source: each rule once, in the order met; the first is the exact first refusal and the rest follow as "also" *)
+let refuse_rules ?(status = 3) faults =
+  let faults = List.fold_left (fun acc ((rule, _, _) as x) -> if List.exists (fun (r, _, _) -> r = rule) acc then acc else acc @ [ x ]) [] faults in
+  let located (rule, kind, facts) =
+    (Printf.sprintf "rule=%s;%s=0;line=1;col=1" rule kind, Refusal_teaching.render rule (List.map string_of_int facts))
+  in
+  (match faults with
+   | first :: rest ->
+       first_rule := Some (located first);
+       more_rules := List.map (fun f -> ("also", located f)) rest
+   | [] -> ());
+  List.iter
+    (fun ((rule, kind, _) as f) ->
+       prerr_endline (Printf.sprintf "scry: 1:1: %s [rule=%s;%s=0]" (snd (located f)) rule kind))
+    faults;
+  exit status
+
 let rec sexp_counts = function
   | Sexp.Atom value -> (1L, Int64.of_int (String.length value))
   | Sexp.List values ->
@@ -527,13 +544,13 @@ let check_public_lexical_bounds source =
   let depth = ref 0 and nodes = ref 0 and atoms = ref 0 and lists = ref 0 in
   let in_string = ref false and escaped = ref false and atom_length = ref 0 in
   let string_length = ref 0 in
+  let found = ref [] in
+  let fault rule facts = found := !found @ [ (rule, "source", facts) ] in
   let finish_atom () =
     if !atom_length > 0 then begin
       incr atoms;
       incr nodes;
-      if !atom_length > limit_atom_transport then begin
-        refuse_rule "atom-transport-bound" "source" 0 [ limit_atom_transport ]
-      end;
+      if !atom_length > limit_atom_transport then fault "atom-transport-bound" [ limit_atom_transport ];
       atom_length := 0
     end
   in
@@ -546,9 +563,7 @@ let check_public_lexical_bounds source =
         in_string := false;
         incr atoms;
         incr nodes;
-        if !string_length > limit_string then begin
-          refuse_rule "string-bound" "source" 0 [ limit_string ]
-        end;
+        if !string_length > limit_string then fault "string-bound" [ limit_string ];
         string_length := 0
       end else incr string_length
     end else
@@ -556,17 +571,14 @@ let check_public_lexical_bounds source =
       | '"' -> finish_atom (); in_string := true
       | '(' ->
           finish_atom (); incr depth; incr lists; incr nodes;
-          if !depth > limit_depth then begin
-            refuse_rule "nesting-bound" "source" 0 [ limit_depth ]
-          end
+          if !depth > limit_depth then fault "nesting-bound" [ limit_depth ]
       | ')' -> finish_atom (); decr depth
       | ' ' | '\t' | '\r' | '\n' -> finish_atom ()
       | _ -> incr atom_length
   done;
   finish_atom ();
-  if !nodes > limit_nodes || !lists > limit_lists || !atoms > limit_atoms then begin
-    refuse_rule "cardinality-bound" "source" 0 []
-  end;
+  if !nodes > limit_nodes || !lists > limit_lists || !atoms > limit_atoms then fault "cardinality-bound" [];
+  if !found <> [] then refuse_rules !found;
   (!active_meter).syntax_nodes <- Int64.of_int !nodes
 
 let lowercase_hex value =
@@ -616,19 +628,21 @@ type public_atom_context =
   | Literal_context
 
 let check_public_atom_taxonomy sexp =
+  let found = ref [] in
+  let fault rule facts = found := !found @ [ (rule, "source", facts) ] in
   let check_identifier value =
     let size = String.length value in
     if size = 0 || size > 128 then
-      refuse_rule "identifier-bound" "source" 0 [ 128 ]
+      fault "identifier-bound" [ 128 ]
   in
   let check_hex_payload value =
     let size = String.length value in
     if size > 8194 || size mod 2 <> 0 || not (lowercase_hex value) then
-      refuse_rule "hex-payload-class" "source" 0 [ 8194 ]
+      fault "hex-payload-class" [ 8194 ]
   in
   let check_digest_hex value =
     if String.length value <> 64 || not (lowercase_hex value) then
-      refuse_rule "digest-class" "source" 0 []
+      fault "digest-class" []
   in
   let check_decimal_u64 value =
     let size = String.length value in
@@ -639,14 +653,14 @@ let check_public_atom_taxonomy sexp =
       (size = 20 && String.compare value "18446744073709551615" <= 0)
     in
     if not digits || not canonical || not in_range then
-      refuse_rule "decimal-class" "source" 0 []
+      fault "decimal-class" []
   in
   let rec walk context = function
     | Sexp.Atom value ->
         (match context with
          | Semantic_string ->
              if String.length value > limit_string then
-               refuse_rule "semantic-string-bound" "source" 0 [ limit_string ]
+               fault "semantic-string-bound" [ limit_string ]
          | Hex_payload -> check_hex_payload value
          | Digest_hex -> check_digest_hex value
          | Decimal_u64 -> check_decimal_u64 value
@@ -687,6 +701,7 @@ let check_public_atom_taxonomy sexp =
           values
   in
   walk Identifier sexp;
+  if !found <> [] then refuse_rules !found;
   let _, bytes = sexp_counts sexp in
   (!active_meter).atom_bytes <- bytes;
   (!active_meter).constructs <- (!active_meter).syntax_nodes;
