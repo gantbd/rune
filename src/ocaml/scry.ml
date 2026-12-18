@@ -487,9 +487,14 @@ let first_rule : (string * string) option ref = ref None
 (* Every further fault of the same refusal, in order after the first: Scry reports the whole of what it found, not a part (the first stays the exact first refusal). *)
 let more_rules : (string * (string * string)) list ref = ref []
 
+(* The faults of the refusal as data, in report order: the Rune report is built from this, never from the printed text. *)
+type fault = { f_rule : string; f_kind : string; f_ix : int; f_line : int; f_col : int; f_facts : string list; f_after : string list }
+let fault_log : fault list ref = ref []
+
 (* a refusal of the reader or of a bound, before any form exists: it names its rule, its subject and its integer facts like every other refusal of Scry *)
 let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
   let text = Refusal_teaching.render rule (List.map string_of_int facts) in
+  fault_log := [ { f_rule = rule; f_kind = kind; f_ix = ix; f_line = line; f_col = col; f_facts = List.map string_of_int facts; f_after = [] } ];
   first_rule := Some (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d" rule kind ix line col, text);
   prerr_endline (Printf.sprintf "scry: %d:%d: %s [rule=%s;%s=%d]" line col text rule kind ix);
   exit status
@@ -497,9 +502,15 @@ let refuse_rule ?(status = 3) ?(line = 1) ?(col = 1) rule kind ix facts =
 (* a refusal that found several faults in one pass over the source: each rule once, in the order met; the first is the exact first refusal and the rest follow as "also" *)
 let refuse_rules ?(status = 3) faults =
   let faults = List.fold_left (fun acc ((rule, _, _, _, _) as x) -> if List.exists (fun (r, _, _, _, _) -> r = rule) acc then acc else acc @ [ x ]) [] faults in
+  let faults =
+    match faults with
+    | first :: rest -> first :: List.stable_sort (fun (r1, _, l1, c1, _) (r2, _, l2, c2, _) -> compare (l1, c1, r1) (l2, c2, r2)) rest
+    | [] -> []
+  in
   let located (rule, kind, line, col, facts) =
     (Printf.sprintf "rule=%s;%s=0;line=%d;col=%d" rule kind line col, Refusal_teaching.render rule (List.map string_of_int facts))
   in
+  fault_log := List.map (fun (rule, kind, line, col, facts) -> { f_rule = rule; f_kind = kind; f_ix = 0; f_line = line; f_col = col; f_facts = List.map string_of_int facts; f_after = [] }) faults;
   (match faults with
    | first :: rest ->
        first_rule := Some (located first);
@@ -769,7 +780,7 @@ let read_stage0_file ~kind path =
    `pies.workspace.rune` + `pies.forge.rune` (Mac Lane CH.III). The set
    lives next to scry's head dispatch as a single point of truth. *)
 
-let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"; "domain"; "domain-test"; "composition"]
+let recognized_suffixes = ["machine"; "realm"; "world"; "config"; "workspace"; "forge"; "grounding"; "lattice"; "fold"; "flow"; "domain"; "domain-test"; "composition"; "refusal-report"]
 
 type filename_shape =
   | Shape_bare              (* `*.rune` with no inner dot before the .rune *)
@@ -3419,6 +3430,92 @@ let validate_fold (s : Sexp.t) : (unit, error list) result =
    | _ -> add (Rule_error ("fold-shape", "node", 0, [], "")));
   match List.rev !errs with [] -> Ok () | es -> Error es
 
+(* ---- The refusal report (req/admission-and-oracle-roadmap-v1.md): the Rune a refusal is told in. Scry admits a report only when it is a lawful one:
+   every rule is a rule of the teaching table, its facts fill the slots of its entry, each fault that follows from others names exactly the causes of
+   the table that the report holds, the first fault is a root, the rest keep the one order of every report, and no fault is written twice. *)
+let fault_kinds = [ "clause"; "component"; "condition"; "declaration"; "edge"; "generator"; "initial"; "machine"; "node"; "relation"; "signal"; "source"; "state" ]
+
+let validate_refusal_report (s : Sexp.t) : (unit, error list) result =
+  let errs = ref [] in
+  let add rule facts at = errs := Rule_error (rule, "node", 0, List.map string_of_int facts, at) :: !errs in
+  let canonical value = match int_of_string_opt value with Some n when n >= 0 && string_of_int n = value -> Some n | _ -> None in
+  (match s with
+   | Sexp.List (Sexp.Atom "refusal-report" :: Sexp.Atom name :: body) ->
+     (match parse_rosetta body with
+      | Error e -> errs := e :: !errs
+      | Ok r ->
+        (match rosetta_missing r with
+         | [] -> ()
+         | missing -> add "rosetta-incomplete" [ List.length missing ] name));
+     (match reject_unknown_clauses ~ctx:"refusal-report" ~allowed:[ "rosetta"; "source-sha256"; "fault" ] body with
+      | Error e -> errs := e :: !errs | Ok () -> ());
+     let digests = List.length (List.filter (function Sexp.List (Sexp.Atom "source-sha256" :: _) -> true | _ -> false) body) in
+     if digests <> 1 then add "refusal-report-digest-count" [ digests ] name;
+     (* each fault, read whole or refused as malformed; the faults are compared with each other only when every one is whole *)
+     let malformed = ref false in
+     let parsed =
+       List.filter_map
+         (function
+           | Sexp.List (Sexp.Atom "fault" :: parts) ->
+             let atoms l = if List.for_all (function Sexp.Atom _ -> true | _ -> false) l then Some (List.map (function Sexp.Atom a -> a | _ -> "") l) else None in
+             let fields =
+               match parts with
+               | [ Sexp.List [ Sexp.Atom "rule"; Sexp.Atom rule ];
+                   Sexp.List [ Sexp.Atom "subject"; Sexp.Atom kind; Sexp.Atom ix ];
+                   Sexp.List (Sexp.Atom "facts" :: facts);
+                   Sexp.List [ Sexp.Atom "at"; Sexp.Atom line; Sexp.Atom col ] ] ->
+                 Some (rule, kind, ix, facts, line, col, [])
+               | [ Sexp.List [ Sexp.Atom "rule"; Sexp.Atom rule ];
+                   Sexp.List [ Sexp.Atom "subject"; Sexp.Atom kind; Sexp.Atom ix ];
+                   Sexp.List (Sexp.Atom "facts" :: facts);
+                   Sexp.List [ Sexp.Atom "at"; Sexp.Atom line; Sexp.Atom col ];
+                   Sexp.List (Sexp.Atom "after" :: (_ :: _ as causes)) ] when atoms causes <> None ->
+                 Some (rule, kind, ix, facts, line, col, causes)
+               | _ -> None
+             in
+             (match fields with
+              | Some (rule, kind, ix, facts, line, col, causes) ->
+                (match atoms facts, canonical ix, canonical line, canonical col, atoms causes with
+                 | Some facts, Some ix, Some line, Some col, Some causes when line >= 1 && col >= 1 -> Some (rule, kind, ix, facts, line, col, causes)
+                 | _ -> malformed := true; add "refusal-fault-shape" [] name; None)
+              | None -> malformed := true; add "refusal-fault-shape" [] name; None)
+           | _ -> None)
+         body
+     in
+     let present = List.map (fun (r, _, _, _, _, _, _) -> r) parsed in
+     List.iter
+       (fun (rule, kind, _, facts, _, _, causes) ->
+          (match List.assoc_opt rule Refusal_teaching.entries with
+           | None -> add "refusal-fault-rule-unknown" [] rule
+           | Some text ->
+             let slots = Refusal_teaching.slot_count text in
+             if List.length facts <> slots then add "refusal-fault-facts-arity" [ List.length facts; slots ] rule;
+             let expected = List.filter (fun c -> List.mem c present) (Refusal_teaching.causes_of rule) in
+             if (not !malformed) && causes <> expected then add "refusal-fault-after-mismatch" [] rule);
+          if not (List.mem kind fault_kinds) then add "refusal-fault-subject-unknown" [] rule)
+       parsed;
+     (* each fault once *)
+     let rec twice seen = function
+       | [] -> ()
+       | ((rule, _, _, _, _, _, _) as f) :: tl ->
+         if List.mem f seen then add "refusal-fault-twice" [] rule;
+         twice (f :: seen) tl
+     in
+     if not !malformed then twice [] parsed;
+     (* the order of every report: the first fault is a root and stays first; the others are the roots and then the cascades, each by (line, column, rule) *)
+     (match (if !malformed then [] else parsed) with
+      | (rule, _, _, _, _, _, causes) :: rest ->
+        if causes <> [] then add "refusal-first-not-root" [] rule;
+        let key (r, _, _, _, l, c, causes) = ((if causes = [] then 0 else 1), l, c, r) in
+        let rec ordered index = function
+          | a :: (b :: _ as tl) -> if compare (key a) (key b) > 0 then (let (r, _, _, _, _, _, _) = b in add "refusal-fault-order" [ index + 1 ] r) else ordered (index + 1) tl
+          | _ -> ()
+        in
+        ordered 2 rest
+      | [] -> ())
+   | _ -> add "refusal-report-shape" [] "");
+  match List.rev !errs with [] -> Ok () | es -> Error es
+
 (* A composition (req/machine-compose-v1.md) is a straight-line, closed, non-Turing list of statements over byte strings: stages are declared, inputs are bounded
    byte strings, a statement names only what an earlier statement defined, every name is defined once, every length is a constant of the source, and the
    output is the one last statement. Scry checks what the source alone decides; what needs the plans of the stages (an instance wider than a stage, a stream
@@ -3979,7 +4076,7 @@ let run_scry_semantics args =
         let pos = Parsexp.Parse_error.position err in
         let message = Parsexp.Parse_error.message err in
         let has sub = let n = String.length sub and m = String.length message in let rec go i = i + n <= m && (String.sub message i n = sub || go (i + 1)) in go 0 in
-        let line = pos.line and col = pos.col in
+        let line = pos.line and col = pos.col + 1 in (* Parsexp counts columns from 0; every position of Scry counts from 1 *)
         ignore path;
         if has "unclosed parentheses" then refuse_rule ~status:1 ~line ~col "parens-unclosed" "source" 0 []
         else if has "unexpected character: ')'" then refuse_rule ~status:1 ~line ~col "paren-extra" "source" 0 []
@@ -4005,10 +4102,12 @@ let run_scry_semantics args =
        (actor …) → FSM checks + typed IR; (world …) → flavor checks, emit as-is. *)
     let report errs =
       (* the faults, each once (one found by two checks, and a cycle found from each of its members, is listed once) *)
+      let facts_of = ref [] in
       let faults =
         List.map
           (fun (Rule_error (rule, kind, ix, facts, _) as e) ->
             let (line, col) = error_location contents e in
+            facts_of := ((rule, kind, ix, line, col), facts) :: !facts_of;
             (rule, kind, ix, line, col, Refusal_teaching.render rule facts))
           errs
       in
@@ -4035,6 +4134,13 @@ let run_scry_semantics args =
         let tail = match after rule with [] -> "" | cs -> ";after=" ^ String.concat "," cs in
         (Printf.sprintf "rule=%s;%s=%d;line=%d;col=%d%s" rule kind ix line col tail, text)
       in
+      fault_log :=
+        List.map
+          (fun (rule, kind, ix, line, col, _) ->
+            { f_rule = rule; f_kind = kind; f_ix = ix; f_line = line; f_col = col;
+              f_facts = (try List.assoc (rule, kind, ix, line, col) !facts_of with Not_found -> []);
+              f_after = after rule })
+          (roots @ cascades);
       (match roots @ cascades with
        | first :: rest ->
          first_rule := Some (located first);
@@ -4122,6 +4228,10 @@ let run_scry_semantics args =
        (match validate_fold sexp with
         | Ok () -> emit_public_ir sexp
         | Error errs -> report errs)
+     | "refusal-report" ->
+       (match validate_refusal_report sexp with
+        | Ok () -> emit_public_ir sexp
+        | Error errs -> report errs)
      | "composition" ->
        (* machine-compose-v1 (req/machine-compose-v1.md): the straight-line composition of machines, whose graph is acyclic by construction *)
        (match validate_composition sexp with
@@ -4167,14 +4277,50 @@ type semantic_run = {
   meter : scry_meter;
 }
 
+(* The report in Rune: what `rune scry --format rune` prints. The source digest binds it to the bytes it speaks of (zero when the source was not read);
+   the text of a refusal is not stored, because the teaching table renders it from the rule and its facts. *)
+let report_rosetta =
+  "(rosetta (intent \"report the faults of one source\") (values exact-input) (outcomes \"every fault of the source, each with its rule\") (who \"scry\") (what \"one report\") (when \"after the source is checked\") (where \"the source\") (why \"an agent reads the faults as Rune\") (how \"closed fault records\") (extent \"one source\") (examples \"report\"))"
+
+let report_atom value =
+  if value <> "" && String.for_all (function 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '-' | '_' | '.' | ':' | '/' -> true | _ -> false) value then value
+  else Sexp.to_string (Sexp.Atom value)
+
+let report_as_rune () =
+  let source = !captured_source in
+  let digest = if source = "" then String.make 64 '0' else Sha256.hex (Sha256.digest source) in
+  let fault f =
+    Printf.sprintf "  (fault (rule %s) (subject %s %d) (facts%s) (at %d %d)%s)"
+      f.f_rule f.f_kind f.f_ix
+      (String.concat "" (List.map (fun x -> " " ^ report_atom x) f.f_facts))
+      f.f_line f.f_col
+      (match f.f_after with [] -> "" | cs -> " (after " ^ String.concat " " cs ^ ")")
+  in
+  String.concat "\n"
+    ([ "(refusal-report report"; "  " ^ report_rosetta; "  (source-sha256 " ^ digest ^ ")" ]
+     @ List.map fault !fault_log)
+  ^ ")\n"
+
 let execute_semantics arguments =
+  let as_rune, arguments =
+    match arguments with
+    | "--format" :: "rune" :: rest -> (true, rest)
+    | _ -> (false, arguments)
+  in
+  fault_log := [];
   let legacy_status =
     try run_scry_semantics arguments; 0 with Scry_exit status -> status
   in
-  { legacy_status;
-    semantic_stdout = Buffer.contents captured_stdout;
-    semantic_stderr = Buffer.contents captured_stderr;
-    meter = !active_meter }
+  if as_rune && (legacy_status = 0 || !fault_log <> []) then
+    { legacy_status;
+      semantic_stdout = report_as_rune ();
+      semantic_stderr = "";
+      meter = !active_meter }
+  else
+    { legacy_status;
+      semantic_stdout = Buffer.contents captured_stdout;
+      semantic_stderr = Buffer.contents captured_stderr;
+      meter = !active_meter }
 
 let checked_add left right =
   if Int64.compare right 0L < 0 || Int64.compare left (Int64.sub Int64.max_int right) > 0

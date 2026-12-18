@@ -291,7 +291,28 @@ let parse_scry = function
       (source, Some output, Explicit_output)
   | _ -> error "scry" "InvocationMalformed" "use-rune-scry-source-optional-output"
 
+(* `rune scry --format rune SOURCE`: the report of every fault in Rune on standard output, nothing written beside it; the status is Scry's own (0 admitted, 3 refused). *)
+let scry_report ~scry_path source =
+  if classify source <> Some Source then
+    error "scry" "InputSuffixMismatch" "use-dot-rune-source";
+  require_regular "scry" source;
+  let out_path = Filename.temp_file ".rune-scry-report-" ".rune" in
+  Fun.protect
+    ~finally:(fun () -> try Sys.remove out_path with _ -> ())
+    (fun () ->
+      let out = Unix.openfile out_path [ Unix.O_WRONLY; Unix.O_TRUNC ] 0o600 in
+      let null = Unix.openfile "/dev/null" [ Unix.O_RDWR ] 0 in
+      let pid = Unix.create_process scry_path [| scry_path; "--format"; "rune"; source |] null out null in
+      Unix.close null; Unix.close out;
+      let status = match snd (Unix.waitpid [] pid) with Unix.WEXITED c -> c | _ -> 255 in
+      let bytes = read "scry" ~maximum:scry_ir_limit out_path in
+      if bytes = "" then error "scry" "PhaseRefused" "empty-report";
+      { status; stdout_bytes = bytes; stderr_bytes = "" })
+
 let run_scry ~scry_path arguments =
+  match arguments with
+  | [ "--format"; "rune"; source ] -> scry_report ~scry_path source
+  | _ ->
   let source, output, form = parse_scry arguments in
   if classify source <> Some Source then
     error "scry" "InputSuffixMismatch" "use-dot-rune-source";

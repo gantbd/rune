@@ -73,3 +73,20 @@ Ten refine rules (nine now have a corpus case built from the refine fixtures; `r
 ## Finite-input suites repaired (2026-12-17)
 
 `scry -` (and a pipe, and a directory) is refused by the named rule `source-transport`: transport is bounded regular files only. The P0 suite expects that refusal where it expected byte-equal stdin validation. The P1 suite no longer holds the Scry source, the two dune files and the P0 test script by digest from the P0 manifest (those change for other reasons and are held by running the suites); the manifests themselves are untouched, because later manifests pin them. All four finite-input suites pass.
+
+## The refusal report in Rune (2026-12-17, slice 27)
+
+`rune scry --format rune SOURCE` prints the report of every fault of SOURCE as one Rune form on standard output, writes nothing beside it, and exits as Scry does (0 admitted, 1 or 3 refused). The form is the dialect `refusal-report` (suffix `.refusal-report.rune`), which Scry validates like any other:
+
+    (refusal-report report
+      (rosetta ...)
+      (source-sha256 <sha256 of the bytes of the source; zero when the source was not read>)
+      (fault (rule R) (subject KIND IX) (facts F...) (at LINE COL) [(after R...)])...)
+
+An admitted source has a report with no fault. The text of a refusal is not stored in the report: the teaching table renders it from the rule and its facts, so the two cannot differ.
+
+What Scry admits as a report (ten rules, taught in the `dialects` table, a case each in the corpus): the form and one digest; every rule is a rule of the table and its facts fill exactly the slots of its entry; the kind of the subject is one of a closed list; each fault that follows from others names exactly the causes the table gives that the report also holds; the first fault is a root; the rest keep the one order of every report (roots, then cascades, each by line, column and rule); no fault is written twice. The one order now holds for every refusal that finds several faults, not only for those of a machine: the reader's bounds, the atom taxonomy and the generator sort their rest by position as well. A column of a parse error counts from 1, as every other position does (Parsexp counts from 0).
+
+Reading of the properties. Merging two reports is a union followed by the dedup and the order: associative, commutative and idempotent, with the empty report as identity, so reports of one source form a join-semilattice; the set of possible faults is finite for a profile (a closed rule list, bounded facts), so it is a finite bounded lattice, which is complete and cocomplete as a category. The meet, the faults two reports share, is what the differential comparison of the oracle and Rune takes. These hold per profile because the caps are per profile.
+
+Tests: `run_refusal_record_v1_tests.sh` with the independent reader and printer `refusal_record_check.py`: for each of the 392 cases of the corpus the report equals the `.expect` file, names the digest of the source, is printed again byte for byte from what the reader found, and is admitted by Scry; 12 mutants of the emitter and the validator are caught. Not yet: the subject as a path through the containment spine (the subject is still `KIND IX`, flat, so a fault inside a nested machine does not yet say where), `rune scribe` layout for this dialect, and a chapter of the Oracle that teaches the report.

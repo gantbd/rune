@@ -285,7 +285,7 @@ let topic_pins =
     ("composition", "ae11c8c13277c731fb1ad7941728575d841fe749f2ec05c66cadffb4ae6639f0");
     ("domain", "4aeb8445f38577f98d62c5e4d0bc96d0a797098a93e2109921542f9f0d9b9808");
     ("reader", "c14aec86944b6b8129e3720f3f31978788390be921dabf7a75846e5d4a4a428d");
-    ("dialects", "e2ec56cab8d9bbfb2ce9409194d8f1c10fb1c506afa7bb05dc3f800e475e184a") ]
+    ("dialects", "8974e1928ebb26fccfbf444d322242883322dc5796144d6a5127fb5a69b75435") ]
 
 let topic_table_digest name = List.assoc name topic_pins
 

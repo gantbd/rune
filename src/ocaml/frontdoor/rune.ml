@@ -103,7 +103,7 @@ let () =
       (match tail () with
        | [ "--help" ] ->
            print_endline
-             "usage: rune scry SOURCE.rune [-o OUTPUT.rune.ir]\n\nScry accepts regular-file input and output only."
+             "usage: rune scry SOURCE.rune [-o OUTPUT.rune.ir]\n       rune scry --format rune SOURCE.rune\n\nScry accepts regular-file input and output only. --format rune prints the report of every fault, as Rune, and writes nothing."
        | arguments ->
            exit
              (Composition_core.run_scry

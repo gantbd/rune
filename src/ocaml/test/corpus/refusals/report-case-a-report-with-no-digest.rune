@@ -1,0 +1,5 @@
+(refusal-report report
+  (rosetta (intent "report the faults of one source") (values exact-input) (outcomes "every fault of the source, each with its rule") (who "scry") (what "one report") (when "after the source is checked") (where "the source") (why "an agent reads the faults as Rune") (how "closed fault records") (extent "one source") (examples "report"))
+  (fault (rule edge-to-undeclared) (subject edge 1) (facts) (at 13 23))
+  (fault (rule state-unreachable) (subject state 2) (facts) (at 11 10) (after edge-to-undeclared))
+)

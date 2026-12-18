@@ -1,0 +1,7 @@
+(refusal-report report
+  (rosetta (intent "report the faults of one source") (values exact-input) (outcomes "every fault of the source, each with its rule") (who "scry") (what "one report") (when "after the source is checked") (where "the source") (why "an agent reads the faults as Rune") (how "closed fault records") (extent "one source") (examples "report"))
+  (source-sha256 deab44a41306e67e1df6c8d103fa454ac7903c010817fabf67c65f9849b03f77)
+  (fault (rule state-unreachable) (subject state 4) (facts) (at 9 8))
+  (fault (rule tiling-gap) (subject state 2) (facts 255 8) (at 7 8))
+  (fault (rule state-two-ends) (subject state 1) (facts 2) (at 2 10))
+)
