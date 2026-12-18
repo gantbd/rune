@@ -31,6 +31,7 @@ let usage =
       "  rune engrave [--os OS] [--arch ARCH] OBJECT.rune.obj [-o OUTPUT]";
       "  rune engrave --list-targets";
       "  rune augur";
+      "  rune melts record OBJECT.rune.obj --run R --producer P --generation G --answer true|false --out DIR [--ns T1,T2,T3,T4,T5,T6]";
       "  rune scribe FILE|DIR...";
       "  rune scribe --check FILE|DIR...";
       "  rune scribe -o OUTPUT FILE";
@@ -129,6 +130,7 @@ let () =
       exit
         (Composition_core.run_scribe
            ~scry_path:(Filename.concat build_root "scry.exe") (tail ()))
+  | "melts" -> exit (Melts.run (tail ()))
   | "engrave" ->
       exit
         (Composition_core.run_engrave
