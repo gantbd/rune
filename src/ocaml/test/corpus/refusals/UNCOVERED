@@ -1,26 +1,11 @@
 # rules of the teaching table that have no case in this corpus, with the reason; the list may only shrink (run_refusal_corpus_v1_tests.sh)
 component-count shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
 width-product shared admission rule, held by run_data_forms_v1_tests.sh and run_machine_data_weave_v1_tests.sh
-semantic-tags-not-atoms held by run_semantic_effect_grammar_tests.sh
-semantic-key-shape held by run_semantic_effect_grammar_tests.sh
-semantic-purpose-shape held by run_semantic_effect_grammar_tests.sh
-semantic-required-shape held by run_semantic_effect_grammar_tests.sh
-semantic-elevation-twice held by run_semantic_effect_grammar_tests.sh
-semantic-elevation-not-executable held by run_semantic_effect_grammar_tests.sh
 refinement-body-forms held by run_refine_v1_tests.sh
-refinement-edge-plain held by run_refine_v1_tests.sh
-refinement-edge-order held by run_refine_v1_tests.sh
-exit-twice held by run_refine_v1_tests.sh
-exit-not-state held by run_refine_v1_tests.sh
-exit-not-terminal held by run_refine_v1_tests.sh
-exit-no-coarse-edge held by run_refine_v1_tests.sh
-terminal-undeclared-exit held by run_refine_v1_tests.sh
-coarse-edge-ambiguous held by run_refine_v1_tests.sh
-coarse-edge-vacuous held by run_refine_v1_tests.sh
 edge-input-unlabelled reached only by a finite-input source, and Scry admits only the closed list of authorized ones (stage0_source_ids), which the P0 test admits; kept as the guard of that list
-bcm4-literal-hex the public atom taxonomy refuses bad hex first, and that refusal is not named yet
-bcm4-literal-length no case yet: a literal past 4097 bytes needs the taxonomy bound of 8194 hex digits to be named first
-bcm4-sha256 the public atom taxonomy refuses a bad digest first, and that refusal is not named yet
+bcm4-literal-hex reached only with a finite-input source (the public atom taxonomy refuses the same bytes first, as hex-payload-class, digest-class); kept as the guard of the closed list
+bcm4-literal-length reached only with a finite-input source (the public atom taxonomy refuses the same bytes first, as hex-payload-class, digest-class); kept as the guard of the closed list
+bcm4-sha256 reached only with a finite-input source (the public atom taxonomy refuses the same bytes first, as hex-payload-class, digest-class); kept as the guard of the closed list
 ir-refused reached only by a finite-input source, and Scry admits only the closed list of authorized ones (stage0_source_ids), which the P0 test admits; kept as the guard of that list
 ir-not-canonical reached only by a finite-input source, and Scry admits only the closed list of authorized ones (stage0_source_ids), which the P0 test admits; kept as the guard of that list
 source-bound held by run_scry_limits_v3_tests.sh (a source of 8 MiB is too large to keep in a corpus)

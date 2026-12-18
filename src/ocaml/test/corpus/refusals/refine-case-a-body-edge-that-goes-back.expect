@@ -1,0 +1,2 @@
+rule=refinement-edge-order subject=node=0 facts=
+rule=exit-not-terminal subject=node=0 facts=

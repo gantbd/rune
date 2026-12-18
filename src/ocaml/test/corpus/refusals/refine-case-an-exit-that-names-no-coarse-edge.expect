@@ -1,0 +1,2 @@
+rule=exit-no-coarse-edge subject=node=0 facts=
+rule=coarse-edge-vacuous subject=node=0 facts=

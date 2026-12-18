@@ -1,0 +1,1 @@
+rule=exit-not-state subject=node=0 facts=
