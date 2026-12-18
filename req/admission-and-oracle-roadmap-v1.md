@@ -94,3 +94,5 @@ Tests: `run_refusal_record_v1_tests.sh` with the independent reader and printer 
 ## MELTS, first slice (2026-12-17)
 
 `rune melts record` produces `rune.melts/1`, profile `boolean-single/1`, from a machine woven to a kernel object, with the kernel's own step as the decision; both branches verify with an independent reader and with the reader of the consuming team, unchanged. Identities are name paths (`machine:M/state:S`, `machine:M/edge:S>T`, ...), the same key the refusal report will use for the subject of a fault. See `req/melts-v1.md`; the Rune canonical form, the observation map and the Rune semantic player are next.
+
+**Rule (2026-12-17): the Oracle teaches every capability.** The topic `observing` teaches `rune melts record`; each example of it is run by its test and each refusal it cites is the code the command prints. The next MELTS slices (the Rune form of the bundle, the observation map, the semantic player), the refusal report and the batch file each ship their entries and runnable examples, and are not done until they do.

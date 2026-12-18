@@ -82,6 +82,7 @@ let help_view =
       "core and the topics are the only admitted selectors; no arbitrary fact or rule query exists.";
       "The topics machine-data, edges, structure, gates, records, composition, domain, reader and dialects list the teaching tables from which Scry renders the text of its refusals, one for each family; core is unchanged.";
       "The topic authoring teaches how to write a machine that Scry admits, and cites the rules of the others.";
+      "The topic observing teaches how to record one run of a machine so that it can be replayed offline, and what a reader may conclude from the record.";
       "Unsupported selectors, formats, duplicates, reordering, and trailing arguments refuse.";
       "" ]
 
@@ -293,8 +294,8 @@ let topic_table_digest name = List.assoc name topic_pins
    whose identity is pinned here. Its rule citations are checked against the refusal tables by its test. *)
 let authoring_table_digest = "a938ee5094586c5f01537b62f131ab2b739dc9a075337d9da22b461a7ffed541"
 
-let authoring_entries =
-  match Parsexp.Single.parse_string Teaching_source.authoring_v1 with
+let chapter_entries source =
+  match Parsexp.Single.parse_string source with
   | Ok (Sexplib0.Sexp.List (Sexplib0.Sexp.Atom "grounding" :: _ :: clauses)) ->
     List.concat_map
       (function
@@ -308,7 +309,20 @@ let authoring_entries =
       clauses
   | _ -> []
 
-let all_topics = List.map fst topic_pins @ [ "authoring" ]
+let authoring_entries = chapter_entries Teaching_source.authoring_v1
+
+(* The topic observing: the chapter on recording one run of a machine so that it can be replayed offline (rune.melts/1, profile boolean-single/1), one closed table
+   (src/ocaml/teaching/rune-oracle-observing-v1.grounding.rune) pinned like the others. Its examples are run by its test. *)
+let observing_table_digest = "5242430d04f540fa11405d152fbf0404cb81d27bbad2fd1cf7ac2d7a62797fac"
+
+let observing_entries = chapter_entries Teaching_source.observing_v1
+
+(* the chapters of the Oracle that are written by hand and not rendered from a refusal table: name, source, pin, entries, the lead of the human view *)
+let chapters =
+  [ ("authoring", Teaching_source.authoring_v1, authoring_table_digest, authoring_entries, "Authoring", "A rule cited as [rule NAME] is an entry of one of the topics of the refusals.");
+    ("observing", Teaching_source.observing_v1, observing_table_digest, observing_entries, "Observing", "A refusal cited as [code NAME] is the code that the command prints; an example is a command that the test of this topic runs.") ]
+
+let all_topics = List.map fst topic_pins @ List.map (fun (n, _, _, _, _, _) -> n) chapters
 
 let topic_name = function n :: _ when List.mem n all_topics -> n | _ -> "machine-data"
 
@@ -326,28 +340,30 @@ let topic_human_view name =
        "" ]
      @ List.map (fun (rule, text) -> rule ^ ": " ^ text) (List.assoc name Refusal_teaching.tables))
 
-let authoring_human_view () =
+let chapter_human_view name =
+  let _, _, digest, entries, title, lead = List.find (fun (n, _, _, _, _, _) -> n = name) chapters in
   String.concat "\n"
-    ([ "Rune Oracle Topic authoring-v1";
-       "Authoring table sha256: " ^ authoring_table_digest;
+    ([ "Rune Oracle Topic " ^ name ^ "-v1";
+       title ^ " table sha256: " ^ digest;
        "Tool authority: " ^ tool_authority;
-       "A rule cited as [rule NAME] is an entry of one of the topics of the refusals.";
+       lead;
        "" ]
-     @ List.map (fun (id, text) -> id ^ ": " ^ text) authoring_entries)
+     @ List.map (fun (id, text) -> id ^ ": " ^ text) entries)
 
 let run_topic arguments =
   let command_frame_length = frame_length arguments in
   let name = topic_name arguments in
   let selected_format = topic_select name arguments in
   let source, source_digest =
-    if name = "authoring" then (Teaching_source.authoring_v1, authoring_table_digest)
-    else (List.assoc name Teaching_source.tables, topic_table_digest name)
+    match List.find_opt (fun (n, _, _, _, _, _) -> n = name) chapters with
+    | Some (_, source, digest, _, _, _) -> (source, digest)
+    | None -> (List.assoc name Teaching_source.tables, topic_table_digest name)
   in
   if not (String.equal (digest source) source_digest) then
     refuse "AuthorityMismatch" "rebuild-from-bound-source";
   let view =
     match selected_format with
-    | `Human -> if name = "authoring" then authoring_human_view () else topic_human_view name
+    | `Human -> if List.exists (fun (n, _, _, _, _, _) -> n = name) chapters then chapter_human_view name else topic_human_view name
     | `Rune -> source
   in
   let view_length = String.length view in
