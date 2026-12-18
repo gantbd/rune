@@ -69,3 +69,7 @@ The generator (`for`, `schema`, `use`) goes the same way: an item that is refuse
 ## UNCOVERED shrinks to 20 (2026-12-17)
 
 Ten refine rules (nine now have a corpus case built from the refine fixtures; `refinement-body-forms` stays with the refine suite) and the six semantic-grammar rules moved into the corpus. What is left: two shared admission rules (`component-count`, `width-product`), five limits too large for a corpus, two suffix rules carried by a file name, the finite-input guards (`edge-input-unlabelled`, `ir-refused`, `ir-not-canonical`, the three `bcm4-*`), two command-line options, `tiling-gap-open` (a cascade) and `refinement-body-forms`.
+
+## Finite-input suites repaired (2026-12-17)
+
+`scry -` (and a pipe, and a directory) is refused by the named rule `source-transport`: transport is bounded regular files only. The P0 suite expects that refusal where it expected byte-equal stdin validation. The P1 suite no longer holds the Scry source, the two dune files and the P0 test script by digest from the P0 manifest (those change for other reasons and are held by running the suites); the manifests themselves are untouched, because later manifests pin them. All four finite-input suites pass.

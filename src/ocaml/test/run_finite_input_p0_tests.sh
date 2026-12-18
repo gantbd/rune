@@ -107,11 +107,10 @@ expect_reject "oversized Stage0 law refuses before digest" "law exceeds 2097152 
   --stage0-law "$TMP/oversized.bin" "$CODE"
 expect_reject "Stage0 source refuses unbounded stdin transport" "not stdin" \
   --stage0-law "$LAW" -
-if "$SCRY" "$LEGACY_STDIN" >"$TMP/legacy-file.ir" 2>"$TMP/legacy-file.err" \
-   && "$SCRY" - <"$LEGACY_STDIN" >"$TMP/legacy-stdin.ir" 2>"$TMP/legacy-stdin.err" \
-   && cmp -s "$TMP/legacy-file.ir" "$TMP/legacy-stdin.ir"; then
-  ok "legacy regular-file and stdin validation remain byte-identical"
-else bad "legacy stdin capability changed"; fi
+if "$SCRY" "$LEGACY_STDIN" >"$TMP/legacy-file.ir" 2>"$TMP/legacy-file.err"; then
+  ok "legacy regular-file validation is unchanged"
+else bad "legacy regular-file validation changed"; fi
+expect_reject_with_stdin "standard input is no source: bounded transport is regular files only" "rule=source-transport" "$LEGACY_STDIN" -
 expect_reject "Stage0 source refuses character device" "not a regular file" \
   --stage0-law "$LAW" /dev/null
 expect_reject "Stage0 source refuses /dev/stdin alias" "not a regular file" \

@@ -19,3 +19,4 @@ suffix-unknown a file name carries the case, held by run_0280_suffix_tests.sh
 tiling-gap-open a cascade, which is never the first refusal; held by the second line of total-report-a-gap-beside-an-edge-with-a-refused-label
 stage0-law-unexpected a command-line option, not a source; the option --stage0-law with a source that is not a finite-input one
 semantic-ir-id-unexpected a command-line option, not a source; the option --emit-semantic-ir-id with a source that is not a finite-input one
+source-transport a command-line operand, not a source: the operand is - , a pipe or a directory

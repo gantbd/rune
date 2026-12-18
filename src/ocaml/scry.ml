@@ -478,7 +478,6 @@ let reset_scry_observation argv =
   Buffer.clear captured_stderr
 
 let print_string value = Buffer.add_string captured_stdout value
-let prerr_string value = Buffer.add_string captured_stderr value
 let prerr_endline value = Buffer.add_string captured_stderr value; Buffer.add_char captured_stderr '\n'
 let exit status = raise (Scry_exit status)
 
@@ -521,10 +520,7 @@ let rec sexp_counts = function
            (Int64.add nodes child_nodes, Int64.add bytes child_bytes))
         (1L, 0L) values
 
-let refuse_public_transport () =
-  prerr_string
-    "rune scry requires regular-file SOURCE and regular-file .rune.ir output; use a file adapter before invoking Scry";
-  exit 2
+let refuse_public_transport () = refuse_rule ~status:2 "source-transport" "source" 0 []
 
 let read_file path =
   if String.equal path "-" then refuse_public_transport ();
